@@ -54,7 +54,6 @@ nonisolated extension ModelVariant {
 
 /// Model metadata shared by the engine and the UI.
 nonisolated enum ModelCatalog {
-    static let appTitle = "LamoMLX"
     static let variants: [ModelVariant] = [
         .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit,
     ]

@@ -6,7 +6,7 @@ nonisolated enum ToolSupport {
     static func fetch(_ url: URL) async throws -> (Data, URLResponse) {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        request.setValue("LamoMLX/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("MLXChat/1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("ru,en;q=0.8", forHTTPHeaderField: "Accept-Language")
 
         let (data, response) = try await URLSession.shared.data(for: request)

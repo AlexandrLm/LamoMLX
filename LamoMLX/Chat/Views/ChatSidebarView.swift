@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// ChatGPT-style sidebar: identity at the top, one-tap new chat, search,
-/// conversations grouped by date, and settings/metrics pinned to the bottom.
+/// Chat sidebar in the spirit of ChatGPT / Claude: flat list, soft rounded
+/// rows, compact search with a "new chat" button, and a quiet footer.
 struct ChatSidebarView: View {
     let model: ChatModel
     let onNewChat: () -> Void
@@ -11,15 +11,13 @@ struct ChatSidebarView: View {
     let onClose: () -> Void
 
     @State private var query = ""
-    @State private var hoveredConversationID: UUID?
     @State private var pendingDeletion: StoredConversation?
     @State private var showsDeleteConfirmation = false
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            newChatButton
-            searchField
+            searchRow
             chatList
             footer
         }
@@ -49,275 +47,212 @@ struct ChatSidebarView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 9) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.accentColor, Color.accentColor.opacity(0.7)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 27, height: 27)
-
-            Text(ChatModel.appTitle)
-                .font(.headline)
+        HStack(spacing: 8) {
+            Text("Чаты")
+                .font(.title2.weight(.bold))
 
             Spacer(minLength: 8)
 
             Button(action: onClose) {
                 Image(systemName: closeIcon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 26, height: 26)
-                    .background(Color.primary.opacity(0.06), in: Circle())
-                    .contentShape(Circle())
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Color.primary.opacity(0.06)))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Свернуть меню")
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Закрыть меню")
         }
-        .padding(.horizontal, 13)
-        .padding(.top, 14)
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
         .padding(.bottom, 12)
     }
 
-    // MARK: - New chat
+    // MARK: - Search + new chat
 
-    private var newChatButton: some View {
-        Button(action: onNewChat) {
-            HStack(spacing: 9) {
+    private var searchRow: some View {
+        HStack(spacing: 8) {
+            searchField
+
+            Button(action: onNewChat) {
                 Image(systemName: "square.and.pencil")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.tint)
-
-                Text("Новый чат")
-                    .font(.subheadline.weight(.medium))
-
-                Spacer(minLength: 0)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .frame(width: 38, height: 38)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.primary.opacity(0.06))
+                    )
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
-            .background(
-                Color.primary.opacity(0.055),
-                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .buttonStyle(.plain)
+            .disabled(model.isBusy)
+            .opacity(model.isBusy ? 0.4 : 1)
+            .accessibilityLabel("Новый чат")
         }
-        .buttonStyle(.plain)
-        .disabled(model.isBusy)
-        .opacity(model.isBusy ? 0.5 : 1)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
     }
 
-    // MARK: - Search
-
     private var searchField: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.secondary)
 
             TextField("Поиск", text: $query)
                 .textFieldStyle(.plain)
                 .font(.subheadline)
                 .autocorrectionDisabled()
+                .submitLabel(.search)
 
             if !query.isEmpty {
                 Button {
                     query = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(.tertiary)
-                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Очистить поиск")
             }
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
         .background(
-            Color.primary.opacity(0.05),
-            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.primary.opacity(0.06))
         )
-        .padding(.horizontal, 10)
-        .padding(.top, 12)
     }
 
-    // MARK: - Chats
+    // MARK: - List
 
     private var chatList: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if groups.isEmpty {
-                    emptyState
-                } else {
-                    ForEach(groups) { group in
-                        Text(group.title)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .padding(.horizontal, 11)
-                            .padding(.top, 14)
-                            .padding(.bottom, 4)
-
+        List {
+            if groups.isEmpty {
+                emptyState
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                ForEach(groups) { group in
+                    Section {
                         ForEach(group.conversations) { conversation in
                             row(conversation)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(
+                                    EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8)
+                                )
                         }
+                    } header: {
+                        Text(group.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .textCase(nil)
+                            .padding(.leading, 8)
                     }
+                    .listSectionSeparator(.hidden)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 10)
         }
-        .scrollIndicators(.hidden)
-    }
-
-    private func row(_ conversation: StoredConversation) -> some View {
-        let isCurrent = conversation.id == model.currentConversationID
-        let isHovered = hoveredConversationID == conversation.id
-
-        return Button {
-            onOpenConversation(conversation.id)
-        } label: {
-            HStack(spacing: 8) {
-                Text(conversation.title)
-                    .font(.subheadline)
-                    .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
-
-                if isCurrent {
-                    Circle()
-                        .fill(Color.accentColor)
-                        .frame(width: 5, height: 5)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(
-                        isCurrent
-                            ? Color.primary.opacity(0.08)
-                            : (isHovered ? Color.primary.opacity(0.045) : Color.clear)
-                    )
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(model.isBusy)
-        .opacity(model.isBusy && !isCurrent ? 0.6 : 1)
-        .onHover { isHovering in
-            if isHovering {
-                hoveredConversationID = conversation.id
-            } else if hoveredConversationID == conversation.id {
-                hoveredConversationID = nil
-            }
-        }
-        .contextMenu {
-            Button(role: .destructive) {
-                pendingDeletion = conversation
-                showsDeleteConfirmation = true
-            } label: {
-                Label("Удалить", systemImage: "trash")
-            }
-        }
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private var emptyState: some View {
-        VStack(spacing: 7) {
-            Image(systemName: query.isEmpty ? "bubble.left.and.bubble.right" : "magnifyingglass")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(.quaternary)
-
-            Text(query.isEmpty ? "Пока нет чатов" : "Ничего не найдено")
-                .font(.callout.weight(.medium))
-
+        ContentUnavailableView {
+            Label(
+                query.isEmpty ? "Пока нет чатов" : "Ничего не найдено",
+                systemImage: query.isEmpty
+                    ? "bubble.left.and.bubble.right" : "magnifyingglass"
+            )
+        } description: {
             Text(
                 query.isEmpty
                     ? "Отправьте первое сообщение — чат появится здесь."
                     : "Попробуйте другой запрос."
             )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.top, 46)
+        .frame(maxWidth: .infinity, minHeight: 260)
+    }
+
+    private func row(_ conversation: StoredConversation) -> some View {
+        let isCurrent = conversation.id == model.currentConversationID
+
+        return ConversationRow(
+            title: conversation.title,
+            isCurrent: isCurrent
+        ) {
+            onOpenConversation(conversation.id)
+        }
+        .disabled(model.isBusy)
+        .contextMenu {
+            Button(role: .destructive) {
+                askToDelete(conversation)
+            } label: {
+                Label("Удалить", systemImage: "trash")
+            }
+        }
+        #if os(iOS)
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button(role: .destructive) {
+                    askToDelete(conversation)
+                } label: {
+                    Label("Удалить", systemImage: "trash")
+                }
+            }
+        #endif
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
     // MARK: - Footer
 
     private var footer: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-                .fill(Color.primary.opacity(0.06))
-                .frame(height: 0.5)
-                .padding(.bottom, 6)
-
-            footerRow(
-                icon: "slider.horizontal.3",
-                title: "Настройки",
-                detail: model.variant.title,
+        VStack(spacing: 2) {
+            footerButton(
+                "Настройки",
+                systemImage: "gearshape",
                 action: onOpenSettings
             )
-
-            footerRow(
-                icon: "gauge.with.dots.needle.67percent",
-                title: "Показатели",
-                detail: "Память, скорость, энергия",
+            footerButton(
+                "Показатели",
+                systemImage: "gauge.with.dots.needle.67percent",
                 action: onOpenMetrics
             )
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
         .padding(.bottom, 8)
+        .background(alignment: .top) {
+            Divider()
+        }
     }
 
-    private func footerRow(
-        icon: String,
-        title: String,
-        detail: String,
+    private func footerButton(
+        _ title: String,
+        systemImage: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .medium))
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 16, weight: .regular))
+                    .frame(width: 22)
                     .foregroundStyle(.secondary)
-                    .frame(width: 26, height: 26)
-                    .background(
-                        Color.primary.opacity(0.06),
-                        in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    )
 
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.subheadline.weight(.medium))
-
-                    Text(detail)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                }
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SidebarRowButtonStyle())
     }
 
     // MARK: - Data
@@ -372,6 +307,11 @@ struct ChatSidebarView: View {
         }
     }
 
+    private func askToDelete(_ conversation: StoredConversation) {
+        pendingDeletion = conversation
+        showsDeleteConfirmation = true
+    }
+
     private var closeIcon: String {
         #if os(iOS)
             "xmark"
@@ -381,6 +321,61 @@ struct ChatSidebarView: View {
     }
 }
 
+// MARK: - Row
+
+private struct ConversationRow: View {
+    let title: String
+    let isCurrent: Bool
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(background)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        #if os(macOS)
+            .onHover { isHovering = $0 }
+        #endif
+        .animation(.easeOut(duration: 0.12), value: isHovering)
+        .animation(.easeOut(duration: 0.12), value: isCurrent)
+    }
+
+    private var background: Color {
+        if isCurrent { return Color.primary.opacity(0.09) }
+        if isHovering { return Color.primary.opacity(0.05) }
+        return .clear
+    }
+}
+
+// MARK: - Button style
+
+private struct SidebarRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0))
+            )
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Models
+
 private struct ConversationGroup: Identifiable {
     let title: String
     let conversations: [StoredConversation]
@@ -389,7 +384,7 @@ private struct ConversationGroup: Identifiable {
 }
 
 extension Color {
-    /// Opaque sidebar surface, slightly distinct from the transcript behind it.
+    /// Sidebar surface, distinct from the transcript behind it.
     static var sidebarBackground: Color {
         #if os(iOS)
             Color(uiColor: .secondarySystemBackground)

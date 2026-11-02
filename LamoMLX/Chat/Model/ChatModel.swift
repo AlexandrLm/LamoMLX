@@ -17,7 +17,6 @@ final class ChatModel {
         case failed(String)
     }
 
-    static let appTitle = ModelCatalog.appTitle
     static let variants = ModelCatalog.variants
 
     static let variantDefaultsKey = "selectedModelVariantID"

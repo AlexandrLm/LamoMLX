@@ -16,11 +16,18 @@ struct ContentView: View {
             false
         #endif
     }()
+    @State private var drawerDrag: CGFloat = 0
     @FocusState private var isInputFocused: Bool
 
     private let bottomID = "conversation-bottom"
     private let columnWidth: CGFloat = 720
-    private let drawerWidth: CGFloat = 300
+    private var sidebarWidth: CGFloat {
+        #if os(macOS)
+            280
+        #else
+            300
+        #endif
+    }
 
     init(model: ChatModel) {
         _model = State(initialValue: model)
@@ -73,53 +80,48 @@ struct ContentView: View {
 
     // MARK: - Shell
 
-    /// On macOS the sidebar is docked beside the chat. On iOS it slides over the
-    /// transcript like the ChatGPT app, closing on a tap outside or a swipe left.
+    /// macOS docks the floating panel beside the chat. iOS slides it over the
+    /// transcript, following the finger, with tap-outside and swipe-left to close.
     @ViewBuilder
     private var rootLayout: some View {
         #if os(macOS)
             HStack(spacing: 0) {
                 if showsSidebar {
                     sidebar
-                        .frame(width: 288)
-                        .transition(.move(edge: .leading).combined(with: .opacity))
+                        .frame(width: sidebarWidth)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .leading))
 
                     Divider()
                 }
 
                 chatNavigation
             }
-            .animation(.snappy(duration: 0.24), value: showsSidebar)
         #else
             ZStack(alignment: .leading) {
                 chatNavigation
+                    .overlay(alignment: .leading) {
+                        if !showsSidebar {
+                            edgeSwipeCatcher
+                        }
+                    }
 
-                if showsSidebar {
-                    Color.black.opacity(0.28)
-                        .ignoresSafeArea()
-                        .onTapGesture { setSidebar(false) }
-                        .transition(.opacity)
-                        .zIndex(1)
+                Color.black
+                    .opacity(Double(drawerProgress) * 0.32)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(showsSidebar)
+                    .onTapGesture { setSidebar(false) }
+                    .zIndex(1)
 
-                    sidebar
-                        .frame(width: drawerWidth)
-                        .frame(maxHeight: .infinity)
-                        .shadow(color: .black.opacity(0.16), radius: 24, x: 8)
-                        .transition(.move(edge: .leading))
-                        .zIndex(2)
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 20)
-                                .onEnded { value in
-                                    if value.translation.width < -60,
-                                        abs(value.translation.height) < 90
-                                    {
-                                        setSidebar(false)
-                                    }
-                                }
-                        )
-                }
+                sidebar
+                    .frame(width: sidebarWidth)
+                    .frame(maxHeight: .infinity)
+                    .offset(x: (drawerProgress - 1) * sidebarWidth)
+                    .allowsHitTesting(showsSidebar)
+                    .accessibilityHidden(!showsSidebar)
+                    .zIndex(2)
+                    .simultaneousGesture(closeDrawerGesture)
             }
-            .animation(.snappy(duration: 0.26), value: showsSidebar)
         #endif
     }
 
@@ -128,17 +130,19 @@ struct ContentView: View {
             model: model,
             onNewChat: {
                 setSidebar(false)
-                startNewChat()
+                startNewChat(focusInput: false)
             },
             onOpenConversation: { id in
                 setSidebar(false)
                 openConversation(id)
             },
             onOpenSettings: {
+                isInputFocused = false
                 setSidebar(false)
                 showsSettings = true
             },
             onOpenMetrics: {
+                isInputFocused = false
                 setSidebar(false)
                 showsMetrics = true
             },
@@ -169,7 +173,7 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(ChatModel.appTitle)
+            .navigationTitle(model.variant.title)
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -196,12 +200,14 @@ struct ContentView: View {
 
                         Menu {
                             Button {
+                                isInputFocused = false
                                 showsSettings = true
                             } label: {
                                 Label("Настройки", systemImage: "gearshape")
                             }
 
                             Button {
+                                isInputFocused = false
                                 showsMetrics = true
                             } label: {
                                 Label(
@@ -217,6 +223,83 @@ struct ContentView: View {
                 }
         }
     }
+
+    // MARK: - Drawer gestures
+
+    #if os(iOS)
+        private var drawerProgress: CGFloat {
+            let base: CGFloat = showsSidebar ? 0 : -sidebarWidth
+            return min(1, max(0, 1 + (base + drawerDrag) / sidebarWidth))
+        }
+
+        private var edgeSwipeCatcher: some View {
+            Color.clear
+                .frame(width: 24)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(openDrawerGesture)
+                .accessibilityHidden(true)
+        }
+
+        private var openDrawerGesture: some Gesture {
+            DragGesture(minimumDistance: 10)
+                .onChanged { value in
+                    guard !showsSidebar else { return }
+                    guard value.translation.width > 0,
+                        abs(value.translation.width) > abs(value.translation.height)
+                    else { return }
+
+                    if isInputFocused {
+                        isInputFocused = false
+                    }
+
+                    drawerDrag = min(sidebarWidth, value.translation.width)
+                }
+                .onEnded { value in
+                    guard !showsSidebar else { return }
+
+                    let isHorizontal =
+                        value.translation.width > abs(value.translation.height)
+                    let shouldOpen =
+                        value.translation.width > 72
+                        || value.predictedEndTranslation.width > 180
+
+                    withAnimation(.snappy(duration: 0.26)) {
+                        if isHorizontal, shouldOpen {
+                            showsSidebar = true
+                        }
+                        drawerDrag = 0
+                    }
+                }
+        }
+
+        private var closeDrawerGesture: some Gesture {
+            DragGesture(minimumDistance: 10)
+                .onChanged { value in
+                    guard showsSidebar else { return }
+                    guard abs(value.translation.width) > abs(value.translation.height)
+                    else { return }
+
+                    drawerDrag = min(0, max(-sidebarWidth, value.translation.width))
+                }
+                .onEnded { value in
+                    guard showsSidebar else { return }
+
+                    let isHorizontal =
+                        abs(value.translation.width) > abs(value.translation.height)
+                    let shouldClose =
+                        value.translation.width < -72
+                        || value.predictedEndTranslation.width < -180
+
+                    withAnimation(.snappy(duration: 0.26)) {
+                        if isHorizontal, shouldClose {
+                            showsSidebar = false
+                        }
+                        drawerDrag = 0
+                    }
+                }
+        }
+    #endif
 
     // MARK: - Conversation
 
@@ -334,19 +417,29 @@ struct ContentView: View {
     // MARK: - Actions
 
     private func toggleSidebar() {
-        showsSidebar.toggle()
+        setSidebar(!showsSidebar)
     }
 
     private func setSidebar(_ isVisible: Bool) {
         guard showsSidebar != isVisible else { return }
-        showsSidebar = isVisible
+
+        if isVisible {
+            isInputFocused = false
+        }
+
+        withAnimation(.snappy(duration: 0.26)) {
+            showsSidebar = isVisible
+            drawerDrag = 0
+        }
     }
 
-    private func startNewChat() {
+    private func startNewChat(focusInput: Bool = true) {
         guard !model.isBusy else { return }
         Task {
             await model.startNewChat()
-            isInputFocused = true
+            if focusInput {
+                isInputFocused = true
+            }
         }
     }
 
