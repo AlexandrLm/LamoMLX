@@ -1,0 +1,39 @@
+#if DEBUG
+    import Foundation
+
+    /// Deterministic engine used by Xcode previews; it never touches MLX.
+    struct PreviewInferenceEngine: InferenceEngineProtocol {
+        func load(
+            history: [ConversationTurn],
+            progress: @Sendable @escaping (Double) -> Void
+        ) async throws {
+            progress(1)
+        }
+
+        func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
+            AsyncThrowingStream { continuation in
+                let task = Task {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    continuation.yield(
+                        .reasoning(
+                            "Превью: пользователь спрашивает «\(prompt)». Отвечу коротко и по-русски."
+                        )
+                    )
+
+                    try? await Task.sleep(for: .milliseconds(400))
+                    continuation.yield(
+                        .text("Это ответ фейкового движка. MLX в превью не загружается."))
+                    continuation.yield(.info(tokensPerSecond: 42))
+                    continuation.finish()
+                }
+                continuation.onTermination = { @Sendable _ in
+                    task.cancel()
+                }
+            }
+        }
+
+        func clear() async {}
+        func unload() async {}
+        func runSmokeTest() async {}
+    }
+#endif

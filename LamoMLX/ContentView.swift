@@ -1,11 +1,20 @@
 import SwiftUI
 
+@MainActor
 struct ContentView: View {
-    @State private var model = ChatModel()
+    @State private var model: ChatModel
     @State private var isPinnedToBottom = true
     @FocusState private var isInputFocused: Bool
 
     private let bottomID = "conversation-bottom"
+
+    init(model: ChatModel) {
+        _model = State(initialValue: model)
+    }
+
+    init() {
+        _model = State(initialValue: ChatModel())
+    }
 
     var body: some View {
         NavigationStack {
@@ -357,6 +366,10 @@ struct ContentView: View {
     }
 }
 
-#Preview {
-    ContentView()
+#Preview("Разговор") {
+    ContentView(model: .previewWithConversation())
+}
+
+#Preview("Пустой чат") {
+    ContentView(model: .preview())
 }

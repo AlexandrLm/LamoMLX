@@ -1,10 +1,5 @@
 import Foundation
-import HuggingFace
-import MLX
-import MLXLLM
-import MLXLMCommon
 import Observation
-import Tokenizers
 
 #if os(iOS)
     import UIKit
@@ -48,7 +43,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Owns the MLX model, the chat session and the transcript.
+/// UI layer: owns the transcript, phases and input. All MLX state lives in
+/// `InferenceEngine`, so this class can be previewed with a fake engine.
 @MainActor
 @Observable
 final class ChatModel {
@@ -60,13 +56,12 @@ final class ChatModel {
         case failed(String)
     }
 
-    static let modelID = "LiquidAI/LFM3-1.7B-MLX-4bit"
-    static let appTitle = "LFM3 Chat"
-    static let shortName = "LFM3"
-    static let modelTitle = "LFM3 1.7B · 4-bit MLX"
-    static let approximateSize = "≈ 1 ГБ"
-    static let systemPrompt =
-        "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
+    static let modelID = ModelCatalog.modelID
+    static let appTitle = ModelCatalog.appTitle
+    static let shortName = ModelCatalog.shortName
+    static let modelTitle = ModelCatalog.modelTitle
+    static let approximateSize = ModelCatalog.approximateSize
+    static let systemPrompt = ModelCatalog.systemPrompt
 
     private(set) var phase: Phase = .idle
     private(set) var messages: [ChatMessage] = []
@@ -82,15 +77,15 @@ final class ChatModel {
 
     var draft = ""
 
+    private let engine: any InferenceEngineProtocol
     private let historyStore = ChatHistoryStore()
-    private var container: ModelContainer?
-    private var session: ChatSession?
     private var generationTask: Task<Void, Never>?
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
     private var currentRunID: UUID?
 
-    init() {
+    init(engine: any InferenceEngineProtocol = InferenceEngine()) {
+        self.engine = engine
         messages = historyStore.load().map { stored in
             ChatMessage(
                 role: stored.role == "user" ? .user : .assistant,
@@ -125,53 +120,20 @@ final class ChatModel {
             return
         #endif
 
-        // The default buffer pool is sized for a desktop GPU. Phones have far
-        // less headroom, so keep the reusable buffer cache small.
         #if os(iOS)
-            Memory.cacheLimit = 64 * 1024 * 1024
             // A one-gigabyte download should survive the screen locking.
             UIApplication.shared.isIdleTimerDisabled = true
             defer { UIApplication.shared.isIdleTimerDisabled = false }
         #endif
 
         do {
-            let configuration = ModelConfiguration(
-                id: Self.modelID,
-                defaultPrompt: "Привет!"
-            )
-
-            let container = try await loadModelContainer(
-                from: HubDownloader(),
-                using: HuggingFaceTokenizerLoader(),
-                configuration: configuration,
-                progressHandler: { [weak self] progress in
-                    let fraction = min(max(progress.fractionCompleted, 0), 1)
+            try await engine.load(
+                history: Self.conversationTurns(from: messages),
+                progress: { [weak self] fraction in
                     Task { @MainActor [weak self] in
                         self?.updateDownloadProgress(fraction)
                     }
                 }
-            )
-
-            self.container = container
-
-            // LFM3 card recommends temperature 0.1, top-k 50 and repetition penalty 1.1.
-            let parameters = GenerateParameters(
-                // Reasoning and the answer share this budget, so leave room for
-                // a long thought plus a full reply.
-                maxTokens: 4096,
-                maxKVSize: 8192,
-                temperature: 0.1,
-                topP: 1.0,
-                topK: 50,
-                repetitionPenalty: 1.1,
-                repetitionContextSize: 64
-            )
-
-            self.session = ChatSession(
-                container,
-                instructions: Self.systemPrompt,
-                history: Self.chatHistory(from: messages),
-                generateParameters: parameters
             )
             phase = .ready
         } catch {
@@ -188,23 +150,19 @@ final class ChatModel {
     func unload() async {
         stop()
         await generationTask?.value
-        session = nil
-        container = nil
-        // MLX keeps a pool of GPU buffers outside Swift's object graph; dropping
-        // the session and container is not enough to return that memory.
-        Memory.clearCache()
+        await engine.unload()
         messages.removeAll()
         phase = .idle
     }
 
     /// Rebuilds the session context from visible text only. Recorded reasoning
     /// is not replayed: model templates strip old thoughts anyway.
-    private static func chatHistory(from messages: [ChatMessage]) -> [Chat.Message] {
+    private static func conversationTurns(from messages: [ChatMessage]) -> [ConversationTurn] {
         messages.compactMap { message in
             guard !message.text.isEmpty else { return nil }
-            return Chat.Message(
+            return ConversationTurn(
                 role: message.role == .user ? .user : .assistant,
-                content: message.text
+                text: message.text
             )
         }
     }
@@ -235,7 +193,7 @@ final class ChatModel {
 
     func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, isReady, !isGenerating, session != nil else { return }
+        guard !prompt.isEmpty, isReady, !isGenerating else { return }
 
         draft = ""
         messages.append(ChatMessage(role: .user, text: prompt))
@@ -257,8 +215,6 @@ final class ChatModel {
     }
 
     private func startGeneration(prompt: String) {
-        guard let session else { return }
-
         let runID = UUID()
         currentRunID = runID
         isStopping = false
@@ -268,10 +224,11 @@ final class ChatModel {
             ChatMessage(id: assistantID, role: .assistant, text: "", isStreaming: true))
         isGenerating = true
 
+        let engine = self.engine
+
         generationTask = Task { [weak self] in
             guard let self else { return }
 
-            var stopReason: GenerateStopReason?
             var tokensPerSecond: Double?
             var wasCancelled = false
 
@@ -301,7 +258,7 @@ final class ChatModel {
             }
 
             do {
-                for try await event in session.streamDetails(to: prompt) {
+                for try await event in engine.stream(prompt: prompt) {
                     if Task.isCancelled {
                         wasCancelled = true
                         break
@@ -310,14 +267,11 @@ final class ChatModel {
                     case .reasoning(let chunk):
                         pendingReasoning += chunk
                         flushIfNeeded()
-                    case .chunk(let chunk):
+                    case .text(let chunk):
                         pendingText += chunk
                         flushIfNeeded()
-                    case .info(let info):
-                        stopReason = info.stopReason
-                        tokensPerSecond = info.tokensPerSecond
-                    default:
-                        break
+                    case .info(let speed):
+                        tokensPerSecond = speed
                     }
                 }
             } catch is CancellationError {
@@ -336,7 +290,6 @@ final class ChatModel {
                 runID: runID,
                 assistantID: assistantID,
                 cancelled: wasCancelled,
-                stopReason: stopReason,
                 tokensPerSecond: tokensPerSecond
             )
         }
@@ -355,8 +308,7 @@ final class ChatModel {
         await generationTask?.value
         messages.removeAll()
         historyStore.clear()
-        guard let session else { return }
-        await session.clear()
+        await engine.clear()
     }
 
     private func append(_ chunk: String, to id: UUID) {
@@ -375,7 +327,6 @@ final class ChatModel {
         runID: UUID,
         assistantID: UUID,
         cancelled: Bool,
-        stopReason: GenerateStopReason?,
         tokensPerSecond: Double?
     ) {
         // A stale task must not touch state owned by a newer generation.
@@ -408,173 +359,29 @@ final class ChatModel {
     #if DEBUG
         /// Run the app with `--smoke-test` to verify the model end to end from the CLI.
         func runSmokeTest() async {
-            await load()
-
-            guard case .ready = phase, let session else {
-                print("SMOKE FAILED: model is not ready: \(phase)")
-                exit(1)
-            }
-
-            print("SMOKE: model loaded")
-
-            let prompts = [
-                "Столица Австралии? Ответь одним предложением.",
-                "А сколько примерно людей там живёт? Ответь одним предложением.",
-            ]
-
-            for (turn, prompt) in prompts.enumerated() {
-                var reasoning = ""
-                var answer = ""
-                var tokensPerSecond: Double?
-
-                do {
-                    for try await event in session.streamDetails(to: prompt) {
-                        switch event {
-                        case .reasoning(let chunk):
-                            reasoning += chunk
-                        case .chunk(let chunk):
-                            answer += chunk
-                        case .info(let info):
-                            tokensPerSecond = info.tokensPerSecond
-                        default:
-                            break
-                        }
-                    }
-                } catch {
-                    print("SMOKE FAILED on turn \(turn + 1): \(error)")
-                    exit(1)
-                }
-
-                let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-                print("SMOKE REASONING \(turn + 1): \(reasoning.count) chars")
-                print("SMOKE ANSWER \(turn + 1): \(trimmed.count) chars")
-                if let tokensPerSecond {
-                    print(
-                        String(
-                            format: "SMOKE SPEED %d: %.1f tok/s", turn + 1,
-                            tokensPerSecond))
-                }
-                print(trimmed)
-
-                guard !trimmed.isEmpty else {
-                    print(
-                        "SMOKE FAILED on turn \(turn + 1): answer is empty, the model likely ran out of tokens while reasoning"
-                    )
-                    exit(1)
-                }
-                guard !trimmed.contains(" thinking"), !trimmed.contains(" response") else {
-                    print("SMOKE FAILED on turn \(turn + 1): reasoning tags leaked into the answer")
-                    exit(1)
-                }
-                guard Self.containsCyrillic(trimmed), Self.containsCyrillic(reasoning) else {
-                    print("SMOKE FAILED on turn \(turn + 1): expected Russian answer and reasoning")
-                    exit(1)
-                }
-            }
-
-            print("SMOKE OK")
-            exit(0)
+            await engine.runSmokeTest()
         }
 
-        private static func containsCyrillic(_ text: String) -> Bool {
-            text.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
+        /// A ready conversation backed by `PreviewInferenceEngine`.
+        static func preview() -> ChatModel {
+            let model = ChatModel(engine: PreviewInferenceEngine())
+            model.phase = .ready
+            return model
+        }
+
+        static func previewWithConversation() -> ChatModel {
+            let model = preview()
+            model.messages = [
+                ChatMessage(role: .user, text: "Привет! Что ты умеешь?"),
+                ChatMessage(
+                    role: .assistant,
+                    text: "Я работаю прямо на устройстве: могу ответить на вопрос, объяснить код или помочь с текстом.",
+                    reasoning:
+                        "Пользователь здоровается и спрашивает о возможностях. Отвечу кратко и предложу примеры.",
+                    tokensPerSecond: 42
+                ),
+            ]
+            return model
         }
     #endif
 }
-
-// MARK: - Hugging Face integration
-
-/// Bridges `swift-huggingface` into the downloader protocol used by mlx-swift-lm.
-private struct HubDownloader: MLXLMCommon.Downloader {
-    private let client: HubClient
-
-    init(client: HubClient = HubClient()) {
-        self.client = client
-    }
-
-    nonisolated func download(
-        id: String,
-        revision: String?,
-        matching patterns: [String],
-        useLatest: Bool,
-        progressHandler: @Sendable @escaping (Progress) -> Void
-    ) async throws -> URL {
-        guard let repoID = Repo.ID(rawValue: id) else {
-            throw DownloaderError.invalidRepositoryID(id)
-        }
-
-        return try await client.downloadSnapshot(
-            of: repoID,
-            revision: revision ?? "main",
-            matching: patterns,
-            progressHandler: { progress in
-                progressHandler(progress)
-            }
-        )
-    }
-}
-
-private enum DownloaderError: LocalizedError {
-    case invalidRepositoryID(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .invalidRepositoryID(let id):
-            "Invalid Hugging Face repository id: \(id)"
-        }
-    }
-}
-
-/// Loads the tokenizer files that ship next to the weights.
-private struct HuggingFaceTokenizerLoader: MLXLMCommon.TokenizerLoader {
-    nonisolated func load(from directory: URL) async throws -> any MLXLMCommon.Tokenizer {
-        let upstream = try await AutoTokenizer.from(modelFolder: directory)
-        return TokenizerBridge(upstream)
-    }
-}
-
-/// Adapts a swift-transformers tokenizer to the protocol mlx-swift-lm expects.
-private struct TokenizerBridge: MLXLMCommon.Tokenizer {
-    private let upstream: any Tokenizers.Tokenizer
-
-    init(_ upstream: any Tokenizers.Tokenizer) {
-        self.upstream = upstream
-    }
-
-    nonisolated func encode(text: String, addSpecialTokens: Bool) -> [Int] {
-        upstream.encode(text: text, addSpecialTokens: addSpecialTokens)
-    }
-
-    nonisolated func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String {
-        upstream.decode(tokens: tokenIds, skipSpecialTokens: skipSpecialTokens)
-    }
-
-    nonisolated func convertTokenToId(_ token: String) -> Int? {
-        upstream.convertTokenToId(token)
-    }
-
-    nonisolated func convertIdToToken(_ id: Int) -> String? {
-        upstream.convertIdToToken(id)
-    }
-
-    nonisolated var bosToken: String? { upstream.bosToken }
-    nonisolated var eosToken: String? { upstream.eosToken }
-    nonisolated var unknownToken: String? { upstream.unknownToken }
-
-    nonisolated func applyChatTemplate(
-        messages: [[String: any Sendable]],
-        tools: [[String: any Sendable]]?,
-        additionalContext: [String: any Sendable]?
-    ) throws -> [Int] {
-        do {
-            return try upstream.applyChatTemplate(
-                messages: messages, tools: tools, additionalContext: additionalContext)
-        } catch Tokenizers.TokenizerError.missingChatTemplate {
-            throw MLXLMCommon.TokenizerError.missingChatTemplate
-        }
-    }
-}
-
-#if canImport(Darwin)
-    import Darwin
-#endif
