@@ -104,6 +104,9 @@ struct ContentView: View {
                 if CommandLine.arguments.contains("--smoke-test") {
                     await model.runSmokeTest()
                 }
+                if CommandLine.arguments.contains("--tools-smoke-test") {
+                    await AgentTools.runSmokeTest()
+                }
             #endif
         }
     }

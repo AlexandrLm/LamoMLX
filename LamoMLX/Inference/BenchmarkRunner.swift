@@ -214,7 +214,7 @@ final class BenchmarkRunner {
                     switch event {
                     case .text(let chunk):
                         answer += chunk
-                    case .reasoning:
+                    case .reasoning, .tool:
                         break
                     case .info(let tokensPerSecond):
                         speed = tokensPerSecond

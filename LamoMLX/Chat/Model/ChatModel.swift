@@ -23,6 +23,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var endedWithoutAnswer: Bool
     /// Generation speed reported by the engine at the end of the turn.
     var tokensPerSecond: Double?
+    /// Tool calls made while producing this answer.
+    var toolActivities: [ToolActivity]
 
     init(
         id: UUID = UUID(),
@@ -31,7 +33,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         reasoning: String = "",
         isStreaming: Bool = false,
         endedWithoutAnswer: Bool = false,
-        tokensPerSecond: Double? = nil
+        tokensPerSecond: Double? = nil,
+        toolActivities: [ToolActivity] = []
     ) {
         self.id = id
         self.role = role
@@ -40,6 +43,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         self.isStreaming = isStreaming
         self.endedWithoutAnswer = endedWithoutAnswer
         self.tokensPerSecond = tokensPerSecond
+        self.toolActivities = toolActivities
     }
 }
 
@@ -433,6 +437,8 @@ final class ChatModel {
                         flushIfNeeded()
                     case .info(let speed):
                         tokensPerSecond = speed
+                    case .tool(let activity):
+                        self.updateToolActivity(activity, in: assistantID)
                     }
                 }
             } catch is CancellationError {
@@ -488,6 +494,18 @@ final class ChatModel {
         scrollTick += 1
     }
 
+    private func updateToolActivity(_ activity: ToolActivity, in id: UUID) {
+        guard let messageIndex = messages.firstIndex(where: { $0.id == id }) else { return }
+        if let activityIndex = messages[messageIndex].toolActivities.firstIndex(
+            where: { $0.id == activity.id }
+        ) {
+            messages[messageIndex].toolActivities[activityIndex] = activity
+        } else {
+            messages[messageIndex].toolActivities.append(activity)
+        }
+        scrollTick += 1
+    }
+
     private func finishStreaming(
         runID: UUID,
         assistantID: UUID,
@@ -505,8 +523,18 @@ final class ChatModel {
             messages[index].tokensPerSecond = tokensPerSecond
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
-            // that only reasoned still has something to show.
-            if messages[index].text.isEmpty, messages[index].reasoning.isEmpty {
+            // that only reasoned or ran tools still has something to show.
+            if cancelled {
+                for activityIndex in messages[index].toolActivities.indices
+                where messages[index].toolActivities[activityIndex].state == .running {
+                    messages[index].toolActivities[activityIndex] =
+                        messages[index].toolActivities[activityIndex].replacing(state: .failed)
+                }
+            }
+
+            if messages[index].text.isEmpty, messages[index].reasoning.isEmpty,
+                messages[index].toolActivities.isEmpty
+            {
                 expandedReasoningIDs.remove(assistantID)
                 messages.remove(at: index)
             } else if !cancelled, messages[index].text.isEmpty {
