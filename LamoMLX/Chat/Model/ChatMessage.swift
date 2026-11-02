@@ -1,0 +1,43 @@
+import Foundation
+
+/// One message in the conversation shown by the UI.
+struct ChatMessage: Identifiable, Equatable, Sendable {
+    enum Role: Sendable {
+        case user
+        case assistant
+    }
+
+    let id: UUID
+    let role: Role
+    var text: String
+    /// Private reasoning the model produced before its answer, if any.
+    var reasoning: String
+    var isStreaming: Bool
+    /// The model ran out of its token budget while still reasoning, so the
+    /// answer never started. The UI offers a retry instead of an empty bubble.
+    var endedWithoutAnswer: Bool
+    /// Generation speed reported by the engine at the end of the turn.
+    var tokensPerSecond: Double?
+    /// Tool calls made while producing this answer.
+    var toolActivities: [ToolActivity]
+
+    init(
+        id: UUID = UUID(),
+        role: Role,
+        text: String,
+        reasoning: String = "",
+        isStreaming: Bool = false,
+        endedWithoutAnswer: Bool = false,
+        tokensPerSecond: Double? = nil,
+        toolActivities: [ToolActivity] = []
+    ) {
+        self.id = id
+        self.role = role
+        self.text = text
+        self.reasoning = reasoning
+        self.isStreaming = isStreaming
+        self.endedWithoutAnswer = endedWithoutAnswer
+        self.tokensPerSecond = tokensPerSecond
+        self.toolActivities = toolActivities
+    }
+}
