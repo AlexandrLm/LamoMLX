@@ -6,6 +6,10 @@ import MLXLMCommon
 import Observation
 import Tokenizers
 
+#if os(iOS)
+    import UIKit
+#endif
+
 /// One message in the conversation shown by the UI.
 struct ChatMessage: Identifiable, Equatable, Sendable {
     enum Role: Sendable {
@@ -70,18 +74,31 @@ final class ChatModel {
     /// A stop was requested and the streaming task has not unwound yet. The
     /// input bar keeps showing Stop (disabled) until the task finishes.
     private(set) var isStopping = false
+    /// True once a download was attempted, so a failure can offer "Continue".
+    private(set) var hasStartedDownload = false
     /// Bumped whenever streamed text is published. The conversation view uses
     /// this as the single auto-scroll trigger for streaming updates.
     private(set) var scrollTick = 0
 
     var draft = ""
 
+    private let historyStore = ChatHistoryStore()
     private var container: ModelContainer?
     private var session: ChatSession?
     private var generationTask: Task<Void, Never>?
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
     private var currentRunID: UUID?
+
+    init() {
+        messages = historyStore.load().map { stored in
+            ChatMessage(
+                role: stored.role == "user" ? .user : .assistant,
+                text: stored.text,
+                reasoning: stored.reasoning
+            )
+        }
+    }
 
     var isReady: Bool {
         if case .ready = phase { return true }
@@ -99,6 +116,7 @@ final class ChatModel {
         }
 
         phase = .downloading(0)
+        hasStartedDownload = true
 
         #if targetEnvironment(simulator)
             phase = .failed(
@@ -111,6 +129,9 @@ final class ChatModel {
         // less headroom, so keep the reusable buffer cache small.
         #if os(iOS)
             Memory.cacheLimit = 64 * 1024 * 1024
+            // A one-gigabyte download should survive the screen locking.
+            UIApplication.shared.isIdleTimerDisabled = true
+            defer { UIApplication.shared.isIdleTimerDisabled = false }
         #endif
 
         do {
@@ -149,6 +170,7 @@ final class ChatModel {
             self.session = ChatSession(
                 container,
                 instructions: Self.systemPrompt,
+                history: Self.chatHistory(from: messages),
                 generateParameters: parameters
             )
             phase = .ready
@@ -173,6 +195,31 @@ final class ChatModel {
         Memory.clearCache()
         messages.removeAll()
         phase = .idle
+    }
+
+    /// Rebuilds the session context from visible text only. Recorded reasoning
+    /// is not replayed: model templates strip old thoughts anyway.
+    private static func chatHistory(from messages: [ChatMessage]) -> [Chat.Message] {
+        messages.compactMap { message in
+            guard !message.text.isEmpty else { return nil }
+            return Chat.Message(
+                role: message.role == .user ? .user : .assistant,
+                content: message.text
+            )
+        }
+    }
+
+    private func persistConversation() {
+        historyStore.save(
+            messages.compactMap { message in
+                guard !message.isStreaming, !message.text.isEmpty else { return nil }
+                return StoredChatMessage(
+                    role: message.role == .user ? "user" : "assistant",
+                    text: message.text,
+                    reasoning: message.reasoning
+                )
+            }
+        )
     }
 
     private func updateDownloadProgress(_ fraction: Double) {
@@ -307,6 +354,7 @@ final class ChatModel {
         stop()
         await generationTask?.value
         messages.removeAll()
+        historyStore.clear()
         guard let session else { return }
         await session.clear()
     }
@@ -347,6 +395,8 @@ final class ChatModel {
                 messages[index].endedWithoutAnswer = true
             }
         }
+        persistConversation()
+
         isGenerating = false
         isStopping = false
         generationTask = nil

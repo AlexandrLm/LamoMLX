@@ -159,7 +159,7 @@ struct ContentView: View {
                 .frame(maxWidth: 460)
                 .textSelection(.enabled)
 
-            Button("Повторить") {
+            Button(model.hasStartedDownload ? "Продолжить" : "Повторить") {
                 model.retry()
             }
             .buttonStyle(.borderedProminent)
