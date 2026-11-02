@@ -42,6 +42,14 @@ extension ChatModel {
     }
 
     func applyVariant(_ newVariant: ModelVariant) {
+        // Switching from a failed first load should not leave a prompt queued
+        // for the old checkpoint. Put it back into the composer instead.
+        if let pendingPrompt, draft.isEmpty {
+            draft = pendingPrompt
+        }
+        pendingPrompt = nil
+        isPreparingModel = false
+
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
     }
@@ -100,7 +108,10 @@ extension ChatModel {
     func retry() {
         guard case .failed = phase else { return }
         phase = .idle
-        Task { await load() }
+        if pendingPrompt != nil {
+            isPreparingModel = true
+        }
+        Task { await loadAndSendPending() }
     }
 
     func unload() async {
@@ -110,6 +121,8 @@ extension ChatModel {
         await settingsApplyTask?.value
         settingsApplyTask = nil
         settingsNeedApply = false
+        pendingPrompt = nil
+        isPreparingModel = false
         await engine.unload()
         messages.removeAll()
         expandedReasoningIDs.removeAll()

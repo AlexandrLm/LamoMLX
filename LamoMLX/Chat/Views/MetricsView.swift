@@ -5,8 +5,9 @@ import SwiftUI
     import Darwin
 #endif
 
-/// Read-only dashboard with the model geometry, MLX/device memory and the
-/// current conversation's context estimate.
+/// Read-only dashboard. The top answers the four questions users ask most
+/// often — memory, context, speed and cache — and the cards below add detail
+/// without turning the screen into a wall of numbers.
 struct MetricsView: View {
     let model: ChatModel
 
@@ -20,8 +21,9 @@ struct MetricsView: View {
                 let energy = EnergyProbe.snapshot()
 
                 ScrollView {
-                    VStack(spacing: 16) {
-                        modelCard
+                    VStack(spacing: 14) {
+                        modelHeader
+                        summaryGrid(snapshot: snapshot)
                         memoryCard(snapshot: snapshot, footprint: footprint)
                         energyCard(snapshot: energy, turnEnergy: model.lastTurnEnergy)
                         conversationCard
@@ -29,9 +31,10 @@ struct MetricsView: View {
                         footnote
                     }
                     .padding(20)
-                    .frame(maxWidth: 560)
+                    .frame(maxWidth: 620)
                     .frame(maxWidth: .infinity)
                 }
+                .scrollIndicators(.hidden)
             }
             .navigationTitle("Показатели")
             #if os(iOS)
@@ -51,27 +54,50 @@ struct MetricsView: View {
         #endif
     }
 
-    // MARK: - Model
+    // MARK: - Header
 
-    private var modelCard: some View {
-        MetricsCard(title: "Модель") {
-            MetricRow(label: "Состояние", value: phaseLabel)
-            MetricRow(label: "Параметры", value: "1,73 млрд")
-            MetricRow(label: "Веса", value: Self.size(model.variant.weightsBytes))
-            MetricRow(
-                label: "Формат",
-                value: "\(model.variant.bits)-bit · \(ModelGeometry.layerCount) слоя"
-            )
-            MetricRow(
-                label: "Контекст, токенов",
-                value: model.settings.contextTokens.formatted()
-            )
-            MetricRow(
-                label: "KV-кэш",
-                value:
-                    "\(Self.size(ModelGeometry.kvBytesPerToken))/токен · до \(Self.size(ModelGeometry.kvCacheBytes(contextTokens: model.settings.contextTokens)))"
-            )
+    private var modelHeader: some View {
+        HStack(alignment: .top, spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.accentColor.opacity(0.12))
+
+                Image(systemName: "cpu")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(.tint)
+            }
+            .frame(width: 52, height: 52)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(model.variant.title)
+                    .font(.headline)
+
+                Text(
+                    "\(ModelGeometry.layerCount) слоя · \(Self.size(model.variant.weightsBytes)) весов"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            Text(phaseLabel)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(phaseColor)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(phaseColor.opacity(0.12), in: Capsule())
+                .lineLimit(1)
         }
+        .padding(18)
+        .background(
+            Color.primary.opacity(0.035),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.05))
+        )
     }
 
     private var phaseLabel: String {
@@ -81,22 +107,81 @@ struct MetricsView: View {
         case .downloading(let progress):
             "Скачивание \(Int(progress * 100))%"
         case .loading:
-            "Загрузка в память"
+            "Загрузка"
         case .failed:
-            "Ошибка загрузки"
+            "Ошибка"
         case .ready:
-            model.isGenerating ? "Генерирует ответ" : "Готова"
+            model.isGenerating ? "Отвечает" : "Готова"
+        }
+    }
+
+    private var phaseColor: Color {
+        switch model.phase {
+        case .idle:
+            .secondary
+        case .downloading, .loading:
+            .orange
+        case .failed:
+            .red
+        case .ready:
+            model.isGenerating ? .accentColor : .green
+        }
+    }
+
+    // MARK: - Overview
+
+    private func summaryGrid(snapshot: Memory.Snapshot?) -> some View {
+        let fraction = contextFraction
+        let contextTint: Color =
+            fraction > 0.85 ? .red : fraction > 0.65 ? .orange : .accentColor
+
+        return LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10),
+            ],
+            spacing: 10
+        ) {
+            MetricTile(
+                title: "MLX память",
+                value: snapshot.map { Self.size($0.activeMemory) } ?? "—",
+                icon: "memorychip",
+                detail: snapshot.map { "пик \(Self.size($0.peakMemory))" }
+                    ?? "модель не загружена"
+            )
+
+            MetricTile(
+                title: "Контекст",
+                value: "\(estimatedTokens.formatted()) / \(contextLimit.formatted())",
+                icon: "text.alignleft",
+                detail: "\(contextPercent)% использовано",
+                tint: contextTint,
+                progress: fraction
+            )
+
+            MetricTile(
+                title: "Скорость",
+                value: speedLabel,
+                icon: "speedometer",
+                detail: "последний ответ"
+            )
+
+            MetricTile(
+                title: "KV-кэш",
+                value: "≈ \(Self.size(estimatedKVCacheBytes))",
+                icon: "internaldrive",
+                detail: "до \(Self.size(maxKVCacheBytes))"
+            )
         }
     }
 
     // MARK: - Memory
 
     private func memoryCard(snapshot: Memory.Snapshot?, footprint: Int) -> some View {
-        MetricsCard(title: "Память") {
+        MetricsCard(title: "Память", icon: "memorychip") {
             if let snapshot {
-                MetricRow(label: "MLX активные", value: Self.size(snapshot.activeMemory))
                 MetricRow(
-                    label: "MLX пул",
+                    label: "Пул MLX",
                     value: "\(Self.size(snapshot.cacheMemory)) / \(Self.size(Memory.cacheLimit))"
                 )
                 MetricRow(label: "Пик MLX", value: Self.size(snapshot.peakMemory))
@@ -104,6 +189,9 @@ struct MetricsView: View {
             } else {
                 MetricRow(label: "MLX", value: "Не загружен")
             }
+
+            Divider()
+                .opacity(0.45)
 
             MetricRow(label: "Процесс", value: Self.size(footprint))
             MetricRow(
@@ -116,13 +204,21 @@ struct MetricsView: View {
     // MARK: - Energy
 
     private func energyCard(snapshot: EnergySnapshot, turnEnergy: TurnEnergy?) -> some View {
-        MetricsCard(title: "Энергия") {
+        MetricsCard(
+            title: "Энергия",
+            icon: "bolt.fill",
+            subtitle: Self.thermalLabel(snapshot.thermalState)
+        ) {
             MetricRow(
-                label: "Процесс, с запуска",
-                value: Self.energyLabel(
-                    snapshot.processEnergyNanojoules.map { Double($0) / 1_000_000_000 })
+                label: "За последний ответ",
+                value: Self.energyLabel(turnEnergy?.joules)
             )
-            MetricRow(label: "Последний ответ", value: Self.energyLabel(turnEnergy?.joules))
+            MetricRow(
+                label: "С запуска",
+                value: Self.energyLabel(
+                    snapshot.processEnergyNanojoules.map { Double($0) / 1_000_000_000 }
+                )
+            )
 
             #if os(iOS)
                 MetricRow(label: "Батарея", value: Self.batteryLabel(snapshot.batteryLevel))
@@ -131,40 +227,19 @@ struct MetricsView: View {
                     value: Self.batteryDeltaLabel(turnEnergy?.batteryDeltaPoints)
                 )
             #endif
-
-            MetricRow(label: "Нагрев", value: Self.thermalLabel(snapshot.thermalState))
         }
     }
 
     // MARK: - Conversation
 
     private var conversationCard: some View {
-        MetricsCard(title: "Диалог") {
+        MetricsCard(title: "Диалог", icon: "bubble.left.and.bubble.right") {
             MetricRow(label: "Сообщений", value: model.messages.count.formatted())
             MetricRow(label: "Символов", value: textCharacterCount.formatted())
-            contextRow
-            MetricRow(label: "KV-кэш", value: "≈ \(Self.size(estimatedKVCacheBytes))")
-            MetricRow(label: "Скорость", value: speedLabel)
-        }
-    }
-
-    private var contextRow: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                Text("Контекст, токенов")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                Text("≈ \(estimatedTokens.formatted()) / \(contextLimit.formatted())")
-                    .font(.callout.weight(.medium))
-                    .monospacedDigit()
-            }
-
-            ProgressView(
-                value: min(Double(estimatedTokens), Double(contextLimit)),
-                total: Double(contextLimit)
+            MetricRow(
+                label: "Системный промт",
+                value: "\(promptCharacterCount.formatted()) символов"
             )
-            .tint(.accentColor)
         }
     }
 
@@ -172,18 +247,34 @@ struct MetricsView: View {
         model.messages.reduce(0) { $0 + $1.text.count }
     }
 
-    /// Rough estimate: the model's tokenizer needs ~3 characters per token for
-    /// mixed Russian and English text.
+    private var promptCharacterCount: Int {
+        model.settings.effectiveSystemPrompt?.count ?? 0
+    }
+
+    /// Rough estimate: the tokenizer needs ~3 characters per token for mixed
+    /// Russian and English text.
     private var estimatedTokens: Int {
-        ((model.settings.effectiveSystemPrompt?.count ?? 0) + textCharacterCount) / 3
+        (promptCharacterCount + textCharacterCount) / 3
     }
 
     private var contextLimit: Int {
         model.settings.contextTokens
     }
 
+    private var contextFraction: Double {
+        min(1, Double(estimatedTokens) / Double(max(contextLimit, 1)))
+    }
+
+    private var contextPercent: Int {
+        Int((contextFraction * 100).rounded())
+    }
+
     private var estimatedKVCacheBytes: Int {
         ModelGeometry.kvCacheBytes(contextTokens: min(estimatedTokens, contextLimit))
+    }
+
+    private var maxKVCacheBytes: Int {
+        ModelGeometry.kvCacheBytes(contextTokens: contextLimit)
     }
 
     private var speedLabel: String {
@@ -197,23 +288,31 @@ struct MetricsView: View {
     // MARK: - System
 
     private var systemFooter: some View {
-        HStack(spacing: 14) {
-            Label(
+        HStack(spacing: 8) {
+            systemPill(
                 Self.thermalLabel(ProcessInfo.processInfo.thermalState),
                 systemImage: "thermometer.medium"
             )
 
-            Spacer(minLength: 8)
-
-            Label(
+            systemPill(
                 ProcessInfo.processInfo.isLowPowerModeEnabled
                     ? "Экономия энергии" : "Обычный режим",
                 systemImage: "bolt"
             )
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func systemPill(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(
+                Color.primary.opacity(0.035),
+                in: Capsule()
+            )
     }
 
     private var footnote: some View {
@@ -229,6 +328,8 @@ struct MetricsView: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 2)
     }
+
+    // MARK: - Formatting
 
     private static func thermalLabel(_ state: ProcessInfo.ThermalState) -> String {
         switch state {
@@ -260,8 +361,6 @@ struct MetricsView: View {
         let points = abs(delta).formatted(.number.precision(.fractionLength(0)))
         return "\(delta < 0 ? "−" : "+")\(points)%"
     }
-
-    // MARK: - Helpers
 
     private static func size(_ bytes: Int) -> String {
         guard bytes > 0 else { return "—" }

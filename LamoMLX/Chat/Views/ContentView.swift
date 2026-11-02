@@ -26,10 +26,8 @@ struct ContentView: View {
         NavigationStack {
             Group {
                 switch model.phase {
-                case .idle:
-                    WelcomeView(model: model, library: library) {
-                        Task { await model.load() }
-                    }
+                case .idle, .ready:
+                    conversationView
                 case .downloading(let progress):
                     ModelDownloadView(
                         progress: progress,
@@ -44,8 +42,6 @@ struct ContentView: View {
                     ) {
                         model.retry()
                     }
-                case .ready:
-                    conversationView
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -128,7 +124,11 @@ struct ContentView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 24) {
                     if model.messages.isEmpty {
-                        ConversationEmptyView()
+                        ConversationEmptyView(
+                            willLoadModel: !model.isReady,
+                            modelSummary:
+                                "\(model.variant.title) · \(model.variant.approximateSize)"
+                        )
                     }
 
                     ForEach(model.messages) { message in

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Native grouped settings screen: model library above, generation parameters
-/// below. Downloading and deleting happen here; selecting a downloaded model
-/// makes it active and, if needed, rebuilds the chat session.
+/// Block-based settings screen: model library, system prompt, generation
+/// parameters and benchmark live in separate cards. Downloads, selection and
+/// deletion keep their existing behavior.
 struct SettingsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -20,12 +20,27 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                modelsSection
-                systemPromptSection
-                generationSection
-                benchmarkSection
+            ScrollView {
+                VStack(spacing: 16) {
+                    modelsCard
+                    systemPromptCard
+                    generationCard
+                    benchmarkCard
+
+                    Text("Изменения сохраняются автоматически и применятся после закрытия.")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 2)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
             .navigationTitle("Настройки")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -87,38 +102,54 @@ struct SettingsView: View {
 
     // MARK: - Models
 
-    private var modelsSection: some View {
-        Section {
+    private var downloadedCount: Int {
+        ModelCatalog.variants.filter { library.isDownloaded($0) }.count
+    }
+
+    private var modelsCard: some View {
+        SettingsCard(
+            title: "Модели",
+            icon: "square.stack.3d.up",
+            subtitle: "\(downloadedCount) из \(ModelCatalog.variants.count)"
+        ) {
             if model.isBusy {
-                HStack(spacing: 10) {
+                HStack(spacing: 9) {
                     ProgressView()
                         .controlSize(.small)
                     Text(busyLabel)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                .font(.footnote)
             }
 
-            ForEach(ModelCatalog.variants) { variant in
-                ModelRow(
-                    variant: variant,
-                    state: library.status(for: variant),
-                    isSelected: variant.id == model.variant.id,
-                    isSelectionEnabled: canSelect(variant),
-                    canDelete: canDelete(variant),
-                    canDownload: library.activeDownloadID == nil && !model.isBusy,
-                    onSelect: { select(variant) },
-                    onDownload: { library.download(variant) },
-                    onDelete: {
-                        pendingDeletion = variant
-                        showsDeleteConfirmation = true
+            VStack(spacing: 0) {
+                ForEach(ModelCatalog.variants) { variant in
+                    ModelRow(
+                        variant: variant,
+                        state: library.status(for: variant),
+                        isSelected: variant.id == model.variant.id,
+                        isSelectionEnabled: canSelect(variant),
+                        canDelete: canDelete(variant),
+                        canDownload: library.activeDownloadID == nil && !model.isBusy,
+                        onSelect: { select(variant) },
+                        onDownload: { library.download(variant) },
+                        onDelete: {
+                            pendingDeletion = variant
+                            showsDeleteConfirmation = true
+                        }
+                    )
+
+                    if variant.id != ModelCatalog.variants.last?.id {
+                        Divider()
+                            .padding(.leading, 34)
                     }
-                )
+                }
             }
-        } header: {
-            Text("Модели")
-        } footer: {
+
             Text(modelsFooter)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -192,8 +223,12 @@ struct SettingsView: View {
 
     // MARK: - System prompt
 
-    private var systemPromptSection: some View {
-        Section {
+    private var systemPromptCard: some View {
+        SettingsCard(
+            title: "Системный промт",
+            icon: "text.bubble",
+            subtitle: "\(draft.systemPrompt.count.formatted()) символов"
+        ) {
             ZStack(alignment: .topLeading) {
                 if draft.systemPrompt.isEmpty {
                     Text("Например: отвечай кратко, дружелюбно и только по-русски.")
@@ -208,7 +243,7 @@ struct SettingsView: View {
                     .font(.callout)
                     .lineSpacing(3)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 132)
+                    .frame(minHeight: 122)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
             }
@@ -222,32 +257,31 @@ struct SettingsView: View {
             )
 
             HStack(spacing: 12) {
-                Text("\(draft.systemPrompt.count.formatted()) символов")
-                    .font(.caption)
+                Text("Пустое поле отключает инструкцию")
+                    .font(.caption2)
                     .foregroundStyle(.tertiary)
-                    .monospacedDigit()
 
                 Spacer(minLength: 8)
 
-                Button("Вернуть стандартный") {
+                Button("Стандартный") {
                     draft.systemPrompt = ModelCatalog.systemPrompt
                 }
                 .font(.caption.weight(.medium))
                 .disabled(draft.systemPrompt == ModelCatalog.systemPrompt)
+                .help("Вернуть стандартный системный промт")
             }
-        } header: {
-            Text("Системный промт")
-        } footer: {
-            Text(
-                "Задаёт роль и стиль ответов. Пустое поле отключает системную инструкцию. Изменения применятся после закрытия настроек."
-            )
+
         }
     }
 
     // MARK: - Generation
 
-    private var generationSection: some View {
-        Section {
+    private var generationCard: some View {
+        SettingsCard(
+            title: "Генерация",
+            icon: "slider.horizontal.3",
+            subtitle: "\(draft.contextTokens / 1024)K контекст"
+        ) {
             SliderRow(
                 title: "Температура",
                 valueText: decimal(draft.temperature),
@@ -278,7 +312,9 @@ struct SettingsView: View {
 
             Stepper(value: $draft.maxTokens, in: 128...4096, step: 128) {
                 settingValueRow(
-                    "Максимум ответа", value: "\(draft.maxTokens.formatted()) токенов")
+                    "Максимум ответа",
+                    value: "\(draft.maxTokens.formatted()) токенов"
+                )
             }
 
             Picker(selection: $draft.contextTokens) {
@@ -293,28 +329,36 @@ struct SettingsView: View {
             }
             .pickerStyle(.menu)
 
-            Button("Сбросить параметры") {
-                var reset = GenerationSettings.defaults
-                reset.systemPrompt = draft.systemPrompt
-                draft = reset
-            }
-            .font(.callout)
-        } header: {
-            Text("Генерация")
-        } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Изменения применятся после закрытия настроек.")
-                Text(
-                    "KV-кэш при \(contextLabel(draft.contextTokens)): ≈ \(size(draft.estimatedKVCacheBytes))."
+            Divider()
+                .opacity(0.45)
+
+            HStack(spacing: 8) {
+                Label(
+                    "KV-кэш ≈ \(size(draft.estimatedKVCacheBytes))",
+                    systemImage: "memorychip"
                 )
-                if draft.contextTokens > 32_768 {
-                    Label(
-                        "Большой контекст может не поместиться в память телефона.",
-                        systemImage: "exclamationmark.triangle"
-                    )
-                    .foregroundStyle(.orange)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+                Spacer(minLength: 8)
+
+                Button("Сбросить") {
+                    var reset = GenerationSettings.defaults
+                    reset.systemPrompt = draft.systemPrompt
+                    draft = reset
                 }
+                .font(.caption.weight(.medium))
             }
+
+            if draft.contextTokens > 32_768 {
+                Label(
+                    "Большой контекст может не поместиться в память телефона.",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.caption)
+                .foregroundStyle(.orange)
+            }
+
         }
     }
 
@@ -367,20 +411,41 @@ struct SettingsView: View {
 
     // MARK: - Benchmark
 
-    private var benchmarkSection: some View {
-        Section {
+    private var benchmarkCard: some View {
+        SettingsCard(title: "Проверка", icon: "chart.bar.xaxis") {
             NavigationLink {
                 BenchmarkView(model: model, library: library)
             } label: {
-                Label("Бенчмарк моделей", systemImage: "chart.bar.xaxis")
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.accentColor.opacity(0.1))
+
+                        Image(systemName: "chart.bar.xaxis")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(.tint)
+                    }
+                    .frame(width: 36, height: 36)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Бенчмарк моделей")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(.primary)
+                        Text("Скорость, память и качество")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .disabled(model.isBusy || model.isGenerating)
-        } header: {
-            Text("Проверка")
-        } footer: {
-            Text(
-                "Сравните скорость, память и качество выбранных квантизаций на коротких заданиях."
-            )
         }
     }
 

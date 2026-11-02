@@ -44,6 +44,12 @@ final class ChatModel {
     var expandedReasoningIDs: Set<UUID> = []
     /// A download failed and can be resumed after returning to the foreground.
     var offersDownloadResume = false
+    /// First prompt typed before the model was loaded. It is sent as soon as
+    /// the checkpoint is ready, so the message is not lost behind setup UI.
+    var pendingPrompt: String?
+    /// Covers the short gap between tapping Send and `load()` entering its
+    /// downloading/loading phase.
+    var isPreparingModel = false
 
     var draft = ""
 
@@ -79,7 +85,9 @@ final class ChatModel {
     }
 
     var isBusy: Bool {
-        if isSwitchingVariant || settingsApplyTask != nil { return true }
+        if isSwitchingVariant || isPreparingModel || settingsApplyTask != nil {
+            return true
+        }
         switch phase {
         case .downloading, .loading:
             return true

@@ -3,9 +3,38 @@ import Foundation
 extension ChatModel {
     func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, isReady, !isGenerating, !isBusy else { return }
+        guard !prompt.isEmpty, !isGenerating, !isBusy, pendingPrompt == nil else {
+            return
+        }
 
-        draft = ""
+        switch phase {
+        case .ready:
+            draft = ""
+            messages.append(ChatMessage(role: .user, text: prompt))
+            startGeneration(prompt: prompt)
+
+        case .idle, .failed:
+            // The model starts loading from this message. Keep the prompt in
+            // memory and start the answer as soon as the session is ready.
+            draft = ""
+            pendingPrompt = prompt
+            isPreparingModel = true
+            Task { await loadAndSendPending() }
+
+        case .downloading, .loading:
+            break
+        }
+    }
+
+    /// Loads (and if necessary downloads) the checkpoint for the first prompt,
+    /// then starts generation with that exact message. A failure keeps the
+    /// prompt queued so `retry()` can continue where this left off.
+    func loadAndSendPending() async {
+        await load()
+        isPreparingModel = false
+
+        guard isReady, let prompt = pendingPrompt else { return }
+        pendingPrompt = nil
         messages.append(ChatMessage(role: .user, text: prompt))
         startGeneration(prompt: prompt)
     }
