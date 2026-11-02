@@ -22,14 +22,17 @@
 
 ## Что внутри
 
-- `LamoMLX/ContentView.swift` — SwiftUI-интерфейс: экран загрузки,
+- `LamoMLX/Chat/Views/ContentView.swift` — SwiftUI-интерфейс: экран загрузки,
   прогресс скачивания, лента сообщений и поле ввода.
-- `LamoMLX/MessageRow.swift` — сообщения пользователя и ассистента,
+- `LamoMLX/Chat/Views/MessageRow.swift` — сообщения пользователя и ассистента,
   сворачиваемый блок «Размышления» (по умолчанию свёрнут).
-- `LamoMLX/MarkdownText.swift` — лёгкий рендер Markdown: заголовки, списки,
-  цитаты и блоки кода.
-- `LamoMLX/ChatModel.swift` — загрузка модели, `ChatSession`, стриминг
-  ответов, отмена генерации и адаптеры для `HuggingFace`/`Tokenizers`.
+- `LamoMLX/Chat/Markdown/MarkdownText.swift` — лёгкий рендер Markdown:
+  заголовки, списки, таблицы, цитаты и блоки кода.
+- `LamoMLX/Chat/Model/ChatModel.swift` — состояние чата и транскрипт;
+  `LamoMLX/Inference/InferenceEngine.swift` — actor с загрузкой модели,
+  `ChatSession`, стримингом и отменой генерации.
+- `LamoMLX/Inference/HuggingFaceAdapters.swift` — адаптеры для
+  `HuggingFace`/`Tokenizers`.
 - Генерация: `temperature = 0.1`, `top-k = 50`, `repetition penalty = 1.1`
   (рекомендации карточки модели), максимум 2048 новых токенов.
 - LFM3 умеет «думать» перед ответом. `ChatSession.streamDetails` отдаёт
