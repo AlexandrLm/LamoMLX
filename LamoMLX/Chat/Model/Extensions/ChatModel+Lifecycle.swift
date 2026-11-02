@@ -124,6 +124,8 @@ extension ChatModel {
         pendingPrompt = nil
         isPreparingModel = false
         await engine.unload()
+        persistConversation()
+        currentConversationID = nil
         messages.removeAll()
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
@@ -141,19 +143,6 @@ extension ChatModel {
                 text: message.text
             )
         }
-    }
-
-    func persistConversation() {
-        historyStore.save(
-            messages.compactMap { message in
-                guard !message.isStreaming, !message.text.isEmpty else { return nil }
-                return StoredChatMessage(
-                    role: message.role == .user ? "user" : "assistant",
-                    text: message.text,
-                    reasoning: message.reasoning
-                )
-            }
-        )
     }
 
     func updateDownloadProgress(_ fraction: Double) {

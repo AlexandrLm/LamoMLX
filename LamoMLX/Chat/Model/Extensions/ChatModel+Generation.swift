@@ -11,6 +11,7 @@ extension ChatModel {
         case .ready:
             draft = ""
             messages.append(ChatMessage(role: .user, text: prompt))
+            persistConversation()
             startGeneration(prompt: prompt)
 
         case .idle, .failed:
@@ -36,6 +37,7 @@ extension ChatModel {
         guard isReady, let prompt = pendingPrompt else { return }
         pendingPrompt = nil
         messages.append(ChatMessage(role: .user, text: prompt))
+        persistConversation()
         startGeneration(prompt: prompt)
     }
 
@@ -146,17 +148,6 @@ extension ChatModel {
         guard generationTask != nil else { return }
         isStopping = true
         generationTask?.cancel()
-    }
-
-    func clearConversation() async {
-        guard !isBusy else { return }
-        stop()
-        await generationTask?.value
-        messages.removeAll()
-        expandedReasoningIDs.removeAll()
-        lastTurnEnergy = nil
-        historyStore.clear()
-        await engine.clear()
     }
 
     func append(_ chunk: String, to id: UUID) {

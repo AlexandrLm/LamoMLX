@@ -62,21 +62,22 @@ final class ChatModel {
     /// A model swap is between unloading the old session and loading the new
     /// one. Kept synchronous so a second tap cannot start another swap.
     var isSwitchingVariant = false
+    /// A saved chat is being opened or a fresh one is being prepared.
+    var isLoadingConversation = false
     /// Settings changed but the live session has not been rebuilt yet.
     var settingsNeedApply = false
     var settingsApplyTask: Task<Void, Never>?
+
+    /// All saved chats, newest first. The open transcript itself lives in
+    /// `messages`; a launch always begins with a fresh, unsaved chat.
+    var conversations: [StoredConversation] = []
+    var currentConversationID: UUID?
 
     init(engine: (any InferenceEngineProtocol)? = nil) {
         self.engine = engine ?? InferenceEngine()
         variant = Self.storedVariant()
         settings = GenerationSettings.load()
-        messages = historyStore.load().map { stored in
-            ChatMessage(
-                role: stored.role == "user" ? .user : .assistant,
-                text: stored.text,
-                reasoning: stored.reasoning
-            )
-        }
+        conversations = historyStore.load()
     }
 
     var isReady: Bool {
@@ -85,7 +86,9 @@ final class ChatModel {
     }
 
     var isBusy: Bool {
-        if isSwitchingVariant || isPreparingModel || settingsApplyTask != nil {
+        if isSwitchingVariant || isPreparingModel || isLoadingConversation
+            || settingsApplyTask != nil
+        {
             return true
         }
         switch phase {

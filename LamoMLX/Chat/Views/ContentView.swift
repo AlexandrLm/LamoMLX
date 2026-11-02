@@ -9,10 +9,18 @@ struct ContentView: View {
     @State private var isPinnedToBottom = true
     @State private var showsMetrics = false
     @State private var showsSettings = false
+    @State private var showsSidebar: Bool = {
+        #if os(macOS)
+            true
+        #else
+            false
+        #endif
+    }()
     @FocusState private var isInputFocused: Bool
 
     private let bottomID = "conversation-bottom"
     private let columnWidth: CGFloat = 720
+    private let drawerWidth: CGFloat = 300
 
     init(model: ChatModel) {
         _model = State(initialValue: model)
@@ -23,6 +31,122 @@ struct ContentView: View {
     }
 
     var body: some View {
+        rootLayout
+            .sheet(isPresented: $showsMetrics) {
+                MetricsView(model: model)
+            }
+            .sheet(isPresented: $showsSettings) {
+                SettingsView(model: model, library: library)
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    model.handleSceneBecameActive()
+                }
+            }
+            .onChange(of: showsSettings) { _, isShowing in
+                if !isShowing {
+                    model.applySettingsIfNeeded()
+                }
+            }
+            .alert("Загрузка не завершена", isPresented: downloadResumeBinding) {
+                Button("Продолжить") {
+                    model.dismissDownloadResumeOffer()
+                    model.retry()
+                }
+                Button("Позже", role: .cancel) {
+                    model.dismissDownloadResumeOffer()
+                }
+            } message: {
+                Text("Можно продолжить с того же места: уже скачанные файлы останутся в кэше.")
+            }
+            .task {
+                #if DEBUG
+                    if CommandLine.arguments.contains("--smoke-test") {
+                        await model.runSmokeTest()
+                    }
+                    if CommandLine.arguments.contains("--tools-smoke-test") {
+                        await AgentTools.runSmokeTest()
+                    }
+                #endif
+            }
+    }
+
+    // MARK: - Shell
+
+    /// On macOS the sidebar is docked beside the chat. On iOS it slides over the
+    /// transcript like the ChatGPT app, closing on a tap outside or a swipe left.
+    @ViewBuilder
+    private var rootLayout: some View {
+        #if os(macOS)
+            HStack(spacing: 0) {
+                if showsSidebar {
+                    sidebar
+                        .frame(width: 288)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+
+                    Divider()
+                }
+
+                chatNavigation
+            }
+            .animation(.snappy(duration: 0.24), value: showsSidebar)
+        #else
+            ZStack(alignment: .leading) {
+                chatNavigation
+
+                if showsSidebar {
+                    Color.black.opacity(0.28)
+                        .ignoresSafeArea()
+                        .onTapGesture { setSidebar(false) }
+                        .transition(.opacity)
+                        .zIndex(1)
+
+                    sidebar
+                        .frame(width: drawerWidth)
+                        .frame(maxHeight: .infinity)
+                        .shadow(color: .black.opacity(0.16), radius: 24, x: 8)
+                        .transition(.move(edge: .leading))
+                        .zIndex(2)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 20)
+                                .onEnded { value in
+                                    if value.translation.width < -60,
+                                        abs(value.translation.height) < 90
+                                    {
+                                        setSidebar(false)
+                                    }
+                                }
+                        )
+                }
+            }
+            .animation(.snappy(duration: 0.26), value: showsSidebar)
+        #endif
+    }
+
+    private var sidebar: some View {
+        ChatSidebarView(
+            model: model,
+            onNewChat: {
+                setSidebar(false)
+                startNewChat()
+            },
+            onOpenConversation: { id in
+                setSidebar(false)
+                openConversation(id)
+            },
+            onOpenSettings: {
+                setSidebar(false)
+                showsSettings = true
+            },
+            onOpenMetrics: {
+                setSidebar(false)
+                showsMetrics = true
+            },
+            onClose: { setSidebar(false) }
+        )
+    }
+
+    private var chatNavigation: some View {
         NavigationStack {
             Group {
                 switch model.phase {
@@ -50,70 +174,47 @@ struct ContentView: View {
                 .navigationBarTitleDisplayMode(.inline)
             #endif
                 .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        Button {
+                            toggleSidebar()
+                        } label: {
+                            Image(systemName: "sidebar.left")
+                        }
+                        .keyboardShortcut("s", modifiers: [.command, .shift])
+                        .accessibilityLabel(showsSidebar ? "Скрыть меню" : "Показать меню")
+                    }
+
                     ToolbarItemGroup(placement: .primaryAction) {
                         Button {
-                            showsSettings = true
+                            startNewChat()
                         } label: {
-                            Image(systemName: "gearshape")
+                            Image(systemName: "square.and.pencil")
                         }
-                        .accessibilityLabel("Настройки")
+                        .disabled(model.isBusy)
+                        .keyboardShortcut("n", modifiers: .command)
+                        .accessibilityLabel("Новый чат")
 
-                        Button {
-                            showsMetrics = true
-                        } label: {
-                            Image(systemName: "gauge.with.dots.needle.67percent")
-                        }
-                        .accessibilityLabel("Показатели")
-
-                        if model.isReady {
+                        Menu {
                             Button {
-                                Task { await model.clearConversation() }
+                                showsSettings = true
                             } label: {
-                                Image(systemName: "trash")
+                                Label("Настройки", systemImage: "gearshape")
                             }
-                            .disabled(
-                                model.messages.isEmpty || model.isGenerating || model.isBusy)
-                            .accessibilityLabel("Очистить чат")
+
+                            Button {
+                                showsMetrics = true
+                            } label: {
+                                Label(
+                                    "Показатели",
+                                    systemImage: "gauge.with.dots.needle.67percent"
+                                )
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
                         }
+                        .accessibilityLabel("Ещё")
                     }
                 }
-        }
-        .sheet(isPresented: $showsMetrics) {
-            MetricsView(model: model)
-        }
-        .sheet(isPresented: $showsSettings) {
-            SettingsView(model: model, library: library)
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .active {
-                model.handleSceneBecameActive()
-            }
-        }
-        .onChange(of: showsSettings) { _, isShowing in
-            if !isShowing {
-                model.applySettingsIfNeeded()
-            }
-        }
-        .alert("Загрузка не завершена", isPresented: downloadResumeBinding) {
-            Button("Продолжить") {
-                model.dismissDownloadResumeOffer()
-                model.retry()
-            }
-            Button("Позже", role: .cancel) {
-                model.dismissDownloadResumeOffer()
-            }
-        } message: {
-            Text("Можно продолжить с того же места: уже скачанные файлы останутся в кэше.")
-        }
-        .task {
-            #if DEBUG
-                if CommandLine.arguments.contains("--smoke-test") {
-                    await model.runSmokeTest()
-                }
-                if CommandLine.arguments.contains("--tools-smoke-test") {
-                    await AgentTools.runSmokeTest()
-                }
-            #endif
         }
     }
 
@@ -201,6 +302,10 @@ struct ContentView: View {
                 isPinnedToBottom = true
                 scrollToBottom(proxy, animated: true)
             }
+            .onChange(of: model.currentConversationID) {
+                isPinnedToBottom = true
+                scrollToBottom(proxy)
+            }
             .onChange(of: model.scrollTick) {
                 guard isPinnedToBottom else { return }
                 scrollToBottom(proxy)
@@ -223,6 +328,32 @@ struct ContentView: View {
                     onStop: { model.stop() }
                 )
             }
+        }
+    }
+
+    // MARK: - Actions
+
+    private func toggleSidebar() {
+        showsSidebar.toggle()
+    }
+
+    private func setSidebar(_ isVisible: Bool) {
+        guard showsSidebar != isVisible else { return }
+        showsSidebar = isVisible
+    }
+
+    private func startNewChat() {
+        guard !model.isBusy else { return }
+        Task {
+            await model.startNewChat()
+            isInputFocused = true
+        }
+    }
+
+    private func openConversation(_ id: UUID) {
+        guard !model.isBusy else { return }
+        Task {
+            await model.openConversation(id)
         }
     }
 
