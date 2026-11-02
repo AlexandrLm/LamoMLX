@@ -16,6 +16,7 @@ struct MarkdownBlock: Identifiable {
         case numberedList([Item])
         case quote(String)
         case code(language: String?, code: String)
+        case table(header: [String], rows: [[String]])
         case rule
     }
 
@@ -118,6 +119,31 @@ enum MarkdownParser {
                 continue
             }
 
+            if trimmed.hasPrefix("|"), index + 1 < lines.count,
+                isTableSeparator(lines[index + 1].trimmingCharacters(in: .whitespaces))
+            {
+                flushParagraph()
+
+                let header = tableCells(trimmed)
+                index += 2
+
+                var rows: [[String]] = []
+                while index < lines.count {
+                    let candidate = lines[index].trimmingCharacters(in: .whitespaces)
+                    guard candidate.hasPrefix("|"), !isTableSeparator(candidate) else { break }
+
+                    var cells = tableCells(candidate)
+                    if cells.count < header.count {
+                        cells += Array(repeating: "", count: header.count - cells.count)
+                    }
+                    rows.append(Array(cells.prefix(header.count)))
+                    index += 1
+                }
+
+                add(.table(header: header, rows: rows))
+                continue
+            }
+
             if isThematicBreak(trimmed) {
                 flushParagraph()
                 add(.rule)
@@ -155,11 +181,22 @@ enum MarkdownParser {
 
                 var items: [MarkdownBlock.Item] = []
                 while index < lines.count {
-                    let raw = lines[index]
+                    // Loose lists put blank lines between items; skip them only
+                    // when another item of the same kind follows.
+                    var probe = index
+                    while probe < lines.count,
+                        lines[probe].trimmingCharacters(in: .whitespaces).isEmpty
+                    {
+                        probe += 1
+                    }
+                    guard probe < lines.count else { break }
+
+                    let raw = lines[probe]
                     let candidate = raw.trimmingCharacters(in: .whitespaces)
                     guard let parsed = listItem(candidate), parsed.kind == firstItem.kind else {
                         break
                     }
+                    index = probe
 
                     let indentation = raw.prefix { $0 == " " || $0 == "\t" }.count
                     var item = MarkdownBlock.Item(
@@ -236,6 +273,26 @@ enum MarkdownParser {
         let text = afterSeparator.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return nil }
         return ParsedListItem(kind: .numbered, text: text, number: Int(digits))
+    }
+
+    private static func tableCells(_ line: String) -> [String] {
+        var content = line.trimmingCharacters(in: .whitespaces)
+        if content.hasPrefix("|") { content.removeFirst() }
+        if content.hasSuffix("|") { content.removeLast() }
+        return content
+            .split(separator: "|", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private static func isTableSeparator(_ line: String) -> Bool {
+        let cells = tableCells(line)
+        guard !cells.isEmpty, line.contains("|") else { return false }
+        return cells.allSatisfy { cell in
+            var body = cell
+            if body.hasPrefix(":") { body.removeFirst() }
+            if body.hasSuffix(":") { body.removeLast() }
+            return !body.isEmpty && body.allSatisfy { $0 == "-" }
+        }
     }
 
     private static func isThematicBreak(_ line: String) -> Bool {
@@ -406,6 +463,9 @@ private struct MarkdownBlockView: View {
         case .code(let language, let code):
             codeBlock(language: language, code: code)
 
+        case .table(let header, let rows):
+            table(header: header, rows: rows)
+
         case .rule:
             Divider()
         }
@@ -445,6 +505,44 @@ private struct MarkdownBlockView: View {
                 .padding(.leading, CGFloat(item.depth) * 16)
             }
         }
+    }
+
+    private func table(header: [String], rows: [[String]]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
+                GridRow {
+                    ForEach(header.indices, id: \.self) { column in
+                        Text(MarkdownInline.attributed(header[column]))
+                            .font((compact ? Font.callout : .body).weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .selectableText(isSelectable)
+                    }
+                }
+
+                Divider()
+                    .gridCellColumns(max(header.count, 1))
+
+                ForEach(rows.indices, id: \.self) { row in
+                    GridRow {
+                        ForEach(header.indices, id: \.self) { column in
+                            Text(
+                                MarkdownInline.attributed(
+                                    column < rows[row].count ? rows[row][column] : ""))
+                                .font(compact ? .callout : .body)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .selectableText(isSelectable)
+                        }
+                    }
+                }
+            }
+            .padding(10)
+        }
+        .background(Color.primary.opacity(0.035))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.07))
+        )
     }
 
     private func codeBlock(language: String?, code: String) -> some View {
