@@ -8,14 +8,22 @@ struct SettingsView: View {
     let library: ModelLibrary
 
     @Environment(\.dismiss) private var dismiss
+    @State private var draft: GenerationSettings
     @State private var pendingDeletion: ModelVariant?
     @State private var showsDeleteConfirmation = false
+
+    init(model: ChatModel, library: ModelLibrary) {
+        self.model = model
+        self.library = library
+        _draft = State(initialValue: model.settings)
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 modelsSection
                 generationSection
+                benchmarkSection
             }
             .navigationTitle("Настройки")
             #if os(iOS)
@@ -30,6 +38,12 @@ struct SettingsView: View {
                 }
                 .task {
                     library.refresh()
+                }
+                .onChange(of: draft) { _, newSettings in
+                    model.updateSettings(newSettings)
+                }
+                .onDisappear {
+                    model.applySettingsIfNeeded()
                 }
                 .onChange(of: model.phase) { _, phase in
                     if phase == .ready {
@@ -179,36 +193,138 @@ struct SettingsView: View {
 
     private var generationSection: some View {
         Section {
-            SettingRow(
-                label: "Температура",
-                value: decimal(GenerationSettings.temperature)
+            SliderRow(
+                title: "Температура",
+                valueText: decimal(draft.temperature),
+                value: temperatureBinding,
+                range: 0...2,
+                step: 0.05
             )
-            SettingRow(label: "Top-k", value: GenerationSettings.topK.formatted())
-            SettingRow(
-                label: "Top-p",
-                value: decimal(GenerationSettings.topP)
+
+            Stepper(value: $draft.topK, in: 0...100, step: 10) {
+                settingValueRow("Top-k", value: "\(draft.topK)")
+            }
+
+            SliderRow(
+                title: "Top-p",
+                valueText: decimal(draft.topP),
+                value: topPBinding,
+                range: 0.1...1,
+                step: 0.05
             )
-            SettingRow(
-                label: "Штраф за повторы",
-                value: decimal(GenerationSettings.repetitionPenalty)
+
+            SliderRow(
+                title: "Штраф за повторы",
+                valueText: decimal(draft.repetitionPenalty),
+                value: repetitionBinding,
+                range: 1...1.5,
+                step: 0.05
             )
-            SettingRow(
-                label: "Максимум ответа",
-                value: "\(GenerationSettings.maxTokens.formatted()) токенов"
-            )
-            SettingRow(
-                label: "Контекст",
-                value: "\(ModelCatalog.maxContextTokens.formatted()) токенов"
-            )
+
+            Stepper(value: $draft.maxTokens, in: 128...4096, step: 128) {
+                settingValueRow(
+                    "Максимум ответа", value: "\(draft.maxTokens.formatted()) токенов")
+            }
+
+            Picker(selection: $draft.contextTokens) {
+                ForEach(GenerationSettings.contextOptions, id: \.self) { tokens in
+                    Text(contextLabel(tokens)).tag(tokens)
+                }
+            } label: {
+                HStack {
+                    Text("Контекст")
+                    Spacer()
+                }
+            }
+            .pickerStyle(.menu)
+
+            Button("Сбросить параметры") {
+                draft = .defaults
+            }
+            .font(.callout)
         } header: {
             Text("Генерация")
         } footer: {
-            Text("Параметры одинаковы для всех моделей.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Изменения применятся после закрытия настроек.")
+                Text(
+                    "KV-кэш при \(contextLabel(draft.contextTokens)): ≈ \(size(draft.estimatedKVCacheBytes))."
+                )
+                if draft.contextTokens > 32_768 {
+                    Label(
+                        "Большой контекст может не поместиться в память телефона.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .foregroundStyle(.orange)
+                }
+            }
         }
+    }
+
+    private func settingValueRow(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer(minLength: 8)
+            Text(value)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    private var temperatureBinding: Binding<Double> {
+        Binding(
+            get: { Double(draft.temperature) },
+            set: { draft.temperature = Float($0) }
+        )
+    }
+
+    private var topPBinding: Binding<Double> {
+        Binding(
+            get: { Double(draft.topP) },
+            set: { draft.topP = Float($0) }
+        )
+    }
+
+    private var repetitionBinding: Binding<Double> {
+        Binding(
+            get: { Double(draft.repetitionPenalty) },
+            set: { draft.repetitionPenalty = Float($0) }
+        )
     }
 
     private func decimal(_ value: Float) -> String {
         Double(value).formatted(.number.precision(.fractionLength(1)))
+    }
+
+    private func contextLabel(_ tokens: Int) -> String {
+        "\(tokens / 1024)K токенов"
+    }
+
+    private func size(_ bytes: Int) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .memory
+        formatter.allowedUnits = [.useMB, .useGB]
+        return formatter.string(fromByteCount: Int64(bytes))
+    }
+
+    // MARK: - Benchmark
+
+    private var benchmarkSection: some View {
+        Section {
+            NavigationLink {
+                BenchmarkView(model: model, library: library)
+            } label: {
+                Label("Бенчмарк моделей", systemImage: "chart.bar.xaxis")
+            }
+            .disabled(model.isBusy || model.isGenerating)
+        } header: {
+            Text("Проверка")
+        } footer: {
+            Text(
+                "Сравните скорость, память и качество выбранных квантизаций на коротких заданиях."
+            )
+        }
     }
 
     private var errorBinding: Binding<Bool> {
@@ -371,21 +487,25 @@ private struct ModelRow: View {
     }
 }
 
-private struct SettingRow: View {
-    let label: String
-    let value: String
+private struct SliderRow: View {
+    let title: String
+    let valueText: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(label)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                Spacer(minLength: 0)
+                Text(valueText)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
 
-            Spacer(minLength: 0)
-
-            Text(value)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .multilineTextAlignment(.trailing)
+            Slider(value: $value, in: range, step: step)
         }
-        .font(.callout)
+        .padding(.vertical, 2)
     }
 }

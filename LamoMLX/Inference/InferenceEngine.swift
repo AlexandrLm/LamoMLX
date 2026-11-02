@@ -19,6 +19,7 @@ actor InferenceEngine: InferenceEngineProtocol {
 
     func load(
         modelID: String,
+        settings: GenerationSettings,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
     ) async throws {
@@ -44,20 +45,23 @@ actor InferenceEngine: InferenceEngineProtocol {
             }
         )
         self.container = container
+        self.session = makeSession(container: container, settings: settings, history: history)
+    }
 
-        // Reasoning and the answer share this budget, so leave room for a
-        // long thought plus a full reply.
-        let parameters = GenerateParameters(
-            maxTokens: GenerationSettings.maxTokens,
-            maxKVSize: ModelCatalog.maxContextTokens,
-            temperature: GenerationSettings.temperature,
-            topP: GenerationSettings.topP,
-            topK: GenerationSettings.topK,
-            repetitionPenalty: GenerationSettings.repetitionPenalty,
-            repetitionContextSize: GenerationSettings.repetitionContextSize
-        )
+    /// Rebuilds the session with new sampling parameters. The model weights
+    /// stay loaded; only the KV cache and chat history are replaced.
+    func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {
+        guard !isGenerating else { throw InferenceError.busy }
+        guard let container else { throw InferenceError.notLoaded }
+        session = makeSession(container: container, settings: settings, history: history)
+    }
 
-        self.session = ChatSession(
+    private func makeSession(
+        container: ModelContainer,
+        settings: GenerationSettings,
+        history: [ConversationTurn]
+    ) -> ChatSession {
+        ChatSession(
             container,
             instructions: ModelCatalog.systemPrompt,
             history: history.map { turn in
@@ -66,7 +70,21 @@ actor InferenceEngine: InferenceEngineProtocol {
                     content: turn.text
                 )
             },
-            generateParameters: parameters
+            generateParameters: makeParameters(settings)
+        )
+    }
+
+    private func makeParameters(_ settings: GenerationSettings) -> GenerateParameters {
+        // Reasoning and the answer share this budget, so leave room for a
+        // long thought plus a full reply.
+        GenerateParameters(
+            maxTokens: settings.maxTokens,
+            maxKVSize: settings.contextTokens,
+            temperature: settings.temperature,
+            topP: settings.topP,
+            topK: settings.topK,
+            repetitionPenalty: settings.repetitionPenalty,
+            repetitionContextSize: 64
         )
     }
 
@@ -142,6 +160,7 @@ actor InferenceEngine: InferenceEngineProtocol {
             do {
                 try await load(
                     modelID: ModelCatalog.defaultVariant.id,
+                    settings: .defaults,
                     history: [],
                     progress: { _ in }
                 )

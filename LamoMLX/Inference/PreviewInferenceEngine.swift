@@ -5,11 +5,14 @@
     struct PreviewInferenceEngine: InferenceEngineProtocol {
         func load(
             modelID: String,
+            settings: GenerationSettings,
             history: [ConversationTurn],
             progress: @Sendable @escaping (Double) -> Void
         ) async throws {
             progress(1)
         }
+
+        func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {}
 
         func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
             AsyncThrowingStream { continuation in

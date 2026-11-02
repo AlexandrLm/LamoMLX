@@ -1,6 +1,6 @@
 import Foundation
 
-/// One downloadable checkpoint. Both variants share the same architecture,
+/// One downloadable checkpoint. All variants share the same architecture,
 /// tokenizer and generation settings; only the weight precision differs.
 struct ModelVariant: Identifiable, Hashable, Sendable {
     let id: String
@@ -59,21 +59,96 @@ enum ModelCatalog {
         .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit,
     ]
     static let defaultVariant = ModelVariant.fourBit
-    /// KV-cache capacity used on device. The checkpoint supports 256K
-    /// positions, but that cache would not fit in a phone's memory.
-    static let maxContextTokens = 8192
+    /// Default KV-cache capacity. The checkpoint supports 256K positions;
+    /// users can raise this in Settings on devices with enough memory.
+    static let defaultContextTokens = 8192
     static let systemPrompt =
         "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
 }
 
-/// Generation parameters shared by every checkpoint.
-enum GenerationSettings {
-    static let maxTokens = 4096
-    static let temperature: Float = 0.1
-    static let topP: Float = 1.0
-    static let topK = 50
-    static let repetitionPenalty: Float = 1.1
-    static let repetitionContextSize = 64
+/// Geometry of the checkpoint, used for KV-cache estimates.
+enum ModelGeometry {
+    static let layerCount = 24
+
+    /// 6 full-attention layers plus 5 sliding-window layers.
+    static let fullAttentionLayers = 6
+    static let slidingAttentionLayers = 5
+    static let slidingWindow = 256
+    static let kvHeads = 4
+    static let headDim = 128
+
+    static var kvBytesPerTokenPerLayer: Int {
+        2 * kvHeads * headDim * 2
+    }
+
+    /// Cache added by a token while the sliding window is still filling.
+    static var kvBytesPerToken: Int {
+        kvBytesPerTokenPerLayer * (fullAttentionLayers + slidingAttentionLayers)
+    }
+
+    static func kvCacheBytes(contextTokens: Int) -> Int {
+        let tokens = max(0, contextTokens)
+        let slidingTokens = min(tokens, slidingWindow)
+        return (fullAttentionLayers * tokens + slidingAttentionLayers * slidingTokens)
+            * kvBytesPerTokenPerLayer
+    }
+}
+
+/// Editable generation parameters, persisted between launches. The defaults
+/// match the values the app used before the settings screen became editable.
+struct GenerationSettings: Codable, Equatable, Sendable {
+    var temperature: Float
+    var topP: Float
+    var topK: Int
+    var repetitionPenalty: Float
+    var maxTokens: Int
+    var contextTokens: Int
+
+    static let defaults = GenerationSettings(
+        temperature: 0.1,
+        topP: 1.0,
+        topK: 50,
+        repetitionPenalty: 1.1,
+        maxTokens: 4096,
+        contextTokens: ModelCatalog.defaultContextTokens
+    )
+
+    static let contextOptions = [
+        4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144,
+    ]
+
+    var estimatedKVCacheBytes: Int {
+        ModelGeometry.kvCacheBytes(contextTokens: contextTokens)
+    }
+
+    func sanitized() -> GenerationSettings {
+        var copy = self
+        copy.temperature = min(max(copy.temperature, 0), 2)
+        copy.topP = min(max(copy.topP, 0.1), 1)
+        copy.topK = min(max(copy.topK, 0), 100)
+        copy.repetitionPenalty = min(max(copy.repetitionPenalty, 1), 1.5)
+        copy.maxTokens = min(max(copy.maxTokens, 128), 4096)
+        if !Self.contextOptions.contains(copy.contextTokens) {
+            copy.contextTokens = ModelCatalog.defaultContextTokens
+        }
+        return copy
+    }
+
+    static func load() -> GenerationSettings {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+            let decoded = try? JSONDecoder().decode(Self.self, from: data)
+        else {
+            return .defaults
+        }
+        return decoded.sanitized()
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: Self.storageKey)
+    }
+
+    private static let storageKey = "generationSettings.v1"
 }
 
 /// A completed turn handed to the engine when recreating a session.
@@ -113,9 +188,14 @@ enum InferenceError: LocalizedError, Sendable {
 protocol InferenceEngineProtocol: Sendable {
     func load(
         modelID: String,
+        settings: GenerationSettings,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
     ) async throws
+
+    /// Replaces the chat session with new parameters while keeping the loaded
+    /// weights. Used when generation settings change during a live chat.
+    func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws
 
     func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error>
 

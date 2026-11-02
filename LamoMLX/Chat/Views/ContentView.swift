@@ -65,7 +65,8 @@ struct ContentView: View {
                             } label: {
                                 Image(systemName: "trash")
                             }
-                            .disabled(model.messages.isEmpty || model.isGenerating)
+                            .disabled(
+                                model.messages.isEmpty || model.isGenerating || model.isBusy)
                             .accessibilityLabel("Очистить чат")
                         }
                     }
@@ -80,6 +81,11 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 model.handleSceneBecameActive()
+            }
+        }
+        .onChange(of: showsSettings) { _, isShowing in
+            if !isShowing {
+                model.applySettingsIfNeeded()
             }
         }
         .alert("Загрузка не завершена", isPresented: downloadResumeBinding) {
@@ -429,7 +435,8 @@ struct ContentView: View {
     }
 
     private var canSend: Bool {
-        !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !model.isBusy
+            && !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = false) {

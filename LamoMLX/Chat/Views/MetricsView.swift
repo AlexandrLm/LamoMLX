@@ -58,16 +58,16 @@ struct MetricsView: View {
             MetricRow(label: "Веса", value: Self.size(model.variant.weightsBytes))
             MetricRow(
                 label: "Формат",
-                value: "\(model.variant.bits)-bit · \(ModelFacts.layerCount) слоя"
+                value: "\(model.variant.bits)-bit · \(ModelGeometry.layerCount) слоя"
             )
             MetricRow(
                 label: "Контекст, токенов",
-                value: ModelCatalog.maxContextTokens.formatted()
+                value: model.settings.contextTokens.formatted()
             )
             MetricRow(
                 label: "KV-кэш",
                 value:
-                    "\(Self.size(ModelFacts.kvBytesPerToken))/токен · до \(Self.size(ModelFacts.maxKVCacheBytes))"
+                    "\(Self.size(ModelGeometry.kvBytesPerToken))/токен · до \(Self.size(ModelGeometry.kvCacheBytes(contextTokens: model.settings.contextTokens)))"
             )
         }
     }
@@ -130,14 +130,14 @@ struct MetricsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text("≈ \(estimatedTokens.formatted()) / \(ModelCatalog.maxContextTokens.formatted())")
+                Text("≈ \(estimatedTokens.formatted()) / \(contextLimit.formatted())")
                     .font(.callout.weight(.medium))
                     .monospacedDigit()
             }
 
             ProgressView(
-                value: min(Double(estimatedTokens), Double(ModelCatalog.maxContextTokens)),
-                total: Double(ModelCatalog.maxContextTokens)
+                value: min(Double(estimatedTokens), Double(contextLimit)),
+                total: Double(contextLimit)
             )
             .tint(.accentColor)
         }
@@ -153,12 +153,12 @@ struct MetricsView: View {
         (ChatModel.systemPrompt.count + textCharacterCount) / 3
     }
 
+    private var contextLimit: Int {
+        model.settings.contextTokens
+    }
+
     private var estimatedKVCacheBytes: Int {
-        let tokens = min(estimatedTokens, ModelCatalog.maxContextTokens)
-        let slidingTokens = min(tokens, ModelFacts.slidingWindow)
-        return (ModelFacts.fullAttentionLayers * tokens
-            + ModelFacts.slidingAttentionLayers * slidingTokens)
-            * ModelFacts.kvBytesPerTokenPerLayer
+        ModelGeometry.kvCacheBytes(contextTokens: min(estimatedTokens, contextLimit))
     }
 
     private var speedLabel: String {
@@ -231,31 +231,6 @@ struct MetricsView: View {
             }
         }
         return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
-    }
-}
-
-/// Geometry of the loaded checkpoint, used for the KV-cache estimate.
-private enum ModelFacts {
-    static let layerCount = 24
-
-    /// 6 full-attention layers plus 5 sliding-window layers.
-    static let fullAttentionLayers = 6
-    static let slidingAttentionLayers = 5
-    static let slidingWindow = 256
-    static let kvHeads = 4
-    static let headDim = 128
-
-    static var kvBytesPerTokenPerLayer: Int {
-        2 * kvHeads * headDim * 2
-    }
-
-    static var kvBytesPerToken: Int {
-        kvBytesPerTokenPerLayer * (fullAttentionLayers + slidingAttentionLayers)
-    }
-
-    static var maxKVCacheBytes: Int {
-        fullAttentionLayers * ModelCatalog.maxContextTokens * kvBytesPerTokenPerLayer
-            + slidingAttentionLayers * slidingWindow * kvBytesPerTokenPerLayer
     }
 }
 

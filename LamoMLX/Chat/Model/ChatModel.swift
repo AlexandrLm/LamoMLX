@@ -66,6 +66,7 @@ final class ChatModel {
     /// Selected checkpoint. Changing it while a session is loaded rebuilds
     /// that session with the new weights.
     private(set) var variant: ModelVariant
+    private(set) var settings: GenerationSettings
     private(set) var messages: [ChatMessage] = []
     private(set) var isGenerating = false
     /// A stop was requested and the streaming task has not unwound yet. The
@@ -93,10 +94,14 @@ final class ChatModel {
     /// A model swap is between unloading the old session and loading the new
     /// one. Kept synchronous so a second tap cannot start another swap.
     private var isSwitchingVariant = false
+    /// Settings changed but the live session has not been rebuilt yet.
+    private var settingsNeedApply = false
+    private var settingsApplyTask: Task<Void, Never>?
 
     init(engine: (any InferenceEngineProtocol)? = nil) {
         self.engine = engine ?? InferenceEngine()
         variant = Self.storedVariant()
+        settings = GenerationSettings.load()
         messages = historyStore.load().map { stored in
             ChatMessage(
                 role: stored.role == "user" ? .user : .assistant,
@@ -112,7 +117,7 @@ final class ChatModel {
     }
 
     var isBusy: Bool {
-        if isSwitchingVariant { return true }
+        if isSwitchingVariant || settingsApplyTask != nil { return true }
         switch phase {
         case .downloading, .loading:
             return true
@@ -144,10 +149,59 @@ final class ChatModel {
         offersDownloadResume = false
     }
 
+    /// Persists the values immediately. The live session is rebuilt when
+    /// Settings closes, or after the answer currently being written finishes.
+    func updateSettings(_ newSettings: GenerationSettings) {
+        let sanitized = newSettings.sanitized()
+        guard sanitized != settings else { return }
+        settings = sanitized
+        sanitized.save()
+        settingsNeedApply = true
+    }
+
+    /// Applies pending generation parameters without reloading model weights.
+    func applySettingsIfNeeded() {
+        guard settingsNeedApply, isReady, !isGenerating, !isBusy,
+            settingsApplyTask == nil
+        else { return }
+
+        settingsApplyTask = Task { [weak self] in
+            guard let self else { return }
+
+            let attempted = settings
+            var succeeded = false
+
+            defer {
+                settingsApplyTask = nil
+                // A second edit may have landed while the session was rebuilding.
+                // Do not retry if the task was cancelled by unloading the model.
+                if succeeded, settingsNeedApply, !Task.isCancelled {
+                    applySettingsIfNeeded()
+                }
+            }
+
+            do {
+                try await engine.apply(
+                    settings: attempted,
+                    history: Self.conversationTurns(from: messages)
+                )
+                succeeded = true
+                if settings == attempted {
+                    settingsNeedApply = false
+                }
+            } catch {
+                // Keep the flag; the next load or completed answer can retry.
+                #if DEBUG
+                    print("SETTINGS: failed to apply: \(error)")
+                #endif
+            }
+        }
+    }
+
     /// Applies a new checkpoint. A live session owns one set of weights, so it
     /// is rebuilt with the new model. The transcript is preserved.
     func activateVariant(_ newVariant: ModelVariant) async {
-        guard newVariant != variant, !isSwitchingVariant else { return }
+        guard newVariant != variant, !isBusy else { return }
 
         switch phase {
         case .idle:
@@ -174,7 +228,7 @@ final class ChatModel {
     /// transcript stays in memory and on disk, so the next model can continue
     /// the same conversation.
     func releaseModel() async {
-        guard isReady, !isGenerating, !isSwitchingVariant else { return }
+        guard isReady, !isGenerating, !isBusy else { return }
         await engine.unload()
         offersDownloadResume = false
         phase = .idle
@@ -201,37 +255,39 @@ final class ChatModel {
         }
 
         offersDownloadResume = false
+        settingsNeedApply = false
         phase = .downloading(0)
 
         #if targetEnvironment(simulator)
             phase = .failed(
                 "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac."
             )
-            return
-        #endif
+        #else
+            hasStartedDownload = true
 
-        hasStartedDownload = true
+            #if os(iOS)
+                // A one-gigabyte download should survive the screen locking.
+                UIApplication.shared.isIdleTimerDisabled = true
+                defer { UIApplication.shared.isIdleTimerDisabled = false }
+            #endif
 
-        #if os(iOS)
-            // A one-gigabyte download should survive the screen locking.
-            UIApplication.shared.isIdleTimerDisabled = true
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
-        #endif
-
-        do {
-            try await engine.load(
-                modelID: variant.id,
-                history: Self.conversationTurns(from: messages),
-                progress: { [weak self] fraction in
-                    Task { @MainActor [weak self] in
-                        self?.updateDownloadProgress(fraction)
+            do {
+                try await engine.load(
+                    modelID: variant.id,
+                    settings: settings,
+                    history: Self.conversationTurns(from: messages),
+                    progress: { [weak self] fraction in
+                        Task { @MainActor [weak self] in
+                            self?.updateDownloadProgress(fraction)
+                        }
                     }
-                }
-            )
-            phase = .ready
-        } catch {
-            phase = .failed(error.localizedDescription)
-        }
+                )
+                phase = .ready
+                applySettingsIfNeeded()
+            } catch {
+                phase = .failed(error.localizedDescription)
+            }
+        #endif
     }
 
     func retry() {
@@ -243,6 +299,10 @@ final class ChatModel {
     func unload() async {
         stop()
         await generationTask?.value
+        settingsApplyTask?.cancel()
+        await settingsApplyTask?.value
+        settingsApplyTask = nil
+        settingsNeedApply = false
         await engine.unload()
         messages.removeAll()
         expandedReasoningIDs.removeAll()
@@ -288,7 +348,7 @@ final class ChatModel {
 
     func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, isReady, !isGenerating else { return }
+        guard !prompt.isEmpty, isReady, !isGenerating, !isBusy else { return }
 
         draft = ""
         messages.append(ChatMessage(role: .user, text: prompt))
@@ -298,7 +358,7 @@ final class ChatModel {
     /// Re-runs the prompt that produced `id` after the model stopped before
     /// writing an answer. The failed assistant bubble is replaced by a fresh one.
     func retry(_ id: UUID) {
-        guard isReady, !isGenerating,
+        guard isReady, !isGenerating, !isBusy,
             let index = messages.firstIndex(where: { $0.id == id }),
             !messages[index].isStreaming,
             let userIndex = messages[..<index].lastIndex(where: { $0.role == .user })
@@ -400,6 +460,7 @@ final class ChatModel {
     }
 
     func clearConversation() async {
+        guard !isBusy else { return }
         stop()
         await generationTask?.value
         messages.removeAll()
@@ -450,6 +511,7 @@ final class ChatModel {
         isStopping = false
         generationTask = nil
         currentRunID = nil
+        applySettingsIfNeeded()
     }
 
     // MARK: - Debug smoke test
