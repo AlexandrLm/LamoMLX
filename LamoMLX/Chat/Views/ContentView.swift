@@ -26,15 +26,11 @@ struct ContentView: View {
         NavigationStack {
             Group {
                 switch model.phase {
-                case .idle, .ready:
-                    conversationView
-                case .downloading(let progress):
+                case .downloading(let progress) where progress > 0 && progress < 1:
                     ModelDownloadView(
                         progress: progress,
                         approximateSize: model.variant.approximateSize
                     )
-                case .loading:
-                    ModelLoadingView()
                 case .failed(let message):
                     ModelErrorView(
                         message: message,
@@ -42,6 +38,10 @@ struct ContentView: View {
                     ) {
                         model.retry()
                     }
+                default:
+                    // Loading into memory happens behind the chat: the composer,
+                    // transcript and scroll position stay exactly where they are.
+                    conversationView
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -123,7 +123,7 @@ struct ContentView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 24) {
-                    if model.messages.isEmpty {
+                    if model.messages.isEmpty, model.pendingPrompt == nil {
                         ConversationEmptyView(
                             willLoadModel: !model.isReady,
                             modelSummary:
@@ -139,6 +139,18 @@ struct ContentView: View {
                             onRetry: retryAction(for: message)
                         )
                         .id(message.id)
+                    }
+
+                    // The first prompt is kept out of the transcript until the
+                    // checkpoint is ready. Showing it here makes sending feel
+                    // instant instead of swapping in a loading screen.
+                    if let pendingPrompt = model.pendingPrompt {
+                        MessageRow(
+                            message: ChatMessage(role: .user, text: pendingPrompt),
+                            isReasoningExpanded: false
+                        )
+
+                        ModelPreparingRow()
                     }
 
                     Color.clear
@@ -181,6 +193,11 @@ struct ContentView: View {
             .onChange(of: model.messages.count) {
                 // A new message is the user's own turn or a fresh answer;
                 // always take them to it.
+                isPinnedToBottom = true
+                scrollToBottom(proxy, animated: true)
+            }
+            .onChange(of: model.pendingPrompt) {
+                guard model.pendingPrompt != nil else { return }
                 isPinnedToBottom = true
                 scrollToBottom(proxy, animated: true)
             }

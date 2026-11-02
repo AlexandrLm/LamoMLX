@@ -28,22 +28,20 @@ struct ModelDownloadView: View {
     }
 }
 
-struct ModelLoadingView: View {
+/// Quiet stand-in shown under the first prompt while the checkpoint is
+/// prepared. It looks like the regular "thinking" row, so loading weights is
+/// invisible to the user.
+struct ModelPreparingRow: View {
     var body: some View {
-        VStack(spacing: 18) {
+        HStack(spacing: 8) {
             ProgressView()
-                .controlSize(.large)
-
-            VStack(spacing: 4) {
-                Text("Загрузка в память")
-                    .font(.headline)
-                Text("Обычно несколько секунд.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+                .controlSize(.mini)
+            Text("Думает…")
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 1)
     }
 }
 
