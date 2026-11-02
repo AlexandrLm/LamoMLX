@@ -5,7 +5,7 @@ import SwiftUI
     import Darwin
 #endif
 
-/// Read-only dashboard. The top answers the four questions users ask most
+/// Read-only dashboard. The overview answers the four questions users ask most
 /// often — memory, context, speed and cache — and the cards below add detail
 /// without turning the screen into a wall of numbers.
 struct MetricsView: View {
@@ -21,20 +21,22 @@ struct MetricsView: View {
                 let energy = EnergyProbe.snapshot()
 
                 ScrollView {
-                    VStack(spacing: 14) {
-                        modelHeader
-                        summaryGrid(snapshot: snapshot)
+                    VStack(spacing: 12) {
+                        header
+                        summaryCard(snapshot: snapshot)
                         memoryCard(snapshot: snapshot, footprint: footprint)
                         energyCard(snapshot: energy, turnEnergy: model.lastTurnEnergy)
                         conversationCard
-                        systemFooter
                         footnote
                     }
-                    .padding(20)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 24)
                     .frame(maxWidth: 620)
                     .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
+                .background(Color.screenBackground.ignoresSafeArea())
             }
             .navigationTitle("Показатели")
             #if os(iOS)
@@ -49,55 +51,67 @@ struct MetricsView: View {
                 }
         }
         #if os(iOS)
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         #endif
     }
 
     // MARK: - Header
 
-    private var modelHeader: some View {
-        HStack(alignment: .top, spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.12))
+    private var header: some View {
+        CardSurface {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.accentColor.opacity(0.22),
+                                        Color.accentColor.opacity(0.08),
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
 
-                Image(systemName: "cpu")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.tint)
+                        Image(systemName: "cpu")
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundStyle(.tint)
+                    }
+                    .frame(width: 46, height: 46)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(model.variant.title)
+                            .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+
+                        Text(
+                            "\(ModelGeometry.layerCount) слоя · \(Self.size(model.variant.weightsBytes)) весов"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    phasePill
+                }
+
+                HStack(spacing: 6) {
+                    chip("Контекст \(contextLimit / 1024)K", icon: "text.alignleft")
+                    chip(Self.thermalLabel(ProcessInfo.processInfo.thermalState), icon: "thermometer.medium")
+
+                    if ProcessInfo.processInfo.isLowPowerModeEnabled {
+                        chip("Экономия", icon: "bolt.slash")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(width: 52, height: 52)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(model.variant.title)
-                    .font(.headline)
-
-                Text(
-                    "\(ModelGeometry.layerCount) слоя · \(Self.size(model.variant.weightsBytes)) весов"
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: 8)
-
-            Text(phaseLabel)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(phaseColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(phaseColor.opacity(0.12), in: Capsule())
-                .lineLimit(1)
+            .padding(16)
         }
-        .padding(18)
-        .background(
-            Color.primary.opacity(0.035),
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.05))
-        )
     }
 
     private var phaseLabel: String {
@@ -128,50 +142,75 @@ struct MetricsView: View {
         }
     }
 
+    private var phasePill: some View {
+        Text(phaseLabel)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(phaseColor)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(phaseColor.opacity(0.12), in: Capsule())
+            .lineLimit(1)
+    }
+
+    private func chip(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(Color.primary.opacity(0.05), in: Capsule())
+    }
+
     // MARK: - Overview
 
-    private func summaryGrid(snapshot: Memory.Snapshot?) -> some View {
+    private func summaryCard(snapshot: Memory.Snapshot?) -> some View {
         let fraction = contextFraction
         let contextTint: Color =
             fraction > 0.85 ? .red : fraction > 0.65 ? .orange : .accentColor
+        let speed = speedValue
 
-        return LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10),
-            ],
-            spacing: 10
-        ) {
-            MetricTile(
-                title: "MLX память",
-                value: snapshot.map { Self.size($0.activeMemory) } ?? "—",
-                icon: "memorychip",
-                detail: snapshot.map { "пик \(Self.size($0.peakMemory))" }
-                    ?? "модель не загружена"
-            )
+        return MetricsCard(title: "Сейчас", icon: "gauge.with.dots.needle.50percent") {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 18, alignment: .leading),
+                    GridItem(.flexible(), spacing: 18, alignment: .leading),
+                ],
+                alignment: .leading,
+                spacing: 18
+            ) {
+                MetricTile(
+                    title: "Память MLX",
+                    value: snapshot.map { Self.size($0.activeMemory) } ?? "—",
+                    icon: "memorychip",
+                    detail: snapshot.map { "пик \(Self.size($0.peakMemory))" }
+                        ?? "модель не загружена"
+                )
 
-            MetricTile(
-                title: "Контекст",
-                value: "\(estimatedTokens.formatted()) / \(contextLimit.formatted())",
-                icon: "text.alignleft",
-                detail: "\(contextPercent)% использовано",
-                tint: contextTint,
-                progress: fraction
-            )
+                MetricTile(
+                    title: "Контекст",
+                    value: estimatedTokens.formatted(),
+                    icon: "text.alignleft",
+                    detail: "из \(contextLimit.formatted()) · \(contextPercent)%",
+                    tint: contextTint,
+                    progress: fraction
+                )
 
-            MetricTile(
-                title: "Скорость",
-                value: speedLabel,
-                icon: "speedometer",
-                detail: "последний ответ"
-            )
+                MetricTile(
+                    title: "Скорость",
+                    value: speed ?? "—",
+                    icon: "speedometer",
+                    unit: speed == nil ? nil : "ток/с",
+                    detail: "последний ответ"
+                )
 
-            MetricTile(
-                title: "KV-кэш",
-                value: "≈ \(Self.size(estimatedKVCacheBytes))",
-                icon: "internaldrive",
-                detail: "до \(Self.size(maxKVCacheBytes))"
-            )
+                MetricTile(
+                    title: "KV-кэш",
+                    value: "≈ \(Self.size(estimatedKVCacheBytes))",
+                    icon: "internaldrive",
+                    detail: "до \(Self.size(maxKVCacheBytes))"
+                )
+            }
         }
     }
 
@@ -191,7 +230,7 @@ struct MetricsView: View {
             }
 
             Divider()
-                .opacity(0.45)
+                .opacity(0.5)
 
             MetricRow(label: "Процесс", value: Self.size(footprint))
             MetricRow(
@@ -204,11 +243,7 @@ struct MetricsView: View {
     // MARK: - Energy
 
     private func energyCard(snapshot: EnergySnapshot, turnEnergy: TurnEnergy?) -> some View {
-        MetricsCard(
-            title: "Энергия",
-            icon: "bolt.fill",
-            subtitle: Self.thermalLabel(snapshot.thermalState)
-        ) {
+        MetricsCard(title: "Энергия", icon: "bolt.fill") {
             MetricRow(
                 label: "За последний ответ",
                 value: Self.energyLabel(turnEnergy?.joules)
@@ -236,6 +271,7 @@ struct MetricsView: View {
         MetricsCard(title: "Диалог", icon: "bubble.left.and.bubble.right") {
             MetricRow(label: "Сообщений", value: model.messages.count.formatted())
             MetricRow(label: "Символов", value: textCharacterCount.formatted())
+            MetricRow(label: "Токенов ≈", value: estimatedTokens.formatted())
             MetricRow(
                 label: "Системный промт",
                 value: "\(promptCharacterCount.formatted()) символов"
@@ -277,55 +313,25 @@ struct MetricsView: View {
         ModelGeometry.kvCacheBytes(contextTokens: contextLimit)
     }
 
-    private var speedLabel: String {
+    private var speedValue: String? {
         guard
             let speed = model.messages.last(where: { $0.tokensPerSecond != nil })?
                 .tokensPerSecond
-        else { return "—" }
-        return "\(speed.formatted(.number.precision(.fractionLength(1)))) ток/с"
+        else { return nil }
+        return speed.formatted(.number.precision(.fractionLength(1)))
     }
 
-    // MARK: - System
-
-    private var systemFooter: some View {
-        HStack(spacing: 8) {
-            systemPill(
-                Self.thermalLabel(ProcessInfo.processInfo.thermalState),
-                systemImage: "thermometer.medium"
-            )
-
-            systemPill(
-                ProcessInfo.processInfo.isLowPowerModeEnabled
-                    ? "Экономия энергии" : "Обычный режим",
-                systemImage: "bolt"
-            )
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func systemPill(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(
-                Color.primary.opacity(0.035),
-                in: Capsule()
-            )
-    }
+    // MARK: - Footer
 
     private var footnote: some View {
-        VStack(spacing: 4) {
-            Text("Токены и KV-кэш — оценки по конфигурации модели (fp16).")
-            Text(
-                "Энергия процесса — системный счётчик Darwin. Если он недоступен, остаются батарея и нагрев."
-            )
-        }
+        Text(
+            "Токены и KV-кэш — оценка по конфигурации модели. Энергия — системный счётчик Darwin; если он недоступен, остаются батарея и нагрев."
+        )
         .font(.caption2)
         .foregroundStyle(.tertiary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+        .padding(.horizontal, 8)
         .padding(.top, 2)
     }
 

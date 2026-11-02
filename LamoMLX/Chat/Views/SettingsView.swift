@@ -21,26 +21,30 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 12) {
                     modelsCard
                     systemPromptCard
                     generationCard
                     benchmarkCard
 
-                    Text("Изменения сохраняются автоматически и применятся после закрытия.")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 2)
+                    Text(
+                        "Изменения сохраняются автоматически и применяются к следующему ответу."
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.screenBackground.ignoresSafeArea())
             .navigationTitle("Настройки")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -95,7 +99,7 @@ struct SettingsView: View {
                 }
         }
         #if os(iOS)
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         #endif
     }
@@ -243,12 +247,12 @@ struct SettingsView: View {
                     .font(.callout)
                     .lineSpacing(3)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 122)
+                    .frame(minHeight: 108)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
             }
             .background(
-                Color.primary.opacity(0.035),
+                Color.primary.opacity(0.04),
                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
             .overlay(
@@ -263,14 +267,13 @@ struct SettingsView: View {
 
                 Spacer(minLength: 8)
 
-                Button("Стандартный") {
+                Button("Вернуть стандартный") {
                     draft.systemPrompt = ModelCatalog.systemPrompt
                 }
                 .font(.caption.weight(.medium))
                 .disabled(draft.systemPrompt == ModelCatalog.systemPrompt)
                 .help("Вернуть стандартный системный промт")
             }
-
         }
     }
 
@@ -282,6 +285,8 @@ struct SettingsView: View {
             icon: "slider.horizontal.3",
             subtitle: "\(draft.contextTokens / 1024)K контекст"
         ) {
+            CardSectionLabel(title: "Сэмплинг")
+
             SliderRow(
                 title: "Температура",
                 valueText: decimal(draft.temperature),
@@ -310,6 +315,12 @@ struct SettingsView: View {
                 step: 0.05
             )
 
+            Divider()
+                .opacity(0.5)
+                .padding(.vertical, 1)
+
+            CardSectionLabel(title: "Ответ")
+
             Stepper(value: $draft.maxTokens, in: 128...4096, step: 128) {
                 settingValueRow(
                     "Максимум ответа",
@@ -317,20 +328,21 @@ struct SettingsView: View {
                 )
             }
 
-            Picker(selection: $draft.contextTokens) {
-                ForEach(GenerationSettings.contextOptions, id: \.self) { tokens in
-                    Text(contextLabel(tokens)).tag(tokens)
+            HStack {
+                Text("Контекст")
+                Spacer(minLength: 8)
+                Picker("Контекст", selection: $draft.contextTokens) {
+                    ForEach(GenerationSettings.contextOptions, id: \.self) { tokens in
+                        Text(contextLabel(tokens)).tag(tokens)
+                    }
                 }
-            } label: {
-                HStack {
-                    Text("Контекст")
-                    Spacer()
-                }
+                .labelsHidden()
+                .pickerStyle(.menu)
             }
-            .pickerStyle(.menu)
 
             Divider()
-                .opacity(0.45)
+                .opacity(0.5)
+                .padding(.vertical, 1)
 
             HStack(spacing: 8) {
                 Label(
@@ -358,7 +370,6 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.orange)
             }
-
         }
     }
 
@@ -371,6 +382,7 @@ struct SettingsView: View {
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
+        .font(.callout)
     }
 
     private var temperatureBinding: Binding<Double> {
@@ -418,14 +430,23 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: 12) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.accentColor.opacity(0.1))
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.accentColor.opacity(0.22),
+                                        Color.accentColor.opacity(0.08),
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
 
                         Image(systemName: "chart.bar.xaxis")
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(.tint)
                     }
-                    .frame(width: 36, height: 36)
+                    .frame(width: 38, height: 38)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Бенчмарк моделей")

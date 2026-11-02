@@ -8,17 +8,21 @@ struct SliderRow: View {
     let step: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
-                Spacer(minLength: 0)
+                    .font(.callout)
+
+                Spacer(minLength: 8)
+
                 Text(valueText)
-                    .foregroundStyle(.secondary)
+                    .font(.callout)
                     .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
 
             Slider(value: $value, in: range, step: step)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 1)
     }
 }
