@@ -1,11 +1,45 @@
 import Foundation
 
+/// One downloadable checkpoint. Both variants share the same architecture,
+/// tokenizer and generation settings; only the weight precision differs.
+struct ModelVariant: Identifiable, Hashable, Sendable {
+    let id: String
+    let bits: Int
+    let title: String
+    let approximateSize: String
+    let weightsBytes: Int
+
+    var pickerTitle: String {
+        bits == 4 ? "4 бита" : "8 бит"
+    }
+}
+
+extension ModelVariant {
+    static let fourBit = ModelVariant(
+        id: "LiquidAI/LFM3-1.7B-MLX-4bit",
+        bits: 4,
+        title: "1.7B · 4-bit MLX",
+        approximateSize: "≈ 1 ГБ",
+        weightsBytes: 973_083_386
+    )
+
+    static let eightBit = ModelVariant(
+        id: "LiquidAI/LFM3-1.7B-MLX-8bit",
+        bits: 8,
+        title: "1.7B · 8-bit MLX",
+        approximateSize: "≈ 1,8 ГБ",
+        weightsBytes: 1_837_290_805
+    )
+}
+
 /// Model metadata shared by the engine and the UI.
 enum ModelCatalog {
-    static let modelID = "LiquidAI/LFM3-1.7B-MLX-4bit"
     static let appTitle = "LamoMLX"
-    static let modelTitle = "1.7B · 4-bit MLX"
-    static let approximateSize = "≈ 1 ГБ"
+    static let variants: [ModelVariant] = [.fourBit, .eightBit]
+    static let defaultVariant = ModelVariant.fourBit
+    /// KV-cache capacity used on device. The checkpoint supports 256K
+    /// positions, but that cache would not fit in a phone's memory.
+    static let maxContextTokens = 8192
     static let systemPrompt =
         "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
 }
@@ -46,6 +80,7 @@ enum InferenceError: LocalizedError, Sendable {
 /// and tests substitute a deterministic engine.
 protocol InferenceEngineProtocol: Sendable {
     func load(
+        modelID: String,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
     ) async throws

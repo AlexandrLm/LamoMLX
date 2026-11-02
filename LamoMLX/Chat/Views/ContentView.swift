@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var model: ChatModel
     @State private var isPinnedToBottom = true
+    @State private var showsMetrics = false
     @FocusState private var isInputFocused: Bool
 
     private let bottomID = "conversation-bottom"
@@ -39,8 +40,15 @@ struct ContentView: View {
                 .navigationBarTitleDisplayMode(.inline)
             #endif
                 .toolbar {
-                    if model.isReady {
-                        ToolbarItem(placement: .primaryAction) {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        Button {
+                            showsMetrics = true
+                        } label: {
+                            Image(systemName: "gauge.with.dots.needle.67percent")
+                        }
+                        .accessibilityLabel("Показатели")
+
+                        if model.isReady {
                             Button {
                                 Task { await model.clearConversation() }
                             } label: {
@@ -51,6 +59,9 @@ struct ContentView: View {
                         }
                     }
                 }
+        }
+        .sheet(isPresented: $showsMetrics) {
+            MetricsView(model: model)
         }
         .task {
             #if DEBUG
@@ -77,13 +88,23 @@ struct ContentView: View {
             VStack(spacing: 7) {
                 Text("Приватный чат")
                     .font(.title2.weight(.semibold))
-                Text(ChatModel.modelTitle)
+                Text(model.variant.title)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
+            Picker("Версия модели", selection: variantBinding) {
+                ForEach(ChatModel.variants) { variant in
+                    Text(variant.pickerTitle)
+                        .tag(variant)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 220)
+
             Text(
-                "Ответы генерируются на устройстве. Модель скачается один раз — \(ChatModel.approximateSize) с Hugging Face."
+                "Ответы генерируются на устройстве. Модель скачается один раз — \(model.variant.approximateSize) с Hugging Face."
             )
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -133,7 +154,7 @@ struct ContentView: View {
             VStack(spacing: 4) {
                 Text("Скачивание модели")
                     .font(.headline)
-                Text("Один раз · \(ChatModel.approximateSize)")
+                Text("Один раз · \(model.variant.approximateSize)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -349,6 +370,13 @@ struct ContentView: View {
             .animation(.snappy(duration: 0.15), value: canSend)
             .accessibilityLabel("Отправить")
         }
+    }
+
+    private var variantBinding: Binding<ModelVariant> {
+        Binding(
+            get: { model.variant },
+            set: { model.selectVariant($0) }
+        )
     }
 
     private var canSend: Bool {

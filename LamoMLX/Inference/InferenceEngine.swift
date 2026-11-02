@@ -18,6 +18,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     // MARK: - Loading
 
     func load(
+        modelID: String,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
     ) async throws {
@@ -30,7 +31,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         #endif
 
         let configuration = ModelConfiguration(
-            id: ModelCatalog.modelID,
+            id: modelID,
             defaultPrompt: "Привет!"
         )
 
@@ -49,7 +50,7 @@ actor InferenceEngine: InferenceEngineProtocol {
             // Reasoning and the answer share this budget, so leave room for
             // a long thought plus a full reply.
             maxTokens: 4096,
-            maxKVSize: 8192,
+            maxKVSize: ModelCatalog.maxContextTokens,
             temperature: 0.1,
             topP: 1.0,
             topK: 50,
@@ -140,7 +141,11 @@ actor InferenceEngine: InferenceEngineProtocol {
     func runSmokeTest() async {
         #if DEBUG
             do {
-                try await load(history: [], progress: { _ in })
+                try await load(
+                    modelID: ModelCatalog.defaultVariant.id,
+                    history: [],
+                    progress: { _ in }
+                )
             } catch {
                 print("SMOKE FAILED: model is not ready: \(error)")
                 exit(1)

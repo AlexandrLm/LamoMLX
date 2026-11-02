@@ -56,13 +56,15 @@ final class ChatModel {
         case failed(String)
     }
 
-    static let modelID = ModelCatalog.modelID
     static let appTitle = ModelCatalog.appTitle
-    static let modelTitle = ModelCatalog.modelTitle
-    static let approximateSize = ModelCatalog.approximateSize
+    static let variants = ModelCatalog.variants
     static let systemPrompt = ModelCatalog.systemPrompt
 
+    private static let variantDefaultsKey = "selectedModelVariantID"
+
     private(set) var phase: Phase = .idle
+    /// Selected checkpoint. It can only change while nothing is loaded.
+    private(set) var variant: ModelVariant
     private(set) var messages: [ChatMessage] = []
     private(set) var isGenerating = false
     /// A stop was requested and the streaming task has not unwound yet. The
@@ -85,6 +87,7 @@ final class ChatModel {
 
     init(engine: any InferenceEngineProtocol = InferenceEngine()) {
         self.engine = engine
+        variant = Self.storedVariant()
         messages = historyStore.load().map { stored in
             ChatMessage(
                 role: stored.role == "user" ? .user : .assistant,
@@ -97,6 +100,19 @@ final class ChatModel {
     var isReady: Bool {
         if case .ready = phase { return true }
         return false
+    }
+
+    /// A live session owns the weights and KV cache of exactly one checkpoint,
+    /// so switching is only possible before the model starts loading.
+    func selectVariant(_ newVariant: ModelVariant) {
+        guard case .idle = phase, newVariant != variant else { return }
+        variant = newVariant
+        UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
+    }
+
+    private static func storedVariant() -> ModelVariant {
+        let id = UserDefaults.standard.string(forKey: variantDefaultsKey)
+        return ModelCatalog.variants.first { $0.id == id } ?? ModelCatalog.defaultVariant
     }
 
     // MARK: - Model lifecycle
@@ -127,6 +143,7 @@ final class ChatModel {
 
         do {
             try await engine.load(
+                modelID: variant.id,
                 history: Self.conversationTurns(from: messages),
                 progress: { [weak self] fraction in
                     Task { @MainActor [weak self] in

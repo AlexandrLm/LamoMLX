@@ -4,6 +4,7 @@
     /// Deterministic engine used by Xcode previews; it never touches MLX.
     struct PreviewInferenceEngine: InferenceEngineProtocol {
         func load(
+            modelID: String,
             history: [ConversationTurn],
             progress: @Sendable @escaping (Double) -> Void
         ) async throws {
