@@ -16,12 +16,21 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     let id: UUID
     let role: Role
     var text: String
+    /// Private reasoning the model produced before its answer, if any.
+    var reasoning: String
     var isStreaming: Bool
 
-    init(id: UUID = UUID(), role: Role, text: String, isStreaming: Bool = false) {
+    init(
+        id: UUID = UUID(),
+        role: Role,
+        text: String,
+        reasoning: String = "",
+        isStreaming: Bool = false
+    ) {
         self.id = id
         self.role = role
         self.text = text
+        self.reasoning = reasoning
         self.isStreaming = isStreaming
     }
 }
@@ -163,9 +172,16 @@ final class ChatModel {
         generationTask = Task { [weak self] in
             guard let self else { return }
             do {
-                for try await chunk in session.streamResponse(to: prompt) {
+                for try await event in session.streamDetails(to: prompt) {
                     if Task.isCancelled { break }
-                    self.append(chunk, to: assistantID)
+                    switch event {
+                    case .reasoning(let chunk):
+                        self.appendReasoning(chunk, to: assistantID)
+                    case .chunk(let chunk):
+                        self.append(chunk, to: assistantID)
+                    default:
+                        break
+                    }
                 }
             } catch is CancellationError {
                 // The user pressed stop; the partial answer stays in the transcript.
@@ -197,12 +213,18 @@ final class ChatModel {
         messages[index].text += chunk
     }
 
+    private func appendReasoning(_ chunk: String, to id: UUID) {
+        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        messages[index].reasoning += chunk
+    }
+
     private func finishStreaming(_ id: UUID) {
         if let index = messages.firstIndex(where: { $0.id == id }) {
             messages[index].isStreaming = false
             // A turn that produced no visible text (for example, it was stopped
-            // immediately) would otherwise leave an empty bubble behind.
-            if messages[index].text.isEmpty {
+            // immediately) would otherwise leave an empty bubble behind. A turn
+            // that only reasoned still has something to show.
+            if messages[index].text.isEmpty, messages[index].reasoning.isEmpty {
                 messages.remove(at: index)
             }
         }

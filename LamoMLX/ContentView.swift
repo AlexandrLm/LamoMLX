@@ -23,19 +23,22 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("LFM3 Chat")
-            .toolbar {
-                if model.isReady {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            model.clearConversation()
-                        } label: {
-                            Image(systemName: "trash")
+            #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+            #endif
+                .toolbar {
+                    if model.isReady {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button {
+                                model.clearConversation()
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .disabled(model.messages.isEmpty || model.isGenerating)
+                            .accessibilityLabel("Очистить чат")
                         }
-                        .disabled(model.messages.isEmpty || model.isGenerating)
-                        .accessibilityLabel("Очистить чат")
                     }
                 }
-            }
         }
         .task {
             #if DEBUG
@@ -50,9 +53,22 @@ struct ContentView: View {
 
     private var welcomeView: some View {
         VStack(spacing: 18) {
-            Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.system(size: 52, weight: .semibold))
-                .foregroundStyle(.tint)
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.accentColor, Color.purple],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 88, height: 88)
+                    .shadow(color: Color.accentColor.opacity(0.25), radius: 18, y: 8)
+
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .font(.system(size: 36, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
 
             VStack(spacing: 6) {
                 Text("LFM3 Chat")
@@ -156,13 +172,13 @@ struct ContentView: View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 14) {
+                    LazyVStack(alignment: .leading, spacing: 20) {
                         if model.messages.isEmpty {
                             emptyConversationView
                         }
 
                         ForEach(model.messages) { message in
-                            MessageBubble(message: message)
+                            MessageRow(message: message)
                                 .id(message.id)
                         }
 
@@ -170,14 +186,19 @@ struct ContentView: View {
                             .frame(height: 1)
                             .id(bottomID)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .frame(maxWidth: 780)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: model.messages.count) {
                     scrollToBottom(proxy, animated: true)
                 }
                 .onChange(of: model.messages.last?.text) {
+                    scrollToBottom(proxy)
+                }
+                .onChange(of: model.messages.last?.reasoning) {
                     scrollToBottom(proxy)
                 }
                 .onChange(of: isInputFocused) { _, focused in
@@ -194,7 +215,7 @@ struct ContentView: View {
     private var emptyConversationView: some View {
         VStack(spacing: 10) {
             Image(systemName: "sparkles")
-                .font(.system(size: 30))
+                .font(.system(size: 28, weight: .medium))
                 .foregroundStyle(.tint)
             Text("Чем помочь?")
                 .font(.title3.bold())
@@ -208,48 +229,73 @@ struct ContentView: View {
     }
 
     private var inputBar: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            TextField("Сообщение…", text: $model.draft, axis: .vertical)
-                .lineLimit(1 ... 6)
-                .focused($isInputFocused)
-                .submitLabel(.send)
-                .onSubmit {
-                    model.send()
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(
-                    Color.gray.opacity(0.14),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                )
+        VStack(spacing: 0) {
+            Divider()
+                .opacity(0.5)
 
-            if model.isGenerating {
-                Button {
-                    model.stop()
-                } label: {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(.red)
+            HStack(alignment: .bottom, spacing: 10) {
+                TextField("Сообщение…", text: $model.draft, axis: .vertical)
+                    .lineLimit(1 ... 6)
+                    .focused($isInputFocused)
+                    .submitLabel(.send)
+                    .onSubmit {
+                        model.send()
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(
+                        Color.primary.opacity(0.05),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(
+                                isInputFocused
+                                    ? Color.accentColor.opacity(0.6)
+                                    : Color.primary.opacity(0.08),
+                                lineWidth: 1
+                            )
+                    )
+                    .animation(.easeOut(duration: 0.15), value: isInputFocused)
+
+                if model.isGenerating {
+                    Button {
+                        model.stop()
+                    } label: {
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(Color.red, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Остановить")
+                } else {
+                    Button {
+                        model.send()
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(canSend ? Color.white : Color.secondary)
+                            .frame(width: 32, height: 32)
+                            .background(
+                                canSend ? Color.accentColor : Color.primary.opacity(0.1),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canSend)
+                    .accessibilityLabel("Отправить")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Остановить")
-            } else {
-                Button {
-                    model.send()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 30))
-                }
-                .buttonStyle(.plain)
-                .disabled(
-                    model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                )
-                .accessibilityLabel("Отправить")
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.bar)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.bar)
+    }
+
+    private var canSend: Bool {
+        !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = false) {
@@ -260,52 +306,6 @@ struct ContentView: View {
         } else {
             proxy.scrollTo(bottomID, anchor: .bottom)
         }
-    }
-}
-
-struct MessageBubble: View {
-    let message: ChatMessage
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            if message.role == .user {
-                Spacer(minLength: 44)
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                if message.text.isEmpty, message.isStreaming {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Печатает…")
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text(message.text)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .foregroundStyle(message.role == .user ? Color.white : Color.primary)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(
-                        message.role == .user
-                            ? Color.accentColor
-                            : Color.gray.opacity(0.15)
-                    )
-            )
-
-            if message.role == .assistant {
-                Spacer(minLength: 44)
-            }
-        }
-        .frame(
-            maxWidth: .infinity,
-            alignment: message.role == .user ? .trailing : .leading
-        )
     }
 }
 
