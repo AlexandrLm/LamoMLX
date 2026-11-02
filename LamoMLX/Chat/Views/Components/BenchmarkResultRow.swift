@@ -3,15 +3,19 @@ import SwiftUI
 struct BenchmarkResultRow: View {
     let result: BenchmarkResult
 
+    @State private var showsCases = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(result.model.title)
                         .font(.body.weight(.medium))
-                    Text("\(result.model.bits)-bit · \(result.model.approximateSize)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "\(result.model.bits)-bit · \(result.model.approximateSize) · suite \(result.suiteVersion)"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 8)
@@ -19,10 +23,7 @@ struct BenchmarkResultRow: View {
                 Text("\(result.score)/\(result.caseCount)")
                     .font(.callout.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(
-                        result.score == result.caseCount
-                            ? Color.green : Color.secondary
-                    )
+                    .foregroundStyle(scoreColor)
             }
 
             HStack(spacing: 18) {
@@ -55,6 +56,27 @@ struct BenchmarkResultRow: View {
             .font(.caption)
             .foregroundStyle(.secondary)
 
+            if !result.caseResults.isEmpty {
+                DisclosureGroup(isExpanded: $showsCases) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(result.caseResults) { caseResult in
+                            BenchmarkCaseResultRow(result: caseResult)
+                        }
+                    }
+                    .padding(.top, 4)
+                } label: {
+                    HStack {
+                        Label("По заданиям", systemImage: "list.bullet.rectangle")
+                        Spacer(minLength: 8)
+                        Text("\(result.score)/\(result.caseCount)")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.caption.weight(.medium))
+                }
+                .tint(.secondary)
+            }
+
             if let error = result.error {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(.caption)
@@ -62,6 +84,13 @@ struct BenchmarkResultRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private var scoreColor: Color {
+        let ratio = Double(result.score) / Double(max(result.caseCount, 1))
+        if ratio >= 0.8 { return .green }
+        if ratio >= 0.5 { return .orange }
+        return .red
     }
 
     private func metric(icon: String, value: String, unit: String) -> some View {

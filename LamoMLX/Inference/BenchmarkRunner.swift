@@ -2,9 +2,9 @@ import Foundation
 import MLX
 import Observation
 
-/// Runs short, identical tasks against each selected checkpoint. Models are
-/// loaded one at a time and unloaded between runs, so the comparison does not
-/// depend on which model happened to be active in the chat.
+/// Runs identical tasks against each selected checkpoint. Models are loaded
+/// one at a time and unloaded between runs, so the comparison does not depend
+/// on which model happened to be active in the chat.
 @MainActor
 @Observable
 final class BenchmarkRunner {
@@ -15,36 +15,8 @@ final class BenchmarkRunner {
         case finished
     }
 
-    static let cases: [BenchmarkCase] = [
-        BenchmarkCase(
-            id: "capital",
-            title: "Столица",
-            prompt: "Столица Австралии? Ответь одним словом.",
-            expected: "канберра"
-        ),
-        BenchmarkCase(
-            id: "math",
-            title: "Арифметика",
-            prompt: "Сколько будет 17 × 6? Ответь только числом.",
-            expected: "102"
-        ),
-        BenchmarkCase(
-            id: "symbol",
-            title: "Химия",
-            prompt: "Назови химический символ золота. Ответь только символом.",
-            expected: "au"
-        ),
-    ]
-
-    /// Deterministic decoding keeps the comparison between quantizations fair.
-    static let settings = GenerationSettings(
-        temperature: 0.1,
-        topP: 1.0,
-        topK: 1,
-        repetitionPenalty: 1.0,
-        maxTokens: 512,
-        contextTokens: ModelCatalog.defaultContextTokens
-    )
+    static let cases = BenchmarkSuite.cases
+    static let settings = BenchmarkSuite.settings
 
     private(set) var phase: Phase = .idle
     private(set) var results: [BenchmarkResult] = []
@@ -94,13 +66,12 @@ final class BenchmarkRunner {
     }
 
     private func run(models: [ModelVariant]) async {
-        let clock = ContinuousClock()
         await engine.unload()
 
         for model in models {
             if Task.isCancelled { break }
             currentModelTitle = model.title
-            await runOne(model, clock: clock)
+            await runOne(model)
             if Task.isCancelled { break }
         }
 
@@ -110,8 +81,9 @@ final class BenchmarkRunner {
         phase = Task.isCancelled ? .idle : .finished
     }
 
-    private func runOne(_ model: ModelVariant, clock: ContinuousClock) async {
+    private func runOne(_ model: ModelVariant) async {
         currentCaseTitle = ""
+        let clock = ContinuousClock()
         let loadStart = clock.now
 
         do {
@@ -127,6 +99,7 @@ final class BenchmarkRunner {
                 results.append(
                     BenchmarkResult(
                         model: model,
+                        suiteVersion: BenchmarkSuite.version,
                         score: 0,
                         caseCount: Self.cases.count,
                         tokensPerSecond: 0,
@@ -142,15 +115,12 @@ final class BenchmarkRunner {
         }
 
         let loadSeconds = Self.seconds(loadStart.duration(to: clock.now))
-
         if Task.isCancelled {
             await engine.unload()
             return
         }
 
-        var score = 0
-        var speeds: [Double] = []
-        var ttfts: [Double] = []
+        var caseResults: [BenchmarkCaseResult] = []
         var errorMessage: String?
 
         for testCase in Self.cases {
@@ -162,41 +132,56 @@ final class BenchmarkRunner {
             var answer = ""
             var firstEvent: ContinuousClock.Instant?
             var speed: Double?
+            var caseError: String?
             let caseStart = clock.now
 
             do {
                 for try await event in engine.stream(prompt: testCase.prompt) {
                     if Task.isCancelled { break }
-                    if firstEvent == nil {
-                        firstEvent = clock.now
-                    }
 
                     switch event {
+                    case .reasoning:
+                        if firstEvent == nil { firstEvent = clock.now }
                     case .text(let chunk):
+                        if firstEvent == nil { firstEvent = clock.now }
                         answer += chunk
-                    case .reasoning, .tool:
-                        break
                     case .info(let tokensPerSecond):
                         speed = tokensPerSecond
+                    case .tool:
+                        break
                     }
                 }
             } catch {
                 if !Task.isCancelled {
-                    errorMessage = error.localizedDescription
+                    caseError = error.localizedDescription
+                    if errorMessage == nil {
+                        errorMessage = error.localizedDescription
+                    }
                 }
             }
 
             if Task.isCancelled { break }
 
-            if Self.matches(answer, expected: testCase.expected) {
-                score += 1
-            }
-            if let firstEvent {
-                ttfts.append(Self.seconds(caseStart.duration(to: firstEvent)))
-            }
-            if let speed {
-                speeds.append(speed)
-            }
+            let duration = Self.seconds(caseStart.duration(to: clock.now))
+            let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+            let passed =
+                caseError == nil
+                && BenchmarkScoring.matches(trimmed, check: testCase.check)
+            let ttft = firstEvent.map { Self.seconds(caseStart.duration(to: $0)) } ?? 0
+
+            caseResults.append(
+                BenchmarkCaseResult(
+                    id: testCase.id,
+                    title: testCase.title,
+                    category: testCase.category,
+                    passed: passed,
+                    answer: trimmed,
+                    durationSeconds: duration,
+                    timeToFirstToken: ttft,
+                    tokensPerSecond: speed ?? 0,
+                    error: caseError
+                )
+            )
             completedSteps += 1
         }
 
@@ -205,11 +190,15 @@ final class BenchmarkRunner {
             return
         }
 
+        let speeds = caseResults.map(\.tokensPerSecond).filter { $0 > 0 }
+        let ttfts = caseResults.map(\.timeToFirstToken).filter { $0 > 0 }
         let memory = Memory.snapshot()
+
         results.append(
             BenchmarkResult(
                 model: model,
-                score: score,
+                suiteVersion: BenchmarkSuite.version,
+                score: caseResults.filter(\.passed).count,
                 caseCount: Self.cases.count,
                 tokensPerSecond: speeds.isEmpty
                     ? 0 : speeds.reduce(0, +) / Double(speeds.count),
@@ -217,24 +206,13 @@ final class BenchmarkRunner {
                     ? 0 : ttfts.reduce(0, +) / Double(ttfts.count),
                 loadSeconds: loadSeconds,
                 memoryBytes: memory.activeMemory,
+                caseResults: caseResults,
                 error: errorMessage
             )
         )
 
+        currentCaseTitle = ""
         await engine.unload()
-    }
-
-    private static func matches(_ answer: String, expected: String) -> Bool {
-        let expectedToken = normalized(expected)
-        return normalized(answer)
-            .split(whereSeparator: \.isWhitespace)
-            .contains { String($0) == expectedToken }
-    }
-
-    private static func normalized(_ text: String) -> String {
-        text.lowercased()
-            .replacingOccurrences(of: "ё", with: "е")
-            .filter { $0.isLetter || $0.isNumber || $0.isWhitespace }
     }
 
     private static func seconds(_ duration: Duration) -> Double {

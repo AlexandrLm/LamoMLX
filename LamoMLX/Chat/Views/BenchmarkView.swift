@@ -130,21 +130,30 @@ struct BenchmarkView: View {
 
     private var testSection: some View {
         Section {
-            ForEach(BenchmarkRunner.cases) { testCase in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(testCase.title)
-                        .font(.callout.weight(.medium))
+            ForEach(BenchmarkSuite.cases) { testCase in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(testCase.title)
+                            .font(.callout.weight(.medium))
+                        Spacer(minLength: 8)
+                        Text(testCase.category.rawValue)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
                     Text(testCase.prompt)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Text("Проверка: \(testCase.check.expectedDescription)")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
                 }
                 .padding(.vertical, 2)
             }
         } header: {
-            Text("Задания")
+            Text("Задания · \(BenchmarkSuite.cases.count)")
         } footer: {
             Text(
-                "Фиксированные параметры: temperature 0.1, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K, до 512 токенов. Одинаковые задания для всех моделей."
+                "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K, до \(BenchmarkSuite.settings.maxTokens) токенов. Одинаковые задания для всех моделей."
             )
         }
     }
@@ -217,10 +226,16 @@ struct BenchmarkView: View {
     // MARK: - Results
 
     private var resultsSection: some View {
-        Section("Результаты") {
+        Section {
             ForEach(runner.results) { result in
                 BenchmarkResultRow(result: result)
             }
+        } header: {
+            Text("Результаты")
+        } footer: {
+            Text(
+                "Балл — количество пройденных заданий. Скорость и TTFT — средние по заданиям; раскройте «По заданиям», чтобы увидеть ответы и ошибки. Первый запуск может быть медленнее из-за прогрева MLX."
+            )
         }
     }
 }
