@@ -2,6 +2,8 @@ import SwiftUI
 
 @MainActor
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
+
     @State private var model: ChatModel
     @State private var isPinnedToBottom = true
     @State private var showsMetrics = false
@@ -62,6 +64,22 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showsMetrics) {
             MetricsView(model: model)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                model.handleSceneBecameActive()
+            }
+        }
+        .alert("Загрузка не завершена", isPresented: downloadResumeBinding) {
+            Button("Продолжить") {
+                model.dismissDownloadResumeOffer()
+                model.retry()
+            }
+            Button("Позже", role: .cancel) {
+                model.dismissDownloadResumeOffer()
+            }
+        } message: {
+            Text("Можно продолжить с того же места: уже скачанные файлы останутся в кэше.")
         }
         .task {
             #if DEBUG
@@ -221,7 +239,9 @@ struct ContentView: View {
                     ForEach(model.messages) { message in
                         MessageRow(
                             message: message,
-                            onRetry: { model.retry(message.id) }
+                            isReasoningExpanded: model.isReasoningExpanded(message.id),
+                            onToggleReasoning: { model.toggleReasoning(message.id) },
+                            onRetry: retryAction(for: message)
                         )
                         .id(message.id)
                     }
@@ -370,6 +390,26 @@ struct ContentView: View {
             .animation(.snappy(duration: 0.15), value: canSend)
             .accessibilityLabel("Отправить")
         }
+    }
+
+    private func retryAction(for message: ChatMessage) -> (() -> Void)? {
+        guard message.role == .assistant,
+            message.id == model.messages.last?.id,
+            !message.isStreaming
+        else { return nil }
+
+        return { model.retry(message.id) }
+    }
+
+    private var downloadResumeBinding: Binding<Bool> {
+        Binding(
+            get: { model.offersDownloadResume },
+            set: { isPresented in
+                if !isPresented {
+                    model.dismissDownloadResumeOffer()
+                }
+            }
+        )
     }
 
     private var variantBinding: Binding<ModelVariant> {

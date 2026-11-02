@@ -1,7 +1,15 @@
 import SwiftUI
 
+#if os(iOS)
+    import UIKit
+#elseif os(macOS)
+    import AppKit
+#endif
+
 struct MessageRow: View {
     let message: ChatMessage
+    let isReasoningExpanded: Bool
+    var onToggleReasoning: () -> Void = {}
     var onRetry: (() -> Void)? = nil
 
     var body: some View {
@@ -42,7 +50,9 @@ struct MessageRow: View {
                 ReasoningBlock(
                     text: message.reasoning,
                     isStreaming: message.isStreaming,
-                    isWaitingForAnswer: message.text.isEmpty
+                    isWaitingForAnswer: message.text.isEmpty,
+                    isExpanded: isReasoningExpanded,
+                    onToggle: onToggleReasoning
                 )
             }
 
@@ -71,6 +81,19 @@ struct MessageRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contextMenu {
+            if !message.text.isEmpty {
+                Button("Копировать", systemImage: "doc.on.doc") {
+                    Clipboard.copy(message.text)
+                }
+            }
+
+            if let onRetry, !message.isStreaming {
+                Button("Повторить ответ", systemImage: "arrow.clockwise") {
+                    onRetry()
+                }
+            }
+        }
     }
 
     private var truncationNotice: some View {
@@ -98,14 +121,14 @@ struct ReasoningBlock: View {
     let text: String
     let isStreaming: Bool
     let isWaitingForAnswer: Bool
-
-    @State private var isExpanded = false
+    let isExpanded: Bool
+    var onToggle: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
                 withAnimation(.snappy(duration: 0.25)) {
-                    isExpanded.toggle()
+                    onToggle()
                 }
             } label: {
                 HStack(spacing: 6) {
@@ -171,5 +194,16 @@ struct ReasoningBlock: View {
         case 2...4: return "слова"
         default: return "слов"
         }
+    }
+}
+
+private enum Clipboard {
+    static func copy(_ text: String) {
+        #if os(iOS)
+            UIPasteboard.general.string = text
+        #elseif os(macOS)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        #endif
     }
 }

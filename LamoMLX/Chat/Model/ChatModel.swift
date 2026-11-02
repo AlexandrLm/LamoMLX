@@ -75,6 +75,11 @@ final class ChatModel {
     /// Bumped whenever streamed text is published. The conversation view uses
     /// this as the single auto-scroll trigger for streaming updates.
     private(set) var scrollTick = 0
+    /// Reasoning disclosures the user opened. Stored outside the row so
+    /// LazyVStack recycling cannot collapse them.
+    private(set) var expandedReasoningIDs: Set<UUID> = []
+    /// A download failed and can be resumed after returning to the foreground.
+    private(set) var offersDownloadResume = false
 
     var draft = ""
 
@@ -102,6 +107,29 @@ final class ChatModel {
         return false
     }
 
+    func isReasoningExpanded(_ id: UUID) -> Bool {
+        expandedReasoningIDs.contains(id)
+    }
+
+    func toggleReasoning(_ id: UUID) {
+        if expandedReasoningIDs.contains(id) {
+            expandedReasoningIDs.remove(id)
+        } else {
+            expandedReasoningIDs.insert(id)
+        }
+    }
+
+    /// A download that failed while the app was in the background can be
+    /// resumed from the cache. Offer that when the app becomes active again.
+    func handleSceneBecameActive() {
+        guard case .failed = phase, hasStartedDownload else { return }
+        offersDownloadResume = true
+    }
+
+    func dismissDownloadResumeOffer() {
+        offersDownloadResume = false
+    }
+
     /// A live session owns the weights and KV cache of exactly one checkpoint,
     /// so switching is only possible before the model starts loading.
     func selectVariant(_ newVariant: ModelVariant) {
@@ -125,8 +153,8 @@ final class ChatModel {
             return
         }
 
+        offersDownloadResume = false
         phase = .downloading(0)
-        hasStartedDownload = true
 
         #if targetEnvironment(simulator)
             phase = .failed(
@@ -134,6 +162,8 @@ final class ChatModel {
             )
             return
         #endif
+
+        hasStartedDownload = true
 
         #if os(iOS)
             // A one-gigabyte download should survive the screen locking.
@@ -168,6 +198,8 @@ final class ChatModel {
         await generationTask?.value
         await engine.unload()
         messages.removeAll()
+        expandedReasoningIDs.removeAll()
+        offersDownloadResume = false
         phase = .idle
     }
 
@@ -227,6 +259,7 @@ final class ChatModel {
 
         let prompt = messages[userIndex].text
         messages.remove(at: index)
+        expandedReasoningIDs.remove(id)
         startGeneration(prompt: prompt)
     }
 
@@ -323,6 +356,7 @@ final class ChatModel {
         stop()
         await generationTask?.value
         messages.removeAll()
+        expandedReasoningIDs.removeAll()
         historyStore.clear()
         await engine.clear()
     }
@@ -355,6 +389,7 @@ final class ChatModel {
             // immediately) would otherwise leave an empty bubble behind. A turn
             // that only reasoned still has something to show.
             if messages[index].text.isEmpty, messages[index].reasoning.isEmpty {
+                expandedReasoningIDs.remove(assistantID)
                 messages.remove(at: index)
             } else if !cancelled, messages[index].text.isEmpty {
                 // The stream ended on its own while still thinking: either the
