@@ -1,9 +1,7 @@
-import Foundation
 import SwiftUI
 
 struct MessageRow: View {
     let message: ChatMessage
-    let assistantName: String
     var onRetry: (() -> Void)? = nil
 
     var body: some View {
@@ -18,23 +16,19 @@ struct MessageRow: View {
 
     private var userMessage: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            Spacer(minLength: 56)
+            Spacer(minLength: 52)
 
             Text(message.text)
                 .font(.body)
-                .lineSpacing(3)
+                .lineSpacing(2)
                 .foregroundStyle(.white)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 15)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
                 .background(
-                    LinearGradient(
-                        colors: [Color.accentColor, Color.accentColor.opacity(0.82)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    Color.accentColor,
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous)
                 )
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -43,29 +37,7 @@ struct MessageRow: View {
     // MARK: - Assistant
 
     private var assistantMessage: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.indigo, Color.purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 20, height: 20)
-
-                Text(assistantName)
-                    .font(.caption.weight(.semibold))
-                    .tracking(0.4)
-                    .foregroundStyle(.secondary)
-            }
-
+        VStack(alignment: .leading, spacing: 9) {
             if !message.reasoning.isEmpty {
                 ReasoningBlock(
                     text: message.reasoning,
@@ -79,12 +51,12 @@ struct MessageRow: View {
             } else if message.isStreaming {
                 HStack(spacing: 8) {
                     ProgressView()
-                        .controlSize(.small)
+                        .controlSize(.mini)
                     Text(message.reasoning.isEmpty ? "Думает…" : "Формулирует ответ…")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, 1)
             }
 
             if message.endedWithoutAnswer {
@@ -104,16 +76,15 @@ struct MessageRow: View {
     private var truncationNotice: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Модель не успела дописать ответ", systemImage: "hourglass")
-                .font(.callout)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
 
-            Button {
+            Button("Повторить") {
                 onRetry?()
-            } label: {
-                Label("Повторить", systemImage: "arrow.clockwise")
-                    .font(.callout.weight(.medium))
             }
-            .buttonStyle(.bordered)
+            .font(.footnote.weight(.medium))
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
             .controlSize(.small)
             .disabled(onRetry == nil)
         }
@@ -121,8 +92,8 @@ struct MessageRow: View {
     }
 }
 
-/// Collapsible "thoughts" card. It starts collapsed and only shows a short
-/// live preview, so long reasoning never pushes the answer off screen.
+/// A quiet disclosure row for the model's private reasoning. It starts
+/// collapsed so long thoughts never push the answer off screen.
 struct ReasoningBlock: View {
     let text: String
     let isStreaming: Bool
@@ -131,107 +102,55 @@ struct ReasoningBlock: View {
     @State private var isExpanded = false
 
     var body: some View {
-        let previewText = preview
-
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.snappy(duration: 0.26)) {
+                withAnimation(.snappy(duration: 0.25)) {
                     isExpanded.toggle()
                 }
             } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "brain.head.profile")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.indigo)
+                HStack(spacing: 6) {
+                    Image(systemName: "brain")
+                        .font(.caption)
 
-                        Text("Размышления")
-                            .font(.subheadline.weight(.semibold))
+                    Text("Размышления")
+                        .font(.footnote.weight(.medium))
 
-                        if isStreaming, isWaitingForAnswer {
-                            HStack(spacing: 5) {
-                                ProgressView()
-                                    .controlSize(.mini)
-                                Text("думает")
-                                    .font(.caption2)
-                            }
-                            .foregroundStyle(.secondary)
-                        } else {
-                            Text(wordCountLabel)
-                                .font(.caption2)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
+                    Text(wordCountLabel)
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.tertiary)
 
-                        Spacer(minLength: 8)
-
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .rotationEffect(.degrees(isExpanded ? -180 : 0))
+                    if isStreaming, isWaitingForAnswer {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .padding(.leading, 2)
                     }
 
-                    if !isExpanded, !previewText.isEmpty {
-                        Text(previewText)
-                            .font(.caption)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .foregroundStyle(.tertiary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
+                .foregroundStyle(.secondary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
             .accessibilityLabel(isExpanded ? "Скрыть размышления" : "Показать размышления")
             .accessibilityValue(isExpanded ? "развёрнуто" : "свёрнуто")
 
             if isExpanded {
-                Divider()
-                    .opacity(0.5)
-                    .padding(.horizontal, 12)
+                HStack(alignment: .top, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 1, style: .continuous)
+                        .fill(.quaternary)
+                        .frame(width: 2)
 
-                FormattedText(text: text, compact: true, isStreaming: isStreaming)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    FormattedText(text: text, compact: true, isStreaming: isStreaming)
+                        .foregroundStyle(.secondary)
+                }
+                .transition(.opacity)
             }
         }
-        .background(
-            LinearGradient(
-                colors: [Color.indigo.opacity(0.10), Color.purple.opacity(0.04)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.indigo.opacity(0.16))
-        )
-    }
-
-    private var preview: String {
-        guard !isExpanded else { return "" }
-
-        // Only the newest thought fits in one line; flattening the whole
-        // reasoning text on every token is wasted work.
-        let flattened = text.suffix(400)
-            .split(whereSeparator: { $0.isWhitespace })
-            .joined(separator: " ")
-        guard !flattened.isEmpty else { return "" }
-
-        let limit = 160
-        guard flattened.count > limit else { return flattened }
-
-        // While the model is still thinking, show the freshest thought.
-        if isStreaming {
-            return "…" + String(flattened.suffix(limit))
-        }
-        return String(flattened.prefix(limit)) + "…"
     }
 
     private var wordCount: Int {

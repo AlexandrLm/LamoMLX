@@ -58,7 +58,6 @@ final class ChatModel {
 
     static let modelID = ModelCatalog.modelID
     static let appTitle = ModelCatalog.appTitle
-    static let shortName = ModelCatalog.shortName
     static let modelTitle = ModelCatalog.modelTitle
     static let approximateSize = ModelCatalog.approximateSize
     static let systemPrompt = ModelCatalog.systemPrompt

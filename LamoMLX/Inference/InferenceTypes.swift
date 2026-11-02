@@ -3,9 +3,8 @@ import Foundation
 /// Model metadata shared by the engine and the UI.
 enum ModelCatalog {
     static let modelID = "LiquidAI/LFM3-1.7B-MLX-4bit"
-    static let appTitle = "LFM3 Chat"
-    static let shortName = "LFM3"
-    static let modelTitle = "LFM3 1.7B · 4-bit MLX"
+    static let appTitle = "LamoMLX"
+    static let modelTitle = "1.7B · 4-bit MLX"
     static let approximateSize = "≈ 1 ГБ"
     static let systemPrompt =
         "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
