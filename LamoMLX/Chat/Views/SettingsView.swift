@@ -22,6 +22,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 modelsSection
+                systemPromptSection
                 generationSection
                 benchmarkSection
             }
@@ -189,6 +190,60 @@ struct SettingsView: View {
             "\(variant.title) · \(variant.approximateSize). \(unloadNote)Файлы будут удалены из кэша — модель можно скачать снова."
     }
 
+    // MARK: - System prompt
+
+    private var systemPromptSection: some View {
+        Section {
+            ZStack(alignment: .topLeading) {
+                if draft.systemPrompt.isEmpty {
+                    Text("Например: отвечай кратко, дружелюбно и только по-русски.")
+                        .font(.callout)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 10)
+                        .allowsHitTesting(false)
+                }
+
+                TextEditor(text: $draft.systemPrompt)
+                    .font(.callout)
+                    .lineSpacing(3)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 132)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+            }
+            .background(
+                Color.primary.opacity(0.035),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.06))
+            )
+
+            HStack(spacing: 12) {
+                Text("\(draft.systemPrompt.count.formatted()) символов")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+
+                Spacer(minLength: 8)
+
+                Button("Вернуть стандартный") {
+                    draft.systemPrompt = ModelCatalog.systemPrompt
+                }
+                .font(.caption.weight(.medium))
+                .disabled(draft.systemPrompt == ModelCatalog.systemPrompt)
+            }
+        } header: {
+            Text("Системный промт")
+        } footer: {
+            Text(
+                "Задаёт роль и стиль ответов. Пустое поле отключает системную инструкцию. Изменения применятся после закрытия настроек."
+            )
+        }
+    }
+
     // MARK: - Generation
 
     private var generationSection: some View {
@@ -239,7 +294,9 @@ struct SettingsView: View {
             .pickerStyle(.menu)
 
             Button("Сбросить параметры") {
-                draft = .defaults
+                var reset = GenerationSettings.defaults
+                reset.systemPrompt = draft.systemPrompt
+                draft = reset
             }
             .font(.callout)
         } header: {

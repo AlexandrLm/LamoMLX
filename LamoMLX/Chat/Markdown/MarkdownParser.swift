@@ -96,17 +96,26 @@ enum MarkdownParser {
             }
 
             if trimmed.hasPrefix("|"), index + 1 < lines.count,
-                isTableSeparator(lines[index + 1].trimmingCharacters(in: .whitespaces))
+                let parsedAlignments = tableAlignments(
+                    lines[index + 1].trimmingCharacters(in: .whitespaces))
             {
                 flushParagraph()
 
                 let header = tableCells(trimmed)
+                var alignments = parsedAlignments
+                if alignments.count < header.count {
+                    alignments += Array(
+                        repeating: .leading, count: header.count - alignments.count)
+                }
+                alignments = Array(alignments.prefix(header.count))
                 index += 2
 
                 var rows: [[String]] = []
                 while index < lines.count {
                     let candidate = lines[index].trimmingCharacters(in: .whitespaces)
-                    guard candidate.hasPrefix("|"), !isTableSeparator(candidate) else { break }
+                    guard candidate.hasPrefix("|"), tableAlignments(candidate) == nil else {
+                        break
+                    }
 
                     var cells = tableCells(candidate)
                     if cells.count < header.count {
@@ -116,7 +125,7 @@ enum MarkdownParser {
                     index += 1
                 }
 
-                add(.table(header: header, rows: rows))
+                add(.table(header: header, alignments: alignments, rows: rows))
                 continue
             }
 
@@ -260,15 +269,28 @@ enum MarkdownParser {
             .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    private static func isTableSeparator(_ line: String) -> Bool {
+    private static func tableAlignments(_ line: String) -> [MarkdownTableAlignment]? {
         let cells = tableCells(line)
-        guard !cells.isEmpty, line.contains("|") else { return false }
-        return cells.allSatisfy { cell in
-            var body = cell
-            if body.hasPrefix(":") { body.removeFirst() }
-            if body.hasSuffix(":") { body.removeLast() }
-            return !body.isEmpty && body.allSatisfy { $0 == "-" }
+        guard !cells.isEmpty, line.contains("|") else { return nil }
+
+        var alignments: [MarkdownTableAlignment] = []
+        for cell in cells {
+            var body = cell.trimmingCharacters(in: .whitespaces)
+            let hasLeadingColon = body.hasPrefix(":")
+            let hasTrailingColon = body.hasSuffix(":")
+            if hasLeadingColon { body.removeFirst() }
+            if hasTrailingColon, !body.isEmpty { body.removeLast() }
+
+            guard !body.isEmpty, body.allSatisfy({ $0 == "-" }) else { return nil }
+            if hasLeadingColon, hasTrailingColon {
+                alignments.append(.center)
+            } else if hasTrailingColon {
+                alignments.append(.trailing)
+            } else {
+                alignments.append(.leading)
+            }
         }
+        return alignments
     }
 
     private static func isThematicBreak(_ line: String) -> Bool {

@@ -175,7 +175,7 @@ struct MetricsView: View {
     /// Rough estimate: the model's tokenizer needs ~3 characters per token for
     /// mixed Russian and English text.
     private var estimatedTokens: Int {
-        (ChatModel.systemPrompt.count + textCharacterCount) / 3
+        ((model.settings.effectiveSystemPrompt?.count ?? 0) + textCharacterCount) / 3
     }
 
     private var contextLimit: Int {

@@ -63,7 +63,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     ) -> ChatSession {
         ChatSession(
             container,
-            instructions: ModelCatalog.systemPrompt,
+            instructions: settings.effectiveSystemPrompt,
             history: history.map { turn in
                 Chat.Message(
                     role: turn.role == .user ? .user : .assistant,

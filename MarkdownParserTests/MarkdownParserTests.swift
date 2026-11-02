@@ -129,17 +129,37 @@ struct MarkdownParserTests {
         let blocks = MarkdownParser.parse(
             "| Город | Население |\n| --- | ---: |\n| Канберра | 430 000 |\n| Сидней | 5 300 000 |")
         #expect(blocks.count == 1)
-        guard let first = blocks.first, case .table(let header, let rows) = first.kind else {
+        guard
+            let first = blocks.first,
+            case .table(let header, let alignments, let rows) = first.kind
+        else {
             Issue.record("Expected a table")
             return
         }
         #expect(header == ["Город", "Население"])
+        #expect(alignments == [.leading, .trailing])
         #expect(rows == [["Канберра", "430 000"], ["Сидней", "5 300 000"]])
+    }
+
+    @Test func tableColumnAlignmentIsParsed() {
+        let blocks = MarkdownParser.parse(
+            "| A | B | C |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |")
+        guard
+            let first = blocks.first,
+            case .table(_, let alignments, _) = first.kind
+        else {
+            Issue.record("Expected a table")
+            return
+        }
+        #expect(alignments == [.leading, .center, .trailing])
     }
 
     @Test func tableRowsArePaddedToHeaderWidth() {
         let blocks = MarkdownParser.parse("| A | B | C |\n| - | - | - |\n| 1 |")
-        guard let first = blocks.first, case .table(let header, let rows) = first.kind else {
+        guard
+            let first = blocks.first,
+            case .table(let header, _, let rows) = first.kind
+        else {
             Issue.record("Expected a table")
             return
         }

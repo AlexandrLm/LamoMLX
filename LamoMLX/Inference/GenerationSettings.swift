@@ -1,7 +1,8 @@
 import Foundation
 
-/// Editable generation parameters, persisted between launches. The defaults
-/// match the values the app used before the settings screen became editable.
+/// Editable generation parameters and system instructions, persisted between
+/// launches. The defaults match the values the app used before the settings
+/// screen became editable.
 nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     var temperature: Float
     var topP: Float
@@ -9,6 +10,9 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     var repetitionPenalty: Float
     var maxTokens: Int
     var contextTokens: Int
+    /// Instructions prepended to every chat session. An empty value disables
+    /// the system message entirely.
+    var systemPrompt: String
 
     static let defaults = GenerationSettings(
         temperature: 0.1,
@@ -16,15 +20,67 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         topK: 50,
         repetitionPenalty: 1.1,
         maxTokens: 4096,
-        contextTokens: ModelCatalog.defaultContextTokens
+        contextTokens: ModelCatalog.defaultContextTokens,
+        systemPrompt: ModelCatalog.systemPrompt
     )
 
     static let contextOptions = [
         4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144,
     ]
 
+    init(
+        temperature: Float,
+        topP: Float,
+        topK: Int,
+        repetitionPenalty: Float,
+        maxTokens: Int,
+        contextTokens: Int,
+        systemPrompt: String = ModelCatalog.systemPrompt
+    ) {
+        self.temperature = temperature
+        self.topP = topP
+        self.topK = topK
+        self.repetitionPenalty = repetitionPenalty
+        self.maxTokens = maxTokens
+        self.contextTokens = contextTokens
+        self.systemPrompt = systemPrompt
+    }
+
+    /// Settings saved before the prompt became editable do not contain the
+    /// key, so fall back to the built-in instructions instead of resetting the
+    /// whole configuration.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        temperature = try container.decode(Float.self, forKey: .temperature)
+        topP = try container.decode(Float.self, forKey: .topP)
+        topK = try container.decode(Int.self, forKey: .topK)
+        repetitionPenalty = try container.decode(Float.self, forKey: .repetitionPenalty)
+        maxTokens = try container.decode(Int.self, forKey: .maxTokens)
+        contextTokens = try container.decode(Int.self, forKey: .contextTokens)
+        systemPrompt =
+            try container.decodeIfPresent(String.self, forKey: .systemPrompt)
+            ?? ModelCatalog.systemPrompt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case temperature
+        case topP
+        case topK
+        case repetitionPenalty
+        case maxTokens
+        case contextTokens
+        case systemPrompt
+    }
+
     var estimatedKVCacheBytes: Int {
         ModelGeometry.kvCacheBytes(contextTokens: contextTokens)
+    }
+
+    /// `nil` lets the chat session omit the system message when the field is
+    /// blank instead of sending an empty instruction.
+    var effectiveSystemPrompt: String? {
+        let trimmed = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     func sanitized() -> GenerationSettings {

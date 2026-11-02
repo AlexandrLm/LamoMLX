@@ -19,7 +19,6 @@ final class ChatModel {
 
     static let appTitle = ModelCatalog.appTitle
     static let variants = ModelCatalog.variants
-    static let systemPrompt = ModelCatalog.systemPrompt
 
     static let variantDefaultsKey = "selectedModelVariantID"
 
