@@ -42,6 +42,13 @@ enum MarkdownParser {
     }
 
     static func parse(_ source: String) -> [MarkdownBlock] {
+        parse(source, startingAt: 0)
+    }
+
+    /// Parses `source` as a standalone fragment whose blocks continue the
+    /// numbering started by `firstID`. The incremental renderer parses stable
+    /// paragraphs and the live tail separately, so IDs must stay unique.
+    static func parse(_ source: String, startingAt firstID: Int) -> [MarkdownBlock] {
         let normalized = source
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
@@ -52,7 +59,7 @@ enum MarkdownParser {
         var index = 0
 
         func add(_ kind: MarkdownBlock.Kind) {
-            blocks.append(MarkdownBlock(id: blocks.count, kind: kind))
+            blocks.append(MarkdownBlock(id: firstID + blocks.count, kind: kind))
         }
 
         func flushParagraph() {
@@ -252,15 +259,115 @@ enum MarkdownInline {
     }
 }
 
+/// Keeps the expensive part of Markdown parsing out of the streaming path.
+///
+/// Model output only ever grows, so everything before the last blank line that
+/// is not inside a fenced code block can be parsed once. Each update reparses
+/// only the live tail and reuses the blocks that came before it.
+@MainActor
+final class MarkdownParseCache {
+    private var source = ""
+    private var stableEndOffset = 0
+    private var blocks: [MarkdownBlock] = []
+    private var tailCount = 0
+
+    func blocks(for newSource: String) -> [MarkdownBlock] {
+        if newSource == source {
+            return blocks
+        }
+
+        if newSource.hasPrefix(source) {
+            let stableStart = newSource.index(
+                newSource.startIndex, offsetBy: stableEndOffset)
+            let newEnd = Self.stableEnd(in: newSource, from: stableStart)
+            let newOffset = newSource.distance(from: newSource.startIndex, to: newEnd)
+
+            // Drop the previous live tail; stable content never changes.
+            blocks.removeLast(tailCount)
+            tailCount = 0
+
+            if newOffset > stableEndOffset {
+                blocks.append(
+                    contentsOf: MarkdownParser.parse(
+                        String(newSource[stableStart..<newEnd]),
+                        startingAt: blocks.count
+                    )
+                )
+                stableEndOffset = newOffset
+            }
+
+            let tailStart = newSource.index(
+                newSource.startIndex, offsetBy: stableEndOffset)
+            let tail = MarkdownParser.parse(
+                String(newSource[tailStart...]), startingAt: blocks.count)
+            blocks.append(contentsOf: tail)
+            tailCount = tail.count
+        } else {
+            reset(to: newSource)
+        }
+
+        source = newSource
+        return blocks
+    }
+
+    private func reset(to newSource: String) {
+        let stableStart = newSource.startIndex
+        let stableEnd = Self.stableEnd(in: newSource, from: stableStart)
+        stableEndOffset = newSource.distance(from: stableStart, to: stableEnd)
+        blocks = MarkdownParser.parse(String(newSource[stableStart..<stableEnd]))
+
+        let tail = MarkdownParser.parse(
+            String(newSource[stableEnd...]), startingAt: blocks.count)
+        blocks.append(contentsOf: tail)
+        tailCount = tail.count
+    }
+
+    /// Offset just past the last blank line that is outside a code fence.
+    /// Blank lines always end paragraphs, lists and quotes in this parser, so
+    /// cutting there cannot change the interpretation of either side.
+    private static func stableEnd(in text: String, from start: String.Index) -> String.Index {
+        var index = start
+        var lineStart = start
+        var inFence = false
+        var candidate = start
+
+        while index < text.endIndex {
+            guard text[index] == "\n" else {
+                index = text.index(after: index)
+                continue
+            }
+
+            let line = text[lineStart..<index].trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("```") || line.hasPrefix("~~~") {
+                inFence.toggle()
+            } else if line.isEmpty, !inFence {
+                candidate = text.index(after: index)
+            }
+
+            index = text.index(after: index)
+            lineStart = index
+        }
+
+        return candidate
+    }
+}
+
 /// Renders a model answer with lightweight, chat-friendly formatting.
 struct FormattedText: View {
     let text: String
     var compact = false
+    var isStreaming = false
+
+    @State private var cache = MarkdownParseCache()
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 11) {
-            ForEach(MarkdownParser.parse(text)) { block in
-                MarkdownBlockView(block: block, compact: compact)
+            ForEach(cache.blocks(for: text)) { block in
+                MarkdownBlockView(
+                    block: block,
+                    compact: compact,
+                    isSelectable: !isStreaming
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -270,6 +377,7 @@ struct FormattedText: View {
 private struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let compact: Bool
+    let isSelectable: Bool
 
     var body: some View {
         switch block.kind {
@@ -307,7 +415,7 @@ private struct MarkdownBlockView: View {
         Text(MarkdownInline.attributed(text))
             .font(font)
             .lineSpacing(compact ? 2 : 4)
-            .textSelection(.enabled)
+            .selectableText(isSelectable)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -358,7 +466,7 @@ private struct MarkdownBlockView: View {
                 Text(code.isEmpty ? " " : code)
                     .font(.system(size: 13, design: .monospaced))
                     .lineSpacing(3)
-                    .textSelection(.enabled)
+                    .selectableText(isSelectable)
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(12)
             }
@@ -369,5 +477,18 @@ private struct MarkdownBlockView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.07))
         )
+    }
+}
+
+private extension View {
+    /// Selection is costly on views that change on every token, so it is only
+    /// enabled once a message has finished streaming.
+    @ViewBuilder
+    func selectableText(_ isSelectable: Bool) -> some View {
+        if isSelectable {
+            textSelection(.enabled)
+        } else {
+            textSelection(.disabled)
+        }
     }
 }

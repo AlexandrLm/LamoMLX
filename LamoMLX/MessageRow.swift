@@ -75,7 +75,7 @@ struct MessageRow: View {
             }
 
             if !message.text.isEmpty {
-                FormattedText(text: message.text)
+                FormattedText(text: message.text, isStreaming: message.isStreaming)
             } else if message.isStreaming {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -131,6 +131,8 @@ struct ReasoningBlock: View {
     @State private var isExpanded = false
 
     var body: some View {
+        let previewText = preview
+
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 withAnimation(.snappy(duration: 0.26)) {
@@ -169,8 +171,8 @@ struct ReasoningBlock: View {
                             .rotationEffect(.degrees(isExpanded ? -180 : 0))
                     }
 
-                    if !isExpanded, !preview.isEmpty {
-                        Text(preview)
+                    if !isExpanded, !previewText.isEmpty {
+                        Text(previewText)
                             .font(.caption)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -191,7 +193,7 @@ struct ReasoningBlock: View {
                     .opacity(0.5)
                     .padding(.horizontal, 12)
 
-                FormattedText(text: text, compact: true)
+                FormattedText(text: text, compact: true, isStreaming: isStreaming)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -213,7 +215,11 @@ struct ReasoningBlock: View {
     }
 
     private var preview: String {
-        let flattened = text
+        guard !isExpanded else { return "" }
+
+        // Only the newest thought fits in one line; flattening the whole
+        // reasoning text on every token is wasted work.
+        let flattened = text.suffix(400)
             .split(whereSeparator: { $0.isWhitespace })
             .joined(separator: " ")
         guard !flattened.isEmpty else { return "" }
