@@ -63,7 +63,8 @@ final class ChatModel {
     private static let variantDefaultsKey = "selectedModelVariantID"
 
     private(set) var phase: Phase = .idle
-    /// Selected checkpoint. It can only change while nothing is loaded.
+    /// Selected checkpoint. Changing it while a session is loaded rebuilds
+    /// that session with the new weights.
     private(set) var variant: ModelVariant
     private(set) var messages: [ChatMessage] = []
     private(set) var isGenerating = false
@@ -89,9 +90,12 @@ final class ChatModel {
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
     private var currentRunID: UUID?
+    /// A model swap is between unloading the old session and loading the new
+    /// one. Kept synchronous so a second tap cannot start another swap.
+    private var isSwitchingVariant = false
 
-    init(engine: any InferenceEngineProtocol = InferenceEngine()) {
-        self.engine = engine
+    init(engine: (any InferenceEngineProtocol)? = nil) {
+        self.engine = engine ?? InferenceEngine()
         variant = Self.storedVariant()
         messages = historyStore.load().map { stored in
             ChatMessage(
@@ -105,6 +109,16 @@ final class ChatModel {
     var isReady: Bool {
         if case .ready = phase { return true }
         return false
+    }
+
+    var isBusy: Bool {
+        if isSwitchingVariant { return true }
+        switch phase {
+        case .downloading, .loading:
+            return true
+        default:
+            return false
+        }
     }
 
     func isReasoningExpanded(_ id: UUID) -> Bool {
@@ -130,10 +144,43 @@ final class ChatModel {
         offersDownloadResume = false
     }
 
-    /// A live session owns the weights and KV cache of exactly one checkpoint,
-    /// so switching is only possible before the model starts loading.
-    func selectVariant(_ newVariant: ModelVariant) {
-        guard case .idle = phase, newVariant != variant else { return }
+    /// Applies a new checkpoint. A live session owns one set of weights, so it
+    /// is rebuilt with the new model. The transcript is preserved.
+    func activateVariant(_ newVariant: ModelVariant) async {
+        guard newVariant != variant, !isSwitchingVariant else { return }
+
+        switch phase {
+        case .idle:
+            applyVariant(newVariant)
+        case .failed:
+            applyVariant(newVariant)
+            offersDownloadResume = false
+            phase = .idle
+        case .ready:
+            guard !isGenerating else { return }
+            isSwitchingVariant = true
+            defer { isSwitchingVariant = false }
+
+            await engine.unload()
+            applyVariant(newVariant)
+            phase = .idle
+            await load()
+        case .downloading, .loading:
+            return
+        }
+    }
+
+    /// Drops the in-memory checkpoint and returns to the welcome screen. The
+    /// transcript stays in memory and on disk, so the next model can continue
+    /// the same conversation.
+    func releaseModel() async {
+        guard isReady, !isGenerating, !isSwitchingVariant else { return }
+        await engine.unload()
+        offersDownloadResume = false
+        phase = .idle
+    }
+
+    private func applyVariant(_ newVariant: ModelVariant) {
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
     }

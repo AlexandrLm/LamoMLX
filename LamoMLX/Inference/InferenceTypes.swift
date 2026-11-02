@@ -8,10 +8,6 @@ struct ModelVariant: Identifiable, Hashable, Sendable {
     let title: String
     let approximateSize: String
     let weightsBytes: Int
-
-    var pickerTitle: String {
-        bits == 4 ? "4 бита" : "8 бит"
-    }
 }
 
 extension ModelVariant {
@@ -23,11 +19,35 @@ extension ModelVariant {
         weightsBytes: 973_083_386
     )
 
+    static let optiQ4Bit = ModelVariant(
+        id: "mlx-community/LFM3-1.7B-OptiQ-4bit",
+        bits: 4,
+        title: "1.7B · OptiQ 4-bit",
+        approximateSize: "≈ 1,36 ГБ",
+        weightsBytes: 1_341_304_990
+    )
+
+    static let fiveBit = ModelVariant(
+        id: "LiquidAI/LFM3-1.7B-MLX-5bit",
+        bits: 5,
+        title: "1.7B · 5-bit MLX",
+        approximateSize: "≈ 1,19 ГБ",
+        weightsBytes: 1_189_135_385
+    )
+
+    static let sixBit = ModelVariant(
+        id: "LiquidAI/LFM3-1.7B-MLX-6bit",
+        bits: 6,
+        title: "1.7B · 6-bit MLX",
+        approximateSize: "≈ 1,41 ГБ",
+        weightsBytes: 1_405_187_179
+    )
+
     static let eightBit = ModelVariant(
         id: "LiquidAI/LFM3-1.7B-MLX-8bit",
         bits: 8,
         title: "1.7B · 8-bit MLX",
-        approximateSize: "≈ 1,8 ГБ",
+        approximateSize: "≈ 1,84 ГБ",
         weightsBytes: 1_837_290_805
     )
 }
@@ -35,13 +55,25 @@ extension ModelVariant {
 /// Model metadata shared by the engine and the UI.
 enum ModelCatalog {
     static let appTitle = "LamoMLX"
-    static let variants: [ModelVariant] = [.fourBit, .eightBit]
+    static let variants: [ModelVariant] = [
+        .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit,
+    ]
     static let defaultVariant = ModelVariant.fourBit
     /// KV-cache capacity used on device. The checkpoint supports 256K
     /// positions, but that cache would not fit in a phone's memory.
     static let maxContextTokens = 8192
     static let systemPrompt =
         "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
+}
+
+/// Generation parameters shared by every checkpoint.
+enum GenerationSettings {
+    static let maxTokens = 4096
+    static let temperature: Float = 0.1
+    static let topP: Float = 1.0
+    static let topK = 50
+    static let repetitionPenalty: Float = 1.1
+    static let repetitionContextSize = 64
 }
 
 /// A completed turn handed to the engine when recreating a session.

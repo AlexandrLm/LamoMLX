@@ -5,8 +5,10 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var model: ChatModel
+    @State private var library = ModelLibrary()
     @State private var isPinnedToBottom = true
     @State private var showsMetrics = false
+    @State private var showsSettings = false
     @FocusState private var isInputFocused: Bool
 
     private let bottomID = "conversation-bottom"
@@ -44,6 +46,13 @@ struct ContentView: View {
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
                         Button {
+                            showsSettings = true
+                        } label: {
+                            Image(systemName: "gearshape")
+                        }
+                        .accessibilityLabel("Настройки")
+
+                        Button {
                             showsMetrics = true
                         } label: {
                             Image(systemName: "gauge.with.dots.needle.67percent")
@@ -64,6 +73,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showsMetrics) {
             MetricsView(model: model)
+        }
+        .sheet(isPresented: $showsSettings) {
+            SettingsView(model: model, library: library)
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
@@ -111,18 +123,10 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Picker("Версия модели", selection: variantBinding) {
-                ForEach(ChatModel.variants) { variant in
-                    Text(variant.pickerTitle)
-                        .tag(variant)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 220)
-
             Text(
-                "Ответы генерируются на устройстве. Модель скачается один раз — \(model.variant.approximateSize) с Hugging Face."
+                library.isDownloaded(model.variant)
+                    ? "Модель уже скачана — загрузка в память займёт несколько секунд."
+                    : "Ответы генерируются на устройстве. Модель скачается один раз — \(model.variant.approximateSize) с Hugging Face."
             )
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -140,6 +144,14 @@ struct ContentView: View {
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
+            .disabled(!canLoadModel)
+
+            if !canLoadModel {
+                Text("Дождитесь окончания скачивания в настройках.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
 
             #if targetEnvironment(simulator)
                 Label(
@@ -412,11 +424,8 @@ struct ContentView: View {
         )
     }
 
-    private var variantBinding: Binding<ModelVariant> {
-        Binding(
-            get: { model.variant },
-            set: { model.selectVariant($0) }
-        )
+    private var canLoadModel: Bool {
+        library.activeDownloadID == nil || library.isDownloaded(model.variant)
     }
 
     private var canSend: Bool {

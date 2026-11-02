@@ -45,17 +45,16 @@ actor InferenceEngine: InferenceEngineProtocol {
         )
         self.container = container
 
-        // LFM3 card recommends temperature 0.1, top-k 50 and repetition penalty 1.1.
+        // Reasoning and the answer share this budget, so leave room for a
+        // long thought plus a full reply.
         let parameters = GenerateParameters(
-            // Reasoning and the answer share this budget, so leave room for
-            // a long thought plus a full reply.
-            maxTokens: 4096,
+            maxTokens: GenerationSettings.maxTokens,
             maxKVSize: ModelCatalog.maxContextTokens,
-            temperature: 0.1,
-            topP: 1.0,
-            topK: 50,
-            repetitionPenalty: 1.1,
-            repetitionContextSize: 64
+            temperature: GenerationSettings.temperature,
+            topP: GenerationSettings.topP,
+            topK: GenerationSettings.topK,
+            repetitionPenalty: GenerationSettings.repetitionPenalty,
+            repetitionContextSize: GenerationSettings.repetitionContextSize
         )
 
         self.session = ChatSession(
