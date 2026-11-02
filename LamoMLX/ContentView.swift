@@ -30,7 +30,7 @@ struct ContentView: View {
                     if model.isReady {
                         ToolbarItem(placement: .primaryAction) {
                             Button {
-                                model.clearConversation()
+                                Task { await model.clearConversation() }
                             } label: {
                                 Image(systemName: "trash")
                             }
@@ -178,8 +178,11 @@ struct ContentView: View {
                         }
 
                         ForEach(model.messages) { message in
-                            MessageRow(message: message)
-                                .id(message.id)
+                            MessageRow(
+                                message: message,
+                                onRetry: { model.retry(message.id) }
+                            )
+                            .id(message.id)
                         }
 
                         Color.clear
@@ -262,13 +265,24 @@ struct ContentView: View {
                     Button {
                         model.stop()
                     } label: {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 32, height: 32)
-                            .background(Color.red, in: Circle())
+                        ZStack {
+                            Circle()
+                                .fill(Color.red)
+
+                            if model.isStopping {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .tint(.white)
+                            } else {
+                                Image(systemName: "stop.fill")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .frame(width: 32, height: 32)
                     }
                     .buttonStyle(.plain)
+                    .disabled(model.isStopping)
                     .accessibilityLabel("Остановить")
                 } else {
                     Button {

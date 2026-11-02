@@ -19,19 +19,24 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     /// Private reasoning the model produced before its answer, if any.
     var reasoning: String
     var isStreaming: Bool
+    /// The model ran out of its token budget while still reasoning, so the
+    /// answer never started. The UI offers a retry instead of an empty bubble.
+    var endedWithoutAnswer: Bool
 
     init(
         id: UUID = UUID(),
         role: Role,
         text: String,
         reasoning: String = "",
-        isStreaming: Bool = false
+        isStreaming: Bool = false,
+        endedWithoutAnswer: Bool = false
     ) {
         self.id = id
         self.role = role
         self.text = text
         self.reasoning = reasoning
         self.isStreaming = isStreaming
+        self.endedWithoutAnswer = endedWithoutAnswer
     }
 }
 
@@ -54,12 +59,18 @@ final class ChatModel {
     private(set) var phase: Phase = .idle
     private(set) var messages: [ChatMessage] = []
     private(set) var isGenerating = false
+    /// A stop was requested and the streaming task has not unwound yet. The
+    /// input bar keeps showing Stop (disabled) until the task finishes.
+    private(set) var isStopping = false
 
     var draft = ""
 
     private var container: ModelContainer?
     private var session: ChatSession?
     private var generationTask: Task<Void, Never>?
+    /// Identifies the run that owns `isGenerating` and `generationTask`, so a
+    /// late-finishing old task cannot reset state that a newer one already set.
+    private var currentRunID: UUID?
 
     var isReady: Bool {
         if case .ready = phase { return true }
@@ -113,7 +124,9 @@ final class ChatModel {
 
             // LFM3 card recommends temperature 0.1, top-k 50 and repetition penalty 1.1.
             let parameters = GenerateParameters(
-                maxTokens: 2048,
+                // Reasoning and the answer share this budget, so leave room for
+                // a long thought plus a full reply.
+                maxTokens: 4096,
                 maxKVSize: 8192,
                 temperature: 0.1,
                 topP: 1.0,
@@ -138,8 +151,9 @@ final class ChatModel {
         Task { await load() }
     }
 
-    func unload() {
+    func unload() async {
         stop()
+        await generationTask?.value
         session = nil
         container = nil
         messages.removeAll()
@@ -159,10 +173,33 @@ final class ChatModel {
 
     func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, isReady, !isGenerating, let session else { return }
+        guard !prompt.isEmpty, isReady, !isGenerating, session != nil else { return }
 
         draft = ""
         messages.append(ChatMessage(role: .user, text: prompt))
+        startGeneration(prompt: prompt)
+    }
+
+    /// Re-runs the prompt that produced `id` after the model stopped before
+    /// writing an answer. The failed assistant bubble is replaced by a fresh one.
+    func retry(_ id: UUID) {
+        guard isReady, !isGenerating,
+            let index = messages.firstIndex(where: { $0.id == id }),
+            !messages[index].isStreaming,
+            let userIndex = messages[..<index].lastIndex(where: { $0.role == .user })
+        else { return }
+
+        let prompt = messages[userIndex].text
+        messages.remove(at: index)
+        startGeneration(prompt: prompt)
+    }
+
+    private func startGeneration(prompt: String) {
+        guard let session else { return }
+
+        let runID = UUID()
+        currentRunID = runID
+        isStopping = false
 
         let assistantID = UUID()
         messages.append(
@@ -171,41 +208,58 @@ final class ChatModel {
 
         generationTask = Task { [weak self] in
             guard let self else { return }
+
+            var stopReason: GenerateStopReason?
+            var wasCancelled = false
+
             do {
                 for try await event in session.streamDetails(to: prompt) {
-                    if Task.isCancelled { break }
+                    if Task.isCancelled {
+                        wasCancelled = true
+                        break
+                    }
                     switch event {
                     case .reasoning(let chunk):
                         self.appendReasoning(chunk, to: assistantID)
                     case .chunk(let chunk):
                         self.append(chunk, to: assistantID)
+                    case .info(let info):
+                        stopReason = info.stopReason
                     default:
                         break
                     }
                 }
             } catch is CancellationError {
                 // The user pressed stop; the partial answer stays in the transcript.
+                wasCancelled = true
             } catch {
                 self.append("\n\n⚠️ \(error.localizedDescription)", to: assistantID)
             }
-            self.finishStreaming(assistantID)
+
+            if Task.isCancelled { wasCancelled = true }
+            self.finishStreaming(
+                runID: runID,
+                assistantID: assistantID,
+                cancelled: wasCancelled,
+                stopReason: stopReason
+            )
         }
     }
 
+    /// Asks the running task to stop. State is reset by the task itself once it
+    /// has unwound, so the UI never offers Send while the stream is still alive.
     func stop() {
+        guard generationTask != nil else { return }
+        isStopping = true
         generationTask?.cancel()
-        generationTask = nil
-        if let index = messages.lastIndex(where: { $0.isStreaming }) {
-            messages[index].isStreaming = false
-        }
-        isGenerating = false
     }
 
-    func clearConversation() {
-        guard !isGenerating else { return }
+    func clearConversation() async {
+        stop()
+        await generationTask?.value
         messages.removeAll()
         guard let session else { return }
-        Task { await session.clear() }
+        await session.clear()
     }
 
     private func append(_ chunk: String, to id: UUID) {
@@ -218,18 +272,32 @@ final class ChatModel {
         messages[index].reasoning += chunk
     }
 
-    private func finishStreaming(_ id: UUID) {
-        if let index = messages.firstIndex(where: { $0.id == id }) {
+    private func finishStreaming(
+        runID: UUID,
+        assistantID: UUID,
+        cancelled: Bool,
+        stopReason: GenerateStopReason?
+    ) {
+        // A stale task must not touch state owned by a newer generation.
+        guard currentRunID == runID else { return }
+
+        if let index = messages.firstIndex(where: { $0.id == assistantID }) {
             messages[index].isStreaming = false
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
             // that only reasoned still has something to show.
             if messages[index].text.isEmpty, messages[index].reasoning.isEmpty {
                 messages.remove(at: index)
+            } else if !cancelled, messages[index].text.isEmpty {
+                // The stream ended on its own while still thinking: either the
+                // max-token budget ran out or the model stopped without answering.
+                messages[index].endedWithoutAnswer = true
             }
         }
         isGenerating = false
+        isStopping = false
         generationTask = nil
+        currentRunID = nil
     }
 
     // MARK: - Debug smoke test

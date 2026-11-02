@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MessageRow: View {
     let message: ChatMessage
+    var onRetry: (() -> Void)? = nil
 
     var body: some View {
         if message.role == .user {
@@ -83,8 +84,31 @@ struct MessageRow: View {
                 }
                 .padding(.vertical, 2)
             }
+
+            if message.endedWithoutAnswer {
+                truncationNotice
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var truncationNotice: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Модель не успела дописать ответ", systemImage: "hourglass")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+            Button {
+                onRetry?()
+            } label: {
+                Label("Повторить", systemImage: "arrow.clockwise")
+                    .font(.callout.weight(.medium))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(onRetry == nil)
+        }
+        .padding(.vertical, 2)
     }
 }
 
