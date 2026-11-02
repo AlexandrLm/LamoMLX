@@ -63,6 +63,8 @@ final class ChatModel {
     private static let variantDefaultsKey = "selectedModelVariantID"
 
     private(set) var phase: Phase = .idle
+    /// Energy and battery change measured for the most recent answer.
+    private(set) var lastTurnEnergy: TurnEnergy?
     /// Selected checkpoint. Changing it while a session is loaded rebuilds
     /// that session with the new weights.
     private(set) var variant: ModelVariant
@@ -306,6 +308,7 @@ final class ChatModel {
         await engine.unload()
         messages.removeAll()
         expandedReasoningIDs.removeAll()
+        lastTurnEnergy = nil
         offersDownloadResume = false
         phase = .idle
     }
@@ -374,6 +377,8 @@ final class ChatModel {
         let runID = UUID()
         currentRunID = runID
         isStopping = false
+        lastTurnEnergy = nil
+        let energyStart = EnergyProbe.snapshot()
 
         let assistantID = UUID()
         messages.append(
@@ -446,7 +451,8 @@ final class ChatModel {
                 runID: runID,
                 assistantID: assistantID,
                 cancelled: wasCancelled,
-                tokensPerSecond: tokensPerSecond
+                tokensPerSecond: tokensPerSecond,
+                energyStart: energyStart
             )
         }
     }
@@ -465,6 +471,7 @@ final class ChatModel {
         await generationTask?.value
         messages.removeAll()
         expandedReasoningIDs.removeAll()
+        lastTurnEnergy = nil
         historyStore.clear()
         await engine.clear()
     }
@@ -485,10 +492,13 @@ final class ChatModel {
         runID: UUID,
         assistantID: UUID,
         cancelled: Bool,
-        tokensPerSecond: Double?
+        tokensPerSecond: Double?,
+        energyStart: EnergySnapshot
     ) {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
+
+        lastTurnEnergy = EnergyProbe.turnEnergy(since: energyStart)
 
         if let index = messages.firstIndex(where: { $0.id == assistantID }) {
             messages[index].isStreaming = false

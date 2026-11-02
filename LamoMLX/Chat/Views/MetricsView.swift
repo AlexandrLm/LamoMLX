@@ -17,11 +17,13 @@ struct MetricsView: View {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 let snapshot = model.isReady ? Memory.snapshot() : nil
                 let footprint = Self.processFootprint()
+                let energy = EnergyProbe.snapshot()
 
                 ScrollView {
                     VStack(spacing: 16) {
                         modelCard
                         memoryCard(snapshot: snapshot, footprint: footprint)
+                        energyCard(snapshot: energy, turnEnergy: model.lastTurnEnergy)
                         conversationCard
                         systemFooter
                         footnote
@@ -111,6 +113,29 @@ struct MetricsView: View {
         }
     }
 
+    // MARK: - Energy
+
+    private func energyCard(snapshot: EnergySnapshot, turnEnergy: TurnEnergy?) -> some View {
+        MetricsCard(title: "Энергия") {
+            MetricRow(
+                label: "Процесс, с запуска",
+                value: Self.energyLabel(
+                    snapshot.processEnergyNanojoules.map { Double($0) / 1_000_000_000 })
+            )
+            MetricRow(label: "Последний ответ", value: Self.energyLabel(turnEnergy?.joules))
+
+            #if os(iOS)
+                MetricRow(label: "Батарея", value: Self.batteryLabel(snapshot.batteryLevel))
+                MetricRow(
+                    label: "Батарея за ответ",
+                    value: Self.batteryDeltaLabel(turnEnergy?.batteryDeltaPoints)
+                )
+            #endif
+
+            MetricRow(label: "Нагрев", value: Self.thermalLabel(snapshot.thermalState))
+        }
+    }
+
     // MARK: - Conversation
 
     private var conversationCard: some View {
@@ -173,7 +198,10 @@ struct MetricsView: View {
 
     private var systemFooter: some View {
         HStack(spacing: 14) {
-            Label(Self.thermalLabel, systemImage: "thermometer.medium")
+            Label(
+                Self.thermalLabel(ProcessInfo.processInfo.thermalState),
+                systemImage: "thermometer.medium"
+            )
 
             Spacer(minLength: 8)
 
@@ -189,9 +217,12 @@ struct MetricsView: View {
     }
 
     private var footnote: some View {
-        Text(
-            "Токены и KV-кэш — оценки по конфигурации модели (fp16). Обновляется каждую секунду."
-        )
+        VStack(spacing: 4) {
+            Text("Токены и KV-кэш — оценки по конфигурации модели (fp16).")
+            Text(
+                "Энергия процесса — системный счётчик Darwin. Если он недоступен, остаются батарея и нагрев."
+            )
+        }
         .font(.caption2)
         .foregroundStyle(.tertiary)
         .multilineTextAlignment(.center)
@@ -199,14 +230,35 @@ struct MetricsView: View {
         .padding(.top, 2)
     }
 
-    private static var thermalLabel: String {
-        switch ProcessInfo.processInfo.thermalState {
+    private static func thermalLabel(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
         case .nominal: "Норма"
         case .fair: "Тепло"
         case .serious: "Горячо"
         case .critical: "Перегрев"
         @unknown default: "—"
         }
+    }
+
+    private static func energyLabel(_ joules: Double?) -> String {
+        guard let joules, joules.isFinite, joules >= 0 else { return "—" }
+        if joules < 1 {
+            let millijoules = joules * 1000
+            return millijoules < 1 ? "<1 мДж" : "\(Int(millijoules.rounded())) мДж"
+        }
+        return "\(joules.formatted(.number.precision(.fractionLength(joules < 10 ? 2 : 1)))) Дж"
+    }
+
+    private static func batteryLabel(_ level: Double?) -> String {
+        guard let level, level >= 0 else { return "—" }
+        return "\(Int((level * 100).rounded()))%"
+    }
+
+    private static func batteryDeltaLabel(_ delta: Double?) -> String {
+        guard let delta, delta.isFinite else { return "—" }
+        guard abs(delta) >= 0.5 else { return "без изменений" }
+        let points = abs(delta).formatted(.number.precision(.fractionLength(0)))
+        return "\(delta < 0 ? "−" : "+")\(points)%"
     }
 
     // MARK: - Helpers
