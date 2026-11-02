@@ -57,8 +57,12 @@ final class ChatModel {
     }
 
     static let modelID = "LiquidAI/LFM3-1.7B-MLX-4bit"
+    static let appTitle = "LFM3 Chat"
+    static let shortName = "LFM3"
     static let modelTitle = "LFM3 1.7B · 4-bit MLX"
     static let approximateSize = "≈ 1 ГБ"
+    static let systemPrompt =
+        "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
 
     private(set) var phase: Phase = .idle
     private(set) var messages: [ChatMessage] = []
@@ -66,6 +70,9 @@ final class ChatModel {
     /// A stop was requested and the streaming task has not unwound yet. The
     /// input bar keeps showing Stop (disabled) until the task finishes.
     private(set) var isStopping = false
+    /// Bumped whenever streamed text is published. The conversation view uses
+    /// this as the single auto-scroll trigger for streaming updates.
+    private(set) var scrollTick = 0
 
     var draft = ""
 
@@ -141,6 +148,7 @@ final class ChatModel {
 
             self.session = ChatSession(
                 container,
+                instructions: Self.systemPrompt,
                 generateParameters: parameters
             )
             phase = .ready
@@ -306,11 +314,13 @@ final class ChatModel {
     private func append(_ chunk: String, to id: UUID) {
         guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
         messages[index].text += chunk
+        scrollTick += 1
     }
 
     private func appendReasoning(_ chunk: String, to id: UUID) {
         guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
         messages[index].reasoning += chunk
+        scrollTick += 1
     }
 
     private func finishStreaming(
@@ -358,26 +368,66 @@ final class ChatModel {
             print("SMOKE: model loaded")
 
             let prompts = [
-                "What is the capital of Australia? Answer in one short sentence.",
-                "And roughly how many people live there? Answer in one short sentence.",
+                "Столица Австралии? Ответь одним предложением.",
+                "А сколько примерно людей там живёт? Ответь одним предложением.",
             ]
 
             for (turn, prompt) in prompts.enumerated() {
+                var reasoning = ""
                 var answer = ""
+                var tokensPerSecond: Double?
+
                 do {
-                    for try await chunk in session.streamResponse(to: prompt) {
-                        answer += chunk
+                    for try await event in session.streamDetails(to: prompt) {
+                        switch event {
+                        case .reasoning(let chunk):
+                            reasoning += chunk
+                        case .chunk(let chunk):
+                            answer += chunk
+                        case .info(let info):
+                            tokensPerSecond = info.tokensPerSecond
+                        default:
+                            break
+                        }
                     }
                 } catch {
                     print("SMOKE FAILED on turn \(turn + 1): \(error)")
                     exit(1)
                 }
 
-                print("SMOKE ANSWER \(turn + 1):\n\(answer)")
+                let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+                print("SMOKE REASONING \(turn + 1): \(reasoning.count) chars")
+                print("SMOKE ANSWER \(turn + 1): \(trimmed.count) chars")
+                if let tokensPerSecond {
+                    print(
+                        String(
+                            format: "SMOKE SPEED %d: %.1f tok/s", turn + 1,
+                            tokensPerSecond))
+                }
+                print(trimmed)
+
+                guard !trimmed.isEmpty else {
+                    print(
+                        "SMOKE FAILED on turn \(turn + 1): answer is empty, the model likely ran out of tokens while reasoning"
+                    )
+                    exit(1)
+                }
+                guard !trimmed.contains(" thinking"), !trimmed.contains(" response") else {
+                    print("SMOKE FAILED on turn \(turn + 1): reasoning tags leaked into the answer")
+                    exit(1)
+                }
+                guard Self.containsCyrillic(trimmed), Self.containsCyrillic(reasoning) else {
+                    print("SMOKE FAILED on turn \(turn + 1): expected Russian answer and reasoning")
+                    exit(1)
+                }
             }
 
             print("SMOKE OK")
             exit(0)
+        }
+
+        private static func containsCyrillic(_ text: String) -> Bool {
+            text.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
         }
     #endif
 }

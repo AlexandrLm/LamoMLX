@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MessageRow: View {
     let message: ChatMessage
+    let assistantName: String
     var onRetry: (() -> Void)? = nil
 
     var body: some View {
@@ -59,7 +60,7 @@ struct MessageRow: View {
                 }
                 .frame(width: 20, height: 20)
 
-                Text("LFM3")
+                Text(assistantName)
                     .font(.caption.weight(.semibold))
                     .tracking(0.4)
                     .foregroundStyle(.secondary)

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var model = ChatModel()
+    @State private var isPinnedToBottom = true
     @FocusState private var isInputFocused: Bool
 
     private let bottomID = "conversation-bottom"
@@ -22,7 +23,7 @@ struct ContentView: View {
                     conversationView
                 }
             }
-            .navigationTitle("LFM3 Chat")
+            .navigationTitle(ChatModel.appTitle)
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -71,15 +72,15 @@ struct ContentView: View {
             }
 
             VStack(spacing: 6) {
-                Text("LFM3 Chat")
+                Text(ChatModel.appTitle)
                     .font(.largeTitle.bold())
-                Text("LiquidAI LFM3 1.7B · 4-bit MLX")
+                Text("LiquidAI \(ChatModel.modelTitle)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
             Text(
-                "Модель работает полностью на устройстве. При первом запуске она скачается с Hugging Face (≈ 1 ГБ), дальше загружается из кэша."
+                "Модель работает полностью на устройстве. При первом запуске она скачается с Hugging Face (\(ChatModel.approximateSize)), дальше загружается из кэша."
             )
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -120,7 +121,7 @@ struct ContentView: View {
             Text("Скачивание модели… \(Int(progress * 100))%")
                 .font(.headline)
 
-            Text("Первый запуск скачивает ≈ 1 ГБ. Это происходит только один раз.")
+            Text("Первый запуск скачивает \(ChatModel.approximateSize). Это происходит только один раз.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -180,6 +181,7 @@ struct ContentView: View {
                         ForEach(model.messages) { message in
                             MessageRow(
                                 message: message,
+                                assistantName: ChatModel.shortName,
                                 onRetry: { model.retry(message.id) }
                             )
                             .id(message.id)
@@ -195,17 +197,49 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.containerSize.height
+                        >= geometry.contentSize.height - 44
+                } action: { _, pinned in
+                    isPinnedToBottom = pinned
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if !isPinnedToBottom {
+                        Button {
+                            isPinnedToBottom = true
+                            scrollToBottom(proxy, animated: true)
+                        } label: {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .frame(width: 36, height: 36)
+                                .background(.regularMaterial, in: Circle())
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(Color.primary.opacity(0.08))
+                                )
+                                .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 18)
+                        .padding(.bottom, 12)
+                        .accessibilityLabel("Прокрутить вниз")
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    }
+                }
                 .onChange(of: model.messages.count) {
+                    // A new message is the user's own turn or a fresh answer;
+                    // always take them to it.
+                    isPinnedToBottom = true
                     scrollToBottom(proxy, animated: true)
                 }
-                .onChange(of: model.messages.last?.text) {
-                    scrollToBottom(proxy)
-                }
-                .onChange(of: model.messages.last?.reasoning) {
+                .onChange(of: model.scrollTick) {
+                    guard isPinnedToBottom else { return }
                     scrollToBottom(proxy)
                 }
                 .onChange(of: isInputFocused) { _, focused in
                     if focused {
+                        isPinnedToBottom = true
                         scrollToBottom(proxy, animated: true)
                     }
                 }
