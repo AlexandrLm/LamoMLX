@@ -22,6 +22,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     /// The model ran out of its token budget while still reasoning, so the
     /// answer never started. The UI offers a retry instead of an empty bubble.
     var endedWithoutAnswer: Bool
+    /// Generation speed reported by the engine at the end of the turn.
+    var tokensPerSecond: Double?
 
     init(
         id: UUID = UUID(),
@@ -29,7 +31,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         text: String,
         reasoning: String = "",
         isStreaming: Bool = false,
-        endedWithoutAnswer: Bool = false
+        endedWithoutAnswer: Bool = false,
+        tokensPerSecond: Double? = nil
     ) {
         self.id = id
         self.role = role
@@ -37,6 +40,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         self.reasoning = reasoning
         self.isStreaming = isStreaming
         self.endedWithoutAnswer = endedWithoutAnswer
+        self.tokensPerSecond = tokensPerSecond
     }
 }
 
@@ -156,6 +160,9 @@ final class ChatModel {
         await generationTask?.value
         session = nil
         container = nil
+        // MLX keeps a pool of GPU buffers outside Swift's object graph; dropping
+        // the session and container is not enough to return that memory.
+        Memory.clearCache()
         messages.removeAll()
         phase = .idle
     }
@@ -210,7 +217,33 @@ final class ChatModel {
             guard let self else { return }
 
             var stopReason: GenerateStopReason?
+            var tokensPerSecond: Double?
             var wasCancelled = false
+
+            // Coalesce streamed chunks so the observable transcript, and every
+            // Markdown view reading it, updates at most every 40 ms.
+            let clock = ContinuousClock()
+            var pendingReasoning = ""
+            var pendingText = ""
+            var lastFlush = clock.now
+
+            @MainActor func flush() {
+                if !pendingReasoning.isEmpty {
+                    self.appendReasoning(pendingReasoning, to: assistantID)
+                    pendingReasoning = ""
+                }
+                if !pendingText.isEmpty {
+                    self.append(pendingText, to: assistantID)
+                    pendingText = ""
+                }
+            }
+
+            @MainActor func flushIfNeeded() {
+                let now = clock.now
+                guard lastFlush.duration(to: now) >= .milliseconds(40) else { return }
+                flush()
+                lastFlush = now
+            }
 
             do {
                 for try await event in session.streamDetails(to: prompt) {
@@ -220,11 +253,14 @@ final class ChatModel {
                     }
                     switch event {
                     case .reasoning(let chunk):
-                        self.appendReasoning(chunk, to: assistantID)
+                        pendingReasoning += chunk
+                        flushIfNeeded()
                     case .chunk(let chunk):
-                        self.append(chunk, to: assistantID)
+                        pendingText += chunk
+                        flushIfNeeded()
                     case .info(let info):
                         stopReason = info.stopReason
+                        tokensPerSecond = info.tokensPerSecond
                     default:
                         break
                     }
@@ -237,11 +273,16 @@ final class ChatModel {
             }
 
             if Task.isCancelled { wasCancelled = true }
+
+            // Publish whatever is buffered, including a cancelled or failed turn.
+            flush()
+
             self.finishStreaming(
                 runID: runID,
                 assistantID: assistantID,
                 cancelled: wasCancelled,
-                stopReason: stopReason
+                stopReason: stopReason,
+                tokensPerSecond: tokensPerSecond
             )
         }
     }
@@ -276,13 +317,15 @@ final class ChatModel {
         runID: UUID,
         assistantID: UUID,
         cancelled: Bool,
-        stopReason: GenerateStopReason?
+        stopReason: GenerateStopReason?,
+        tokensPerSecond: Double?
     ) {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
 
         if let index = messages.firstIndex(where: { $0.id == assistantID }) {
             messages[index].isStreaming = false
+            messages[index].tokensPerSecond = tokensPerSecond
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
             // that only reasoned still has something to show.

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct MessageRow: View {
@@ -87,6 +88,13 @@ struct MessageRow: View {
 
             if message.endedWithoutAnswer {
                 truncationNotice
+            }
+
+            if !message.text.isEmpty, let tokensPerSecond = message.tokensPerSecond {
+                Text("\(tokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с")
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
