@@ -113,6 +113,8 @@ final class ChatModel {
     /// Debounced write of the settings draft; typing must not hit UserDefaults
     /// on every character.
     @ObservationIgnored var settingsSaveTask: Task<Void, Never>?
+    /// Network toggles are applied in order and awaited before the next answer.
+    @ObservationIgnored var networkSettingsTask: Task<Void, Never>?
     /// A saved chat could not be restored into the live session. Shown as an
     /// alert; the previous, consistent conversation stays open.
     var sessionErrorMessage: String?

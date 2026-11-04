@@ -9,27 +9,30 @@ struct SettingsMenuRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            LAMIconTile(systemName: icon, side: 34)
+            LAMIconTile(systemName: icon, side: 38)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(LAMFont.body(14))
+                    .font(.system(.subheadline, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(subtitle)
-                    .font(LAMFont.mono(10))
+                    .font(.system(.caption2, design: .monospaced))
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             Spacer(minLength: 8)
 
             Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(LAMColor.textTertiary)
+                .frame(width: 26, height: 26)
+                .background(LAMColor.surfaceMuted, in: Circle())
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }
@@ -50,7 +53,7 @@ struct SettingsScreen<Content: View>: View {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.top, 16)
                 .padding(.bottom, 28)
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity)

@@ -156,6 +156,17 @@ struct ChatHistoryTests {
         #expect(loaded.first?.messages.last?.stopReason == "length")
     }
 
+    @Test func oldToolActivityWithoutSourcesDecodes() throws {
+        let json = """
+            {"id":"00000000-0000-0000-0000-000000000001",
+             "name":"web_search","detail":"погода","state":"finished"}
+            """
+        let activity = try JSONDecoder().decode(
+            ToolActivity.self, from: Data(json.utf8))
+        #expect(activity.detail == "погода")
+        #expect(activity.sources == nil)
+    }
+
     @Test func legacyMessagesDecodeWithoutNewFields() throws {
         let json = """
             [{"role":"user","text":"Привет","reasoning":""}]

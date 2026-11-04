@@ -89,6 +89,10 @@ extension ChatModel {
         generationTask = Task { [weak self] in
             guard let self else { return }
 
+            // A toggle made just before Send must reach the engine before the
+            // prompt is built, otherwise the answer uses stale tool settings.
+            await self.networkSettingsTask?.value
+
             var tokensPerSecond: Double?
             var latestInfo: InferenceInfo?
             var wasCancelled = false

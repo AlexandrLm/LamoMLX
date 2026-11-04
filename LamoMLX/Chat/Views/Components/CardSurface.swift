@@ -45,14 +45,14 @@ struct CardHeader: View {
             }
 
             Text(title)
-                .font(LAMFont.label(14))
+                .font(.system(.subheadline, weight: .medium))
                 .foregroundStyle(LAMColor.textPrimary)
 
             Spacer(minLength: 8)
 
             if let subtitle {
                 Text(subtitle)
-                    .font(LAMFont.micro())
+                    .font(.system(.caption2, design: .monospaced))
                     .tracking(0.4)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
@@ -67,7 +67,7 @@ struct CardSectionLabel: View {
 
     var body: some View {
         Text(title)
-            .font(LAMFont.micro())
+            .font(.system(.caption2, design: .monospaced, weight: .medium))
             .tracking(1.3)
             .textCase(.uppercase)
             .foregroundStyle(LAMColor.textTertiary)

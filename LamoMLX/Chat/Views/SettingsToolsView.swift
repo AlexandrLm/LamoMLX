@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsToolsView: View {
     let model: ChatModel
     @State private var searxngDraft: String
+    @State private var saveTask: Task<Void, Never>?
 
     init(model: ChatModel) {
         self.model = model
@@ -20,10 +21,24 @@ struct SettingsToolsView: View {
             }
         }
         .onChange(of: searxngDraft) { _, value in
-            var configuration = model.searchConfiguration
-            configuration.searXNGBaseURL = value
-            model.updateSearchConfiguration(configuration)
+            saveTask?.cancel()
+            saveTask = Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled else { return }
+                persistDraft(value)
+            }
         }
+        .onDisappear {
+            saveTask?.cancel()
+            saveTask = nil
+            persistDraft(searxngDraft)
+        }
+    }
+
+    private func persistDraft(_ value: String) {
+        var configuration = model.searchConfiguration
+        configuration.searXNGBaseURL = value
+        model.updateSearchConfiguration(configuration)
     }
 
     private var toolsCard: some View {

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A single prominent number with a short explanation. Lives inside the
-/// overview card, so it stays flat instead of nesting one card in another.
+/// overview card as a quiet well, so it reads as one panel instead of a card
+/// nested in another card.
 struct MetricTile: View {
     let title: String
     let value: String
@@ -17,30 +18,39 @@ struct MetricTile: View {
 
     var body: some View {
         tile
-            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .modifier(TileAccessibilityValue(text: accessibilityValueText))
     }
 
     private var tile: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center, spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(.caption2, weight: .semibold))
                     .foregroundStyle(tint)
 
                 Text(title)
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
+                    .tracking(0.6)
                     .textCase(.uppercase)
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 4)
+
+                if let valueAccessoryIcon {
+                    Image(systemName: valueAccessoryIcon)
+                        .font(.system(.caption2, weight: .bold))
+                        .foregroundStyle(tint)
+                        .accessibilityHidden(true)
+                }
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(.title3, design: .monospaced, weight: .medium))
+                    .font(.system(.title2, design: .monospaced, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -52,13 +62,6 @@ struct MetricTile: View {
                         .font(.system(.caption2, design: .monospaced))
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
-                }
-
-                if let valueAccessoryIcon {
-                    Image(systemName: valueAccessoryIcon)
-                        .font(.system(.caption2, weight: .bold))
-                        .foregroundStyle(tint)
-                        .accessibilityHidden(true)
                 }
             }
 
@@ -78,6 +81,17 @@ struct MetricTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(13)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: 112,
+            maxHeight: .infinity,
+            alignment: .topLeading
+        )
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(LAMColor.surfaceMuted)
+        )
         .animation(.easeOut(duration: 0.25), value: value)
     }
 }

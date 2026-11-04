@@ -27,6 +27,11 @@ struct ToolSupportTests {
         )
     }
 
+    @Test func schemeAndHostAreLowercased() throws {
+        let url = try #require(URL(string: "HTTPS://EXAMPLE.COM/Path"))
+        #expect(ToolSupport.canonicalKey(for: url) == "https://example.com/Path")
+    }
+
     @Test func trackingParametersAreClassified() {
         #expect(ToolSupport.isTrackingParameter("UTM_Source"))
         #expect(ToolSupport.isTrackingParameter("fbclid"))

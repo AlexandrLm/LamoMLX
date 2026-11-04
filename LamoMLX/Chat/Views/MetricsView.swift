@@ -20,7 +20,7 @@ struct MetricsView: View {
             systemPrompt: model.settings.effectiveSystemPrompt,
             contextLimit: model.settings.contextTokens
         )
-        let phase = MetricsPhaseStyle(
+        let phase = ModelPhaseStyle(
             phase: model.phase,
             isGenerating: model.isGenerating
         )
@@ -33,7 +33,7 @@ struct MetricsView: View {
                         layers: ModelGeometry.layerCount,
                         weightsBytes: model.variant.weightsBytes,
                         phase: phase,
-                        contextLimit: stats.contextLimit,
+                        stats: stats,
                         thermalState: sampler.sample.thermalState,
                         lowPowerMode: sampler.sample.lowPowerMode
                     )
@@ -51,8 +51,8 @@ struct MetricsView: View {
                     footnote
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 28)
                 .frame(maxWidth: MetricsLayout.contentWidth)
                 .frame(maxWidth: .infinity)
             }
@@ -98,18 +98,22 @@ struct MetricsView: View {
     }
 
     private var footnote: some View {
-        Text(
-            "Токены контекста и KV-кэш — оценка по конфигурации модели. "
-                + "Сгенерированные токены и скорость приходят от движка. "
-                + "Энергия — системный счётчик Darwin; если он недоступен, "
-                + "остаются батарея и нагрев."
-        )
-        .font(.system(.caption2, design: .monospaced))
-        .foregroundStyle(LAMColor.textTertiary)
-        .multilineTextAlignment(.center)
+        VStack(spacing: 10) {
+            LAMDivider()
+
+            Text(
+                "Токены контекста и KV-кэш — оценка по конфигурации модели. "
+                    + "Сгенерированные токены и скорость приходят от движка. "
+                    + "Энергия — системный счётчик Darwin; если он недоступен, "
+                    + "остаются батарея и нагрев."
+            )
+            .font(.system(.caption2, design: .monospaced))
+            .foregroundStyle(LAMColor.textTertiary)
+            .multilineTextAlignment(.center)
+        }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
-        .padding(.top, 2)
+        .padding(.top, 4)
     }
 }
 

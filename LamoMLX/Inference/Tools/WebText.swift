@@ -22,7 +22,8 @@ nonisolated enum WebText {
         result = replacing(result, pattern: #"(?s)<!--.*?-->"#, with: " ")
         result = replacing(
             result,
-            pattern: #"(?is)<(script|style|noscript|svg|head|nav|footer|aside|form|template|iframe|button|select|textarea)[^>]*>.*?</\1>"#,
+            pattern: #"(?is)<(script|style|noscript|svg|head|nav|footer|aside|form|template|iframe|"#
+                + #"button|select|textarea)[^>]*>.*?</\1>"#,
             with: " "
         )
         result = replacing(

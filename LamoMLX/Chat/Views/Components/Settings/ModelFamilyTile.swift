@@ -11,7 +11,7 @@ struct ModelFamilyTile: View {
         CardSurface {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
-                    LAMIconTile(systemName: family.icon, side: 38)
+                    LAMIconTile(systemName: family.icon, side: 42)
 
                     Spacer(minLength: 8)
 
@@ -23,11 +23,11 @@ struct ModelFamilyTile: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(family.title)
-                        .font(LAMFont.label(16))
+                        .font(.system(.headline))
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Text(family.tagline)
-                        .font(LAMFont.mono(10))
+                        .font(.system(.caption, design: .monospaced))
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -50,6 +50,13 @@ struct ModelFamilyTile: View {
         }
         .contentShape(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+                .strokeBorder(
+                    isActive ? LAMColor.signal.opacity(0.5) : Color.clear,
+                    lineWidth: 1
+                )
         )
         .accessibilityElement(children: .combine)
     }

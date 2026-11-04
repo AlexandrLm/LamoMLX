@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Settings index: a short menu of categories, each opening its own focused
-/// screen. Stacking every control on one page made the sheet hard to scan.
+/// Settings index: the current model gets a hero card, and each category opens
+/// a focused screen. Stacking every control on one page made the sheet hard to
+/// scan; the hero makes the current state visible before any control.
 struct SettingsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -18,16 +19,15 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
-                    currentModelCard
-                    modelMenu
+                VStack(spacing: 16) {
+                    modelHero
                     generationMenu
                     toolsMenu
                     checkingMenu
-                    footnote
+                    footer
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.top, 16)
                 .padding(.bottom, 28)
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity)
@@ -64,7 +64,7 @@ struct SettingsView: View {
                 Button("Готово") {
                     dismiss()
                 }
-                .font(LAMFont.label(13))
+                .font(.system(.footnote, weight: .medium))
                 .tint(LAMColor.textPrimary)
             }
         }
@@ -81,73 +81,17 @@ struct SettingsView: View {
 
     // MARK: - Current model
 
-    private var currentModelCard: some View {
-        CardSurface {
-            HStack(spacing: 12) {
-                LAMIconTile(
-                    systemName: model.variant.supportsImages ? "photo" : "cpu",
-                    side: 42
-                )
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Текущая модель")
-                        .font(LAMFont.micro(9))
-                        .tracking(1.1)
-                        .textCase(.uppercase)
-                        .foregroundStyle(LAMColor.textTertiary)
-
-                    Text(model.variant.title)
-                        .font(LAMFont.label(15))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-
-                    Text("\(model.variant.approximateSize) · \(model.variant.note)")
-                        .font(LAMFont.mono(10))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                LAMStatusCaption(text: statusText, isActive: model.isReady)
-            }
-            .padding(16)
+    private var modelHero: some View {
+        NavigationLink {
+            SettingsModelsView(model: model, library: library)
+        } label: {
+            SettingsModelHero(model: model, library: library)
         }
-    }
-
-    private var statusText: String {
-        switch model.phase {
-        case .idle:
-            "ожидание"
-        case .downloading(let progress):
-            progress > 0 ? "скачивание \(Int(progress * 100))%" : "скачивание"
-        case .loading:
-            "загрузка"
-        case .failed:
-            "ошибка"
-        case .ready:
-            model.isGenerating ? "отвечает" : "готова"
-        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Открыть библиотеку моделей")
     }
 
     // MARK: - Menu
-
-    private var modelMenu: some View {
-        menuSection(title: "Модель") {
-            NavigationLink {
-                SettingsModelsView(model: model, library: library)
-            } label: {
-                SettingsMenuRow(
-                    icon: "cpu",
-                    title: "Модели",
-                    subtitle:
-                        "\(downloadedCount) из \(ModelCatalog.variants.count) скачано"
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
 
     private var generationMenu: some View {
         menuSection(title: "Генерация") {
@@ -156,14 +100,14 @@ struct SettingsView: View {
             } label: {
                 SettingsMenuRow(
                     icon: "text.bubble",
-                    title: "Системный промт",
+                    title: "Системный промпт",
                     subtitle: promptSubtitle
                 )
             }
             .buttonStyle(.plain)
 
             LAMDivider()
-                .padding(.leading, 60)
+                .padding(.leading, 64)
 
             NavigationLink {
                 SettingsGenerationView(
@@ -216,7 +160,7 @@ struct SettingsView: View {
         title: String,
         @ViewBuilder rows: () -> Rows
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 9) {
             CardSectionLabel(title: title)
                 .padding(.horizontal, 4)
 
@@ -226,10 +170,6 @@ struct SettingsView: View {
                 }
             }
         }
-    }
-
-    private var downloadedCount: Int {
-        ModelCatalog.variants.count { library.isDownloaded($0) }
     }
 
     private var promptSubtitle: String {
@@ -253,13 +193,22 @@ struct SettingsView: View {
 
     // MARK: - Footer
 
-    private var footnote: some View {
-        Text("Изменения сохраняются автоматически и применяются к следующему ответу.")
-            .font(LAMFont.mono(9.5))
-            .foregroundStyle(LAMColor.textTertiary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
+    private var footer: some View {
+        VStack(spacing: 10) {
+            LAMDivider()
+
+            HStack(spacing: 8) {
+                LAMWordmark(dotSize: 2.4, spacing: 2.2)     
+            }
+
+            Text("Изменения сохраняются автоматически и применяются к следующему ответу.")
+                .font(.system(.caption2, design: .monospaced))
+                .foregroundStyle(LAMColor.textTertiary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
     }
 
     private var errorBinding: Binding<Bool> {

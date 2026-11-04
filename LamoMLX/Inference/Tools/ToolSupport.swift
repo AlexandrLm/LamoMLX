@@ -28,15 +28,13 @@ nonisolated enum ToolSupport {
             do {
                 return try await fetchOnce(url, maxBytes: maxBytes, timeout: timeout)
             } catch let failure as ToolFailure
-                where failure.isRetryable && attempt == 0
-            {
+                where failure.isRetryable && attempt == 0 {
                 attempt += 1
                 let delay = min(max(0, failure.retryDelay ?? 0.6), 3)
                 try await Task.sleep(
                     nanoseconds: UInt64(delay * 1_000_000_000))
             } catch let error as URLError
-                where attempt == 0 && isTransient(error)
-            {
+                where attempt == 0 && isTransient(error) {
                 attempt += 1
                 try await Task.sleep(nanoseconds: 600_000_000)
             }
@@ -114,6 +112,8 @@ nonisolated enum ToolSupport {
             return String(value)
         case .double(let value):
             return String(value)
+        case .bool(let value):
+            return String(value)
         default:
             return ""
         }
@@ -134,6 +134,7 @@ nonisolated enum ToolSupport {
         else { return url.absoluteString }
 
         components.fragment = nil
+        components.scheme = components.scheme?.lowercased()
         components.host = normalizedHost(components.host)
 
         var path = components.path

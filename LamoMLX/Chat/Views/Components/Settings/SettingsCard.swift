@@ -22,11 +22,11 @@ struct SettingsCard<Content: View>: View {
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 CardHeader(title: title, icon: icon, subtitle: subtitle)
                 content
             }
-            .padding(16)
+            .padding(18)
         }
     }
 }

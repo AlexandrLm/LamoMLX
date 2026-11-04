@@ -37,7 +37,7 @@ extension ChatModel {
         networkToolsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: Self.toolsEnabledDefaultsKey)
         let engine = engine
-        Task { await engine.setToolsEnabled(enabled) }
+        enqueueNetworkSettings { await engine.setToolsEnabled(enabled) }
     }
 
     func setAutoReadLinksEnabled(_ enabled: Bool) {
@@ -45,7 +45,7 @@ extension ChatModel {
         autoReadLinksEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: Self.autoReadLinksDefaultsKey)
         let engine = engine
-        Task { await engine.setAutoReadLinksEnabled(enabled) }
+        enqueueNetworkSettings { await engine.setAutoReadLinksEnabled(enabled) }
     }
 
     func updateSearchConfiguration(_ configuration: SearchConfiguration) {
@@ -54,7 +54,19 @@ extension ChatModel {
         searchConfiguration = sanitized
         sanitized.save()
         let engine = engine
-        Task { await engine.setSearchConfiguration(sanitized) }
+        enqueueNetworkSettings { await engine.setSearchConfiguration(sanitized) }
+    }
+
+    /// Serializes network setting changes so a quick sequence of toggles cannot
+    /// reach the actor out of order.
+    private func enqueueNetworkSettings(
+        _ operation: @escaping @Sendable () async -> Void
+    ) {
+        let previous = networkSettingsTask
+        networkSettingsTask = Task {
+            await previous?.value
+            await operation()
+        }
     }
 
     /// Applies pending generation parameters without reloading model weights.

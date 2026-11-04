@@ -72,6 +72,72 @@ nonisolated enum AgentTools {
         }
     }
 
+    /// Stable identity for a tool call. Two calls that differ only by URL
+    /// tracking parameters, query case or whitespace are the same call for the
+    /// loop guard.
+    static func signature(for call: ToolCall) -> String {
+        switch call.function.name {
+        case AgentToolName.webSearch.rawValue:
+            return signature(
+                forWebSearch:
+                    ToolSupport.stringArgument(for: call, key: "query"),
+                freshness:
+                    ToolSupport.stringArgument(for: call, key: "freshness"),
+                safeSearch:
+                    ToolSupport.stringArgument(for: call, key: "safeSearch")
+            )
+        case AgentToolName.openLink.rawValue:
+            return signature(
+                forOpenLink: ToolSupport.stringArgument(for: call, key: "url"))
+        case AgentToolName.weather.rawValue:
+            let location = normalizedText(
+                ToolSupport.stringArgument(for: call, key: "location"))
+            return "\(call.function.name)|\(location)"
+        default:
+            let arguments = call.function.arguments
+                .map { "\($0.key)=\($0.value)" }
+                .sorted()
+                .joined(separator: "&")
+            return "\(call.function.name)|\(arguments)"
+        }
+    }
+
+    static func signature(
+        forWebSearch query: String,
+        freshness: String?,
+        safeSearch: String?
+    ) -> String {
+        let normalizedQuery = normalizedText(query)
+        let normalizedFreshness = normalizedText(freshness ?? "")
+        let normalizedSafeSearch = normalizedText(safeSearch ?? "")
+        return
+            "\(AgentToolName.webSearch.rawValue)|\(normalizedQuery)|"
+            + "\(normalizedFreshness)|\(normalizedSafeSearch)"
+    }
+
+    static func signature(forOpenLink rawURL: String) -> String {
+        "\(AgentToolName.openLink.rawValue)|\(canonicalLinkKey(rawURL))"
+    }
+
+    private static func canonicalLinkKey(_ rawURL: String) -> String {
+        var value = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return "" }
+        if !value.contains("://") {
+            value = "https://\(value)"
+        }
+        if let url = URL(string: value) {
+            return ToolSupport.canonicalKey(for: url)
+        }
+        return value.lowercased()
+    }
+
+    private static func normalizedText(_ text: String) -> String {
+        text
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+            .lowercased()
+    }
+
     /// The first web URL in a user message. A link is read automatically so a
     /// small model does not have to decide to call a tool just to see the page.
     static func firstURL(in text: String) -> URL? {

@@ -28,9 +28,14 @@ nonisolated enum MetricsFormatter {
     }
 
     static func contextFraction(tokens: Int, limit: Int) -> Double {
+        share(tokens, of: limit)
+    }
+
+    /// Clamped ratio used by progress bars and gauges.
+    static func share(_ value: Int, of limit: Int) -> Double {
         let safeLimit = max(limit, 1)
-        let safeTokens = max(tokens, 0)
-        return min(1, Double(safeTokens) / Double(safeLimit))
+        let safeValue = max(value, 0)
+        return min(1, Double(safeValue) / Double(safeLimit))
     }
 
     static func percent(_ fraction: Double) -> Int {

@@ -44,6 +44,13 @@ struct MetricsFormatterTests {
         #expect(MetricsFormatter.percent(0.856) == 86)
     }
 
+    @Test func shareIsClampedForMemoryAndCacheBars() {
+        #expect(MetricsFormatter.share(50, of: 100) == 0.5)
+        #expect(MetricsFormatter.share(150, of: 100) == 1)
+        #expect(MetricsFormatter.share(-10, of: 100) == 0)
+        #expect(MetricsFormatter.share(10, of: 0) == 1)
+    }
+
     @Test func layersUseRussianPluralForms() {
         #expect(MetricsFormatter.layers(1) == "1 слой")
         #expect(MetricsFormatter.layers(2) == "2 слоя")
