@@ -88,7 +88,7 @@ final class BenchmarkRunner {
 
         do {
             try await engine.load(
-                modelID: model.id,
+                model: model,
                 settings: Self.settings,
                 history: [],
                 progress: { _ in }

@@ -3,22 +3,26 @@ import Foundation
 extension ChatModel {
     func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, !isGenerating, !isBusy, pendingPrompt == nil else {
-            return
-        }
+        let images = pendingImages
+        guard !prompt.isEmpty || !images.isEmpty,
+            !isGenerating, !isBusy, pendingPrompt == nil
+        else { return }
 
         switch phase {
         case .ready:
             draft = ""
-            messages.append(ChatMessage(role: .user, text: prompt))
+            pendingImages = []
+            messages.append(ChatMessage(role: .user, text: prompt, images: images))
             persistConversation()
-            startGeneration(prompt: prompt)
+            startGeneration(prompt: prompt, images: images.map(\.data))
 
         case .idle, .failed:
             // The model starts loading from this message. Keep the prompt in
             // memory and start the answer as soon as the session is ready.
             draft = ""
             pendingPrompt = prompt
+            pendingPromptImages = images
+            pendingImages = []
             isPreparingModel = true
             Task { await loadAndSendPending() }
 
@@ -35,10 +39,12 @@ extension ChatModel {
         isPreparingModel = false
 
         guard isReady, let prompt = pendingPrompt else { return }
+        let images = pendingPromptImages
         pendingPrompt = nil
-        messages.append(ChatMessage(role: .user, text: prompt))
+        pendingPromptImages = []
+        messages.append(ChatMessage(role: .user, text: prompt, images: images))
         persistConversation()
-        startGeneration(prompt: prompt)
+        startGeneration(prompt: prompt, images: images.map(\.data))
     }
 
     /// Re-runs the prompt that produced `id` after the model stopped before
@@ -51,12 +57,13 @@ extension ChatModel {
         else { return }
 
         let prompt = messages[userIndex].text
+        let images = messages[userIndex].images.map(\.data)
         messages.remove(at: index)
         expandedReasoningIDs.remove(id)
-        startGeneration(prompt: prompt)
+        startGeneration(prompt: prompt, images: images)
     }
 
-    func startGeneration(prompt: String) {
+    func startGeneration(prompt: String, images: [Data]) {
         let runID = UUID()
         currentRunID = runID
         isStopping = false
@@ -102,7 +109,7 @@ extension ChatModel {
             }
 
             do {
-                for try await event in engine.stream(prompt: prompt) {
+                for try await event in engine.stream(prompt: prompt, images: images) {
                     if Task.isCancelled {
                         wasCancelled = true
                         break

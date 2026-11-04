@@ -20,6 +20,8 @@ extension ChatModel {
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
         pendingPrompt = nil
+        pendingPromptImages = []
+        pendingImages = []
         draft = ""
         await engine.clear()
     }
@@ -46,12 +48,15 @@ extension ChatModel {
             ChatMessage(
                 role: message.role == "user" ? .user : .assistant,
                 text: message.text,
-                reasoning: message.reasoning
+                reasoning: message.reasoning,
+                images: (message.images ?? []).map { ChatImage(data: $0) }
             )
         }
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
         pendingPrompt = nil
+        pendingPromptImages = []
+        pendingImages = []
         draft = ""
 
         guard isReady else { return }
@@ -88,6 +93,8 @@ extension ChatModel {
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil
             pendingPrompt = nil
+            pendingPromptImages = []
+            pendingImages = []
             draft = ""
             await engine.clear()
         }
@@ -101,11 +108,13 @@ extension ChatModel {
     /// list immediately.
     func persistConversation() {
         let stored = messages.compactMap { message -> StoredChatMessage? in
-            guard !message.isStreaming, !message.text.isEmpty else { return nil }
+            guard !message.isStreaming, !message.text.isEmpty || !message.images.isEmpty
+            else { return nil }
             return StoredChatMessage(
                 role: message.role == .user ? "user" : "assistant",
                 text: message.text,
-                reasoning: message.reasoning
+                reasoning: message.reasoning,
+                images: message.images.isEmpty ? nil : message.images.map(\.data)
             )
         }
         guard !stored.isEmpty else { return }
@@ -120,11 +129,17 @@ extension ChatModel {
         } else {
             let id = UUID()
             currentConversationID = id
-            let prompt = messages.first(where: { $0.role == .user })?.text ?? ""
+            let firstUser = messages.first(where: { $0.role == .user })
+            let prompt = firstUser?.text ?? ""
+            let title =
+                prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && !(firstUser?.images.isEmpty ?? true)
+                ? "Изображение"
+                : StoredConversation.makeTitle(from: prompt)
             conversations.append(
                 StoredConversation(
                     id: id,
-                    title: StoredConversation.makeTitle(from: prompt),
+                    title: title,
                     createdAt: now,
                     updatedAt: now,
                     messages: stored

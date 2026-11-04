@@ -46,11 +46,16 @@ final class ChatModel {
     /// First prompt typed before the model was loaded. It is sent as soon as
     /// the checkpoint is ready, so the message is not lost behind setup UI.
     var pendingPrompt: String?
+    /// Images belonging to `pendingPrompt`, moved out of the composer while the
+    /// model loads so the transcript can show them once.
+    var pendingPromptImages: [ChatImage] = []
     /// Covers the short gap between tapping Send and `load()` entering its
     /// downloading/loading phase.
     var isPreparingModel = false
 
     var draft = ""
+    /// Images waiting to be sent with the next user message.
+    var pendingImages: [ChatImage] = []
 
     let engine: any InferenceEngineProtocol
     let historyStore = ChatHistoryStore()
@@ -120,4 +125,19 @@ final class ChatModel {
     func dismissDownloadResumeOffer() {
         offersDownloadResume = false
     }
+
+    /// Adds a picked image to the composer. Exactly one model in the catalog
+    /// accepts images; the caller checks that before offering the attach button.
+    func attachImage(_ data: Data) {
+        guard variant.supportsImages, pendingImages.count < Self.maxImagesPerMessage,
+            let image = ChatImage.prepare(data)
+        else { return }
+        pendingImages.append(image)
+    }
+
+    func removePendingImage(_ id: UUID) {
+        pendingImages.removeAll { $0.id == id }
+    }
+
+    static let maxImagesPerMessage = 4
 }

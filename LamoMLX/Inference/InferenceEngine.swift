@@ -4,9 +4,11 @@ import Foundation
     import Darwin
 #endif
 
+import CoreImage
 import MLX
 import MLXLLM
 import MLXLMCommon
+import MLXVLM
 
 /// Owns the MLX container and chat session. All generation runs inside this
 /// actor, so the UI never shares mutable model state with decoding work.
@@ -18,7 +20,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     // MARK: - Loading
 
     func load(
-        modelID: String,
+        model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
@@ -31,19 +33,47 @@ actor InferenceEngine: InferenceEngineProtocol {
             Memory.cacheLimit = 64 * 1024 * 1024
         #endif
 
+        #if DEBUG
+            // A developer build can point the vision smoke test at an already
+            // downloaded checkpoint instead of the Hugging Face cache.
+            if model.supportsImages,
+                let directory = ProcessInfo.processInfo.environment["LAMOMLX_VL_MODEL_DIR"],
+                !directory.isEmpty
+            {
+                let container = try await LFM3VLFactory.shared.loadContainer(
+                    from: URL(fileURLWithPath: directory),
+                    using: HuggingFaceTokenizerLoader())
+                self.container = container
+                self.session = makeSession(
+                    container: container, settings: settings, history: history)
+                return
+            }
+        #endif
+
         let configuration = ModelConfiguration(
-            id: modelID,
+            id: model.id,
             defaultPrompt: "Привет!"
         )
+        let reportProgress: @Sendable (Progress) -> Void = { update in
+            progress(min(max(update.fractionCompleted, 0), 1))
+        }
 
-        let container = try await loadModelContainer(
-            from: HubDownloader(),
-            using: HuggingFaceTokenizerLoader(),
-            configuration: configuration,
-            progressHandler: { update in
-                progress(min(max(update.fractionCompleted, 0), 1))
-            }
-        )
+        let container: ModelContainer
+        if model.supportsImages {
+            container = try await LFM3VLFactory.shared.loadContainer(
+                from: HubDownloader(),
+                using: HuggingFaceTokenizerLoader(),
+                configuration: configuration,
+                progressHandler: reportProgress
+            )
+        } else {
+            container = try await loadModelContainer(
+                from: HubDownloader(),
+                using: HuggingFaceTokenizerLoader(),
+                configuration: configuration,
+                progressHandler: reportProgress
+            )
+        }
         self.container = container
         self.session = makeSession(container: container, settings: settings, history: history)
     }
@@ -67,12 +97,30 @@ actor InferenceEngine: InferenceEngineProtocol {
             history: history.map { turn in
                 Chat.Message(
                     role: turn.role == .user ? .user : .assistant,
-                    content: turn.text
+                    content: turn.text,
+                    images: turn.images.compactMap(Self.userImage(from:))
                 )
             },
             generateParameters: makeParameters(settings),
+            // Let the processor's smart resize pick the reference grid. A fixed
+            // square would upscale small photos and discard resolution from
+            // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
+            processing: UserInput.Processing(maxPixels: Self.imageMaxPixels),
             tools: AgentTools.schemas
         )
+    }
+
+    /// 1024² pixels at 16-pixel patches with a 2×2 merge is 1024 image tokens,
+    /// so four attachments fit the default 8K context alongside the answer.
+    nonisolated static let imageMaxPixels = 1024 * 1024
+
+    /// Builds the `UserInput.Image` the MLX-VLM processors consume. The source
+    /// data is already downscaled and orientation-normalized by `ChatImage`.
+    nonisolated private static func userImage(from data: Data) -> UserInput.Image? {
+        guard let image = CIImage(
+            data: data, options: [.applyOrientationProperty: true])
+        else { return nil }
+        return .ciImage(image)
     }
 
     private func makeParameters(_ settings: GenerationSettings) -> GenerateParameters {
@@ -91,10 +139,12 @@ actor InferenceEngine: InferenceEngineProtocol {
 
     // MARK: - Generation
 
-    nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
+    nonisolated func stream(
+        prompt: String, images: [Data]
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                await self.generate(prompt: prompt, into: continuation)
+                await self.generate(prompt: prompt, images: images, into: continuation)
             }
             continuation.onTermination = { @Sendable _ in
                 task.cancel()
@@ -104,6 +154,7 @@ actor InferenceEngine: InferenceEngineProtocol {
 
     private func generate(
         prompt: String,
+        images: [Data],
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
         guard !isGenerating else {
@@ -222,8 +273,12 @@ actor InferenceEngine: InferenceEngineProtocol {
             }
         }
 
+        let userImages = images.compactMap(Self.userImage(from:))
+
         do {
-            for try await generation in session.streamDetails(to: effectivePrompt) {
+            for try await generation in session.streamDetails(
+                to: effectivePrompt, images: userImages
+            ) {
                 if Task.isCancelled { break }
 
                 switch generation {

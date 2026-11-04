@@ -1,0 +1,93 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+
+@testable import LamoMLX
+
+struct ChatImageTests {
+    @Test func catalogContainsTheVisionCheckpoint() {
+        let variant = ModelCatalog.variants.first { $0.supportsImages }
+        #expect(variant?.id == "mlx-community/LFM3-VL-2B-OptiQ-4bit")
+    }
+
+    @Test func preparedImageIsDownscaled() throws {
+        let source = try makePNG(width: 800, height: 400)
+        let prepared = try #require(ChatImage.prepare(source, maxPixelSize: 128))
+
+        let imageSource = try #require(
+            CGImageSourceCreateWithData(prepared.data as CFData, nil))
+        let properties = try #require(
+            CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil)
+                as? [CFString: Any])
+        let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
+        let height = try #require(properties[kCGImagePropertyPixelHeight] as? Int)
+
+        #expect(width == 128)
+        #expect(height == 64)
+    }
+
+    @Test func oldMessagesDecodeWithoutImages() throws {
+        let data = try #require(
+            #"{"role":"user","text":"Привет","reasoning":""}"#.data(using: .utf8))
+        let message = try JSONDecoder().decode(StoredChatMessage.self, from: data)
+
+        #expect(message.images == nil)
+    }
+
+    @Test func imagesRoundTripThroughHistory() throws {
+        let message = StoredChatMessage(
+            role: "user", text: "Смотри", reasoning: "", images: [Data([1, 2, 3])])
+        let data = try JSONEncoder().encode(message)
+        let decoded = try JSONDecoder().decode(StoredChatMessage.self, from: data)
+
+        #expect(decoded == message)
+    }
+
+    @MainActor
+    @Test func imageOnlyTurnsReachTheEngine() {
+        let image = ChatImage(data: Data([1, 2, 3]))
+        let turns = ChatModel.conversationTurns(from: [
+            ChatMessage(role: .user, text: "", images: [image])
+        ])
+
+        #expect(turns.count == 1)
+        #expect(turns[0].text.isEmpty)
+        #expect(turns[0].images == [image.data])
+    }
+
+    @MainActor
+    @Test func onlyTheVisionVariantAcceptsImages() throws {
+        let model = ChatModel(engine: PreviewInferenceEngine())
+        let png = try makePNG(width: 64, height: 64)
+
+        model.variant = .fourBit
+        model.attachImage(png)
+        #expect(model.pendingImages.isEmpty)
+
+        model.variant = .visionOptiQ4Bit
+        model.attachImage(png)
+        #expect(model.pendingImages.count == 1)
+
+        model.removePendingImage(model.pendingImages[0].id)
+        #expect(model.pendingImages.isEmpty)
+    }
+
+    private func makePNG(width: Int, height: Int) throws -> Data {
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+
+        let image = try #require(context.makeImage())
+        let output = NSMutableData()
+        let destination = try #require(
+            CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return output as Data
+    }
+}

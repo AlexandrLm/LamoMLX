@@ -44,17 +44,33 @@ extension ChatModel {
     func applyVariant(_ newVariant: ModelVariant) {
         // Switching from a failed first load should not leave a prompt queued
         // for the old checkpoint. Put it back into the composer instead.
-        if let pendingPrompt, draft.isEmpty {
-            draft = pendingPrompt
+        if let pendingPrompt {
+            if draft.isEmpty {
+                draft = pendingPrompt
+            }
+            if newVariant.supportsImages {
+                pendingImages.append(contentsOf: pendingPromptImages)
+            }
         }
         pendingPrompt = nil
+        pendingPromptImages = []
         isPreparingModel = false
+        if !newVariant.supportsImages {
+            pendingImages = []
+        }
 
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
     }
 
     static func storedVariant() -> ModelVariant {
+        #if DEBUG
+            if let id = ProcessInfo.processInfo.environment["LAMOMLX_VARIANT_ID"],
+                let variant = ModelCatalog.variants.first(where: { $0.id == id })
+            {
+                return variant
+            }
+        #endif
         let id = UserDefaults.standard.string(forKey: variantDefaultsKey)
         return ModelCatalog.variants.first { $0.id == id } ?? ModelCatalog.defaultVariant
     }
@@ -88,7 +104,7 @@ extension ChatModel {
 
             do {
                 try await engine.load(
-                    modelID: variant.id,
+                    model: variant,
                     settings: settings,
                     history: Self.conversationTurns(from: messages),
                     progress: { [weak self] fraction in
@@ -122,6 +138,8 @@ extension ChatModel {
         settingsApplyTask = nil
         settingsNeedApply = false
         pendingPrompt = nil
+        pendingPromptImages = []
+        pendingImages = []
         isPreparingModel = false
         await engine.unload()
         persistConversation()
@@ -137,10 +155,11 @@ extension ChatModel {
     /// is not replayed: model templates strip old thoughts anyway.
     static func conversationTurns(from messages: [ChatMessage]) -> [ConversationTurn] {
         messages.compactMap { message in
-            guard !message.text.isEmpty else { return nil }
+            guard !message.text.isEmpty || !message.images.isEmpty else { return nil }
             return ConversationTurn(
                 role: message.role == .user ? .user : .assistant,
-                text: message.text
+                text: message.text,
+                images: message.images.map(\.data)
             )
         }
     }

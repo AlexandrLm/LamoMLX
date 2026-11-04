@@ -74,6 +74,9 @@ struct ContentView: View {
                     if CommandLine.arguments.contains("--tools-smoke-test") {
                         await AgentTools.runSmokeTest()
                     }
+                    if CommandLine.arguments.contains("--vl-smoke-test") {
+                        await InferenceEngine().runVisionSmokeTest()
+                    }
                 #endif
             }
     }
@@ -330,7 +333,11 @@ struct ContentView: View {
                     // instant instead of swapping in a loading screen.
                     if let pendingPrompt = model.pendingPrompt {
                         MessageRow(
-                            message: ChatMessage(role: .user, text: pendingPrompt),
+                            message: ChatMessage(
+                                role: .user,
+                                text: pendingPrompt,
+                                images: model.pendingPromptImages
+                            ),
                             isReasoningExpanded: false
                         )
 
@@ -403,10 +410,14 @@ struct ContentView: View {
                 ChatInputBar(
                     draft: $model.draft,
                     isFocused: $isInputFocused,
+                    images: model.pendingImages,
+                    canAttachImages: model.variant.supportsImages,
                     isGenerating: model.isGenerating,
                     isStopping: model.isStopping,
                     canSend: canSend,
                     maxWidth: columnWidth,
+                    onAddImage: { model.attachImage($0) },
+                    onRemoveImage: { model.removePendingImage($0) },
                     onSend: { model.send() },
                     onStop: { model.stop() }
                 )
@@ -472,7 +483,8 @@ struct ContentView: View {
 
     private var canSend: Bool {
         !model.isBusy
-            && !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (!model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !model.pendingImages.isEmpty)
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = false) {

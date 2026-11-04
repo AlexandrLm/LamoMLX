@@ -5,6 +5,9 @@ struct StoredChatMessage: Codable, Equatable, Sendable {
     let role: String
     let text: String
     let reasoning: String
+    /// JPEG images attached to the message, base64-encoded by `JSONEncoder`.
+    /// Optional so conversations written before image support still decode.
+    var images: [Data]? = nil
 }
 
 /// One saved chat. Everything needed to reopen it lives in this value, so the

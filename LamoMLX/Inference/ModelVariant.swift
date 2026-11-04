@@ -8,6 +8,24 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     let title: String
     let approximateSize: String
     let weightsBytes: Int
+    /// Whether this checkpoint includes the vision tower and accepts images.
+    let supportsImages: Bool
+
+    init(
+        id: String,
+        bits: Int,
+        title: String,
+        approximateSize: String,
+        weightsBytes: Int,
+        supportsImages: Bool = false
+    ) {
+        self.id = id
+        self.bits = bits
+        self.title = title
+        self.approximateSize = approximateSize
+        self.weightsBytes = weightsBytes
+        self.supportsImages = supportsImages
+    }
 }
 
 nonisolated extension ModelVariant {
@@ -50,16 +68,26 @@ nonisolated extension ModelVariant {
         approximateSize: "≈ 1,84 ГБ",
         weightsBytes: 1_837_290_805
     )
+
+    static let visionOptiQ4Bit = ModelVariant(
+        id: "mlx-community/LFM3-VL-2B-OptiQ-4bit",
+        bits: 4,
+        title: "VL 2B · OptiQ 4-bit",
+        approximateSize: "≈ 1,7 ГБ",
+        weightsBytes: 1_707_066_432,
+        supportsImages: true
+    )
 }
 
 /// Model metadata shared by the engine and the UI.
 nonisolated enum ModelCatalog {
     static let variants: [ModelVariant] = [
-        .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit,
+        .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit, .visionOptiQ4Bit,
     ]
     static let defaultVariant = ModelVariant.fourBit
-    /// Default KV-cache capacity. The checkpoint supports 256K positions;
-    /// users can raise this in Settings on devices with enough memory.
+    /// Default KV-cache capacity. Text checkpoints support 256K positions and
+    /// LFM3-VL supports 128K; users can raise this in Settings on devices with
+    /// enough memory.
     static let defaultContextTokens = 8192
     static let systemPrompt =
         "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."

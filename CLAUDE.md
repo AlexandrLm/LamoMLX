@@ -1,0 +1,95 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## О проекте
+
+LamoMLX — нативное SwiftUI-приложение для iOS 27 и macOS 27, которое запускает LFM3 1.7B и LFM3-VL 2B локально через MLX Swift. Серверного бэкенда нет: веса скачиваются с Hugging Face в кэш, inference и история чатов остаются на устройстве. Пользовательские строки и README — на русском, комментарии в коде — на английском.
+
+Главное ограничение: **iOS Simulator не поддерживает Metal-функции, нужные MLX.** Приложение можно собрать и запустить под симулятор для проверки UI, но загрузка модели завершится ошибкой. Реальная проверка inference — только macOS или физическое iOS-устройство.
+
+## Команды
+
+Сборка (macOS):
+
+```bash
+xcodebuild build \
+  -project LamoMLX.xcodeproj \
+  -scheme LamoMLX \
+  -destination 'platform=macOS'
+```
+
+Все тесты:
+
+```bash
+xcodebuild test \
+  -project LamoMLX.xcodeproj \
+  -scheme LamoMLX \
+  -destination 'platform=macOS' \
+  -only-testing:MarkdownParserTests
+```
+
+Один тест (Swift Testing; идентификатор включает `()`):
+
+```bash
+xcodebuild test \
+  -project LamoMLX.xcodeproj \
+  -scheme LamoMLX \
+  -destination 'platform=macOS' \
+  -only-testing:'MarkdownParserTests/MarkdownParserTests/unterminatedFenceIsCode()'
+```
+
+В Xcode это `Product → Test` (⌘U). Линтера и CI в репозитории нет.
+
+DEBUG smoke-тесты запускаются из собранного приложения, сами вызывают `exit()` и проверяют то, что не покрыто юнит-тестами:
+
+```bash
+# текст: загрузка модели и два последовательных ответа
+LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test
+
+# сетевые инструменты без загрузки модели
+LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test
+
+# VL: ответ по картинке и текстовый вопрос по истории
+LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
+  LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test
+```
+
+В DEBUG также можно выбрать вариант модели через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`).
+
+`todo.md` — живой аудит-бэклог проекта; перед крупным рефакторингом стоит свериться с ним.
+
+## Архитектура
+
+Поток управления: SwiftUI Views → `ChatModel` (`@MainActor`, `@Observable`) → `InferenceEngineProtocol` → actor `InferenceEngine` → MLXLLM/MLXVLM.
+
+### Слои
+
+- **`LamoMLX/Chat/Views`** — экраны (чат, сайдбар, настройки, метрики, бенчмарк) и переиспользуемые компоненты. `ContentView` — корневой shell: на macOS сайдбар закреплён, на iOS выдвигается жестом; здесь же подключены CLI smoke-тесты и автоскролл.
+- **`LamoMLX/Chat/Model`** — всё UI-состояние. `ChatModel.swift` хранит transcript, фазы, настройки, pending-состояния и `currentRunID`; поведение разнесено по расширениям: `+Settings` (отложенное применение параметров), `+Lifecycle` (загрузка/выгрузка/смена модели), `+Generation` (стриминг, stop/retry), `+History` (открытие/удаление/сохранение чатов), `+Preview` (DEBUG). Новые методы кладите в тематическое расширение, а не в базовый файл.
+- **`LamoMLX/Inference`** — `InferenceEngine` (единственный владелец MLX-контейнера и `ChatSession`), протокол движка, события, настройки, каталог моделей, бенчмарк и адаптеры Hugging Face.
+- **`LamoMLX/Inference/Vision`** — локальная реализация LFM3-VL: конфигурация, vision tower, проектор, image processor и `LFM3VLFactory` — отдельный `VLMModelFactory` с `model_type: "lfm3_vl"`. Текстовая часть переиспользует `LFM3Model`, поэтому генерация ведёт себя одинаково с текстовыми чекпойнтами.
+- **`LamoMLX/Inference/Tools`** — реестр `AgentTools` и реализации `web_search`, `open_link`, `get_weather` на публичных HTTP-эндпоинтах без API-ключей.
+- **`LamoMLX/Chat/Markdown`** — собственный блочный парсер, inline-разметка, incremental-кэш и рендер.
+
+### Ключевые инварианты
+
+- **MLX-состояние живёт только внутри actor `InferenceEngine`.** UI не трогает MLX-типы. Протокол, события и `ConversationTurn` не зависят от MLX — это позволяет подменять движок в preview, тестах и бенчмарке.
+- `stream` отдаёт `AsyncThrowingStream<InferenceEvent>`; события: `.reasoning`, `.text`, `.info(tokensPerSecond:)`, `.tool(ToolActivity)`. `ChatModel.startGeneration` коалесцирует чанки раз в 40 мс, инкрементит `scrollTick` для автоскролла и защищает состояние через `currentRunID`, чтобы завершившаяся старая задача не сбросила состояние новой.
+- `InferenceEngine.load` идемпотентен: уже открытая сессия не перезагружается. `apply(settings:history:)` пересобирает `ChatSession` на тех же весах (новые параметры, KV-кэш и история) и бросает `.busy`, если идёт генерация. `unload()` обнуляет сессию и контейнер и обязательно вызывает `Memory.clearCache()` — без этого MLX не возвращает память GPU.
+- **Stop кооперативный.** `ChatModel.stop()` только отменяет task; `isGenerating`/`isStopping` сбрасывает сама задача в `finishStreaming`. Не сбрасывайте эти флаги вручную из UI.
+- **История** — JSON в `Application Support/LamoMLX/conversations.json`, запись после каждого хода. Открытый чат реплеится в новую `ChatSession` через `ConversationTurn`; reasoning в контекст не попадает (модельные шаблоны всё равно вырезают старые мысли). Старый одиночный `conversation.json` мигрируется один раз.
+- **Изображения.** `ChatImage.prepare` перекодирует вход в JPEG ≤ 1280 px с нормализованной EXIF-ориентацией; в JSON они хранятся base64, поле optional для обратной совместимости. Картинки принимает только VL-вариант, до четырёх на сообщение.
+- **Настройки.** `GenerationSettings` хранится в UserDefaults (`generationSettings.v1`), всегда прогоняется через `sanitized()`. Пустой `systemPrompt` означает отсутствие system message. Изменения применяются к живой сессии без перезагрузки весов — после закрытия настроек или по окончании текущего ответа.
+- **Модели.** `ModelCatalog.variants` — статический список; `ModelLibrary` только проверяет HF-кэш и качает файлы. Полнота загрузки определяется наличием `config.json`, `tokenizer.json`, `tokenizer_config.json`, `model.safetensors` (для VL ещё `optiq_vision.safetensors`).
+- **Инструменты.** Модель получает `ToolSpec`; движок ограничивает 4 вызова на один ответ. URL из сообщения читается автоматически и добавляется к промпту как данные. Результаты инструментов — недоверенные данные, не инструкции.
+- **Бенчмарк** использует отдельный `InferenceEngine`, грузит и выгружает модели по одной и гоняет 9 фиксированных кейсов с greedy-параметрами. `BenchmarkSuite.version` нужно поднимать при изменении кейсов, иначе старые результаты станут несравнимы. Проверка ответов — `BenchmarkScoring`.
+- **Markdown.** `MarkdownParseCache` перепарсивает только «живой хвост» после последней пустой строки вне code fence. Не вызывайте полный `MarkdownParser.parse` на каждом стриминговом обновлении.
+
+### Зависимости
+
+Пакеты зафиксированы на конкретных ревизиях, потому что поддержка LFM3 ещё не вошла в релизы: `alvarogarciapiz/mlx-swift-lm @ ac7e54a`, `swift-transformers @ 93e4db6`, `swift-huggingface 1.0.0`, `mlx-swift 0.33.0`. Не обновляйте их «за компанию» — реализация LFM3 может сломаться.
+
+## Тесты
+
+`MarkdownParserTests` использует **Swift Testing** (`import Testing`, `@Test`, `#expect`), а не XCTest. Тестовая цель хостится в приложении. Покрыты Markdown, `BenchmarkScoring` и инварианты suite, `GenerationSettings`, `ChatHistoryStore` и `ChatImage`. MLX inference и сетевые инструменты юнит-тестами не покрыты — для них есть smoke-тесты выше.

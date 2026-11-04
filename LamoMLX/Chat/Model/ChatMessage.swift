@@ -20,6 +20,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var tokensPerSecond: Double?
     /// Tool calls made while producing this answer.
     var toolActivities: [ToolActivity]
+    /// Images attached to a user message, in the order they were added.
+    var images: [ChatImage]
 
     init(
         id: UUID = UUID(),
@@ -29,7 +31,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         isStreaming: Bool = false,
         endedWithoutAnswer: Bool = false,
         tokensPerSecond: Double? = nil,
-        toolActivities: [ToolActivity] = []
+        toolActivities: [ToolActivity] = [],
+        images: [ChatImage] = []
     ) {
         self.id = id
         self.role = role
@@ -39,5 +42,6 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         self.endedWithoutAnswer = endedWithoutAnswer
         self.tokensPerSecond = tokensPerSecond
         self.toolActivities = toolActivities
+        self.images = images
     }
 }

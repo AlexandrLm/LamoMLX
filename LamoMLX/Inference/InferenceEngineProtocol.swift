@@ -4,7 +4,7 @@ import Foundation
 /// and tests substitute a deterministic engine.
 protocol InferenceEngineProtocol: Sendable {
     func load(
-        modelID: String,
+        model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
@@ -14,9 +14,18 @@ protocol InferenceEngineProtocol: Sendable {
     /// weights. Used when generation settings change during a live chat.
     func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws
 
-    func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error>
+    nonisolated func stream(
+        prompt: String, images: [Data]
+    ) -> AsyncThrowingStream<InferenceEvent, Error>
 
     func clear() async
     func unload() async
     func runSmokeTest() async
+}
+
+extension InferenceEngineProtocol {
+    /// Text-only convenience used by benchmarks and smoke tests.
+    nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(prompt: prompt, images: [])
+    }
 }

@@ -26,20 +26,42 @@ struct MessageRow: View {
         HStack(alignment: .bottom, spacing: 0) {
             Spacer(minLength: 52)
 
-            Text(message.text)
-                .font(.body)
-                .lineSpacing(2)
-                .foregroundStyle(.white)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 11)
-                .background(
-                    Color.accentColor,
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous)
-                )
+            VStack(alignment: .trailing, spacing: 6) {
+                if !message.images.isEmpty {
+                    imageStrip
+                }
+
+                if !message.text.isEmpty {
+                    Text(message.text)
+                        .font(.body)
+                        .lineSpacing(2)
+                        .foregroundStyle(.white)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .background(
+                            Color.accentColor,
+                            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        )
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private var imageStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(message.images) { image in
+                    ChatImageView(image: image)
+                        .frame(width: 156, height: 156)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+        }
+        .frame(maxWidth: 320, alignment: .trailing)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     // MARK: - Assistant

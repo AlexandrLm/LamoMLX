@@ -4,7 +4,7 @@
     /// Deterministic engine used by Xcode previews; it never touches MLX.
     struct PreviewInferenceEngine: InferenceEngineProtocol {
         func load(
-            modelID: String,
+            model: ModelVariant,
             settings: GenerationSettings,
             history: [ConversationTurn],
             progress: @Sendable @escaping (Double) -> Void
@@ -14,7 +14,9 @@
 
         func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {}
 
-        func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
+        func stream(
+            prompt: String, images: [Data]
+        ) -> AsyncThrowingStream<InferenceEvent, Error> {
             AsyncThrowingStream { continuation in
                 let task = Task {
                     try? await Task.sleep(for: .milliseconds(300))

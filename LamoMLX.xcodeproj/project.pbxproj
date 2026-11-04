@@ -12,6 +12,7 @@
 		CC0000000000000000000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = BC0000000000000000000001 /* HuggingFace */; };
 		CD0000000000000000000001 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = BD0000000000000000000001 /* Tokenizers */; };
 		CE0000000000000000000001 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = BE0000000000000000000001 /* MLX */; };
+		CF0000000000000000000001 /* MLXVLM in Frameworks */ = {isa = PBXBuildFile; productRef = BF0000000000000000000001 /* MLXVLM */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +52,7 @@
 				CC0000000000000000000001 /* HuggingFace in Frameworks */,
 				CD0000000000000000000001 /* Tokenizers in Frameworks */,
 				CE0000000000000000000001 /* MLX in Frameworks */,
+				CF0000000000000000000001 /* MLXVLM in Frameworks */,
 			);
 		};
 		000000000000000200000122 /* Frameworks */ = {
@@ -102,6 +104,7 @@
 				BC0000000000000000000001 /* HuggingFace */,
 				BD0000000000000000000001 /* Tokenizers */,
 				BE0000000000000000000001 /* MLX */,
+				BF0000000000000000000001 /* MLXVLM */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* LamoMLX.app */;
@@ -559,6 +562,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AE0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
 			productName = MLX;
+		};
+		BF0000000000000000000001 /* MLXVLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXVLM;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

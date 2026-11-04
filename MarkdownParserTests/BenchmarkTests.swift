@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import LamoMLX
@@ -108,7 +109,7 @@ struct BenchmarkSuiteTests {
 @MainActor
 private final class FakeBenchmarkEngine: InferenceEngineProtocol {
     func load(
-        modelID: String,
+        model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
         progress: @Sendable @escaping (Double) -> Void
@@ -118,7 +119,9 @@ private final class FakeBenchmarkEngine: InferenceEngineProtocol {
 
     func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {}
 
-    nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
+    nonisolated func stream(
+        prompt: String, images: [Data]
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             continuation.yield(.text(Self.answer(for: prompt)))
             continuation.yield(.info(tokensPerSecond: 42))

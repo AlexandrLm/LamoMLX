@@ -16,12 +16,23 @@ final class ModelLibrary {
         case partial
     }
 
-    private static let requiredFiles = [
+    private static let baseRequiredFiles = [
         "config.json",
         "tokenizer.json",
         "tokenizer_config.json",
+        // The LFM3 checkpoints keep the template beside the tokenizer instead
+        // of embedding it in `tokenizer_config.json`.
+        "chat_template.jinja",
         "model.safetensors",
     ]
+
+    /// Vision checkpoints add the image processor settings and keep the tower
+    /// in a separate bf16 sidecar. Loading fails without either file.
+    private static func requiredFiles(for model: ModelVariant) -> [String] {
+        model.supportsImages
+            ? baseRequiredFiles + ["processor_config.json", "optiq_vision.safetensors"]
+            : baseRequiredFiles
+    }
 
     /// Root-level JSON, weights and the chat template. Auxiliary model-card
     /// files are not needed to run inference and would only waste space.
@@ -141,6 +152,7 @@ final class ModelLibrary {
         let repoDirectory = cache.repoDirectory(repo: repoID, kind: .model)
         let hasCacheData = FileManager.default.fileExists(atPath: repoDirectory.path)
 
+        let requiredFiles = Self.requiredFiles(for: model)
         let hasMainSnapshot = requiredFiles.allSatisfy { filename in
             cache.cachedFilePath(
                 repo: repoID,
