@@ -34,6 +34,7 @@ struct ChatInputBar: View {
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var showsPhotoPicker = false
     @State private var showsFileImporter = false
+    @State private var showsCamera = false
     @State private var sendTick = 0
     @Namespace private var glassNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -111,6 +112,18 @@ struct ChatInputBar: View {
             matching: .images,
             photoLibrary: .shared()
         )
+        #if os(iOS)
+            .fullScreenCover(isPresented: $showsCamera) {
+                CameraPicker(
+                    onCapture: { data in
+                        showsCamera = false
+                        onAddImage(data)
+                    },
+                    onCancel: { showsCamera = false }
+                )
+                .ignoresSafeArea()
+            }
+        #endif
         .fileImporter(
             isPresented: $showsFileImporter,
             allowedContentTypes: allowedContentTypes,
@@ -223,6 +236,19 @@ struct ChatInputBar: View {
         Group {
             if allowsVisionAttachments {
                 Menu {
+                    #if os(iOS)
+                        if CameraCapture.isAvailable {
+                            Button {
+                                openCamera()
+                            } label: {
+                                Label(
+                                    String(localized: "Камера"),
+                                    systemImage: "camera")
+                            }
+                            .disabled(!canPickPhoto)
+                        }
+                    #endif
+
                     Button {
                         showsPhotoPicker = true
                     } label: {
@@ -312,6 +338,18 @@ struct ChatInputBar: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.72), value: isActive)
         .animation(.snappy(duration: 0.2), value: isStopping)
         .accessibilityLabel(isGenerating ? String(localized: "Остановить") : String(localized: "Отправить"))
+    }
+
+    private func openCamera() {
+        #if os(iOS)
+            Task {
+                guard await CameraCapture.requestAccess() else {
+                    onImportFailed(CameraCapture.deniedMessage)
+                    return
+                }
+                showsCamera = true
+            }
+        #endif
     }
 
     private func send() {

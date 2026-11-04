@@ -6725,6 +6725,26 @@
         }
       }
     },
+    "Камера" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
+    "Доступ к камере запрещён. Разрешите его в Настройках." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera access is denied. Allow it in Settings."
+          }
+        }
+      }
+    },
     "Языки" : {
       "localizations" : {
         "en" : {
