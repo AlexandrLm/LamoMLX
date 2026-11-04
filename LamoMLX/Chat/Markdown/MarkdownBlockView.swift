@@ -8,8 +8,8 @@ import SwiftUI
 
 /// Renders one parsed block. The layout is deliberately quiet: hierarchy comes
 /// from font weight, spacing and a few subtle surfaces instead of borders and
-/// saturated colors everywhere. The accent color appears only where it guides
-/// the eye: bullets, quote bars and table headers.
+/// saturated colors everywhere. The signal accent is reserved for the quote
+/// bar; lists, tables and code rely on weight and neutral surfaces.
 struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let compact: Bool
@@ -75,28 +75,32 @@ struct MarkdownBlockView: View {
         compact ? 12.5 : 13.5
     }
 
+    /// Headings are sized relative to the body text so they never end up
+    /// smaller than the paragraph they introduce.
     private func headingFont(_ level: Int) -> Font {
         switch level {
-        case 1: return .title3.weight(.bold)
-        case 2: return .headline
-        case 3: return .subheadline.weight(.semibold)
-        default: return .footnote.weight(.semibold)
+        case 1: return compact ? .headline : .title2.weight(.bold)
+        case 2: return compact ? .subheadline.weight(.semibold) : .title3.weight(.semibold)
+        case 3: return compact ? .callout.weight(.semibold) : .headline
+        default: return compact ? .footnote.weight(.semibold) : .body.weight(.semibold)
         }
     }
 
     private func headingCodeSize(_ level: Int) -> CGFloat {
         switch level {
-        case 1: return 17
-        case 2: return 16
-        default: return 14
+        case 1: return compact ? 14 : 18
+        case 2: return compact ? 13.5 : 16.5
+        case 3: return compact ? 13 : 15
+        default: return compact ? 12.5 : 14
         }
     }
 
     private func headingTopPadding(_ level: Int) -> CGFloat {
         switch level {
-        case 1: return 10
-        case 2: return 7
-        default: return 3
+        case 1: return compact ? 8 : 12
+        case 2: return compact ? 5 : 8
+        case 3: return compact ? 2 : 4
+        default: return compact ? 1 : 2
         }
     }
 
@@ -145,7 +149,9 @@ struct MarkdownBlockView: View {
                     inline(
                         item.text,
                         font: bodyFont,
-                        codeSize: bodyCodeSize
+                        codeSize: bodyCodeSize,
+                        color: item.checked == true
+                            ? LAMColor.textSecondary : LAMColor.textPrimary
                     )
                 }
                 .padding(.leading, CGFloat(item.depth) * (compact ? 14 : 18))
@@ -160,12 +166,14 @@ struct MarkdownBlockView: View {
         ordered: Bool,
         index: Int
     ) -> some View {
-        if ordered {
+        if let checked = item.checked {
+            checkbox(checked: checked)
+        } else if ordered {
             Text("\(item.number ?? (index + 1)).")
                 .font(.callout.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 26, alignment: .trailing)
+                .frame(minWidth: 22, alignment: .trailing)
         } else {
             bullet(depth: item.depth)
                 .frame(width: 12, height: 12)
@@ -175,6 +183,21 @@ struct MarkdownBlockView: View {
         }
     }
 
+    /// Task items use the system checkbox instead of a bullet or a number, the
+    /// same way chat models expect `- [ ]` to read.
+    private func checkbox(checked: Bool) -> some View {
+        Image(systemName: checked ? "checkmark.square.fill" : "square")
+            .font(.system(size: compact ? 12 : 13, weight: .medium))
+            .foregroundStyle(checked ? LAMColor.textPrimary : LAMColor.textTertiary)
+            .frame(width: 15, alignment: .center)
+            .alignmentGuide(.firstTextBaseline) { d in
+                d[.bottom] - (compact ? 2.5 : 3)
+            }
+            .accessibilityLabel(
+                checked ? String(localized: "Выполнено") : String(localized: "Не выполнено")
+            )
+    }
+
     /// Нарисованные маркеры вместо символов шрифта: ровные, одного размера
     /// в любом шрифте. Уровень вложенности — заливка, кольцо, квадрат.
     @ViewBuilder
@@ -182,7 +205,7 @@ struct MarkdownBlockView: View {
         switch depth {
         case 0:
             Circle()
-                .fill(LAMColor.signal.opacity(0.85))
+                .fill(LAMColor.textSecondary)
                 .frame(width: 5, height: 5)
         case 1:
             Circle()
@@ -242,7 +265,7 @@ struct MarkdownBlockView: View {
                             header[column],
                             font: tableHeaderFont,
                             alignment: alignment(column, in: alignments),
-                            background: LAMColor.signal.opacity(0.1)
+                            background: LAMColor.codeSurface
                         )
                     }
                 }
@@ -304,9 +327,9 @@ struct MarkdownBlockView: View {
 
 // MARK: - Code block
 
-/// Блок кода: значок и название языка, кнопка копирования с подтверждением,
-/// номера строк для длинных фрагментов. Горизонтальная прокрутка вместо
-/// переноса, чтобы отступы сохранялись.
+/// Блок кода: значок и название языка, подсветка синтаксиса, кнопка
+/// копирования с подтверждением, номера строк для длинных фрагментов.
+/// Горизонтальная прокрутка вместо переноса, чтобы отступы сохранялись.
 private struct CodeBlockView: View {
     let language: String?
     let code: String
@@ -323,6 +346,27 @@ private struct CodeBlockView: View {
         guard let value = language?.trimmingCharacters(in: .whitespaces), !value.isEmpty
         else { return nil }
         return value
+    }
+
+    /// The label shown in the header: `js` becomes `JAVASCRIPT`, `py` becomes
+    /// `PYTHON`, so streamed answers do not look like raw fences.
+    private var displayLanguage: String? {
+        guard let value = normalizedLanguage else { return nil }
+        switch value.lowercased() {
+        case "js", "javascript", "jsx", "node", "nodejs": return "JavaScript"
+        case "ts", "typescript", "tsx": return "TypeScript"
+        case "py", "python", "python3": return "Python"
+        case "sh", "bash", "zsh", "shell", "console", "terminal": return "Bash"
+        case "json", "jsonc": return "JSON"
+        case "yml", "yaml": return "YAML"
+        case "html", "xml", "svg": return value.uppercased()
+        case "css", "scss", "sass", "less": return value.uppercased()
+        case "sql": return "SQL"
+        case "swift": return "Swift"
+        case "md", "markdown": return "Markdown"
+        case "text", "txt", "plain": return "Text"
+        default: return value
+        }
     }
 
     private var lineCount: Int {
@@ -358,11 +402,16 @@ private struct CodeBlockView: View {
                             .accessibilityHidden(true)
                     }
 
-                    Text(code.isEmpty ? " " : code)
-                        .font(codeFont)
-                        .lineSpacing(3.5)
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .selectableText(isSelectable)
+                    Text(
+                        code.isEmpty
+                            ? AttributedString(" ")
+                            : MarkdownHighlightCache.attributed(
+                                code, language: normalizedLanguage)
+                    )
+                    .font(codeFont)
+                    .lineSpacing(3.5)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .selectableText(isSelectable)
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 14)
@@ -380,7 +429,7 @@ private struct CodeBlockView: View {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
 
-            Text(normalizedLanguage?.uppercased() ?? "CODE")
+            Text((displayLanguage ?? "CODE").uppercased())
                 .font(LAMFont.micro(9.5))
                 .tracking(0.9)
 

@@ -7,6 +7,12 @@ import Foundation
 /// only the live tail and reuses the blocks that came before it.
 @MainActor
 final class MarkdownParseCache {
+    private struct Line {
+        let raw: String
+        let trimmed: String
+        let end: String.Index
+    }
+
     private var source = ""
     private var stableEndOffset = 0
     private var blocks: [MarkdownBlock] = []
@@ -54,7 +60,7 @@ final class MarkdownParseCache {
     private func reset(to newSource: String) {
         let stableStart = newSource.startIndex
         let stableEnd = Self.stableEnd(in: newSource, from: stableStart)
-        stableEndOffset = newSource.distance(from: stableStart, to: stableEnd)
+        stableEndOffset = newSource.distance(from: newSource.startIndex, to: stableEnd)
         blocks = MarkdownParser.parse(String(newSource[stableStart..<stableEnd]))
 
         let tail = MarkdownParser.parse(
@@ -63,35 +69,85 @@ final class MarkdownParseCache {
         tailCount = tail.count
     }
 
-    /// Offset just past the last blank line that is outside a code fence.
-    /// Blank lines always end paragraphs, lists and quotes in this parser, so
-    /// cutting there cannot change the interpretation of either side.
+    /// Offset just past the last blank line that is outside a code fence and
+    /// cannot change the meaning of what follows.
+    ///
+    /// Plain paragraphs, headings, tables and quotes end at a blank line, so
+    /// cutting there is safe. A loose list does not: another item of the same
+    /// kind after the blank line still belongs to the same list. The same is
+    /// true for a trailing blank line while the model is still writing list
+    /// items, which is why an open list keeps everything after it in the tail.
     private static func stableEnd(in text: String, from start: String.Index) -> String.Index {
-        var index = start
-        var lineStart = start
-        var openFence: String?
-        var candidate = start
+        var lines: [Line] = []
+        var cursor = start
 
-        while index < text.endIndex {
-            guard text[index] == "\n" else {
-                index = text.index(after: index)
+        while cursor < text.endIndex {
+            let newline = text[cursor...].firstIndex(of: "\n")
+            let end = newline ?? text.endIndex
+            let raw = String(text[cursor..<end])
+            lines.append(
+                Line(
+                    raw: raw,
+                    trimmed: raw.trimmingCharacters(in: .whitespaces),
+                    end: end
+                )
+            )
+            cursor = end == text.endIndex ? text.endIndex : text.index(after: end)
+        }
+
+        var candidate = start
+        var openFence: String?
+        var previous: Line?
+        var pendingBlank: String.Index?
+
+        for line in lines {
+            if let fence = openFence {
+                // Only the same marker, at least as long, closes the block.
+                if MarkdownParser.isFenceClosing(line.trimmed, fence: fence) {
+                    openFence = nil
+                }
+                previous = line
                 continue
             }
 
-            let line = text[lineStart..<index].trimmingCharacters(in: .whitespaces)
-            if let fence = openFence {
-                // Only the same marker, at least as long, closes the block.
-                if MarkdownParser.isFenceClosing(line, fence: fence) {
-                    openFence = nil
-                }
-            } else if let fence = MarkdownParser.fenceOpening(line) {
+            if let fence = MarkdownParser.fenceOpening(line.trimmed) {
                 openFence = fence
-            } else if line.isEmpty {
-                candidate = text.index(after: index)
+                previous = line
+                continue
             }
 
-            index = text.index(after: index)
-            lineStart = index
+            if line.trimmed.isEmpty {
+                pendingBlank = line.end == text.endIndex
+                    ? line.end
+                    : text.index(after: line.end)
+                continue
+            }
+
+            if let blank = pendingBlank {
+                if let previous,
+                    !MarkdownParser.continuesAcrossBlankLine(
+                        previous: previous.trimmed,
+                        previousRaw: previous.raw,
+                        next: line.trimmed
+                    )
+                {
+                    candidate = blank
+                }
+                pendingBlank = nil
+            }
+
+            previous = line
+        }
+
+        // A trailing blank line is safe after ordinary blocks, but not after a
+        // list item that may still receive siblings.
+        if let blank = pendingBlank, let previous,
+            !MarkdownParser.endsOpenList(
+                previous: previous.trimmed,
+                previousRaw: previous.raw
+            )
+        {
+            candidate = blank
         }
 
         return candidate

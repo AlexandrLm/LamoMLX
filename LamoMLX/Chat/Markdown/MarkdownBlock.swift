@@ -4,6 +4,15 @@ struct MarkdownBlock: Identifiable {
         var text: String
         let depth: Int
         let number: Int?
+        /// `true`/`false` for a task-list item, `nil` for ordinary items.
+        let checked: Bool?
+
+        init(text: String, depth: Int, number: Int?, checked: Bool? = nil) {
+            self.text = text
+            self.depth = depth
+            self.number = number
+            self.checked = checked
+        }
     }
 
     enum Kind {
