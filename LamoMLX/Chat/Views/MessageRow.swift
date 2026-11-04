@@ -82,7 +82,7 @@ struct MessageRow: View {
 
     private var assistantMessage: some View {
         VStack(alignment: .leading, spacing: 9) {
-            authorLine
+
 
             if !message.reasoning.isEmpty {
                 ReasoningBlock(
@@ -146,24 +146,6 @@ struct MessageRow: View {
                     onRetry()
                 }
             }
-        }
-    }
-
-    private var authorLine: some View {
-        HStack(spacing: 6) {
-            LAMSignalDot(diameter: 4, pulses: message.isStreaming)
-
-            Text("LAM")
-                .font(LAMFont.micro(9.5))
-                .tracking(1.6)
-                .foregroundStyle(LAMColor.textSecondary)
-
-            if message.isStreaming, !message.text.isEmpty {
-                LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5)
-                    .padding(.leading, 2)
-            }
-
-            Spacer(minLength: 0)
         }
     }
 
