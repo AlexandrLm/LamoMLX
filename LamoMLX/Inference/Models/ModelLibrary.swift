@@ -84,15 +84,15 @@ final class ModelLibrary {
     func download(_ model: ModelVariant) {
         guard activeDownloadID == nil, !isDownloaded(model) else { return }
         guard !ModelActivity.isEngineLoading else {
-            errorMessage = "Сначала дождитесь загрузки модели в чат."
+            errorMessage = String(localized: "Сначала дождитесь загрузки модели в чат.")
             return
         }
         guard !BenchmarkRunner.isHoldingMemory else {
-            errorMessage = "Идёт бенчмарк. Дождитесь его окончания."
+            errorMessage = String(localized: "Идёт бенчмарк. Дождитесь его окончания.")
             return
         }
         guard let repoID = Repo.ID(rawValue: model.id) else {
-            errorMessage = "Некорректный идентификатор модели."
+            errorMessage = String(localized: "Некорректный идентификатор модели.")
             return
         }
 
@@ -126,7 +126,7 @@ final class ModelLibrary {
                 let state = Self.cacheStatus(for: model)
                 states[model.id] = state
                 if state != .downloaded {
-                    errorMessage = "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз."
+                    errorMessage = String(localized: "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз.")
                 }
             } catch {
                 guard activeDownloadID == model.id else { return }

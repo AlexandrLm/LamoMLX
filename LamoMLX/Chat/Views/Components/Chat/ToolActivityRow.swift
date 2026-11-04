@@ -125,8 +125,8 @@ struct ToolActivityRow: View {
     }
 
     private var stateLabel: String {
-        if isRunning { return "выполняется" }
-        if isFailed { return "ошибка" }
-        return "готово"
+        if isRunning { return String(localized: "выполняется") }
+        if isFailed { return String(localized: "ошибка") }
+        return String(localized: "готово")
     }
 }

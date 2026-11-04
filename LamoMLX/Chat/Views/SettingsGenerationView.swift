@@ -9,7 +9,7 @@ struct SettingsGenerationView: View {
     private var defaults: GenerationSettings { .defaults }
 
     var body: some View {
-        SettingsScreen(title: "Генерация") {
+        SettingsScreen(title: String(localized: "Генерация")) {
             VStack(spacing: 12) {
                 hero
                 samplingCard
@@ -23,12 +23,12 @@ struct SettingsGenerationView: View {
 
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: "Генерация",
-            title: "Характер ответов",
+            eyebrow: String(localized: "Генерация"),
+            title: String(localized: "Характер ответов"),
             summary:
-                "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте.",
+                String(localized: "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте."),
             status: SettingsHeroStatus(
-                label: isCustomized ? "Изменены" : "По умолчанию",
+                label: isCustomized ? String(localized: "Изменены") : String(localized: "По умолчанию"),
                 tint: isCustomized ? LAMColor.textPrimary : LAMColor.textSecondary,
                 isActive: isCustomized
             )
@@ -37,7 +37,7 @@ struct SettingsGenerationView: View {
                 .fixedSize()
             LAMTag(text: "top-p \(decimal(draft.topP))")
                 .fixedSize()
-            LAMTag(text: "\(draft.maxTokens.formatted()) ток.")
+            LAMTag(text: String(localized: "\(draft.maxTokens.formatted()) ток."))
                 .fixedSize()
             LAMTag(text: "\(draft.contextTokens / 1024)K")
                 .fixedSize()
@@ -61,12 +61,12 @@ struct SettingsGenerationView: View {
     private var profilePicker: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                CardSectionLabel(title: "Профиль ответа")
+                CardSectionLabel(title: String(localized: "Профиль ответа"))
 
                 Spacer(minLength: 8)
 
                 if activeCharacter == nil {
-                    Text("свой")
+                    Text(String(localized: "свой"))
                         .font(LAMFont.micro(9))
                         .tracking(0.8)
                         .textCase(.uppercase)
@@ -80,7 +80,7 @@ struct SettingsGenerationView: View {
                 }
             }
 
-            Text("Профиль меняет T, top-p и top-k. Лимиты ответа — ниже.")
+            Text(String(localized: "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже."))
                 .font(LAMFont.mono(9))
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -156,7 +156,7 @@ struct SettingsGenerationView: View {
 
     private var samplingCard: some View {
         SettingsCard(
-            title: "Сэмплинг",
+            title: String(localized: "Сэмплинг"),
             icon: "dial.medium",
             subtitle: "T \(decimal(draft.temperature)) · top-p \(decimal(draft.topP))"
         ) {
@@ -173,14 +173,14 @@ struct SettingsGenerationView: View {
             LAMDivider()
 
             SliderRow(
-                title: "Температура",
+                title: String(localized: "Температура"),
                 valueText: decimal(draft.temperature),
                 value: temperatureBinding,
                 range: 0...2,
                 step: 0.05,
                 icon: "thermometer.medium",
                 hint:
-                    "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(temperatureTone).",
+                    String(localized: "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(temperatureTone)."),
                 isDefault: isSame(draft.temperature, defaults.temperature),
                 onReset: { draft.temperature = defaults.temperature }
             )
@@ -195,7 +195,7 @@ struct SettingsGenerationView: View {
                 step: 0.05,
                 icon: "chart.line.downtrend.xyaxis",
                 hint:
-                    "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.",
+                    String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения."),
                 isDefault: isSame(draft.topP, defaults.topP),
                 onReset: { draft.topP = defaults.topP }
             )
@@ -205,7 +205,7 @@ struct SettingsGenerationView: View {
             GenerationStepRow(
                 title: "Top-k",
                 hint:
-                    "Сколько наиболее вероятных токенов рассматривать. 0 отключает ограничение.",
+                    String(localized: "Сколько наиболее вероятных токенов рассматривать. 0 отключает ограничение."),
                 valueText: "\(draft.topK)",
                 value: $draft.topK,
                 range: 0...100,
@@ -218,14 +218,14 @@ struct SettingsGenerationView: View {
             LAMDivider()
 
             SliderRow(
-                title: "Штраф за повторы",
+                title: String(localized: "Штраф за повторы"),
                 valueText: decimal(draft.repetitionPenalty),
                 value: repetitionBinding,
                 range: 1...1.5,
                 step: 0.05,
                 icon: "arrow.triangle.2.circlepath",
                 hint:
-                    "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво.",
+                    String(localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво."),
                 isDefault: isSame(
                     draft.repetitionPenalty,
                     defaults.repetitionPenalty
@@ -239,16 +239,16 @@ struct SettingsGenerationView: View {
 
     private var outputCard: some View {
         SettingsCard(
-            title: "Ответ и контекст",
+            title: String(localized: "Ответ и контекст"),
             icon: "text.append",
-            subtitle: "\(draft.contextTokens / 1024)K окно"
+            subtitle: String(localized: "\(draft.contextTokens / 1024)K окно")
         ) {
             maxTokensControl
 
             LAMDivider()
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                CardSectionLabel(title: "Окно контекста")
+                CardSectionLabel(title: String(localized: "Окно контекста"))
 
                 Spacer(minLength: 8)
 
@@ -259,7 +259,7 @@ struct SettingsGenerationView: View {
             }
 
             Text(
-                "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш."
+                String(localized: "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш.")
             )
             .font(LAMFont.mono(10))
             .foregroundStyle(LAMColor.textTertiary)
@@ -283,12 +283,12 @@ struct SettingsGenerationView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Максимум ответа")
+                    Text(String(localized: "Максимум ответа"))
                         .font(.system(.footnote, weight: .medium))
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Text(
-                        "Введите число или выберите пресет. Ответ может закончиться раньше."
+                        String(localized: "Введите число или выберите пресет. Ответ может закончиться раньше.")
                     )
                     .font(LAMFont.mono(9.5))
                     .foregroundStyle(LAMColor.textTertiary)
@@ -313,7 +313,7 @@ struct SettingsGenerationView: View {
             }
 
             Text(
-                "При окне \(draft.contextTokens / 1024)K доступно от 128 до \(maxTokenLimit.formatted()) токенов."
+                String(localized: "При окне \(draft.contextTokens / 1024)K доступно от 128 до \(maxTokenLimit.formatted()) токенов.")
             )
             .font(LAMFont.mono(9))
             .foregroundStyle(LAMColor.textTertiary)
@@ -349,7 +349,7 @@ struct SettingsGenerationView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(tokens) токенов")
+        .accessibilityLabel(String(localized: "\(tokens) токенов"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -394,7 +394,7 @@ struct SettingsGenerationView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Окно \(tokens / 1024) тысяч токенов")
+                .accessibilityLabel(String(localized: "Окно \(tokens / 1024) тысяч токенов"))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -403,7 +403,7 @@ struct SettingsGenerationView: View {
     private var budgetSummary: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Бюджет ответа")
+                Text(String(localized: "Бюджет ответа"))
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
                     .tracking(0.6)
                     .textCase(.uppercase)
@@ -422,7 +422,7 @@ struct SettingsGenerationView: View {
             LAMProgressBar(value: outputShare)
 
             Text(
-                "Остальное окно делят системный промпт и история. Лимит вывода не больше окна минус \(GenerationSettings.promptReserveTokens.formatted()) токенов."
+                String(localized: "Остальное окно делят системный промпт и история. Лимит вывода не больше окна минус \(GenerationSettings.promptReserveTokens.formatted()) токенов.")
             )
             .font(LAMFont.mono(9.5))
             .foregroundStyle(LAMColor.textTertiary)
@@ -438,7 +438,7 @@ struct SettingsGenerationView: View {
 
     private var memoryCard: some View {
         SettingsCard(
-            title: "Память",
+            title: String(localized: "Память"),
             icon: "memorychip",
             subtitle: "≈ \(size(estimatedTotalBytes))"
         ) {
@@ -454,19 +454,19 @@ struct SettingsGenerationView: View {
             LAMDivider()
 
             HStack(alignment: .center, spacing: 8) {
-                Text("Применяется к следующему ответу")
+                Text(String(localized: "Применяется к следующему ответу"))
                     .font(LAMFont.mono(9.5))
                     .foregroundStyle(LAMColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 8)
 
-                Button("Сбросить") {
+                Button(String(localized: "Сбросить")) {
                     resetSettings()
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                 .disabled(!isCustomized)
-                .help("Вернуть параметры по умолчанию, сохранив системный промпт")
+                .help(String(localized: "Вернуть параметры по умолчанию, сохранив системный промпт"))
             }
         }
     }
@@ -484,14 +484,14 @@ struct SettingsGenerationView: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Веса и KV-кэш")
+                Text(String(localized: "Веса и KV-кэш"))
                     .font(.system(.footnote))
                     .foregroundStyle(LAMColor.textSecondary)
 
                 Spacer(minLength: 8)
 
                 Text(
-                    "\(Int((usedShare * 100).rounded()))% из \(size(physicalMemory))"
+                    String(localized: "\(Int((usedShare * 100).rounded()))% из \(size(physicalMemory))")
                 )
                 .font(.system(.footnote, design: .monospaced, weight: .medium))
                 .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textPrimary)
@@ -518,12 +518,12 @@ struct SettingsGenerationView: View {
 
             HStack(spacing: 14) {
                 legend(
-                    title: "Веса",
+                    title: String(localized: "Веса"),
                     value: weightsBytes,
                     color: LAMColor.signal
                 )
                 legend(
-                    title: "KV-кэш ≈",
+                    title: String(localized: "KV-кэш ≈"),
                     value: draft.estimatedKVCacheBytes,
                     color: LAMColor.signal.opacity(0.35)
                 )
@@ -582,10 +582,10 @@ struct SettingsGenerationView: View {
     }
 
     private var temperatureTone: String {
-        if draft.temperature < 0.35 { return "почти без вариативности" }
-        if draft.temperature < 0.8 { return "умеренное разнообразие" }
-        if draft.temperature < 1.3 { return "заметное разнообразие" }
-        return "сильная случайность"
+        if draft.temperature < 0.35 { return String(localized: "почти без вариативности") }
+        if draft.temperature < 0.8 { return String(localized: "умеренное разнообразие") }
+        if draft.temperature < 1.3 { return String(localized: "заметное разнообразие") }
+        return String(localized: "сильная случайность")
     }
 
     private func decimal(_ value: Float) -> String {
@@ -625,11 +625,11 @@ struct SettingsGenerationView: View {
         let physical = Int(ProcessInfo.processInfo.physicalMemory)
         if physical > 0, total > physical / 2 {
             return
-                "Веса и KV-кэш ≈ \(size(total)) — больше половины памяти устройства (\(size(physical))). Приложение может быть остановлено системой."
+                String(localized: "Веса и KV-кэш ≈ \(size(total)) — больше половины памяти устройства (\(size(physical))). Приложение может быть остановлено системой.")
         }
         if draft.estimatedKVCacheBytes > 1_500_000_000 {
             return
-                "KV-кэш займёт примерно \(size(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти."
+                String(localized: "KV-кэш займёт примерно \(size(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.")
         }
         return nil
     }
@@ -656,22 +656,22 @@ private enum GenerationCharacter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .precise:
-            return "Точно"
+            return String(localized: "Точно")
         case .balanced:
-            return "Баланс"
+            return String(localized: "Баланс")
         case .creative:
-            return "Свободно"
+            return String(localized: "Свободно")
         }
     }
 
     var detail: String {
         switch self {
         case .precise:
-            return "факты · код"
+            return String(localized: "факты · код")
         case .balanced:
-            return "диалог"
+            return String(localized: "диалог")
         case .creative:
-            return "идеи · тексты"
+            return String(localized: "идеи · тексты")
         }
     }
 
@@ -777,13 +777,13 @@ private struct SamplingDistribution {
         self.candidateCount = count
 
         if temperature < 0.35 {
-            self.title = "Почти без случайности"
+            self.title = String(localized: "Почти без случайности")
         } else if temperature < 0.8 {
-            self.title = "Умеренная свобода"
+            self.title = String(localized: "Умеренная свобода")
         } else if temperature < 1.3 {
-            self.title = "Свободный выбор"
+            self.title = String(localized: "Свободный выбор")
         } else {
-            self.title = "Максимальная свобода"
+            self.title = String(localized: "Максимальная свобода")
         }
     }
 }
@@ -811,7 +811,7 @@ private struct SamplingShapeView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    CardSectionLabel(title: "Форма выборки")
+                    CardSectionLabel(title: String(localized: "Форма выборки"))
 
                     Text(data.title)
                         .font(.system(.footnote, weight: .medium))
@@ -847,15 +847,15 @@ private struct SamplingShapeView: View {
             .animation(.easeOut(duration: 0.22), value: signature)
 
             HStack(spacing: 12) {
-                legendItem(color: LAMColor.signal, text: "в выборке")
+                legendItem(color: LAMColor.signal, text: String(localized: "в выборке"))
                 legendItem(
                     color: LAMColor.textTertiary.opacity(0.45),
-                    text: "отсечено"
+                    text: String(localized: "отсечено")
                 )
 
                 Spacer(minLength: 0)
 
-                Text("схема")
+                Text(String(localized: "схема"))
                     .font(LAMFont.mono(8.5))
                     .foregroundStyle(LAMColor.textTertiary)
             }
@@ -870,9 +870,9 @@ private struct SamplingShapeView: View {
                 .strokeBorder(LAMColor.border, lineWidth: 0.75)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Форма выборки")
+        .accessibilityLabel(String(localized: "Форма выборки"))
         .accessibilityValue(
-            "\(data.title). \(data.retainedCount) из \(data.candidateCount) вариантов проходят фильтры."
+            String(localized: "\(data.title). \(data.retainedCount) из \(data.candidateCount) вариантов проходят фильтры.")
         )
     }
 
@@ -930,8 +930,8 @@ private struct GenerationStepRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Вернуть значение по умолчанию")
-                    .accessibilityLabel("Вернуть значение по умолчанию")
+                    .help(String(localized: "Вернуть значение по умолчанию"))
+                    .accessibilityLabel(String(localized: "Вернуть значение по умолчанию"))
                 }
 
                 stepper
@@ -987,7 +987,7 @@ private struct GenerationStepRow: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityLabel(symbol == "minus" ? "Уменьшить" : "Увеличить")
+        .accessibilityLabel(symbol == "minus" ? String(localized: "Уменьшить") : String(localized: "Увеличить"))
     }
 }
 
@@ -1029,7 +1029,7 @@ private struct GenerationTokenField: View {
                     text = newValue.formatted()
                 }
                 .onAppear { text = value.formatted() }
-                .accessibilityLabel("Максимум ответа, токенов")
+                .accessibilityLabel(String(localized: "Максимум ответа, токенов"))
 
             stepButton(symbol: "plus", enabled: value < range.upperBound) {
                 set(value + step)
@@ -1049,7 +1049,7 @@ private struct GenerationTokenField: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
 
-                    Button("Готово") {
+                    Button(String(localized: "Готово")) {
                         isFocused = false
                     }
                     .font(.system(.footnote, weight: .medium))
@@ -1085,6 +1085,6 @@ private struct GenerationTokenField: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityLabel(symbol == "minus" ? "Уменьшить" : "Увеличить")
+        .accessibilityLabel(symbol == "minus" ? String(localized: "Уменьшить") : String(localized: "Увеличить"))
     }
 }

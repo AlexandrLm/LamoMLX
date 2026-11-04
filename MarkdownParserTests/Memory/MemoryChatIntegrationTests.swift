@@ -5,6 +5,53 @@ import Testing
 
 @MainActor
 struct MemoryChatIntegrationTests {
+    @Test func liveTurnIsIndexedWithoutFactExtraction() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(
+                "LamoMLXMemoryLiveChunkTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let engine = RecordingEngine()
+        let history = ChatHistoryStore(directory: directory)
+        let settings = MemorySettings(
+            isEnabled: true,
+            autoExtraction: false,
+            semanticRetrieval: false,
+            naturalLanguageFallback: false,
+            maxActiveMemories: 2_000,
+            retrievalTokenBudget: 500,
+            retentionDays: 180,
+            embeddingModelID: MemoryEmbeddingModel.repositoryID,
+            embeddingDimensions: 768,
+            indexHistory: true,
+            historyRetrieval: true)
+        let memory = MemoryController(
+            engine: engine, historyStore: history, settings: settings)
+        let model = ChatModel(engine: engine, historyStore: history, memory: memory)
+        model.phase = .ready
+
+        model.draft = "расскажи про краткие ответы"
+        model.send()
+        await model.generationTask?.value
+
+        // The chunk index runs in its own task after finishStreaming.
+        for _ in 0..<20 {
+            if await memory.stats.chunks > 0 { break }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(await memory.stats.chunks == 1)
+
+        let block = await memory.contextBlock(
+            for: "расскажи",
+            conversationID: UUID(),
+            enabled: true,
+            contextTokenLimit: 8_192)
+        #expect(block?.contains("ПРОШЛЫЕ ДИАЛОГИ") == true)
+        #expect(block?.contains("расскажи про краткие ответы") == true)
+    }
+
     @Test func retrievedMemoryIsPromptLocal() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(

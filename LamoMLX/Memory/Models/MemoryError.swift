@@ -11,17 +11,17 @@ nonisolated enum MemoryError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unavailable(let reason):
-            "Память недоступна: \(reason)"
+            String(localized: "Память недоступна: \(reason)")
         case .modelUnavailable:
-            "Модель эмбеддингов не загружена."
+            String(localized: "Модель эмбеддингов не загружена.")
         case .modelNotDownloaded:
-            "Модель эмбеддингов не скачана."
+            String(localized: "Модель эмбеддингов не скачана.")
         case .invalidEmbedding(let reason):
-            "Некорректный вектор: \(reason)"
+            String(localized: "Некорректный вектор: \(reason)")
         case .malformedExtraction:
-            "Не удалось разобрать извлечённые воспоминания."
+            String(localized: "Не удалось разобрать извлечённые воспоминания.")
         case .cancelled:
-            "Операция отменена."
+            String(localized: "Операция отменена.")
         }
     }
 }
@@ -35,6 +35,8 @@ nonisolated struct MemoryStats: Equatable, Sendable {
     var episodic: Int = 0
     var needsReview: Int = 0
     var pinned: Int = 0
+    var chunks: Int = 0
+    var indexedConversations: Int = 0
     var databaseBytes: Int64 = 0
     var pendingJobs: Int = 0
 }

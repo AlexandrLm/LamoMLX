@@ -78,6 +78,10 @@ extension ChatModel {
         // The failed or replaced answer must leave the live session too: rebuild
         // it from the transcript up to (not including) the prompt being re-sent.
         let syncHistory = Array(messages[..<userIndex])
+        if let conversationID = currentConversationID {
+            memory.removeTurnChunk(
+                conversationID: conversationID, messageIndex: index)
+        }
         messages.remove(at: index)
         expandedReasoningIDs.remove(id)
         startGeneration(prompt: prompt, images: images, syncing: syncHistory)
@@ -348,6 +352,10 @@ extension ChatModel {
             let stored = conversations.first(where: { $0.id == conversationID }),
             memory.isEnabled(for: stored)
         {
+            // Raw excerpt indexing is independent of fact extraction: even a
+            // one-exchange chat becomes searchable without an LLM call.
+            memory.indexTurn(
+                conversationID: conversationID, messages: messages)
             memory.enqueueExtraction(
                 conversationID: conversationID, messages: messages)
         }

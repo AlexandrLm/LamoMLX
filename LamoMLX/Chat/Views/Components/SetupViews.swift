@@ -24,11 +24,11 @@ struct ModelDownloadView: View {
                 .padding(.top, 24)
 
             VStack(spacing: 6) {
-                Text("Скачивание модели")
+                Text(String(localized: "Скачивание модели"))
                     .font(LAMFont.label(14))
                     .foregroundStyle(LAMColor.textPrimary)
 
-                Text("Один раз · \(approximateSize)")
+                Text(String(localized: "Один раз · \(approximateSize)"))
                     .font(LAMFont.mono(10.5))
                     .foregroundStyle(LAMColor.textTertiary)
             }
@@ -48,7 +48,7 @@ struct ModelPreparingRow: View {
         HStack(spacing: 9) {
             LAMActivityDots(active: true)
 
-            Text("Загружаю модель…")
+            Text(String(localized: "Загружаю модель…"))
                 .font(LAMFont.mono(11))
                 .foregroundStyle(LAMColor.textSecondary)
         }
@@ -67,7 +67,7 @@ struct ModelErrorView: View {
             LAMIconTile(systemName: "exclamationmark", side: 46)
 
             VStack(spacing: 9) {
-                Text("Не удалось загрузить модель")
+                Text(String(localized: "Не удалось загрузить модель"))
                     .font(LAMFont.display(21))
                     .foregroundStyle(LAMColor.textPrimary)
 
@@ -79,7 +79,7 @@ struct ModelErrorView: View {
                     .frame(maxWidth: 420)
             }
 
-            Button(canResume ? "Продолжить" : "Повторить") {
+            Button(canResume ? String(localized: "Продолжить") : String(localized: "Повторить")) {
                 onRetry()
             }
             .buttonStyle(LAMPrimaryButtonStyle())

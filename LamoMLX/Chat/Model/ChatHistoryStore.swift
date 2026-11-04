@@ -57,7 +57,7 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         let firstLine =
             text.split(whereSeparator: { $0.isNewline }).first.map(String.init) ?? text
         let trimmed = firstLine.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "Новый чат" }
+        guard !trimmed.isEmpty else { return String(localized: "Новый чат") }
 
         let limit = 48
         guard trimmed.count > limit else { return trimmed }

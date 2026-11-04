@@ -46,6 +46,38 @@
                     throw SmokeExit()
                 }
 
+                let chunk = ConversationChunk(
+                    conversationID: conversationID,
+                    messageIDs: ["smoke-user", "smoke-assistant"],
+                    text: """
+                        Пользователь: Обсуждали локальный инференс
+                        Ассистент: Выбрали MLX
+                        """)
+                guard try await store.insertChunk(chunk) else {
+                    print("MEMORY SMOKE FAILED: chunk was not inserted")
+                    throw SmokeExit()
+                }
+                guard try await store.searchChunksFTS("инференс").count == 1 else {
+                    print("MEMORY SMOKE FAILED: chunk FTS did not find the turn")
+                    throw SmokeExit()
+                }
+                let historyBlock = ConversationContextBuilder.build(
+                    await ConversationRanker().rank(
+                        query: "инференс",
+                        chunks: try await store.chunks(excluding: UUID()),
+                        vectors: [:],
+                        queryVector: nil,
+                        keywordScores: Dictionary(
+                            uniqueKeysWithValues: try await store.searchChunksFTS(
+                                "инференс"
+                            ).map { ($0.chunk.id, $0.rawBM25) }),
+                        mode: .keywordOnly),
+                    budgetTokens: 300)
+                guard historyBlock?.contains("MLX") == true else {
+                    print("MEMORY SMOKE FAILED: history context was empty")
+                    throw SmokeExit()
+                }
+
                 let active = try await store.activeMemories()
                 let keywordScores = Dictionary(
                     uniqueKeysWithValues: hits.map { ($0.memory.id, $0.rawBM25) })

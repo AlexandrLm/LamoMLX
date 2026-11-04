@@ -12,6 +12,10 @@ nonisolated struct MemorySettings: Codable, Equatable, Sendable {
     var retentionDays: Int
     var embeddingModelID: String
     var embeddingDimensions: Int
+    /// Index every enabled conversation into raw searchable excerpts.
+    var indexHistory: Bool
+    /// Include relevant excerpts from other conversations in the prompt.
+    var historyRetrieval: Bool
 
     static let defaults = MemorySettings(
         isEnabled: false,
@@ -22,7 +26,9 @@ nonisolated struct MemorySettings: Codable, Equatable, Sendable {
         retrievalTokenBudget: 500,
         retentionDays: 180,
         embeddingModelID: MemoryEmbeddingModel.repositoryID,
-        embeddingDimensions: 768
+        embeddingDimensions: 768,
+        indexHistory: true,
+        historyRetrieval: true
     )
 
     static let activeLimitOptions = [500, 1_000, 2_000, 5_000]
@@ -39,7 +45,9 @@ nonisolated struct MemorySettings: Codable, Equatable, Sendable {
         retrievalTokenBudget: Int,
         retentionDays: Int,
         embeddingModelID: String,
-        embeddingDimensions: Int
+        embeddingDimensions: Int,
+        indexHistory: Bool = true,
+        historyRetrieval: Bool = true
     ) {
         self.isEnabled = isEnabled
         self.autoExtraction = autoExtraction
@@ -50,6 +58,8 @@ nonisolated struct MemorySettings: Codable, Equatable, Sendable {
         self.retentionDays = retentionDays
         self.embeddingModelID = embeddingModelID
         self.embeddingDimensions = embeddingDimensions
+        self.indexHistory = indexHistory
+        self.historyRetrieval = historyRetrieval
     }
 
     /// Decode missing keys with defaults: memory settings will gain options
@@ -82,6 +92,12 @@ nonisolated struct MemorySettings: Codable, Equatable, Sendable {
         embeddingDimensions =
             try container.decodeIfPresent(Int.self, forKey: .embeddingDimensions)
             ?? fallback.embeddingDimensions
+        indexHistory =
+            try container.decodeIfPresent(Bool.self, forKey: .indexHistory)
+            ?? fallback.indexHistory
+        historyRetrieval =
+            try container.decodeIfPresent(Bool.self, forKey: .historyRetrieval)
+            ?? fallback.historyRetrieval
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -94,6 +110,8 @@ nonisolated struct MemorySettings: Codable, Equatable, Sendable {
         case retentionDays
         case embeddingModelID
         case embeddingDimensions
+        case indexHistory
+        case historyRetrieval
     }
 
     func sanitized() -> MemorySettings {

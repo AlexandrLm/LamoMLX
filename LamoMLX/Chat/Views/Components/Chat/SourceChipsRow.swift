@@ -20,7 +20,7 @@ struct SourceChipsRow: View {
             .padding(.vertical, 1)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .accessibilityLabel("Источники ответа")
+        .accessibilityLabel(String(localized: "Источники ответа"))
     }
 
     private func chip(for source: ToolSource) -> some View {
@@ -49,7 +49,7 @@ struct SourceChipsRow: View {
         )
         .frame(maxWidth: 240)
         .accessibilityLabel(
-            "Источник: \(source.title.isEmpty ? domain(for: source.url) : source.title)"
+            String(localized: "Источник: \(source.title.isEmpty ? domain(for: source.url) : source.title)")
         )
     }
 

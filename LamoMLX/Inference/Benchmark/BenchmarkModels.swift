@@ -9,6 +9,19 @@ nonisolated enum BenchmarkCategory: String, CaseIterable, Hashable, Sendable {
     case knowledge = "Знания"
     case translation = "Перевод"
     case instruction = "Инструкции"
+
+    var title: String {
+        switch self {
+        case .math: String(localized: "Математика")
+        case .reasoning: String(localized: "Логика")
+        case .language: String(localized: "Русский язык")
+        case .code: String(localized: "Код")
+        case .extraction: String(localized: "Извлечение")
+        case .knowledge: String(localized: "Знания")
+        case .translation: String(localized: "Перевод")
+        case .instruction: String(localized: "Инструкции")
+        }
+    }
 }
 
 /// How an answer is verified. Checks are deliberately stricter than "contains
@@ -22,11 +35,11 @@ nonisolated enum BenchmarkCheck: Equatable, Sendable {
     var expectedDescription: String {
         switch self {
         case .number(let value):
-            return "число \(value)"
+            return String(localized: "число \(value)")
         case .contains(let value):
-            return "«\(value)»"
+            return String(localized: "«\(value)»")
         case .allWords(let words):
-            return "все слова: \(words.joined(separator: ", "))"
+            return String(localized: "все слова: \(words.joined(separator: ", "))")
         case .json(let fields):
             let pairs = fields.keys.sorted().map { "\($0): \(fields[$0] ?? "")" }
             return "JSON · " + pairs.joined(separator: ", ")
@@ -40,6 +53,21 @@ nonisolated struct BenchmarkCase: Identifiable, Sendable {
     let category: BenchmarkCategory
     let prompt: String
     let check: BenchmarkCheck
+
+    var displayTitle: String {
+        switch id {
+        case "math-basket": String(localized: "Составная задача")
+        case "math-order": String(localized: "Порядок действий")
+        case "logic-roses": String(localized: "Логический вывод")
+        case "language-spelling": String(localized: "Орфография")
+        case "code-python": String(localized: "Приоритет операций")
+        case "extraction-json": String(localized: "Извлечение в JSON")
+        case "knowledge-planets": String(localized: "Факт")
+        case "translation-cat": String(localized: "Перевод")
+        case "instruction-capital": String(localized: "Столица")
+        default: title
+        }
+    }
 }
 
 nonisolated struct BenchmarkCaseResult: Identifiable, Sendable {
@@ -52,6 +80,21 @@ nonisolated struct BenchmarkCaseResult: Identifiable, Sendable {
     let timeToFirstToken: Double
     let tokensPerSecond: Double
     let error: String?
+
+    var displayTitle: String {
+        switch id {
+        case "math-basket": String(localized: "Составная задача")
+        case "math-order": String(localized: "Порядок действий")
+        case "logic-roses": String(localized: "Логический вывод")
+        case "language-spelling": String(localized: "Орфография")
+        case "code-python": String(localized: "Приоритет операций")
+        case "extraction-json": String(localized: "Извлечение в JSON")
+        case "knowledge-planets": String(localized: "Факт")
+        case "translation-cat": String(localized: "Перевод")
+        case "instruction-capital": String(localized: "Столица")
+        default: title
+        }
+    }
 }
 
 nonisolated struct BenchmarkResult: Identifiable, Sendable {

@@ -60,39 +60,39 @@ struct ContentView: View {
                     model.applySettingsIfNeeded()
                 }
             }
-            .alert("Загрузка не завершена", isPresented: downloadResumeBinding) {
-                Button("Продолжить") {
+            .alert(String(localized: "Загрузка не завершена"), isPresented: downloadResumeBinding) {
+                Button(String(localized: "Продолжить")) {
                     model.dismissDownloadResumeOffer()
                     model.retry()
                 }
-                Button("Позже", role: .cancel) {
+                Button(String(localized: "Позже"), role: .cancel) {
                     model.dismissDownloadResumeOffer()
                 }
             } message: {
-                Text("Можно продолжить с того же места: уже скачанные файлы останутся в кэше.")
+                Text(String(localized: "Можно продолжить с того же места: уже скачанные файлы останутся в кэше."))
             }
-            .alert("Не удалось восстановить контекст", isPresented: sessionErrorBinding) {
+            .alert(String(localized: "Не удалось восстановить контекст"), isPresented: sessionErrorBinding) {
                 Button("OK", role: .cancel) {
                     model.dismissSessionError()
                 }
             } message: {
                 Text(
                     model.sessionErrorMessage
-                        ?? "Чат остался прежним. Попробуйте открыть его ещё раз."
+                        ?? String(localized: "Чат остался прежним. Попробуйте открыть его ещё раз.")
                 )
             }
-            .alert("Чувствительные данные", isPresented: memoryConfirmationBinding) {
-                Button("Сохранить на устройстве") {
+            .alert(String(localized: "Чувствительные данные"), isPresented: memoryConfirmationBinding) {
+                Button(String(localized: "Сохранить на устройстве")) {
                     Task { await model.memory.confirmPendingMemory() }
                 }
-                Button("Отмена", role: .cancel) {
+                Button(String(localized: "Отмена"), role: .cancel) {
                     model.memory.cancelPendingMemory()
                 }
             } message: {
                 Text(
-                    "В тексте есть пароль, платёжные, медицинские или другие "
-                        + "чувствительные данные. Автоматическая память их не сохраняет — "
-                        + "только после вашего подтверждения."
+                    String(
+                        localized: "В тексте есть пароль, платёжные, медицинские или другие чувствительные данные. Автоматическая память их не сохраняет — только после вашего подтверждения."
+                    )
                 )
             }
             .confirmationDialog(
@@ -103,17 +103,17 @@ struct ContentView: View {
             ) { prompt in
                 switch prompt {
                 case .forget:
-                    Button("Забыть", role: .destructive) {
+                    Button(String(localized: "Забыть"), role: .destructive) {
                         Task { await model.memory.confirmForget() }
                     }
-                    Button("Отмена", role: .cancel) {
+                    Button(String(localized: "Отмена"), role: .cancel) {
                         model.memory.cancelForget()
                     }
                 case .clearAll:
-                    Button("Удалить всю память", role: .destructive) {
+                    Button(String(localized: "Удалить всю память"), role: .destructive) {
                         Task { await model.memory.confirmClearAll() }
                     }
-                    Button("Отмена", role: .cancel) {
+                    Button(String(localized: "Отмена"), role: .cancel) {
                         model.memory.cancelClearAll()
                     }
                 }
@@ -121,11 +121,12 @@ struct ContentView: View {
                 switch prompt {
                 case .forget(let items):
                     Text(
-                        "Будут удалены \(items.count) воспоминаний, включая «"
-                            + (items.first?.text.prefix(80).description ?? "") + "»."
+                        String(
+                            localized: "Будут удалены \(items.count) воспоминаний, включая «\(items.first?.text.prefix(80).description ?? "")»."
+                        )
                     )
                 case .clearAll:
-                    Text("История чатов останется. Это действие нельзя отменить.")
+                    Text(String(localized: "История чатов останется. Это действие нельзя отменить."))
                 }
             }
             #if os(iOS)
@@ -195,7 +196,7 @@ struct ContentView: View {
                     .allowsHitTesting(showsSidebar)
                     .onTapGesture { setSidebar(false) }
                     .accessibilityHidden(!showsSidebar)
-                    .accessibilityLabel("Закрыть меню")
+                    .accessibilityLabel(String(localized: "Закрыть меню"))
                     .accessibilityAddTraits(.isButton)
                     .zIndex(1)
 
@@ -262,9 +263,9 @@ struct ContentView: View {
 
     private var memoryDestructiveTitle: String {
         if !model.memory.pendingForget.isEmpty {
-            return "Забыть воспоминания?"
+            return String(localized: "Забыть воспоминания?")
         }
-        return "Очистить всю память?"
+        return String(localized: "Очистить всю память?")
     }
 
     private var sidebar: some View {
@@ -332,7 +333,7 @@ struct ContentView: View {
                                 .foregroundStyle(LAMColor.textPrimary)
                         }
                         .keyboardShortcut("s", modifiers: [.command, .shift])
-                        .accessibilityLabel(showsSidebar ? "Скрыть меню" : "Показать меню")
+                        .accessibilityLabel(showsSidebar ? String(localized: "Скрыть меню") : String(localized: "Показать меню"))
                     }
 
                     ToolbarItem(placement: .principal) {
@@ -369,14 +370,14 @@ struct ContentView: View {
                         }
                         .disabled(model.isBusy)
                         .keyboardShortcut("n", modifiers: .command)
-                        .accessibilityLabel("Новый чат")
+                        .accessibilityLabel(String(localized: "Новый чат"))
 
                         Menu {
                             Button {
                                 isInputFocused = false
                                 showsSettings = true
                             } label: {
-                                Label("Настройки", systemImage: "gearshape")
+                                Label(String(localized: "Настройки"), systemImage: "gearshape")
                             }
 
                             Button {
@@ -384,7 +385,7 @@ struct ContentView: View {
                                 showsMetrics = true
                             } label: {
                                 Label(
-                                    "Показатели",
+                                    String(localized: "Показатели"),
                                     systemImage: "gauge.with.dots.needle.67percent"
                                 )
                             }
@@ -397,8 +398,8 @@ struct ContentView: View {
                             } label: {
                                 Label(
                                     model.isMemoryEnabledForCurrentChat
-                                        ? "Память в чате включена"
-                                        : "Память в чате выключена",
+                                        ? String(localized: "Память в чате включена")
+                                        : String(localized: "Память в чате выключена"),
                                     systemImage: "brain"
                                 )
                             }
@@ -410,7 +411,7 @@ struct ContentView: View {
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(LAMColor.textPrimary)
                         }
-                        .accessibilityLabel("Ещё")
+                        .accessibilityLabel(String(localized: "Ещё"))
                     }
                 }
                 .chatChromeBackground()
@@ -627,7 +628,7 @@ struct ContentView: View {
             }
         }
         .animation(.snappy(duration: 0.2), value: model.isGenerating)
-        .accessibilityLabel("Прокрутить вниз")
+        .accessibilityLabel(String(localized: "Прокрутить вниз"))
     }
 
     // MARK: - Status
@@ -640,17 +641,17 @@ struct ContentView: View {
 
     private var status: Status {
         if model.isGenerating {
-            return Status(label: "думает", tint: LAMColor.signal, isActive: true)
+            return Status(label: String(localized: "думает"), tint: LAMColor.signal, isActive: true)
         }
         switch model.phase {
         case .idle:
-            return Status(label: "ожидание", tint: LAMColor.textTertiary, isActive: false)
+            return Status(label: String(localized: "ожидание"), tint: LAMColor.textTertiary, isActive: false)
         case .downloading, .loading:
-            return Status(label: "загрузка", tint: LAMColor.signal, isActive: true)
+            return Status(label: String(localized: "загрузка"), tint: LAMColor.signal, isActive: true)
         case .failed:
-            return Status(label: "ошибка", tint: LAMColor.warning, isActive: false)
+            return Status(label: String(localized: "ошибка"), tint: LAMColor.warning, isActive: false)
         case .ready:
-            return Status(label: "готова", tint: LAMColor.signal.opacity(0.85), isActive: false)
+            return Status(label: String(localized: "готова"), tint: LAMColor.signal.opacity(0.85), isActive: false)
         }
     }
 

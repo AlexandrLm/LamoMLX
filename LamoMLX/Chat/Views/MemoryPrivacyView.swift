@@ -8,7 +8,7 @@ struct MemoryPrivacyView: View {
     private var memory: MemoryController { model.memory }
 
     var body: some View {
-        SettingsScreen(title: "Приватность памяти") {
+        SettingsScreen(title: String(localized: "Приватность памяти")) {
             VStack(spacing: 12) {
                 explanationCard
                 chatScopeCard
@@ -19,13 +19,14 @@ struct MemoryPrivacyView: View {
 
     private var explanationCard: some View {
         SettingsCard(
-            title: "Что хранится",
+            title: String(localized: "Что хранится"),
             icon: "lock.shield",
-            subtitle: "только на устройстве"
+            subtitle: String(localized: "только на устройстве")
         ) {
             Text(
-                "Воспоминания, источники и векторы лежат в отдельной базе в контейнере приложения. "
-                + "Ничего не отправляется на серверы. История чатов хранится отдельно и не удаляется вместе с памятью."
+                String(
+                    localized: "Воспоминания, фрагменты диалогов, источники и векторы лежат в отдельной базе в контейнере приложения. Ничего не отправляется на серверы. История чатов хранится отдельно и не удаляется вместе с памятью."
+                )
             )
             .font(LAMFont.mono(10.5))
             .foregroundStyle(LAMColor.textSecondary)
@@ -34,8 +35,9 @@ struct MemoryPrivacyView: View {
             LAMDivider()
 
             Text(
-                "Автоматическое извлечение не сохраняет пароли, платёжные данные, документы, точные адреса, "
-                + "медицинские сведения и биометрию. Явная команда «Запомни» спрашивает подтверждение."
+                String(
+                    localized: "Автоматическое извлечение не сохраняет пароли, платёжные данные, документы, точные адреса, медицинские сведения и биометрию. Явная команда «Запомни» спрашивает подтверждение."
+                )
             )
             .font(LAMFont.mono(10.5))
             .foregroundStyle(LAMColor.textSecondary)
@@ -45,18 +47,18 @@ struct MemoryPrivacyView: View {
 
     private var chatScopeCard: some View {
         SettingsCard(
-            title: "Область действия",
+            title: String(localized: "Область действия"),
             icon: "bubble.left.and.bubble.right",
             subtitle: nil
         ) {
             HStack {
-                Text("Память в этом чате")
+                Text(String(localized: "Память в этом чате"))
                     .font(LAMFont.body(14))
                 Spacer()
                 Text(
                     model.currentConversationID == nil
-                        ? "нет сохранённого чата"
-                        : (model.isMemoryEnabledForCurrentChat ? "включена" : "выключена")
+                        ? String(localized: "нет сохранённого чата")
+                        : (model.isMemoryEnabledForCurrentChat ? String(localized: "включена") : String(localized: "выключена"))
                 )
                 .font(LAMFont.mono(10))
                 .foregroundStyle(LAMColor.textTertiary)
@@ -64,7 +66,7 @@ struct MemoryPrivacyView: View {
 
             if model.currentConversationID != nil {
                 Toggle(
-                    "Использовать память в этом чате",
+                    String(localized: "Использовать память в этом чате"),
                     isOn: Binding(
                         get: { model.isMemoryEnabledForCurrentChat },
                         set: { model.setMemoryEnabledForCurrentChat($0) }
@@ -76,7 +78,7 @@ struct MemoryPrivacyView: View {
             }
 
             Text(
-                "Локальный переключатель не меняет глобальную настройку и не удаляет уже сохранённое."
+                String(localized: "Локальный переключатель не меняет глобальную настройку и не удаляет уже сохранённое.")
             )
             .font(LAMFont.mono(10))
             .foregroundStyle(LAMColor.textTertiary)
@@ -86,14 +88,14 @@ struct MemoryPrivacyView: View {
 
     private var clearCard: some View {
         SettingsCard(
-            title: "Очистка",
+            title: String(localized: "Очистка"),
             icon: "trash",
-            subtitle: "\(memory.stats.total.formatted()) всего"
+            subtitle: String(localized: "\(memory.stats.total.formatted()) всего")
         ) {
             Text(
-                "Будет удалено \(memory.stats.total.formatted()) воспоминаний, "
-                + "\(memory.stats.pendingJobs.formatted()) задач в очереди и векторы. "
-                + "История чатов останется."
+                String(
+                    localized: "Будет удалено \(memory.stats.total) воспоминаний, \(memory.stats.chunks) фрагментов диалогов, \(memory.stats.pendingJobs) задач в очереди и векторы. История чатов останется."
+                )
             )
             .font(LAMFont.mono(10.5))
             .foregroundStyle(LAMColor.textSecondary)
@@ -102,7 +104,7 @@ struct MemoryPrivacyView: View {
             Button(role: .destructive) {
                 showsClear = true
             } label: {
-                Label("Очистить всю память", systemImage: "trash")
+                Label(String(localized: "Очистить всю память"), systemImage: "trash")
                     .font(LAMFont.label(13))
                     .foregroundStyle(LAMColor.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,22 +113,22 @@ struct MemoryPrivacyView: View {
             .disabled(memory.stats.total == 0)
 
             if memory.stats.pendingJobs > 0 {
-                Text("Задачи в очереди будут отменены.")
+                Text(String(localized: "Задачи в очереди будут отменены."))
                     .font(LAMFont.micro(9))
                     .foregroundStyle(LAMColor.textTertiary)
             }
         }
         .confirmationDialog(
-            "Очистить всю память?",
+            String(localized: "Очистить всю память?"),
             isPresented: $showsClear,
             titleVisibility: .visible
         ) {
-            Button("Удалить всё", role: .destructive) {
+            Button(String(localized: "Удалить всё"), role: .destructive) {
                 Task { await memory.clearAll() }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(String(localized: "Отмена"), role: .cancel) {}
         } message: {
-            Text("Это действие нельзя отменить. История чатов не изменится.")
+            Text(String(localized: "Это действие нельзя отменить. История чатов не изменится."))
         }
     }
 }

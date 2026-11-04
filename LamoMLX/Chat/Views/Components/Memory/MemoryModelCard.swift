@@ -9,7 +9,7 @@ struct MemoryModelCard: View {
 
     var body: some View {
         SettingsCard(
-            title: "Модель эмбеддингов",
+            title: String(localized: "Модель эмбеддингов"),
             icon: "square.stack.3d.up",
             subtitle: stateLabel
         ) {
@@ -22,7 +22,7 @@ struct MemoryModelCard: View {
                         .foregroundStyle(LAMColor.textPrimary)
                     Text(
                         "≈ \(MetricsFormatter.bytes(Int(MemoryEmbeddingModel.approximateBytes)))"
-                            + " · 768 измерений · 8-bit")
+                            + String(localized: " · 768 измерений · 8-bit"))
                         .font(LAMFont.mono(10))
                         .foregroundStyle(LAMColor.textTertiary)
                 }
@@ -49,23 +49,23 @@ struct MemoryModelCard: View {
             LAMDivider()
 
             if memory.embeddingState == .notDownloaded {
-                actionButton("Скачать модель", icon: "arrow.down.circle") {
+                actionButton(String(localized: "Скачать модель"), icon: "arrow.down.circle") {
                     await memory.downloadEmbeddingModel()
                 }
             } else {
-                actionButton("Переиндексировать память", icon: "arrow.triangle.2.circlepath") {
+                actionButton(String(localized: "Переиндексировать память"), icon: "arrow.triangle.2.circlepath") {
                     await memory.rebuildEmbeddingIndex()
                 }
                 .disabled(memory.embeddingState != .ready && memory.embeddingState != .downloaded)
 
-                actionButton("Выгрузить из памяти", icon: "eject") {
+                actionButton(String(localized: "Выгрузить из памяти"), icon: "eject") {
                     await memory.unloadEmbeddingModel()
                 }
 
                 Button(role: .destructive) {
                     showsDelete = true
                 } label: {
-                    Label("Удалить скачанную модель", systemImage: "trash")
+                    Label(String(localized: "Удалить скачанную модель"), systemImage: "trash")
                         .font(LAMFont.micro(10))
                         .foregroundStyle(LAMColor.danger)
                 }
@@ -73,42 +73,42 @@ struct MemoryModelCard: View {
             }
         }
         .confirmationDialog(
-            "Удалить модель эмбеддингов?",
+            String(localized: "Удалить модель эмбеддингов?"),
             isPresented: $showsDelete,
             titleVisibility: .visible
         ) {
-            Button("Удалить модель", role: .destructive) {
+            Button(String(localized: "Удалить модель"), role: .destructive) {
                 Task { await memory.deleteEmbeddingModel() }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(String(localized: "Отмена"), role: .cancel) {}
         } message: {
-            Text("Воспоминания останутся и продолжат искаться через FTS5. Семантический поиск отключится до повторного скачивания.")
+            Text(String(localized: "Воспоминания останутся и продолжат искаться через FTS5. Семантический поиск отключится до повторного скачивания."))
         }
     }
 
     private var stateLabel: String {
         switch memory.embeddingState {
-        case .unavailable: "недоступна"
-        case .notDownloaded: "не скачана"
-        case .downloaded: "скачана"
-        case .loading: "загрузка"
-        case .ready: "готова"
-        case .failed: "ошибка"
+        case .unavailable: String(localized: "недоступна")
+        case .notDownloaded: String(localized: "не скачана")
+        case .downloaded: String(localized: "скачана")
+        case .loading: String(localized: "загрузка")
+        case .ready: String(localized: "готова")
+        case .failed: String(localized: "ошибка")
         }
     }
 
     private var note: String {
         switch memory.embeddingState {
         case .unavailable:
-            "База памяти не открылась. Семантический поиск недоступен."
+            String(localized: "База памяти не открылась. Семантический поиск недоступен.")
         case .notDownloaded:
-            "Без модели остаются FTS5 и NaturalLanguage. Скачайте её один раз — дальше всё работает офлайн."
+            String(localized: "Без модели остаются FTS5 и NaturalLanguage. Скачайте её один раз — дальше всё работает офлайн.")
         case .downloaded:
-            "Загрузится в память при первом семантическом поиске и выгрузится после простоя."
+            String(localized: "Загрузится в память при первом семантическом поиске и выгрузится после простоя.")
         case .loading:
-            "Модель загружается. Чат не блокируется: до готовности работает резервный поиск."
+            String(localized: "Модель загружается. Чат не блокируется: до готовности работает резервный поиск.")
         case .ready:
-            "Модель загружена. После 75 секунд простоя выгружается, чтобы освободить RAM."
+            String(localized: "Модель загружена. После 75 секунд простоя выгружается, чтобы освободить RAM.")
         case .failed(let reason):
             reason
         }

@@ -84,11 +84,11 @@ extension ChatModel {
         }
 
         guard ModelActivity.libraryDownloadID == nil else {
-            phase = .failed("Сейчас скачивается модель из настроек. Дождитесь окончания.")
+            phase = .failed(String(localized: "Сейчас скачивается модель из настроек. Дождитесь окончания."))
             return
         }
         guard !BenchmarkRunner.isHoldingMemory else {
-            phase = .failed("Идёт бенчмарк. Дождитесь его окончания.")
+            phase = .failed(String(localized: "Идёт бенчмарк. Дождитесь его окончания."))
             return
         }
 
@@ -99,7 +99,7 @@ extension ChatModel {
 
         #if targetEnvironment(simulator)
             phase = .failed(
-                "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac."
+                String(localized: "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac.")
             )
         #else
             hasStartedDownload = true

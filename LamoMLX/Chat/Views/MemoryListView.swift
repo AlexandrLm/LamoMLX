@@ -14,10 +14,10 @@ struct MemoryListView: View {
 
         var title: String {
             switch self {
-            case .active: "Активные"
-            case .pinned: "Закреплённые"
-            case .review: "Проверить"
-            case .all: "Все"
+            case .active: String(localized: "Активные")
+            case .pinned: String(localized: "Закреплённые")
+            case .review: String(localized: "Проверить")
+            case .all: String(localized: "Все")
             }
         }
     }
@@ -29,7 +29,7 @@ struct MemoryListView: View {
     @State private var isLoading = false
 
     var body: some View {
-        SettingsScreen(title: "Воспоминания") {
+        SettingsScreen(title: String(localized: "Воспоминания")) {
             VStack(spacing: 12) {
                 searchCard
                 listCard
@@ -49,22 +49,22 @@ struct MemoryListView: View {
 
     private var searchCard: some View {
         SettingsCard(
-            title: "Поиск",
+            title: String(localized: "Поиск"),
             icon: "magnifyingglass",
-            subtitle: "\(items.count.formatted()) найдено"
+            subtitle: String(localized: "\(items.count) найдено")
         ) {
-            TextField("Фраза из воспоминания", text: $query)
+            TextField(String(localized: "Фраза из воспоминания"), text: $query)
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
 
-            Picker("Тип", selection: $kind) {
-                Text("Все типы").tag(MemoryKind?.none)
-                Text("Факты").tag(MemoryKind?.some(.semantic))
-                Text("События").tag(MemoryKind?.some(.episodic))
+            Picker(String(localized: "Тип"), selection: $kind) {
+                Text(String(localized: "Все типы")).tag(MemoryKind?.none)
+                Text(String(localized: "Факты")).tag(MemoryKind?.some(.semantic))
+                Text(String(localized: "События")).tag(MemoryKind?.some(.episodic))
             }
             .pickerStyle(.segmented)
 
-            Picker("Фильтр", selection: $filter) {
+            Picker(String(localized: "Фильтр"), selection: $filter) {
                 ForEach(Filter.allCases) { value in
                     Text(value.title).tag(value)
                 }
@@ -79,7 +79,7 @@ struct MemoryListView: View {
             CardSurface {
                 HStack(spacing: 10) {
                     LAMActivityDots()
-                    Text("Читаю память…")
+                    Text(String(localized: "Читаю память…"))
                         .font(LAMFont.mono(11))
                         .foregroundStyle(LAMColor.textSecondary)
                 }
@@ -88,10 +88,10 @@ struct MemoryListView: View {
         } else if items.isEmpty {
             CardSurface {
                 MemoryEmptyState(
-                    title: "Пока пусто",
+                    title: String(localized: "Пока пусто"),
                     message: query.isEmpty
-                        ? "Включите автоматическое извлечение или скажите «Запомни, что…»."
-                        : "По этому запросу ничего не найдено."
+                        ? String(localized: "Включите автоматическое извлечение или скажите «Запомни, что…».")
+                        : String(localized: "По этому запросу ничего не найдено.")
                 )
             }
         } else {

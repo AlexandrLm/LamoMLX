@@ -261,6 +261,9 @@ extension MemoryStore {
                 sql: "DELETE FROM memory_embeddings WHERE provider = ?",
                 arguments: [provider.rawValue])
             try db.execute(
+                sql: "DELETE FROM chunk_embeddings WHERE provider = ?",
+                arguments: [provider.rawValue])
+            try db.execute(
                 sql: "DELETE FROM memory_embedding_spaces WHERE provider = ?",
                 arguments: [provider.rawValue])
         }

@@ -32,7 +32,7 @@ struct SettingsModelHero: View {
             HStack(spacing: 6) {
                 LAMSignalDot(diameter: 5, pulses: phase.isActive)
 
-                Text("Текущая модель")
+                Text(String(localized: "Текущая модель"))
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
                     .tracking(1.2)
                     .textCase(.uppercase)
@@ -97,7 +97,7 @@ struct SettingsModelHero: View {
     private var footer: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Скачано \(downloadedCount) из \(ModelCatalog.variants.count)")
+                Text(String(localized: "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"))
                     .font(.system(.caption2, design: .monospaced))
                     .foregroundStyle(LAMColor.textSecondary)
 
@@ -110,7 +110,7 @@ struct SettingsModelHero: View {
             Spacer(minLength: 8)
 
             HStack(spacing: 4) {
-                Text("Управлять")
+                Text(String(localized: "Управлять"))
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))

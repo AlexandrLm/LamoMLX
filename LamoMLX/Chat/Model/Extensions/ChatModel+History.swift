@@ -179,7 +179,7 @@ extension ChatModel {
             let title =
                 prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     && !(firstUser?.images.isEmpty ?? true)
-                ? "Изображение"
+                ? String(localized: "Изображение")
                 : StoredConversation.makeTitle(from: prompt)
             conversations.append(
                 StoredConversation(

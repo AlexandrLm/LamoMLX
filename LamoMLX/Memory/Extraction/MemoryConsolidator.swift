@@ -29,7 +29,9 @@ nonisolated enum MemoryConsolidator {
             }
             return .insertNeedsReview
         }
-        if let closest {
+        // Two events with similar wording are still different events. Vector
+        // consolidation applies only to semantic facts.
+        if candidate.kind == .semantic, let closest {
             if closest.cosine >= mergeThreshold {
                 return .merge(existingID: closest.id)
             }

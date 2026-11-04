@@ -24,6 +24,7 @@ extension ChatModel {
         } else {
             memory.cancelPendingMemory()
             memory.cancelForget()
+            Task { await memory.removeConversationChunks(conversationID: id) }
         }
     }
 
@@ -37,7 +38,7 @@ extension ChatModel {
         Task { [weak self] in
             guard let self else { return }
             if case .remember = command, !self.memory.isEnabled(for: self.currentStoredConversation) {
-                self.appendMemoryNotice("Память выключена в этом чате.")
+                self.appendMemoryNotice(String(localized: "Память выключена в этом чате."))
                 return
             }
             switch command {
@@ -48,32 +49,32 @@ extension ChatModel {
                     messageID: messageID)
                 if self.memory.pendingConfirmation != nil {
                     self.appendMemoryNotice(
-                        "Это чувствительные данные. Подтвердите сохранение на устройстве.")
+                        String(localized: "Это чувствительные данные. Подтвердите сохранение на устройстве."))
                 } else if saved {
-                    self.appendMemoryNotice("Запомнил. Это останется только на этом устройстве.")
+                    self.appendMemoryNotice(String(localized: "Запомнил. Это останется только на этом устройстве."))
                 } else {
                     self.appendMemoryNotice(
-                        "Память выключена или текст не подходит для сохранения.")
+                        String(localized: "Память выключена или текст не подходит для сохранения."))
                 }
             case .forget(let query):
                 let hits = await self.memory.requestForget(query: query)
                 if hits.isEmpty {
-                    self.appendMemoryNotice("Ничего не нашёл по этому запросу.")
+                    self.appendMemoryNotice(String(localized: "Ничего не нашёл по этому запросу."))
                 } else {
                     self.appendMemoryNotice(
-                        "Нашёл \(hits.count) воспоминаний. Подтвердите удаление.")
+                        String(localized: "Нашёл \(hits.count) воспоминаний. Подтвердите удаление."))
                 }
             case .recallProfile:
                 let items = await self.memory.profileMemories()
                 if items.isEmpty {
-                    self.appendMemoryNotice("Я пока ничего о вас не помню.")
+                    self.appendMemoryNotice(String(localized: "Я пока ничего о вас не помню."))
                 } else {
                     let list = items.prefix(10).map { "• \($0.text)" }.joined(separator: "\n")
-                    self.appendMemoryNotice("Вот что я помню:\n\(list)")
+                    self.appendMemoryNotice(String(localized: "Вот что я помню:\n\(list)"))
                 }
             case .clearAll:
                 self.memory.requestClearAll()
-                self.appendMemoryNotice("Подтвердите полную очистку памяти.")
+                self.appendMemoryNotice(String(localized: "Подтвердите полную очистку памяти."))
             }
         }
     }
@@ -82,5 +83,8 @@ extension ChatModel {
         messages.append(
             ChatMessage(role: .assistant, text: text, stopReason: .stop))
         persistConversation()
+        if let conversationID = currentConversationID {
+            memory.indexTurn(conversationID: conversationID, messages: messages)
+        }
     }
 }

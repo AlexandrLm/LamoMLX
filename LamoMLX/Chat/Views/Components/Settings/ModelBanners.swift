@@ -18,21 +18,21 @@ struct ModelBusyBanner: View {
 
     private var label: String {
         if model.isSwitchingVariant {
-            return "Переключаю модель…"
+            return String(localized: "Переключаю модель…")
         }
         if model.isLoadingConversation {
-            return "Открываю чат…"
+            return String(localized: "Открываю чат…")
         }
         if model.settingsApplyTask != nil {
-            return "Применяю настройки…"
+            return String(localized: "Применяю настройки…")
         }
         if case .downloading = model.phase {
-            return "Скачивание модели…"
+            return String(localized: "Скачивание модели…")
         }
         if case .loading = model.phase {
-            return "Загрузка модели в память…"
+            return String(localized: "Загрузка модели в память…")
         }
-        return "Подготовка модели…"
+        return String(localized: "Подготовка модели…")
     }
 }
 
@@ -47,7 +47,7 @@ struct ModelDownloadBanner: View {
                 HStack(spacing: 9) {
                     LAMActivityDots(active: true)
 
-                    Text("Скачивается \(variant.title)")
+                    Text(String(localized: "Скачивается \(variant.title)"))
                         .font(LAMFont.label(11.5))
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
@@ -62,7 +62,7 @@ struct ModelDownloadBanner: View {
                             .monospacedDigit()
                     }
 
-                    Button("Отменить") {
+                    Button(String(localized: "Отменить")) {
                         library.cancelDownload()
                     }
                     .buttonStyle(LAMSecondaryButtonStyle(compact: true))
@@ -73,7 +73,7 @@ struct ModelDownloadBanner: View {
                 }
 
                 Text(
-                    "\(variant.approximateSize) · загрузка продолжится, если закрыть экран"
+                    String(localized: "\(variant.approximateSize) · загрузка продолжится, если закрыть экран")
                 )
                 .font(LAMFont.mono(9.5))
                 .foregroundStyle(LAMColor.textTertiary)

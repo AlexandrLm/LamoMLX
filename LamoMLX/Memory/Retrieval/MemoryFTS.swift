@@ -45,6 +45,18 @@ nonisolated enum MemoryQueryAnalyzer {
         "yes", "no", "ok", "okay", "stop", "continue", "hi", "hello", "thanks",
     ]
 
+    private static let memoryQuestionPhrases = [
+        "что мы обсуждали", "о чем говорили", "о чём говорили",
+        "что я говорил", "что я рассказывал", "в прошлый раз",
+        "напомни", "помнишь", "раньше говорили", "вчера обсуждали",
+        "what did we discuss", "what did i say", "last time", "remember when",
+    ]
+
+    static func isMemoryQuestion(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return memoryQuestionPhrases.contains { lower.contains($0) }
+    }
+
     static func shouldSearch(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 3 else { return false }

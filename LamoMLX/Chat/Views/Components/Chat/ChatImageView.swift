@@ -48,7 +48,7 @@ struct ChatImageView: View {
         .animation(.easeOut(duration: 0.22), value: failed)
         .task(id: image.id) { await load() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Изображение")
+        .accessibilityLabel(String(localized: "Изображение"))
         .accessibilityAddTraits(.isImage)
     }
 

@@ -436,7 +436,7 @@ private struct CopyButton: View {
                     .font(.system(size: 10, weight: .semibold))
                     .contentTransition(.symbolEffect(.replace))
 
-                Text(copied ? "Скопировано" : "Копировать")
+                Text(copied ? String(localized: "Скопировано") : String(localized: "Копировать"))
                     .font(LAMFont.micro(9.5))
                     .tracking(0.4)
                     .contentTransition(.opacity)
@@ -449,7 +449,7 @@ private struct CopyButton: View {
         .buttonStyle(.plain)
         .animation(.snappy(duration: 0.2), value: copied)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
-        .accessibilityLabel(copied ? "Код скопирован" : "Копировать код")
+        .accessibilityLabel(copied ? String(localized: "Код скопирован") : String(localized: "Копировать код"))
     }
 
     private func copy() {

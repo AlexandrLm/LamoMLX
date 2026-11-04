@@ -13,7 +13,7 @@ struct SettingsModelsView: View {
     ]
 
     var body: some View {
-        SettingsScreen(title: "Модели") {
+        SettingsScreen(title: String(localized: "Модели")) {
             VStack(alignment: .leading, spacing: 12) {
                 hero
 
@@ -46,7 +46,7 @@ struct SettingsModelsView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(
-                            "Открыть описание модели, варианты и файлы для скачивания"
+                            String(localized: "Открыть описание модели, варианты и файлы для скачивания")
                         )
                     }
                 }
@@ -69,10 +69,10 @@ struct SettingsModelsView: View {
         )
 
         return SettingsHeroCard(
-            eyebrow: "Библиотека",
-            title: "Модели на устройстве",
+            eyebrow: String(localized: "Библиотека"),
+            title: String(localized: "Модели на устройстве"),
             summary:
-                "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память.",
+                String(localized: "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память."),
             status: SettingsHeroStatus(
                 label: activeModelLabel,
                 tint: phase.isActive || model.isReady
@@ -82,7 +82,7 @@ struct SettingsModelsView: View {
         ) {
             LAMTag(
                 text:
-                    "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"
+                    String(localized: "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)")
             )
             .fixedSize()
 
@@ -93,24 +93,24 @@ struct SettingsModelsView: View {
 
     private var activeModelLabel: String {
         if model.isReady {
-            return "Активна · \(model.variant.shortTitle)"
+            return String(localized: "Активна · \(model.variant.shortTitle)")
         }
 
         switch model.phase {
         case .downloading(let progress):
-            return "Скачивание \(Int(progress * 100))%"
+            return String(localized: "Скачивание \(Int(progress * 100))%")
         case .loading:
-            return "Загрузка"
+            return String(localized: "Загрузка")
         case .failed:
-            return "Ошибка"
+            return String(localized: "Ошибка")
         case .idle, .ready:
-            return "Не загружена"
+            return String(localized: "Не загружена")
         }
     }
 
     private var sectionHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            CardSectionLabel(title: "Семейства")
+            CardSectionLabel(title: String(localized: "Семейства"))
 
             Spacer(minLength: 8)
 
@@ -135,17 +135,12 @@ struct SettingsModelsView: View {
     }
 
     private var librarySizeLabel: String {
-        guard downloadedBytes > 0 else { return "пусто" }
+        guard downloadedBytes > 0 else { return String(localized: "пусто") }
         return "≈ \(size(downloadedBytes))"
     }
 
     private var familyCountLabel: String {
-        MetricsFormatter.plural(
-            ModelCatalog.families.count,
-            one: "семейство",
-            few: "семейства",
-            many: "семейств"
-        )
+        String(localized: "\(ModelCatalog.families.count) семейств")
     }
 
     private func size(_ bytes: Int) -> String {
@@ -158,10 +153,10 @@ struct SettingsModelsView: View {
     private var modelsFooter: String {
         if library.activeDownloadID != nil {
             return
-                "Скачивание можно прервать кнопкой «Отменить»; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них."
+                String(localized: "Скачивание можно прервать кнопкой «Отменить»; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них.")
         }
 
         return
-            "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится."
+            String(localized: "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится.")
     }
 }

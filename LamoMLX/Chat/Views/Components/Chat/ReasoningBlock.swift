@@ -95,7 +95,7 @@ struct ReasoningBlock: View {
                         isActive: isThinking && !reduceMotion
                     )
 
-                Text("Размышления")
+                Text(String(localized: "Размышления"))
                     .font(LAMFont.micro(10.5))
                     .tracking(1.1)
                     .textCase(.uppercase)
@@ -125,8 +125,8 @@ struct ReasoningBlock: View {
         }
         .buttonStyle(.plain)
         .animation(.easeOut(duration: 0.2), value: isThinking)
-        .accessibilityLabel(isExpanded ? "Скрыть размышления" : "Показать размышления")
-        .accessibilityValue(isExpanded ? "развёрнуто" : "свёрнуто")
+        .accessibilityLabel(isExpanded ? String(localized: "Скрыть размышления") : String(localized: "Показать размышления"))
+        .accessibilityValue(isExpanded ? String(localized: "развёрнуто") : String(localized: "свёрнуто"))
     }
 
     // MARK: - Content

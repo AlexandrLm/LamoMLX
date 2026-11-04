@@ -18,7 +18,7 @@ struct MemoryDetailView: View {
     }
 
     var body: some View {
-        SettingsScreen(title: "Воспоминание") {
+        SettingsScreen(title: String(localized: "Воспоминание")) {
             VStack(spacing: 12) {
                 editorCard
                 metadataCard
@@ -30,25 +30,25 @@ struct MemoryDetailView: View {
             sources = await model.memory.sources(for: draft.id)
         }
         .confirmationDialog(
-            "Удалить воспоминание?",
+            String(localized: "Удалить воспоминание?"),
             isPresented: $showsDelete,
             titleVisibility: .visible
         ) {
-            Button("Удалить", role: .destructive) {
+            Button(String(localized: "Удалить"), role: .destructive) {
                 Task {
                     await model.memory.delete(id: draft.id)
                     dismiss()
                 }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(String(localized: "Отмена"), role: .cancel) {}
         } message: {
-            Text("Его нельзя восстановить. История чатов останется.")
+            Text(String(localized: "Его нельзя восстановить. История чатов останется."))
         }
     }
 
     private var editorCard: some View {
         SettingsCard(
-            title: "Текст",
+            title: String(localized: "Текст"),
             icon: "text.alignleft",
             subtitle: draft.status == .active ? nil : draft.status.rawValue
         ) {
@@ -63,36 +63,36 @@ struct MemoryDetailView: View {
                         .strokeBorder(LAMColor.border, lineWidth: 0.75)
                 )
 
-            Picker("Вид", selection: $draft.kind) {
-                Text("Факт").tag(MemoryKind.semantic)
-                Text("Событие").tag(MemoryKind.episodic)
+            Picker(String(localized: "Вид"), selection: $draft.kind) {
+                Text(String(localized: "Факт")).tag(MemoryKind.semantic)
+                Text(String(localized: "Событие")).tag(MemoryKind.episodic)
             }
             .pickerStyle(.segmented)
 
-            TextField("Теги через запятую", text: $tagsText)
+            TextField(String(localized: "Теги через запятую"), text: $tagsText)
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
         }
     }
 
     private var metadataCard: some View {
-        SettingsCard(title: "Оценка", icon: "slider.horizontal.3", subtitle: nil) {
+        SettingsCard(title: String(localized: "Оценка"), icon: "slider.horizontal.3", subtitle: nil) {
             sliderRow(
-                title: "Важность",
+                title: String(localized: "Важность"),
                 value: $draft.importance,
                 tint: LAMColor.signal)
             sliderRow(
-                title: "Уверенность",
+                title: String(localized: "Уверенность"),
                 value: $draft.confidence,
                 tint: LAMColor.textSecondary)
 
-            Toggle("Закрепить", isOn: $draft.userPinned)
+            Toggle(String(localized: "Закрепить"), isOn: $draft.userPinned)
                 .font(LAMFont.body(14))
                 .tint(LAMColor.signal)
 
             if draft.needsReview {
                 Label(
-                    "Спорное воспоминание. Проверьте текст перед использованием.",
+                    String(localized: "Спорное воспоминание. Проверьте текст перед использованием."),
                     systemImage: "exclamationmark.triangle"
                 )
                 .font(LAMFont.mono(10))
@@ -103,12 +103,12 @@ struct MemoryDetailView: View {
 
     private var sourcesCard: some View {
         SettingsCard(
-            title: "Источники",
+            title: String(localized: "Источники"),
             icon: "link",
             subtitle: "\(sources.count.formatted())"
         ) {
             if sources.isEmpty {
-                Text("Источник не записан.")
+                Text(String(localized: "Источник не записан."))
                     .font(LAMFont.mono(10.5))
                     .foregroundStyle(LAMColor.textTertiary)
             } else {
@@ -129,12 +129,12 @@ struct MemoryDetailView: View {
     }
 
     private var actionsCard: some View {
-        SettingsCard(title: "Действия", icon: "ellipsis.circle", subtitle: nil) {
+        SettingsCard(title: String(localized: "Действия"), icon: "ellipsis.circle", subtitle: nil) {
             Button {
                 Task { await save() }
             } label: {
                 HStack {
-                    Text(isSaving ? "Сохраняю…" : "Сохранить изменения")
+                    Text(isSaving ? String(localized: "Сохраняю…") : String(localized: "Сохранить изменения"))
                     Spacer()
                     Image(systemName: "checkmark")
                 }
@@ -150,7 +150,7 @@ struct MemoryDetailView: View {
             Button(role: .destructive) {
                 showsDelete = true
             } label: {
-                Label("Удалить воспоминание", systemImage: "trash")
+                Label(String(localized: "Удалить воспоминание"), systemImage: "trash")
                     .font(LAMFont.label(13))
                     .foregroundStyle(LAMColor.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)

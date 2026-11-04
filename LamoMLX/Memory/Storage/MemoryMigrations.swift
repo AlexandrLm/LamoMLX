@@ -126,6 +126,56 @@ nonisolated enum MemoryMigrations {
                 PRAGMA user_version = 1;
                 """)
         }
+
+        migrator.registerMigration("v2") { db in
+            try db.execute(sql: """
+                CREATE TABLE IF NOT EXISTS conversation_chunks (
+                    id              TEXT PRIMARY KEY,
+                    conversation_id TEXT NOT NULL,
+                    message_ids     TEXT NOT NULL,
+                    text            TEXT NOT NULL,
+                    normalized_text TEXT NOT NULL,
+                    created_at      REAL NOT NULL,
+                    UNIQUE(conversation_id, message_ids)
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_chunks_conversation
+                    ON conversation_chunks(conversation_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_chunks_created
+                    ON conversation_chunks(created_at DESC);
+
+                CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+                    chunk_id UNINDEXED,
+                    text,
+                    normalized_text,
+                    tokenize = 'unicode61 remove_diacritics 2',
+                    prefix = '2 3'
+                );
+
+                CREATE TABLE IF NOT EXISTS chunk_embeddings (
+                    chunk_id   TEXT NOT NULL REFERENCES conversation_chunks(id) ON DELETE CASCADE,
+                    provider   TEXT NOT NULL CHECK (provider IN ('embedding_gemma', 'natural_language')),
+                    model_id   TEXT NOT NULL,
+                    dim        INTEGER NOT NULL,
+                    version    INTEGER NOT NULL,
+                    vector     BLOB NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (chunk_id, provider, model_id, dim, version)
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_chunk_embeddings_lookup
+                    ON chunk_embeddings(provider, model_id, dim, version);
+
+                CREATE TABLE IF NOT EXISTS conversation_index_state (
+                    conversation_id TEXT PRIMARY KEY,
+                    processed_count INTEGER NOT NULL DEFAULT 0,
+                    updated_at      REAL NOT NULL
+                );
+
+                PRAGMA user_version = 2;
+                """)
+        }
         return migrator
     }()
 }

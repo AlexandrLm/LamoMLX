@@ -187,6 +187,9 @@ actor MemoryStore {
             try db.execute(sql: "DELETE FROM memory_jobs")
             try db.execute(sql: "DELETE FROM memories_fts")
             try db.execute(sql: "DELETE FROM memories")
+            try db.execute(sql: "DELETE FROM chunks_fts")
+            try db.execute(sql: "DELETE FROM conversation_chunks")
+            try db.execute(sql: "DELETE FROM conversation_index_state")
         }
         database.vacuum()
     }
@@ -208,6 +211,19 @@ actor MemoryStore {
                     DELETE FROM memory_jobs
                     WHERE conversation_id = ? AND status IN ('pending', 'running')
                     """,
+                arguments: [conversationID.uuidString])
+            try db.execute(
+                sql: """
+                    DELETE FROM chunks_fts WHERE chunk_id IN (
+                        SELECT id FROM conversation_chunks WHERE conversation_id = ?
+                    )
+                    """,
+                arguments: [conversationID.uuidString])
+            try db.execute(
+                sql: "DELETE FROM conversation_chunks WHERE conversation_id = ?",
+                arguments: [conversationID.uuidString])
+            try db.execute(
+                sql: "DELETE FROM conversation_index_state WHERE conversation_id = ?",
                 arguments: [conversationID.uuidString])
 
             var deleted = 0
@@ -367,6 +383,14 @@ actor MemoryStore {
             stats.pinned =
                 try Int.fetchOne(
                     db, sql: "SELECT COUNT(*) FROM memories WHERE user_pinned = 1") ?? 0
+            stats.chunks =
+                try Int.fetchOne(
+                    db, sql: "SELECT COUNT(*) FROM conversation_chunks") ?? 0
+            stats.indexedConversations =
+                try Int.fetchOne(
+                    db,
+                    sql: "SELECT COUNT(DISTINCT conversation_id) FROM conversation_chunks"
+                ) ?? 0
             stats.pendingJobs =
                 try Int.fetchOne(
                     db,

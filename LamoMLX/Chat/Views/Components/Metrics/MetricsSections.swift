@@ -69,7 +69,7 @@ struct MetricsHeaderCard: View {
             HStack(spacing: 6) {
                 LAMSignalDot(diameter: 5, pulses: phase.isActive)
 
-                Text("В реальном времени")
+                Text(String(localized: "В реальном времени"))
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
                     .tracking(1.2)
                     .textCase(.uppercase)
@@ -94,8 +94,8 @@ struct MetricsHeaderCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(
-                "\(MetricsFormatter.layers(layers)) · "
-                    + "\(MetricsFormatter.bytes(weightsBytes)) \(String(localized: "весов"))"
+                String(localized: "\(layers) слоёв") + " · "
+                    + String(localized: "\(MetricsFormatter.bytes(weightsBytes)) \(String(localized: "весов"))")
             )
             .font(.system(.caption2, design: .monospaced))
             .foregroundStyle(LAMColor.textTertiary)
@@ -135,7 +135,7 @@ struct MetricsHeaderCard: View {
                     Image(systemName: "text.alignleft")
                         .font(.system(.caption2, weight: .medium))
 
-                    Text("Контекст")
+                    Text(String(localized: "Контекст"))
                         .font(.system(.caption2, design: .monospaced, weight: .medium))
                         .tracking(0.6)
                         .textCase(.uppercase)
@@ -165,9 +165,9 @@ struct MetricsHeaderCard: View {
             HStack(spacing: 5) {
                 if stats.pressure == .critical {
                     Image(systemName: "exclamationmark.triangle.fill")
-                    Text("Почти заполнен")
+                    Text(String(localized: "Почти заполнен"))
                 } else {
-                    Text("Оценка по истории диалога")
+                    Text(String(localized: "Оценка по истории диалога"))
                 }
             }
             .font(.system(.caption2, design: .monospaced))
@@ -241,7 +241,7 @@ struct MetricsSummaryCard: View {
                     value: MetricsFormatter.bytes(memory?.activeMemory),
                     icon: "memorychip",
                     detail: memory.map {
-                        "\(String(localized: "пик")) \(MetricsFormatter.bytes($0.peakMemory))"
+                        String(localized: "\(String(localized: "пик")) \(MetricsFormatter.bytes($0.peakMemory))")
                     } ?? String(localized: "модель не загружена"),
                     progress: memory.map {
                         MetricsFormatter.share($0.activeMemory, of: Memory.memoryLimit)
@@ -262,7 +262,7 @@ struct MetricsSummaryCard: View {
                     title: String(localized: "KV-кэш"),
                     value: "≈ \(MetricsFormatter.bytes(stats.estimatedKVCacheBytes))",
                     icon: "internaldrive",
-                    detail: "\(String(localized: "до")) "
+                    detail: String(localized: "\(String(localized: "до")) ")
                         + "\(MetricsFormatter.bytes(stats.maxKVCacheBytes))"
                 )
             }
@@ -346,7 +346,7 @@ private struct MetricsMemoryBudget: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Пул MLX")
+                Text(String(localized: "Пул MLX"))
                     .font(.system(.footnote))
                     .foregroundStyle(LAMColor.textSecondary)
 
@@ -383,9 +383,9 @@ private struct MetricsMemoryBudget: View {
             .accessibilityHidden(true)
 
             HStack(spacing: 14) {
-                legend(title: "Активные", value: active, color: LAMColor.signal)
+                legend(title: String(localized: "Активные"), value: active, color: LAMColor.signal)
                 legend(
-                    title: "Кэш",
+                    title: String(localized: "Кэш"),
                     value: cache,
                     color: LAMColor.signal.opacity(0.38)
                 )
@@ -466,7 +466,7 @@ struct MetricsEnergyCard: View {
     private var turnEnergyHighlight: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("За последний ответ")
+                Text(String(localized: "За последний ответ"))
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
                     .tracking(0.6)
                     .textCase(.uppercase)
@@ -494,7 +494,7 @@ struct MetricsEnergyCard: View {
     #if os(iOS)
         private var batteryRow: some View {
             HStack(spacing: 8) {
-                Text("Батарея")
+                Text(String(localized: "Батарея"))
                     .font(.system(.footnote))
                     .foregroundStyle(LAMColor.textSecondary)
 
@@ -607,7 +607,7 @@ struct MetricsConversationCard: View {
             MetricRow(
                 label: String(localized: "Системный промпт"),
                 value: stats.promptCharacterCount > 0
-                    ? MetricsFormatter.symbols(stats.promptCharacterCount)
+                    ? String(localized: "\(stats.promptCharacterCount) символов")
                     : String(localized: "не задан")
             )
         }

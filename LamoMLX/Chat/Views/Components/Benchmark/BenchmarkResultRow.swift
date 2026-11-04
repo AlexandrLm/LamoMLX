@@ -58,7 +58,7 @@ struct BenchmarkResultRow: View {
                 }
                 .monospacedDigit()
 
-                Text("заданий")
+                Text(String(localized: "заданий"))
                     .font(LAMFont.micro(8.5))
                     .tracking(0.6)
                     .textCase(.uppercase)
@@ -77,11 +77,11 @@ struct BenchmarkResultRow: View {
         ) {
             statTile(
                 icon: "speedometer",
-                title: "Скорость",
+                title: String(localized: "Скорость"),
                 value: result.tokensPerSecond.formatted(
                     .number.precision(.fractionLength(1))
                 ),
-                unit: "ток/с"
+                unit: String(localized: "ток/с")
             )
             statTile(
                 icon: "timer",
@@ -89,15 +89,15 @@ struct BenchmarkResultRow: View {
                 value: result.timeToFirstToken.formatted(
                     .number.precision(.fractionLength(1))
                 ),
-                unit: "с"
+                unit: String(localized: "с")
             )
             statTile(
                 icon: "arrow.down",
-                title: "Загрузка",
+                title: String(localized: "Загрузка"),
                 value: result.loadSeconds.formatted(
                     .number.precision(.fractionLength(1))
                 ),
-                unit: "с"
+                unit: String(localized: "с")
             )
             statTile(
                 icon: "memorychip",
@@ -169,7 +169,7 @@ struct BenchmarkResultRow: View {
             .padding(.top, 8)
         } label: {
             HStack(spacing: 8) {
-                Label("По заданиям", systemImage: "list.bullet")
+                Label(String(localized: "По заданиям"), systemImage: "list.bullet")
                 Spacer(minLength: 8)
                 Text("\(result.score)/\(result.caseCount)")
                     .monospacedDigit()

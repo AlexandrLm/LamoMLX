@@ -100,8 +100,8 @@ nonisolated extension ModelVariant {
         bits: 4,
         title: "LFM3-1.7B · 4-bit",
         shortTitle: "4-bit",
-        note: "Базовый вариант",
-        approximateSize: "≈ 1,0 ГБ",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 1,0 ГБ"),
         weightsBytes: 973_083_386,
         isRecommended: true
     )
@@ -112,8 +112,8 @@ nonisolated extension ModelVariant {
         bits: 4,
         title: "LFM3-1.7B · OptiQ 4-bit",
         shortTitle: "OptiQ 4-bit",
-        note: "Смешанная точность",
-        approximateSize: "≈ 1,4 ГБ",
+        note: String(localized: "Смешанная точность"),
+        approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_341_304_990,
         isOptiQ: true
     )
@@ -124,8 +124,8 @@ nonisolated extension ModelVariant {
         bits: 5,
         title: "LFM3-1.7B · 5-bit",
         shortTitle: "5-bit",
-        note: "Точнее 4-bit",
-        approximateSize: "≈ 1,2 ГБ",
+        note: String(localized: "Точнее 4-bit"),
+        approximateSize: String(localized: "≈ 1,2 ГБ"),
         weightsBytes: 1_189_135_385
     )
 
@@ -135,8 +135,8 @@ nonisolated extension ModelVariant {
         bits: 6,
         title: "LFM3-1.7B · 6-bit",
         shortTitle: "6-bit",
-        note: "Выше точность",
-        approximateSize: "≈ 1,4 ГБ",
+        note: String(localized: "Выше точность"),
+        approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_405_187_179
     )
 
@@ -146,8 +146,8 @@ nonisolated extension ModelVariant {
         bits: 8,
         title: "LFM3-1.7B · 8-bit",
         shortTitle: "8-bit",
-        note: "Почти без потерь",
-        approximateSize: "≈ 1,8 ГБ",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 1,8 ГБ"),
         weightsBytes: 1_837_290_805
     )
 
@@ -157,8 +157,8 @@ nonisolated extension ModelVariant {
         bits: 16,
         title: "LFM3-1.7B · BF16",
         shortTitle: "BF16",
-        note: "Референс, много памяти",
-        approximateSize: "≈ 3,5 ГБ",
+        note: String(localized: "Референс, много памяти"),
+        approximateSize: String(localized: "≈ 3,5 ГБ"),
         weightsBytes: 3_457_639_585
     )
 
@@ -170,8 +170,8 @@ nonisolated extension ModelVariant {
         bits: 4,
         title: "LFM3-VL-2B · OptiQ 4-bit",
         shortTitle: "OptiQ 4-bit",
-        note: "Смешанная точность",
-        approximateSize: "≈ 1,7 ГБ",
+        note: String(localized: "Смешанная точность"),
+        approximateSize: String(localized: "≈ 1,7 ГБ"),
         weightsBytes: 1_689_158_174,
         supportsImages: true,
         isRecommended: true,
@@ -185,8 +185,8 @@ nonisolated extension ModelVariant {
         bits: 4,
         title: "LFM3-VL-2B · 4-bit",
         shortTitle: "4-bit",
-        note: "Компактный вариант",
-        approximateSize: "≈ 1,6 ГБ",
+        note: String(localized: "Компактный вариант"),
+        approximateSize: String(localized: "≈ 1,6 ГБ"),
         weightsBytes: 1_590_959_088,
         supportsImages: true,
         extraRequiredFiles: ["processor_config.json"]
@@ -198,8 +198,8 @@ nonisolated extension ModelVariant {
         bits: 5,
         title: "LFM3-VL-2B · 5-bit",
         shortTitle: "5-bit",
-        note: "Точнее 4-bit",
-        approximateSize: "≈ 1,6 ГБ",
+        note: String(localized: "Точнее 4-bit"),
+        approximateSize: String(localized: "≈ 1,6 ГБ"),
         weightsBytes: 1_567_912_704,
         supportsImages: true,
         extraRequiredFiles: ["processor_config.json"]
@@ -211,8 +211,8 @@ nonisolated extension ModelVariant {
         bits: 6,
         title: "LFM3-VL-2B · 6-bit",
         shortTitle: "6-bit",
-        note: "Выше точность",
-        approximateSize: "≈ 1,8 ГБ",
+        note: String(localized: "Выше точность"),
+        approximateSize: String(localized: "≈ 1,8 ГБ"),
         weightsBytes: 1_783_964_482,
         supportsImages: true,
         extraRequiredFiles: ["processor_config.json"]
@@ -224,8 +224,8 @@ nonisolated extension ModelVariant {
         bits: 8,
         title: "LFM3-VL-2B · 8-bit",
         shortTitle: "8-bit",
-        note: "Почти без потерь",
-        approximateSize: "≈ 2,2 ГБ",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 2,2 ГБ"),
         weightsBytes: 2_216_068_156,
         supportsImages: true,
         extraRequiredFiles: ["processor_config.json"]
@@ -237,8 +237,8 @@ nonisolated extension ModelVariant {
         bits: 16,
         title: "LFM3-VL-2B · BF16",
         shortTitle: "BF16",
-        note: "Референс, много памяти",
-        approximateSize: "≈ 3,8 ГБ",
+        note: String(localized: "Референс, много памяти"),
+        approximateSize: String(localized: "≈ 3,8 ГБ"),
         weightsBytes: 3_836_416_886,
         supportsImages: true,
         extraRequiredFiles: ["processor_config.json"]
@@ -252,29 +252,23 @@ nonisolated enum ModelCatalog {
             id: ModelFamily.textID,
             title: "LFM3-1.7B",
             author: "LiquidAI",
-            tagline: "Текстовая модель для локальных агентов",
-            summary:
-                "Текстовая модель для локальных агентов и специализированных "
-                + "приложений на три-гибридной архитектуре: 13 свёрточных слоёв, "
-                + "5 скользящих и 6 глобальных attention. Посттренинг под агентские "
-                + "сценарии и вызов инструментов, контекст 256K. В 4-bit занимает "
-                + "около 1 ГБ.",
+            tagline: String(localized: "Текстовая модель для локальных агентов"),
+            summary: String(localized: "Текстовая модель для локальных агентов и специализированных приложений на три-гибридной архитектуре: 13 свёрточных слоёв, 5 скользящих и 6 глобальных attention. Посттренинг под агентские сценарии и вызов инструментов, контекст 256K. В 4-bit занимает около 1 ГБ."),
             highlights: [
-                "Агентский посттренинг для Hermes Agent, Pi и OpenClaw: вызов инструментов и структурированный вывод.",
-                "16 языков, включая русский; словарь на 128 000 токенов.",
-                "Специализация под домен, формат и инструменты через fine-tuning на одной GPU.",
+                String(localized: "Агентский посттренинг для Hermes Agent, Pi и OpenClaw: вызов инструментов и структурированный вывод."),
+                String(localized: "16 языков, включая русский; словарь на 128 000 токенов."),
+                String(localized: "Специализация под домен, формат и инструменты через fine-tuning на одной GPU."),
             ],
-            caveat:
-                "Не рекомендуется для агентского кодинга и сложных многошаговых рассуждений.",
+            caveat: String(localized: "Не рекомендуется для агентского кодинга и сложных многошаговых рассуждений."),
             facts: [
-                ModelFact(label: "Параметры", value: "1,73B"),
-                ModelFact(label: "Архитектура", value: "24 слоя: 13 conv, 5 sliding, 6 global"),
-                ModelFact(label: "Языки", value: "16, включая русский"),
-                ModelFact(label: "Лицензия", value: "LFM Open License v1.0"),
+                ModelFact(label: String(localized: "Параметры"), value: "1,73B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "24 слоя: 13 conv, 5 sliding, 6 global")),
+                ModelFact(label: String(localized: "Языки"), value: String(localized: "16, включая русский")),
+                ModelFact(label: String(localized: "Лицензия"), value: "LFM Open License v1.0"),
             ],
             parameters: "1,73B",
             context: "256K",
-            capability: "Текст",
+            capability: String(localized: "Текст"),
             icon: "text.bubble",
             hfURL: URL(string: "https://huggingface.co/LiquidAI/LFM3-1.7B")!,
             variants: [
@@ -285,28 +279,23 @@ nonisolated enum ModelCatalog {
             id: ModelFamily.visionID,
             title: "LFM3-VL-2B",
             author: "LiquidAI",
-            tagline: "Понимает изображения, документы и видео",
-            summary:
-                "Модель для локального понимания изображений и видео: принимает "
-                + "текст, изображения и видео на нативном разрешении. Языковая часть — "
-                + "LFM3, рядом собственный vision-энкодер на 164M параметров и "
-                + "проектор на 25M. Каждый блок 2×2 патча становится одним токеном.",
+            tagline: String(localized: "Понимает изображения, документы и видео"),
+            summary: String(localized: "Модель для локального понимания изображений и видео: принимает текст, изображения и видео на нативном разрешении. Языковая часть — LFM3, рядом собственный vision-энкодер на 164M параметров и проектор на 25M. Каждый блок 2×2 патча становится одним токеном."),
             highlights: [
-                "Видео: первый LFM с видео на входе — лекции, съёмка с телефона, кадры с камеры.",
-                "Thinking: рассуждает по шагам перед ответом, помогает со схемами, графиками и математикой.",
-                "Пространственное мышление: находит объекты и оценивает их расположение — основа для роботов.",
+                String(localized: "Видео: первый LFM с видео на входе — лекции, съёмка с телефона, кадры с камеры."),
+                String(localized: "Thinking: рассуждает по шагам перед ответом, помогает со схемами, графиками и математикой."),
+                String(localized: "Пространственное мышление: находит объекты и оценивает их расположение — основа для роботов."),
             ],
-            caveat:
-                "Не рекомендуется для кодинга, многоходовых диалогов и сложных рассуждений.",
+            caveat: String(localized: "Не рекомендуется для кодинга, многоходовых диалогов и сложных рассуждений."),
             facts: [
-                ModelFact(label: "Параметры", value: "1,92B: 1,73B LM + 164M vision + 25M проектор"),
-                ModelFact(label: "Vision", value: "14 слоёв, патчи 16×16, 2D RoPE"),
-                ModelFact(label: "Вход", value: "Текст, изображения, видео"),
-                ModelFact(label: "Лицензия", value: "LFM Open License v1.0"),
+                ModelFact(label: String(localized: "Параметры"), value: String(localized: "1,92B: 1,73B LM + 164M vision + 25M проектор")),
+                ModelFact(label: "Vision", value: String(localized: "14 слоёв, патчи 16×16, 2D RoPE")),
+                ModelFact(label: String(localized: "Вход"), value: String(localized: "Текст, изображения, видео")),
+                ModelFact(label: String(localized: "Лицензия"), value: "LFM Open License v1.0"),
             ],
             parameters: "1,92B",
             context: "128K",
-            capability: "Изображения",
+            capability: String(localized: "Изображения"),
             icon: "photo.on.rectangle.angled",
             hfURL: URL(string: "https://huggingface.co/LiquidAI/LFM3-VL-2B")!,
             variants: [
@@ -322,8 +311,8 @@ nonisolated enum ModelCatalog {
     /// LFM3-VL supports 128K; users can raise this in Settings on devices with
     /// enough memory.
     static let defaultContextTokens = 8192
-    static let systemPrompt =
-        "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
+    static let systemPrompt = String(
+        localized: "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу.")
 
     static func family(for variant: ModelVariant) -> ModelFamily? {
         families.first { $0.id == variant.familyID }

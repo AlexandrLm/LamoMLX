@@ -271,25 +271,25 @@ nonisolated enum ToolFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .badURL:
-            return "Некорректная ссылка."
+            return String(localized: "Некорректная ссылка.")
         case .blockedURL:
-            return "Ссылка ведёт в локальную сеть или на недопустимый адрес."
+            return String(localized: "Ссылка ведёт в локальную сеть или на недопустимый адрес.")
         case .httpStatus(let code):
-            return "Сервер ответил кодом \(code)."
+            return String(localized: "Сервер ответил кодом \(code).")
         case .rateLimited(let retryAfter):
             if let retryAfter {
                 return
-                    "Слишком много запросов. Повтори через \(Int(retryAfter.rounded(.up))) с."
+                    String(localized: "Слишком много запросов. Повтори через \(Int(retryAfter.rounded(.up))) с.")
             }
-            return "Слишком много запросов. Попробуй позже."
+            return String(localized: "Слишком много запросов. Попробуй позже.")
         case .emptyPage:
-            return "На странице не нашлось текста."
+            return String(localized: "На странице не нашлось текста.")
         case .responseTooLarge:
-            return "Ответ оказался слишком большим."
+            return String(localized: "Ответ оказался слишком большим.")
         case .unsupportedContent(let type):
-            return "Формат страницы не поддерживается: \(type)."
+            return String(localized: "Формат страницы не поддерживается: \(type).")
         case .unknownTool(let name):
-            return "Неизвестный инструмент: \(name)."
+            return String(localized: "Неизвестный инструмент: \(name).")
         }
     }
 }

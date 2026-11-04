@@ -36,7 +36,7 @@ struct SettingsView: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(Color.screenBackground.ignoresSafeArea())
-            .navigationTitle("Настройки")
+            .navigationTitle(String(localized: "Настройки"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(LAMColor.background, for: .navigationBar)
@@ -53,17 +53,17 @@ struct SettingsView: View {
                         library.refresh()
                     }
                 }
-                .alert("Не получилось", isPresented: errorBinding) {
+                .alert(String(localized: "Не получилось"), isPresented: errorBinding) {
                     Button("OK", role: .cancel) {
                         library.clearError()
                     }
                 } message: {
-                    Text(library.errorMessage ?? "Неизвестная ошибка.")
+                    Text(library.errorMessage ?? String(localized: "Неизвестная ошибка."))
                 }
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Готово") {
+                Button(String(localized: "Готово")) {
                     dismiss()
                 }
                 .font(.system(.footnote, weight: .medium))
@@ -90,19 +90,19 @@ struct SettingsView: View {
             SettingsModelHero(model: model, library: library)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Открыть библиотеку моделей")
+        .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
     }
 
     // MARK: - Menu
 
     private var generationMenu: some View {
-        menuSection(title: "Генерация") {
+        menuSection(title: String(localized: "Генерация")) {
             NavigationLink {
                 SettingsSystemPromptView(draft: $draft)
             } label: {
                 SettingsMenuRow(
                     icon: "text.bubble",
-                    title: "Системный промпт",
+                    title: String(localized: "Системный промпт"),
                     subtitle: promptSubtitle
                 )
             }
@@ -119,7 +119,7 @@ struct SettingsView: View {
             } label: {
                 SettingsMenuRow(
                     icon: "slider.horizontal.3",
-                    title: "Параметры генерации",
+                    title: String(localized: "Параметры генерации"),
                     subtitle: generationSubtitle
                 )
             }
@@ -128,13 +128,13 @@ struct SettingsView: View {
     }
 
     private var memoryMenu: some View {
-        menuSection(title: "Память") {
+        menuSection(title: String(localized: "Память")) {
             NavigationLink {
                 SettingsMemoryView(model: model)
             } label: {
                 SettingsMenuRow(
                     icon: "brain",
-                    title: "Память",
+                    title: String(localized: "Память"),
                     subtitle: memorySubtitle
                 )
             }
@@ -144,19 +144,19 @@ struct SettingsView: View {
 
     private var memorySubtitle: String {
         let memory = model.memory
-        guard memory.settings.isEnabled else { return "Выключена" }
-        guard memory.isAvailable else { return "Недоступна" }
-        return "\(memory.stats.active.formatted()) активных · \(memory.stats.pendingJobs) в очереди"
+        guard memory.settings.isEnabled else { return String(localized: "Выключена") }
+        guard memory.isAvailable else { return String(localized: "Недоступна") }
+        return String(localized: "\(memory.stats.active) активных · \(memory.stats.pendingJobs) в очереди")
     }
 
     private var toolsMenu: some View {
-        menuSection(title: "Сеть") {
+        menuSection(title: String(localized: "Сеть")) {
             NavigationLink {
                 SettingsToolsView(model: model)
             } label: {
                 SettingsMenuRow(
                     icon: "network",
-                    title: "Инструменты",
+                    title: String(localized: "Инструменты"),
                     subtitle: toolsSubtitle
                 )
             }
@@ -165,14 +165,14 @@ struct SettingsView: View {
     }
 
     private var checkingMenu: some View {
-        menuSection(title: "Проверка") {
+        menuSection(title: String(localized: "Проверка")) {
             NavigationLink {
                 BenchmarkView(model: model, library: library)
             } label: {
                 SettingsMenuRow(
                     icon: "chart.bar.xaxis",
-                    title: "Бенчмарк",
-                    subtitle: "Скорость, память и качество"
+                    title: String(localized: "Бенчмарк"),
+                    subtitle: String(localized: "Скорость, память и качество")
                 )
             }
             .buttonStyle(.plain)
@@ -198,7 +198,7 @@ struct SettingsView: View {
 
     private var promptSubtitle: String {
         let count = draft.systemPrompt.count
-        return count == 0 ? "Отключён" : "\(count.formatted()) символов"
+        return count == 0 ? String(localized: "Отключён") : String(localized: "\(count) символов")
     }
 
     private var generationSubtitle: String {
@@ -210,9 +210,9 @@ struct SettingsView: View {
     }
 
     private var toolsSubtitle: String {
-        guard model.networkToolsEnabled else { return "Выключены" }
+        guard model.networkToolsEnabled else { return String(localized: "Выключены") }
         let search = model.searchConfiguration.provider.title
-        return model.autoReadLinksEnabled ? "\(search) · ссылки" : search
+        return model.autoReadLinksEnabled ? String(localized: "\(search) · ссылки") : search
     }
 
     // MARK: - Footer
@@ -225,7 +225,7 @@ struct SettingsView: View {
                 LAMWordmark(dotSize: 2.4, spacing: 2.2)     
             }
 
-            Text("Изменения сохраняются автоматически и применяются к следующему ответу.")
+            Text(String(localized: "Изменения сохраняются автоматически и применяются к следующему ответу."))
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundStyle(LAMColor.textTertiary)
                 .multilineTextAlignment(.center)

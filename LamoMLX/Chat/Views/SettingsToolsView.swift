@@ -13,7 +13,7 @@ struct SettingsToolsView: View {
     }
 
     var body: some View {
-        SettingsScreen(title: "Сеть") {
+        SettingsScreen(title: String(localized: "Сеть")) {
             VStack(spacing: 12) {
                 toolsCard
                 searchCard
@@ -43,16 +43,16 @@ struct SettingsToolsView: View {
 
     private var toolsCard: some View {
         SettingsCard(
-            title: "Инструменты",
+            title: String(localized: "Инструменты"),
             icon: "network",
-            subtitle: model.networkToolsEnabled ? "Включены" : "Выключены"
+            subtitle: model.networkToolsEnabled ? String(localized: "Включены") : String(localized: "Выключены")
         ) {
-            Toggle("Разрешить сетевые инструменты", isOn: toolsBinding)
+            Toggle(String(localized: "Разрешить сетевые инструменты"), isOn: toolsBinding)
                 .font(LAMFont.body(14))
                 .tint(LAMColor.signal)
 
             Text(
-                "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн."
+                String(localized: "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн.")
             )
             .font(LAMFont.mono(10))
             .foregroundStyle(LAMColor.textTertiary)
@@ -60,13 +60,13 @@ struct SettingsToolsView: View {
 
             LAMDivider()
 
-            Toggle("Автоматически читать ссылки", isOn: autoReadBinding)
+            Toggle(String(localized: "Автоматически читать ссылки"), isOn: autoReadBinding)
                 .font(LAMFont.body(14))
                 .tint(LAMColor.signal)
                 .disabled(!model.networkToolsEnabled)
 
             Text(
-                "Первая ссылка из сообщения открывается до ответа. Если выключено, модель может открыть её сама."
+                String(localized: "Первая ссылка из сообщения открывается до ответа. Если выключено, модель может открыть её сама.")
             )
             .font(LAMFont.mono(10))
             .foregroundStyle(LAMColor.textTertiary)
@@ -76,14 +76,14 @@ struct SettingsToolsView: View {
 
     private var searchCard: some View {
         SettingsCard(
-            title: "Поиск",
+            title: String(localized: "Поиск"),
             icon: "magnifyingglass",
             subtitle: model.searchConfiguration.provider.title
         ) {
             HStack {
-                Text("Сервис")
+                Text(String(localized: "Сервис"))
                 Spacer(minLength: 8)
-                Picker("Сервис", selection: providerBinding) {
+                Picker(String(localized: "Сервис"), selection: providerBinding) {
                     ForEach(SearchConfiguration.Provider.allCases, id: \.self) { provider in
                         Text(provider.title).tag(provider)
                     }
@@ -117,7 +117,7 @@ struct SettingsToolsView: View {
                         .foregroundStyle(LAMColor.warning)
                 } else {
                     Text(
-                        "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети."
+                        String(localized: "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети.")
                     )
                     .font(LAMFont.mono(10))
                     .foregroundStyle(LAMColor.textTertiary)
@@ -126,7 +126,7 @@ struct SettingsToolsView: View {
 
             LAMDivider()
 
-            Toggle("Строгая фильтрация выдачи", isOn: safeSearchBinding)
+            Toggle(String(localized: "Строгая фильтрация выдачи"), isOn: safeSearchBinding)
                 .font(LAMFont.body(14))
                 .tint(LAMColor.signal)
                 .disabled(!model.networkToolsEnabled)
@@ -135,13 +135,13 @@ struct SettingsToolsView: View {
 
     private var privacyCard: some View {
         SettingsCard(
-            title: "Приватность",
+            title: String(localized: "Приватность"),
             icon: "hand.raised",
             subtitle: nil
         ) {
             Text(
-                "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. "
-                + "Модель, история и изображения остаются на устройстве."
+                String(localized: "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. ")
+                + String(localized: "Модель, история и изображения остаются на устройстве.")
             )
             .font(LAMFont.mono(10.5))
             .foregroundStyle(LAMColor.textSecondary)
@@ -187,12 +187,12 @@ struct SettingsToolsView: View {
 
     private var searxngValidation: String? {
         let trimmed = searxngDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "Укажи адрес инстанса." }
+        guard !trimmed.isEmpty else { return String(localized: "Укажи адрес инстанса.") }
         guard let url = URL(string: trimmed), url.scheme?.lowercased() == "https" else {
-            return "Нужен адрес вида https://…"
+            return String(localized: "Нужен адрес вида https://…")
         }
         guard NetworkSafety.isAllowed(url) else {
-            return "Адрес отклонён: локальные и служебные хосты запрещены."
+            return String(localized: "Адрес отклонён: локальные и служебные хосты запрещены.")
         }
         return nil
     }

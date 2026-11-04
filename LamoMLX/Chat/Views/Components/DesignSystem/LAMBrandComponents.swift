@@ -94,7 +94,7 @@ struct LAMActivityDots: View {
         }
         .frame(height: diameter + 1)
         .accessibilityElement()
-        .accessibilityLabel(active ? "Модель работает" : "Ожидание")
+        .accessibilityLabel(active ? String(localized: "Модель работает") : String(localized: "Ожидание"))
     }
 }
 

@@ -18,7 +18,7 @@ nonisolated enum LinkReaderTool {
             let limited = String(text.prefix(maxCharacters))
             let suffix = text.count > maxCharacters ? "…" : ""
             return """
-                Заголовок: \(title.isEmpty ? "без названия" : title)
+                Заголовок: \(title.isEmpty ? String(localized: "без названия") : title)
                 Ссылка: \(url)
 
                 \(limited)\(suffix)
@@ -108,7 +108,7 @@ nonisolated enum LinkReaderTool {
 
         let (data, response) = try await ToolSupport.fetch(url, timeout: timeout)
         guard let html = WebText.decode(data, response: response) else {
-            let type = (response as? HTTPURLResponse)?.mimeType ?? "неизвестный"
+            let type = (response as? HTTPURLResponse)?.mimeType ?? String(localized: "неизвестный")
             throw ToolFailure.unsupportedContent(type)
         }
 

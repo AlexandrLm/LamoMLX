@@ -12,7 +12,7 @@ struct BenchmarkView: View {
     @State private var showsUnloadConfirmation = false
 
     var body: some View {
-        SettingsScreen(title: "Бенчмарк") {
+        SettingsScreen(title: String(localized: "Бенчмарк")) {
             VStack(spacing: 12) {
                 hero
                 modelsSection
@@ -33,20 +33,20 @@ struct BenchmarkView: View {
             Task { await runner.stopAndWait() }
         }
         .confirmationDialog(
-            "Выгрузить активную модель?",
+            String(localized: "Выгрузить активную модель?"),
             isPresented: $showsUnloadConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Выгрузить и начать") {
+            Button(String(localized: "Выгрузить и начать")) {
                 Task {
                     await model.releaseModel()
                     guard !model.isReady else { return }
                     runner.start(models: selectedModels)
                 }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(String(localized: "Отмена"), role: .cancel) {}
         } message: {
-            Text("Это освободит память для теста. История диалога сохранится.")
+            Text(String(localized: "Это освободит память для теста. История диалога сохранится."))
         }
     }
 
@@ -54,13 +54,13 @@ struct BenchmarkView: View {
 
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: "Проверка",
-            title: "Сравнение моделей",
+            eyebrow: String(localized: "Проверка"),
+            title: String(localized: "Сравнение моделей"),
             summary:
-                "Одинаковые задания и жадное декодирование. Скорость, память и качество измеряются на устройстве, без сети.",
+                String(localized: "Одинаковые задания и жадное декодирование. Скорость, память и качество измеряются на устройстве, без сети."),
             status: runner.isRunning
                 ? SettingsHeroStatus(
-                    label: "Идёт тест",
+                    label: String(localized: "Идёт тест"),
                     tint: LAMColor.textPrimary,
                     isActive: true
                 )
@@ -68,7 +68,7 @@ struct BenchmarkView: View {
         ) {
             LAMTag(text: "suite \(BenchmarkSuite.version)")
                 .fixedSize()
-            LAMTag(text: "\(BenchmarkSuite.cases.count) заданий")
+            LAMTag(text: String(localized: "\(BenchmarkSuite.cases.count) заданий"))
                 .fixedSize()
             LAMTag(text: "temperature 0")
                 .fixedSize()
@@ -91,14 +91,14 @@ struct BenchmarkView: View {
 
     private var modelsSection: some View {
         BenchmarkCard(
-            title: "Модели",
+            title: String(localized: "Модели"),
             icon: "cpu",
             subtitle: downloadedModels.isEmpty
                 ? nil
-                : "\(selectedModels.count) из \(downloadedModels.count)",
+                : String(localized: "\(selectedModels.count) из \(downloadedModels.count)"),
             footer: downloadedModels.isEmpty
                 ? nil
-                : "Тест запускается для выбранных скачанных моделей."
+                : String(localized: "Тест запускается для выбранных скачанных моделей.")
         ) {
             if downloadedModels.isEmpty {
                 emptyModels
@@ -115,7 +115,7 @@ struct BenchmarkView: View {
                             allSelected ? [] : Set(downloadedModels.map(\.id))
                     } label: {
                         Label(
-                            allSelected ? "Снять выбор" : "Выбрать все",
+                            allSelected ? String(localized: "Снять выбор") : String(localized: "Выбрать все"),
                             systemImage: allSelected
                                 ? "minus.square" : "checkmark.square"
                         )
@@ -132,11 +132,11 @@ struct BenchmarkView: View {
             LAMIconTile(systemName: "arrow.down.circle", side: 36)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("Нет скачанных моделей")
+                Text(String(localized: "Нет скачанных моделей"))
                     .font(.system(.footnote, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
 
-                Text("Скачайте хотя бы один чекпойнт в разделе «Модели».")
+                Text(String(localized: "Скачайте хотя бы один чекпойнт в разделе «Модели»."))
                     .font(LAMFont.mono(10))
                     .foregroundStyle(LAMColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -241,7 +241,7 @@ struct BenchmarkView: View {
     }
 
     private var activeBadge: some View {
-        Text("Активна")
+        Text(String(localized: "Активна"))
             .font(.system(size: 8, weight: .medium, design: .monospaced))
             .tracking(0.6)
             .textCase(.uppercase)
@@ -264,11 +264,11 @@ struct BenchmarkView: View {
 
     private var testSection: some View {
         BenchmarkCard(
-            title: "Задания",
+            title: String(localized: "Задания"),
             icon: "list.number",
-            subtitle: "\(BenchmarkSuite.cases.count) · одинаковы для всех",
+            subtitle: String(localized: "\(BenchmarkSuite.cases.count) · одинаковы для всех"),
             footer:
-                "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K, до \(BenchmarkSuite.settings.maxTokens) токенов."
+                String(localized: "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K, до \(BenchmarkSuite.settings.maxTokens) токенов.")
         ) {
             VStack(spacing: 0) {
                 ForEach(Array(BenchmarkSuite.cases.enumerated()), id: \.element.id) {
@@ -294,13 +294,13 @@ struct BenchmarkView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(testCase.title)
+                    Text(testCase.displayTitle)
                         .font(LAMFont.label(12.5))
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Spacer(minLength: 8)
 
-                    Text(testCase.category.rawValue)
+                    Text(testCase.category.title)
                         .font(LAMFont.micro(9))
                         .tracking(0.6)
                         .textCase(.uppercase)
@@ -318,7 +318,7 @@ struct BenchmarkView: View {
                     Image(systemName: "checkmark.seal")
                         .font(.system(size: 8, weight: .medium))
 
-                    Text("Проверка: \(testCase.check.expectedDescription)")
+                    Text(String(localized: "Проверка: \(testCase.check.expectedDescription)"))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
@@ -332,11 +332,11 @@ struct BenchmarkView: View {
 
     private var runSection: some View {
         BenchmarkCard(
-            title: "Запуск",
+            title: String(localized: "Запуск"),
             icon: "play",
             footer: model.isReady
-                ? "Перед тестом активная модель будет выгружена из памяти. Диалог сохранится."
-                : "Модели загружаются последовательно; это может занять несколько минут."
+                ? String(localized: "Перед тестом активная модель будет выгружена из памяти. Диалог сохранится.")
+                : String(localized: "Модели загружаются последовательно; это может занять несколько минут.")
         ) {
             if runner.isRunning {
                 runningContent
@@ -368,7 +368,7 @@ struct BenchmarkView: View {
             Button {
                 startBenchmark()
             } label: {
-                Label("Запустить бенчмарк", systemImage: "play.fill")
+                Label(String(localized: "Запустить бенчмарк"), systemImage: "play.fill")
             }
             .buttonStyle(LAMPrimaryButtonStyle())
             .disabled(
@@ -376,7 +376,7 @@ struct BenchmarkView: View {
             )
 
             if model.isGenerating || model.isBusy {
-                Text("Дождитесь завершения текущей работы модели.")
+                Text(String(localized: "Дождитесь завершения текущей работы модели."))
                     .font(LAMFont.mono(10))
                     .foregroundStyle(LAMColor.textSecondary)
             }
@@ -390,7 +390,7 @@ struct BenchmarkView: View {
 
                 Text(
                     runner.currentModelTitle.isEmpty
-                        ? "Подготовка" : runner.currentModelTitle
+                        ? String(localized: "Подготовка") : runner.currentModelTitle
                 )
                 .font(LAMFont.label(13))
                 .foregroundStyle(LAMColor.textPrimary)
@@ -421,7 +421,7 @@ struct BenchmarkView: View {
                     .monospacedDigit()
             }
 
-            Button(runner.isStopping ? "Останавливаем…" : "Остановить") {
+            Button(runner.isStopping ? String(localized: "Останавливаем…") : String(localized: "Остановить")) {
                 runner.stop()
             }
             .buttonStyle(LAMSecondaryButtonStyle(compact: true))
@@ -435,24 +435,24 @@ struct BenchmarkView: View {
 
     private var runningStatus: String {
         if runner.isLoadingModel {
-            return "Загрузка модели… \(Int(runner.modelLoadProgress * 100))%"
+            return String(localized: "Загрузка модели… \(Int(runner.modelLoadProgress * 100))%")
         }
         return runner.currentCaseTitle.isEmpty
-            ? "Подготовка к заданию…" : runner.currentCaseTitle
+            ? String(localized: "Подготовка к заданию…") : runner.currentCaseTitle
     }
 
     private var runReadyTitle: String {
-        if downloadedModels.isEmpty { return "Сначала скачайте модель" }
-        if selectedModels.isEmpty { return "Выберите хотя бы одну модель" }
-        return "Готово к запуску"
+        if downloadedModels.isEmpty { return String(localized: "Сначала скачайте модель") }
+        if selectedModels.isEmpty { return String(localized: "Выберите хотя бы одну модель") }
+        return String(localized: "Готово к запуску")
     }
 
     private var runReadyDetail: String {
         guard !selectedModels.isEmpty else {
-            return "\(BenchmarkSuite.cases.count) заданий, около минуты на модель."
+            return String(localized: "\(BenchmarkSuite.cases.count) заданий, около минуты на модель.")
         }
-        return
-            "\(MetricsFormatter.plural(selectedModels.count, one: "модель", few: "модели", many: "моделей")) · \(BenchmarkSuite.cases.count) заданий"
+        return String(localized: "\(selectedModels.count) моделей") + " · "
+            + String(localized: "\(BenchmarkSuite.cases.count) заданий")
     }
 
     // MARK: - Results
@@ -465,10 +465,10 @@ struct BenchmarkView: View {
             let ttft = result.timeToFirstToken.formatted(
                 .number.precision(.fractionLength(2)))
             lines.append(
-                "\(result.model.title): \(result.score)/\(result.caseCount), \(speed) ток/с, TTFT \(ttft) с"
+                String(localized: "\(result.model.title): \(result.score)/\(result.caseCount), \(speed) ток/с, TTFT \(ttft) с")
             )
             if let error = result.error {
-                lines.append("  ошибка: \(error)")
+                lines.append(String(localized: "  ошибка: \(error)"))
             }
         }
         return lines.joined(separator: "\n")
@@ -485,19 +485,14 @@ struct BenchmarkView: View {
 
     private var resultsSection: some View {
         BenchmarkCard(
-            title: "Результаты",
+            title: String(localized: "Результаты"),
             icon: "chart.bar",
             subtitle: runner.results.isEmpty
                 ? nil
-                : MetricsFormatter.plural(
-                    runner.results.count,
-                    one: "модель",
-                    few: "модели",
-                    many: "моделей"
-                ),
+                : String(localized: "\(runner.results.count) моделей"),
             footer: runner.results.isEmpty
                 ? nil
-                : "Балл — пройденные задания. Скорость и TTFT — средние; раскройте «По заданиям», чтобы увидеть ответы и ошибки. Первый запуск может быть медленнее из-за прогрева MLX."
+                : String(localized: "Балл — пройденные задания. Скорость и TTFT — средние; раскройте «По заданиям», чтобы увидеть ответы и ошибки. Первый запуск может быть медленнее из-за прогрева MLX.")
         ) {
             if runner.results.isEmpty {
                 emptyResults
@@ -518,7 +513,7 @@ struct BenchmarkView: View {
 
                     ShareLink(item: resultsText) {
                         Label(
-                            "Поделиться результатами",
+                            String(localized: "Поделиться результатами"),
                             systemImage: "square.and.arrow.up"
                         )
                     }
@@ -533,12 +528,12 @@ struct BenchmarkView: View {
             LAMIconTile(systemName: "chart.bar.xaxis", side: 36)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("Пока нечего сравнивать")
+                Text(String(localized: "Пока нечего сравнивать"))
                     .font(.system(.footnote, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(
-                    "Запустите тест, чтобы увидеть баллы, скорость и память по каждой модели."
+                    String(localized: "Запустите тест, чтобы увидеть баллы, скорость и память по каждой модели.")
                 )
                 .font(LAMFont.mono(10))
                 .foregroundStyle(LAMColor.textTertiary)

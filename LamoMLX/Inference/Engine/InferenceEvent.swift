@@ -60,13 +60,13 @@ extension ToolActivity {
     nonisolated var title: String {
         switch name {
         case AgentToolName.webSearch.rawValue:
-            return "Поиск в интернете"
+            return String(localized: "Поиск в интернете")
         case AgentToolName.openLink.rawValue:
-            return "Открываю ссылку"
+            return String(localized: "Открываю ссылку")
         case AgentToolName.weather.rawValue:
-            return "Смотрю погоду"
+            return String(localized: "Смотрю погоду")
         default:
-            return "Инструмент"
+            return String(localized: "Инструмент")
         }
     }
 
@@ -112,9 +112,9 @@ nonisolated enum InferenceError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .notLoaded:
-            "Модель ещё не загружена."
+            String(localized: "Модель ещё не загружена.")
         case .alreadyLoaded:
-            "Уже загружена другая модель. Выгрузите её перед загрузкой новой."
+            String(localized: "Уже загружена другая модель. Выгрузите её перед загрузкой новой.")
         }
     }
 }

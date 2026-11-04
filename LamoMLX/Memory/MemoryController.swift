@@ -45,6 +45,7 @@ final class MemoryController {
     @ObservationIgnored private var jobTask: Task<Void, Never>?
     @ObservationIgnored private var idleUnloadTask: Task<Void, Never>?
     @ObservationIgnored private var prepareTask: Task<Void, Never>?
+    @ObservationIgnored private var backfillInFlight = false
     #if os(macOS)
         @ObservationIgnored private var memoryPressureSource: DispatchSourceMemoryPressure?
     #endif
@@ -64,7 +65,7 @@ final class MemoryController {
 
         if store == nil {
             embeddingState = .unavailable
-            lastError = "Не удалось открыть базу памяти."
+            lastError = String(localized: "Не удалось открыть базу памяти.")
         } else if MemoryEmbeddingService.isDownloaded(
             modelID: self.settings.embeddingModelID)
         {
@@ -126,6 +127,13 @@ final class MemoryController {
         {
             scheduleEmbeddingBuild()
         }
+        if settings.isEnabled, settings.indexHistory,
+            !previous.isEnabled || !previous.indexHistory
+        {
+            Task { [weak self] in
+                await self?.backfillHistory()
+            }
+        }
         if previous.retentionDays != settings.retentionDays {
             Task { [weak self] in
                 await self?.consolidateIfNeeded(force: true)
@@ -152,6 +160,7 @@ final class MemoryController {
         resumePendingJobs()
         prepareEmbeddingsInBackground()
         Task { [weak self] in
+            await self?.backfillHistory()
             await self?.consolidateIfNeeded()
         }
     }
@@ -283,16 +292,50 @@ final class MemoryController {
         let operation: @MainActor () async -> String? = { [weak self] in
             guard let self, let store = self.store else { return nil }
             do {
-                guard try await store.activeCount() > 0 else { return nil }
-                let budget = min(
+                let activeCount = try await store.activeCount()
+                let chunkCount =
+                    self.settings.historyRetrieval ? try await store.chunkCount() : 0
+                guard activeCount > 0 || chunkCount > 0 else { return nil }
+
+                let totalBudget = min(
                     self.settings.retrievalTokenBudget,
                     max(120, contextTokenLimit / 10))
-                let ranked = try await self.retrieve(
-                    query: query, store: store, budget: budget)
-                guard !ranked.isEmpty else { return nil }
-                let ids = ranked.prefix(6).map(\.memory.id)
-                _ = try? await store.markAccessed(Array(ids))
-                return MemoryContextBuilder.build(ranked, budgetTokens: budget)
+                let historyBudget: Int
+                if self.settings.historyRetrieval, chunkCount > 0 {
+                    historyBudget =
+                        activeCount > 0
+                        ? min(totalBudget, min(320, max(200, totalBudget * 3 / 5)))
+                        : totalBudget
+                } else {
+                    historyBudget = 0
+                }
+                let memoryBudget = max(0, totalBudget - historyBudget)
+
+                let rankedMemories =
+                    activeCount > 0
+                    ? try await self.retrieve(
+                        query: query, store: store, budget: memoryBudget) : []
+                let rankedChunks: [RankedChunk]
+                if historyBudget > 0, chunkCount > 0 {
+                    rankedChunks = try await self.retrieveChunks(
+                        query: query,
+                        store: store,
+                        conversationID: conversationID)
+                } else {
+                    rankedChunks = []
+                }
+                guard !rankedMemories.isEmpty || !rankedChunks.isEmpty else { return nil }
+
+                let ids = rankedMemories.prefix(6).map(\.memory.id)
+                if !ids.isEmpty {
+                    _ = try? await store.markAccessed(Array(ids))
+                }
+                let memoryBlock = MemoryContextBuilder.build(
+                    rankedMemories, budgetTokens: memoryBudget)
+                let historyBlock = ConversationContextBuilder.build(
+                    rankedChunks, budgetTokens: historyBudget)
+                let blocks = [historyBlock, memoryBlock].compactMap { $0 }
+                return blocks.isEmpty ? nil : blocks.joined(separator: "\n\n")
             } catch {
                 self.log(error)
                 return nil
@@ -366,6 +409,85 @@ final class MemoryController {
             mode: .keywordOnly)
     }
 
+    private func retrieveChunks(
+        query: String,
+        store: MemoryStore,
+        conversationID: UUID?
+    ) async throws -> [RankedChunk] {
+        guard settings.historyRetrieval else { return [] }
+        let chunks = try await store.chunks(excluding: conversationID, limit: 5_000)
+        guard !chunks.isEmpty else { return [] }
+        let ftsHits = try await store.searchChunksFTS(query, limit: 200)
+        let keywordScores = Dictionary(
+            uniqueKeysWithValues: ftsHits.map { ($0.chunk.id, $0.rawBM25) })
+        let recentFallback =
+            MemoryQueryAnalyzer.isMemoryQuestion(query)
+            ? chunks.prefix(3).map {
+                RankedChunk(chunk: $0, score: 0.5, semantic: 0)
+            } : []
+
+        func finish(_ ranked: [RankedChunk]) -> [RankedChunk] {
+            ranked.isEmpty ? recentFallback : ranked
+        }
+
+        if settings.semanticRetrieval,
+            let space = try await store.activeSpace(
+                for: .embeddingGemma,
+                modelID: settings.embeddingModelID,
+                dim: settings.embeddingDimensions)
+        {
+            if embeddingState != .ready {
+                await loadEmbedderIfPossible()
+            }
+            if embeddingState == .ready {
+                do {
+                    let vector = try await cachedQueryVector(
+                        query, space: space, kind: .embeddingGemma)
+                    let vectors = try await store.activeChunkEmbeddings(space: space)
+                    touchEmbedding()
+                    return finish(
+                        ConversationRanker().rank(
+                            query: query,
+                            chunks: chunks,
+                            vectors: vectors,
+                            queryVector: vector,
+                            keywordScores: keywordScores,
+                            mode: .embeddingGemma))
+                } catch {
+                    log(error)
+                }
+            }
+        }
+
+        if settings.naturalLanguageFallback,
+            let embedder = NaturalLanguageEmbedder.make(for: query),
+            let space = try await store.activeSpace(
+                for: .naturalLanguage,
+                modelID: embedder.modelID,
+                dim: embedder.dimension),
+            let queryVector = embedder.embed(query)
+        {
+            let vectors = try await store.activeChunkEmbeddings(space: space)
+            return finish(
+                ConversationRanker().rank(
+                    query: query,
+                    chunks: chunks,
+                    vectors: vectors,
+                    queryVector: queryVector,
+                    keywordScores: keywordScores,
+                    mode: .naturalLanguage))
+        }
+
+        return finish(
+            ConversationRanker().rank(
+                query: query,
+                chunks: chunks,
+                vectors: [:],
+                queryVector: nil,
+                keywordScores: keywordScores,
+                mode: .keywordOnly))
+    }
+
     private func cachedQueryVector(
         _ query: String, space: MemoryEmbeddingSpace, kind: MemoryEmbeddingProviderID
     ) async throws -> [Float] {
@@ -412,6 +534,87 @@ final class MemoryController {
             _ = try? await store.enqueue(job)
             self.drainJobs()
         }
+    }
+
+    // MARK: - Conversation index
+
+    /// Indexes the last successful exchange without an LLM. This is what makes
+    /// a one-message chat recallable; fact extraction is a separate channel.
+    func indexTurn(conversationID: UUID, messages: [ChatMessage]) {
+        guard isEnabled, settings.indexHistory else { return }
+        guard let chunk = ConversationChunkBuilder.liveChunk(
+            conversationID: conversationID, messages: messages)
+        else { return }
+        Task { [weak self] in
+            guard let self, let store = self.store else { return }
+            _ = try? await store.insertChunk(chunk)
+            await self.indexChunksIfNeeded(store: store, chunkIDs: [chunk.id])
+            await self.refreshStats()
+        }
+    }
+
+    /// Turning memory off for a chat removes its derived dialogue index. Facts
+    /// are separate and are not deleted by this call.
+    func removeConversationChunks(conversationID: UUID) async {
+        guard let store else { return }
+        try? await store.deleteChunks(conversationID: conversationID)
+        await refreshStats()
+    }
+
+    /// A retry replaces the assistant answer, so the old excerpt must not stay
+    /// searchable.
+    func removeTurnChunk(conversationID: UUID, messageIndex: Int) {
+        guard let store else { return }
+        Task { [weak self] in
+            try? await store.deleteChunks(
+                conversationID: conversationID, containingMessageIndex: messageIndex)
+            await self?.refreshStats()
+        }
+    }
+
+    /// Builds the raw-dialogue index for every conversation that has memory
+    /// enabled. No LLM calls; message chunks are deterministic.
+    @discardableResult
+    func backfillHistory(force: Bool = false) async -> Int {
+        guard isEnabled, settings.indexHistory, let store,
+            !backfillInFlight
+        else { return 0 }
+        backfillInFlight = true
+        defer { backfillInFlight = false }
+        let previousWorking = isWorking
+        if force { isWorking = true }
+        defer {
+            if force { isWorking = previousWorking }
+        }
+
+        let conversations = historyStore.load()
+        var inserted: [UUID] = []
+        for conversation in conversations {
+            guard settings.isEnabled(for: conversation) else { continue }
+            let start =
+                force
+                ? 0
+                : ((try? await store.indexState(conversationID: conversation.id)) ?? 0)
+            guard conversation.messages.count > start else { continue }
+            let result = ConversationChunkBuilder.storedChunks(
+                for: conversation, startingAt: start, limit: 5_000)
+            do {
+                let ids = try await store.insertChunks(result.chunks)
+                inserted.append(contentsOf: ids)
+                if result.processedCount > start {
+                    try await store.setIndexState(
+                        conversationID: conversation.id,
+                        processedCount: result.processedCount)
+                }
+            } catch {
+                log(error)
+            }
+        }
+        if !inserted.isEmpty {
+            await indexChunksIfNeeded(store: store, chunkIDs: inserted)
+        }
+        await refreshStats()
+        return inserted.count
     }
 
     /// Explicit "Запомни…" command. Sensitive text needs confirmation first.
@@ -767,6 +970,7 @@ final class MemoryController {
         if indexAfter {
             await indexIfNeeded(store: store)
             await indexNaturalLanguage(store: store)
+            await indexChunksIfNeeded(store: store)
         }
         await enforceLimit(store: store)
         await refreshStats()
@@ -778,6 +982,7 @@ final class MemoryController {
         guard let store else { return }
         await indexIfNeeded(store: store)
         await indexNaturalLanguage(store: store)
+        await indexChunksIfNeeded(store: store)
         await refreshStats()
     }
 
@@ -855,6 +1060,7 @@ final class MemoryController {
         isWorking = true
         defer { isWorking = false }
         await indexIfNeeded(store: store)
+        await indexChunksIfNeeded(store: store)
         await refreshStats()
     }
 
@@ -876,6 +1082,116 @@ final class MemoryController {
                 try await store.storeEmbedding(
                     memoryID: item.id, space: space, vector: vector)
             }
+        }
+    }
+
+    private func indexChunksIfNeeded(
+        store: MemoryStore, chunkIDs: [UUID]? = nil
+    ) async {
+        var primaryWorked = false
+        if settings.semanticRetrieval,
+            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+        {
+            if embeddingState != .ready {
+                await loadEmbedderIfPossible()
+            }
+            if embeddingState == .ready {
+                do {
+                    var space = try await store.activeSpace(
+                        for: .embeddingGemma,
+                        modelID: settings.embeddingModelID,
+                        dim: settings.embeddingDimensions)
+                    if space == nil {
+                        await indexIfNeeded(store: store)
+                        space = try await store.activeSpace(
+                            for: .embeddingGemma,
+                            modelID: settings.embeddingModelID,
+                            dim: settings.embeddingDimensions)
+                    }
+                    if let space {
+                        let ids: [UUID]
+                        if let chunkIDs {
+                            ids = chunkIDs
+                        } else {
+                            ids = try await store.missingChunkIDs(space: space)
+                        }
+                        if !ids.isEmpty {
+                            try await embedChunks(ids: ids, into: space, store: store)
+                        }
+                        primaryWorked = true
+                    }
+                } catch {
+                    log(error)
+                }
+            }
+        }
+        if !primaryWorked, let chunkIDs {
+            await indexChunkNaturalLanguage(store: store, chunkIDs: chunkIDs)
+        }
+    }
+
+    private func embedChunks(
+        ids: [UUID], into space: MemoryEmbeddingSpace, store: MemoryStore
+    ) async throws {
+        let chunks = try await store.chunks(ids: ids)
+        guard !chunks.isEmpty else { return }
+        for start in stride(
+            from: 0, to: chunks.count, by: MemoryEmbeddingRecipe.maxBatchSize)
+        {
+            let end = min(start + MemoryEmbeddingRecipe.maxBatchSize, chunks.count)
+            let batch = Array(chunks[start..<end])
+            let vectors = try await embedding.embed(
+                batch.map(\.text), as: .document, dimension: space.dim)
+            for (chunk, vector) in zip(batch, vectors) {
+                try await store.storeChunkEmbedding(
+                    chunkID: chunk.id, space: space, vector: vector)
+            }
+        }
+    }
+
+    private func indexChunkNaturalLanguage(
+        store: MemoryStore, chunkIDs: [UUID]? = nil
+    ) async {
+        guard settings.naturalLanguageFallback else { return }
+        let chunks: [ConversationChunk]
+        if let chunkIDs {
+            chunks = (try? await store.chunks(ids: chunkIDs)) ?? []
+        } else {
+            chunks = (try? await store.chunks(limit: 5_000)) ?? []
+        }
+        var groups: [String: (embedder: NaturalLanguageEmbedder, items: [ConversationChunk])] = [:]
+        for chunk in chunks {
+            guard let embedder = NaturalLanguageEmbedder.make(for: chunk.text) else {
+                continue
+            }
+            var group = groups[embedder.modelID] ?? (embedder, [])
+            group.items.append(chunk)
+            groups[embedder.modelID] = group
+        }
+
+        for (_, group) in groups {
+            let space: MemoryEmbeddingSpace
+            if let active = try? await store.activeSpace(
+                for: .naturalLanguage,
+                modelID: group.embedder.modelID,
+                dim: group.embedder.dimension)
+            {
+                space = active
+            } else if let building = try? await store.beginSpace(
+                provider: .naturalLanguage,
+                modelID: group.embedder.modelID,
+                dim: group.embedder.dimension)
+            {
+                space = building
+            } else {
+                continue
+            }
+            for chunk in group.items {
+                guard let vector = group.embedder.embed(chunk.text) else { continue }
+                _ = try? await store.storeChunkEmbedding(
+                    chunkID: chunk.id, space: space, vector: vector)
+            }
+            _ = try? await store.activateSpace(space, requireComplete: false)
         }
     }
 

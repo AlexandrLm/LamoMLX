@@ -87,7 +87,7 @@ struct ModelFamilyTile: View {
         if let progress = downloadProgress {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 8) {
-                    Text("Скачивается")
+                    Text(String(localized: "Скачивается"))
                         .font(LAMFont.micro(9.5))
                         .foregroundStyle(LAMColor.textSecondary)
 
@@ -122,7 +122,7 @@ struct ModelFamilyTile: View {
         }
         .accessibilityElement()
         .accessibilityLabel(
-            "Скачано \(downloadedCount) из \(family.variants.count) вариантов"
+            String(localized: "Скачано \(downloadedCount) из \(family.variants.count) вариантов")
         )
     }
 
@@ -161,15 +161,15 @@ struct ModelFamilyTile: View {
 
     private var statusText: String {
         if let activeVariant {
-            return "активна · \(activeVariant.shortTitle)"
+            return String(localized: "активна · \(activeVariant.shortTitle)")
         }
         if downloadedCount == 0 {
-            return "не скачана"
+            return String(localized: "не скачана")
         }
         if downloadedCount == family.variants.count {
-            return "все варианты"
+            return String(localized: "все варианты")
         }
-        return "скачано \(downloadedCount) из \(family.variants.count)"
+        return String(localized: "скачано \(downloadedCount) из \(family.variants.count)")
     }
 
     private var downloadProgress: Double? {

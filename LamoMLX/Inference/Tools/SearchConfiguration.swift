@@ -16,8 +16,8 @@ nonisolated struct SearchConfiguration: Codable, Equatable, Sendable {
 
         var note: String {
             switch self {
-            case .duckDuckGo: "Без настройки и ключей"
-            case .searXNG: "Нужен публичный HTTPS-инстанс"
+            case .duckDuckGo: String(localized: "Без настройки и ключей")
+            case .searXNG: String(localized: "Нужен публичный HTTPS-инстанс")
             }
         }
     }

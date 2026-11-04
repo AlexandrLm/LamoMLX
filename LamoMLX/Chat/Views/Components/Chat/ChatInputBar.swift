@@ -36,7 +36,7 @@ struct ChatInputBar: View {
     }
 
     private var placeholder: String {
-        canAttachImages ? "Сообщение или изображение" : "Сообщение"
+        canAttachImages ? String(localized: "Сообщение или изображение") : String(localized: "Сообщение")
     }
 
     private var isActive: Bool { isGenerating || canSend }
@@ -110,14 +110,7 @@ struct ChatInputBar: View {
             .padding(.vertical, 12)
         }
         .glassSurface(in: fieldShape)
-        .overlay {
-            ComposerRing(
-                radius: LAMRadius.composer,
-                isFocused: isFocused,
-                isGenerating: isGenerating,
-                animated: !reduceMotion
-            )
-        }
+
         .shadow(
             color: LAMColor.signal.opacity(isGenerating ? 0.24 : 0),
             radius: 16
@@ -165,7 +158,7 @@ struct ChatInputBar: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
-                .accessibilityLabel("Удалить изображение")
+                .accessibilityLabel(String(localized: "Удалить изображение"))
             }
     }
 
@@ -189,7 +182,7 @@ struct ChatInputBar: View {
         .buttonStyle(.plain)
         .glassSurface(in: Circle(), interactive: true)
         .disabled(isGenerating || images.count >= maxAttachments)
-        .accessibilityLabel("Прикрепить изображение")
+        .accessibilityLabel(String(localized: "Прикрепить изображение"))
     }
 
     private var actionButton: some View {
@@ -225,7 +218,7 @@ struct ChatInputBar: View {
         .disabled(isGenerating ? isStopping : !canSend)
         .animation(.spring(response: 0.3, dampingFraction: 0.72), value: isActive)
         .animation(.snappy(duration: 0.2), value: isStopping)
-        .accessibilityLabel(isGenerating ? "Остановить" : "Отправить")
+        .accessibilityLabel(isGenerating ? String(localized: "Остановить") : String(localized: "Отправить"))
     }
 
     private func send() {
@@ -234,51 +227,6 @@ struct ChatInputBar: View {
     }
 }
 
-// MARK: - Рамка с «кометой»
-
-/// Фокус — тонкая signal-рамка; генерация — бегущий по периметру градиент.
-/// В покое рамки нет: у Liquid Glass есть собственная кромка.
-private struct ComposerRing: View {
-    let radius: CGFloat
-    let isFocused: Bool
-    let isGenerating: Bool
-    let animated: Bool
-
-    private let period: TimeInterval = 2.8
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-
-        ZStack {
-            shape
-                .strokeBorder(LAMColor.signal.opacity(isGenerating ? 0.28 : 0.5), lineWidth: 1)
-                .opacity(isFocused || isGenerating ? 1 : 0)
-
-            if isGenerating {
-                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !animated)) { context in
-                    let t = context.date.timeIntervalSinceReferenceDate
-                    let turn = animated ? t.truncatingRemainder(dividingBy: period) / period : 0.0
-
-                    shape.strokeBorder(
-                        AngularGradient(
-                            gradient: Gradient(stops: [
-                                .init(color: LAMColor.signal.opacity(0), location: 0.0),
-                                .init(color: LAMColor.signal.opacity(0), location: 0.55),
-                                .init(color: LAMColor.signal, location: 0.96),
-                                .init(color: LAMColor.signal.opacity(0), location: 1.0),
-                            ]),
-                            center: .center,
-                            angle: .degrees(turn * 360)
-                        ),
-                        lineWidth: 1.6
-                    )
-                }
-                .transition(.opacity)
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
 
 // MARK: - Liquid Glass helpers
 

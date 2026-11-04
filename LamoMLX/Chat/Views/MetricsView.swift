@@ -58,11 +58,11 @@ struct MetricsView: View {
             }
             .scrollIndicators(.hidden)
             .background(Color.screenBackground.ignoresSafeArea())
-            .navigationTitle("Показатели")
+            .navigationTitle(String(localized: "Показатели"))
             .modifier(MetricsNavigationChrome())
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") {
+                    Button(String(localized: "Готово")) {
                         dismiss()
                     }
                     .font(.system(.footnote, weight: .medium))
@@ -102,10 +102,9 @@ struct MetricsView: View {
             LAMDivider()
 
             Text(
-                "Токены контекста и KV-кэш — оценка по конфигурации модели. "
-                    + "Сгенерированные токены и скорость приходят от движка. "
-                    + "Энергия — системный счётчик Darwin; если он недоступен, "
-                    + "остаются батарея и нагрев."
+                String(
+                    localized: "Токены контекста и KV-кэш — оценка по конфигурации модели. Сгенерированные токены и скорость приходят от движка. Энергия — системный счётчик Darwin; если он недоступен, остаются батарея и нагрев."
+                )
             )
             .font(.system(.caption2, design: .monospaced))
             .foregroundStyle(LAMColor.textTertiary)

@@ -18,7 +18,7 @@ struct ModelPhaseStyle {
             dot = LAMColor.textTertiary
             isActive = false
         case .downloading(let progress):
-            label = "\(String(localized: "Скачивание")) \(Int(progress * 100))%"
+            label = String(localized: "\(String(localized: "Скачивание")) \(Int(progress * 100))%")
             fill = LAMColor.surfaceMuted
             text = LAMColor.textSecondary
             dot = LAMColor.signal

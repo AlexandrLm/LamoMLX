@@ -4,7 +4,7 @@ struct MemoryKindBadge: View {
     let kind: MemoryKind
 
     var body: some View {
-        Text(kind == .semantic ? "факт" : "событие")
+        Text(kind == .semantic ? String(localized: "факт") : String(localized: "событие"))
             .font(LAMFont.micro(9))
             .tracking(0.8)
             .textCase(.uppercase)
@@ -34,7 +34,7 @@ struct MemoryItemRow: View {
                     MemoryKindBadge(kind: item.kind)
 
                     Text(
-                        "важность \(item.importance.formatted(.number.precision(.fractionLength(1))))"
+                        String(localized: "важность \(item.importance.formatted(.number.precision(.fractionLength(1))))")
                     )
                     .font(LAMFont.micro(9))
                     .foregroundStyle(LAMColor.textTertiary)

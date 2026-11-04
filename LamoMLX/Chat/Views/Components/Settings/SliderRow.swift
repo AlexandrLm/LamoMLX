@@ -38,8 +38,8 @@ struct SliderRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Вернуть значение по умолчанию")
-                    .accessibilityLabel("Вернуть значение по умолчанию")
+                    .help(String(localized: "Вернуть значение по умолчанию"))
+                    .accessibilityLabel(String(localized: "Вернуть значение по умолчанию"))
                 }
 
                 Text(valueText)

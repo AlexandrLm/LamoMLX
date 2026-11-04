@@ -10,8 +10,8 @@
 > `docs/LAM_MEMORY_IMPLEMENTATION_PLAN.md`: GRDB/`memory.sqlite`, FTS5,
 > пространства эмбеддингов, `MemoryEmbeddingService` на `MLXEmbedders`,
 > `complete(prompt:maxTokens:)`, извлечение/дедупликация/privacy filter,
-> retrieval и экраны памяти. Проверено: macOS и iOS Simulator builds,
-> 186 юнит-тестов, `--memory-smoke-test` (FTS/очередь; embedding-ветка ждёт
+> retrieval, индекс прошлых диалогов без LLM и экраны памяти. Проверено: macOS и iOS Simulator builds,
+> 198 юнит-тестов, `--memory-smoke-test` (FTS/очередь; embedding-ветка ждёт
 > скачанную модель). Осталось до релиза: spike EmbeddingGemma на реальном
 > iPhone (RAM/latency/cosine), замеры 2–5 тыс. записей, калибровка порогов
 > дедупликации и проверка голосом/скринридером.

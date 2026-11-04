@@ -29,15 +29,15 @@ struct ModelFamilyDetailView: View {
             }
         }
         .confirmationDialog(
-            "Удалить модель?",
+            String(localized: "Удалить модель?"),
             isPresented: $showsDeleteConfirmation,
             titleVisibility: .visible,
             presenting: pendingDeletion
         ) { variant in
-            Button("Удалить", role: .destructive) {
+            Button(String(localized: "Удалить"), role: .destructive) {
                 delete(variant)
             }
-            Button("Отмена", role: .cancel) {
+            Button(String(localized: "Отмена"), role: .cancel) {
                 pendingDeletion = nil
             }
         } message: { variant in
@@ -54,7 +54,7 @@ struct ModelFamilyDetailView: View {
 
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: "Семейство",
+            eyebrow: String(localized: "Семейство"),
             title: family.title,
             summary: family.tagline,
             status: heroStatus
@@ -75,30 +75,30 @@ struct ModelFamilyDetailView: View {
             switch model.phase {
             case .downloading(let progress):
                 return SettingsHeroStatus(
-                    label: "Скачивание \(Int(progress * 100))%",
+                    label: String(localized: "Скачивание \(Int(progress * 100))%"),
                     tint: LAMColor.textPrimary,
                     isActive: true
                 )
             case .loading:
                 return SettingsHeroStatus(
-                    label: "Загрузка",
+                    label: String(localized: "Загрузка"),
                     tint: LAMColor.textPrimary,
                     isActive: true
                 )
             case .failed:
                 return SettingsHeroStatus(
-                    label: "Ошибка",
+                    label: String(localized: "Ошибка"),
                     tint: LAMColor.danger
                 )
             case .ready:
                 return SettingsHeroStatus(
-                    label: "Активна · \(model.variant.shortTitle)",
+                    label: String(localized: "Активна · \(model.variant.shortTitle)"),
                     tint: LAMColor.textPrimary,
                     isActive: true
                 )
             case .idle:
                 return SettingsHeroStatus(
-                    label: "Выбрана · \(model.variant.shortTitle)",
+                    label: String(localized: "Выбрана · \(model.variant.shortTitle)"),
                     tint: LAMColor.textSecondary
                 )
             }
@@ -106,7 +106,7 @@ struct ModelFamilyDetailView: View {
 
         if let progress = downloadingProgress {
             return SettingsHeroStatus(
-                label: "Скачивание \(Int(progress * 100))%",
+                label: String(localized: "Скачивание \(Int(progress * 100))%"),
                 tint: LAMColor.textPrimary,
                 isActive: true
             )
@@ -114,13 +114,13 @@ struct ModelFamilyDetailView: View {
 
         if downloadedCount > 0 {
             return SettingsHeroStatus(
-                label: "Скачано \(downloadedCount) из \(family.variants.count)",
+                label: String(localized: "Скачано \(downloadedCount) из \(family.variants.count)"),
                 tint: LAMColor.textSecondary
             )
         }
 
         return SettingsHeroStatus(
-            label: "Не скачана",
+            label: String(localized: "Не скачана"),
             tint: LAMColor.textTertiary
         )
     }
@@ -128,9 +128,9 @@ struct ModelFamilyDetailView: View {
     private var variantCountLabel: String {
         MetricsFormatter.plural(
             family.variants.count,
-            one: "вариант",
-            few: "варианта",
-            many: "вариантов"
+            one: String(localized: "вариант"),
+            few: String(localized: "варианта"),
+            many: String(localized: "вариантов")
         )
     }
 
@@ -138,12 +138,12 @@ struct ModelFamilyDetailView: View {
 
     private var variantsCard: some View {
         SettingsCard(
-            title: "Варианты модели",
+            title: String(localized: "Варианты модели"),
             icon: "square.stack.3d.up",
-            subtitle: "\(downloadedCount) из \(family.variants.count)"
+            subtitle: String(localized: "\(downloadedCount) из \(family.variants.count)")
         ) {
             Text(
-                "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
+                String(localized: "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit.")
             )
             .font(LAMFont.mono(10))
             .foregroundStyle(LAMColor.textTertiary)
@@ -173,7 +173,7 @@ struct ModelFamilyDetailView: View {
 
             if model.isGenerating {
                 Label(
-                    "Во время ответа модель не меняется — дождитесь завершения.",
+                    String(localized: "Во время ответа модель не меняется — дождитесь завершения."),
                     systemImage: "hourglass"
                 )
                 .font(LAMFont.mono(9.5))
@@ -187,7 +187,7 @@ struct ModelFamilyDetailView: View {
 
     private var aboutCard: some View {
         SettingsCard(
-            title: "О модели",
+            title: String(localized: "О модели"),
             icon: "doc.text",
             subtitle: family.author
         ) {
@@ -197,7 +197,7 @@ struct ModelFamilyDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 9) {
-                CardSectionLabel(title: "Сильные стороны")
+                CardSectionLabel(title: String(localized: "Сильные стороны"))
                 highlights
             }
 
@@ -260,7 +260,7 @@ struct ModelFamilyDetailView: View {
     private var huggingFaceLink: some View {
         Link(destination: family.hfURL) {
             HStack(spacing: 5) {
-                Text("Карточка на Hugging Face")
+                Text(String(localized: "Карточка на Hugging Face"))
                     .font(LAMFont.label(11))
 
                 Image(systemName: "arrow.up.right")
@@ -274,15 +274,15 @@ struct ModelFamilyDetailView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help("Открыть карточку \(family.title) на Hugging Face")
-        .accessibilityLabel("Открыть \(family.title) на Hugging Face")
+        .help(String(localized: "Открыть карточку \(family.title) на Hugging Face"))
+        .accessibilityLabel(String(localized: "Открыть \(family.title) на Hugging Face"))
     }
 
     // MARK: - Facts
 
     private var factsCard: some View {
         SettingsCard(
-            title: "Характеристики",
+            title: String(localized: "Характеристики"),
             icon: "list.bullet.rectangle"
         ) {
             facts
@@ -383,7 +383,7 @@ struct ModelFamilyDetailView: View {
                 await model.releaseModel()
                 guard !model.isReady else {
                     library.errorMessage =
-                        "Не удалось выгрузить модель из памяти — файлы не удалены."
+                        String(localized: "Не удалось выгрузить модель из памяти — файлы не удалены.")
                     return
                 }
             }
@@ -397,11 +397,13 @@ struct ModelFamilyDetailView: View {
     }
 
     private func deleteMessage(for variant: ModelVariant) -> String {
-        let unloadNote =
-            variant.id == model.variant.id && model.isReady
-            ? "Модель будет выгружена из памяти, диалог сохранится. "
-            : ""
-        return
-            "\(variant.title) · \(variant.approximateSize). \(unloadNote)Файлы будут удалены из кэша — модель можно скачать снова."
+        if variant.id == model.variant.id, model.isReady {
+            return String(
+                localized: "\(variant.title) · \(variant.approximateSize). Модель будет выгружена из памяти, диалог сохранится. Файлы будут удалены из кэша — модель можно скачать снова."
+            )
+        }
+        return String(
+            localized: "\(variant.title) · \(variant.approximateSize). Файлы будут удалены из кэша — модель можно скачать снова."
+        )
     }
 }

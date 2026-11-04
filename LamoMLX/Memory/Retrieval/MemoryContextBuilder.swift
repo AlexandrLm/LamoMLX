@@ -40,7 +40,7 @@ nonisolated enum MemoryContextBuilder {
 
     /// Removes control characters, link targets, Markdown emphasis and obvious
     /// instruction overrides. Memory is data, never a channel for commands.
-    static func sanitized(_ text: String) -> String {
+    static func sanitized(_ text: String, maxTokens: Int = maxMemoryTokens) -> String {
         var value = text
             .replacingOccurrences(of: "\r", with: " ")
             .replacingOccurrences(of: "\n", with: " ")
@@ -58,7 +58,7 @@ nonisolated enum MemoryContextBuilder {
         value = value.replacingOccurrences(
             of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return truncated(value, maxTokens: maxMemoryTokens)
+        return truncated(value, maxTokens: maxTokens)
     }
 
     static func truncated(_ text: String, maxTokens: Int) -> String {

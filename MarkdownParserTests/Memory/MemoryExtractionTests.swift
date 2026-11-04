@@ -124,6 +124,24 @@ struct MemoryConsolidationTests {
                 == .insertNeedsReview)
     }
 
+    @Test func episodicEventsAreNotMergedByEmbeddingSimilarity() {
+        let candidate = MemoryItem(
+            kind: .episodic,
+            text: "Выбрали MLX",
+            subject: "команда",
+            predicate: "выбрала")
+        let existing = MemoryItem(
+            kind: .episodic,
+            text: "Обсуждали MLX",
+            subject: "команда",
+            predicate: "обсуждала")
+        #expect(
+            MemoryConsolidator.decide(
+                candidate: candidate, exact: nil, structured: nil,
+                closest: (existing.id, 0.99))
+                == .insert)
+    }
+
     @Test func cosineThresholdsChooseMergeReviewOrInsert() {
         let candidate = item("чай")
         let existing = item("напиток")

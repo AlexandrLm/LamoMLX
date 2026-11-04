@@ -108,7 +108,7 @@ struct MessageRow: View {
 
                     Text(
                         message.reasoning.isEmpty
-                            ? "Думает…" : "Формулирует ответ…"
+                            ? String(localized: "Думает…") : String(localized: "Формулирует ответ…")
                     )
                     .font(LAMFont.mono(11))
                     .foregroundStyle(LAMColor.textSecondary)
@@ -138,13 +138,13 @@ struct MessageRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contextMenu {
             if !message.text.isEmpty {
-                Button("Копировать", systemImage: "doc.on.doc") {
+                Button(String(localized: "Копировать"), systemImage: "doc.on.doc") {
                     Clipboard.copy(message.text)
                 }
             }
 
             if let onRetry, !message.isStreaming {
-                Button("Повторить ответ", systemImage: "arrow.clockwise") {
+                Button(String(localized: "Повторить ответ"), systemImage: "arrow.clockwise") {
                     onRetry()
                 }
             }
@@ -160,7 +160,7 @@ struct MessageRow: View {
 
     private func errorNotice(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            Label("Ответ не завершён", systemImage: "exclamationmark")
+            Label(String(localized: "Ответ не завершён"), systemImage: "exclamationmark")
                 .font(LAMFont.label(12))
                 .foregroundStyle(LAMColor.textPrimary)
 
@@ -170,7 +170,7 @@ struct MessageRow: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if let onRetry {
-                Button("Повторить") {
+                Button(String(localized: "Повторить")) {
                     onRetry()
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))
@@ -191,24 +191,24 @@ struct MessageRow: View {
     private func speedCaption(_ tokensPerSecond: Double) -> String {
         let speed = tokensPerSecond.formatted(.number.precision(.fractionLength(1)))
         if let generated = message.generatedTokens, generated > 0 {
-            return "\(speed) ТОК/С · \(generated) ТОКЕНОВ"
+            return String(localized: "\(speed) ТОК/С · \(generated) ТОКЕНОВ")
         }
-        return "\(speed) ТОК/С"
+        return String(localized: "\(speed) ТОК/С")
     }
 
     private var truncationNotice: some View {
         VStack(alignment: .leading, spacing: 9) {
             Label(
                 message.stopReason == .length
-                    ? "Ответ оборван по лимиту токенов"
-                    : "Модель не успела дописать ответ",
+                    ? String(localized: "Ответ оборван по лимиту токенов")
+                    : String(localized: "Модель не успела дописать ответ"),
                 systemImage: message.stopReason == .length ? "scissors" : "hourglass"
             )
             .font(LAMFont.mono(10.5))
             .foregroundStyle(LAMColor.textSecondary)
 
             if onRetry != nil {
-                Button("Повторить") {
+                Button(String(localized: "Повторить")) {
                     onRetry?()
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))

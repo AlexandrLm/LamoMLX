@@ -26,19 +26,19 @@ struct ChatSidebarView: View {
         }
         .background(LAMColor.sidebar.ignoresSafeArea())
         .confirmationDialog(
-            "Удалить чат?",
+            String(localized: "Удалить чат?"),
             isPresented: $showsDeleteConfirmation,
             titleVisibility: .visible,
             presenting: pendingDeletion
         ) { conversation in
-            Button("Удалить", role: .destructive) {
+            Button(String(localized: "Удалить"), role: .destructive) {
                 Task {
                     await model.deleteConversation(conversation.id)
                 }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(String(localized: "Отмена"), role: .cancel) {}
         } message: { conversation in
-            Text("«\(conversation.title)» будет удалён с этого устройства.")
+            Text(String(localized: "«\(conversation.title)» будет удалён с этого устройства."))
         }
         .onChange(of: showsDeleteConfirmation) { _, isPresented in
             if !isPresented {
@@ -77,7 +77,7 @@ struct ChatSidebarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.cancelAction)
-            .accessibilityLabel("Закрыть меню")
+            .accessibilityLabel(String(localized: "Закрыть меню"))
             .padding(.top, 2)
         }
         .padding(.horizontal, 18)
@@ -88,15 +88,15 @@ struct ChatSidebarView: View {
     private var statusText: String {
         switch model.phase {
         case .idle:
-            return "idle"
+            return String(localized: "ожидание")
         case .downloading(let progress):
-            return "loading \(Int(progress * 100))%"
+            return String(localized: "загрузка \(Int(progress * 100))%")
         case .loading:
-            return "loading"
+            return String(localized: "загрузка")
         case .failed:
-            return "error"
+            return String(localized: "ошибка")
         case .ready:
-            return model.isGenerating ? "thinking" : "ready"
+            return model.isGenerating ? String(localized: "думает") : String(localized: "готова")
         }
     }
 
@@ -117,7 +117,7 @@ struct ChatSidebarView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .frame(width: 16)
 
-                    Text("Новый чат")
+                    Text(String(localized: "Новый чат"))
                         .font(LAMFont.body(14))
 
                     Spacer(minLength: 8)
@@ -144,7 +144,7 @@ struct ChatSidebarView: View {
             .buttonStyle(.plain)
             .disabled(model.isBusy)
             .opacity(model.isBusy ? 0.4 : 1)
-            .accessibilityLabel("Новый чат")
+            .accessibilityLabel(String(localized: "Новый чат"))
 
             searchField
         }
@@ -158,7 +158,7 @@ struct ChatSidebarView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(LAMColor.textTertiary)
 
-            TextField("Поиск по чатам", text: $query)
+            TextField(String(localized: "Поиск по чатам"), text: $query)
                 .textFieldStyle(.plain)
                 .font(LAMFont.body(13))
                 .autocorrectionDisabled()
@@ -174,7 +174,7 @@ struct ChatSidebarView: View {
                         .frame(width: 16, height: 16)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Очистить поиск")
+                .accessibilityLabel(String(localized: "Очистить поиск"))
             }
         }
         .padding(.horizontal, 11)
@@ -228,14 +228,14 @@ struct ChatSidebarView: View {
 
     private var emptyState: some View {
         VStack(spacing: 5) {
-            Text(query.isEmpty ? "Пока нет чатов" : "Ничего не найдено")
+            Text(query.isEmpty ? String(localized: "Пока нет чатов") : String(localized: "Ничего не найдено"))
                 .font(LAMFont.label(13))
                 .foregroundStyle(LAMColor.textPrimary)
 
             Text(
                 query.isEmpty
-                    ? "Отправьте первое сообщение — чат появится здесь."
-                    : "Попробуйте другой запрос."
+                    ? String(localized: "Отправьте первое сообщение — чат появится здесь.")
+                    : String(localized: "Попробуйте другой запрос.")
             )
             .font(LAMFont.mono(10.5))
             .foregroundStyle(LAMColor.textTertiary)
@@ -259,7 +259,7 @@ struct ChatSidebarView: View {
             Button(role: .destructive) {
                 askToDelete(conversation)
             } label: {
-                Label("Удалить", systemImage: "trash")
+                Label(String(localized: "Удалить"), systemImage: "trash")
             }
         }
         #if os(iOS)
@@ -267,7 +267,7 @@ struct ChatSidebarView: View {
                 Button(role: .destructive) {
                     askToDelete(conversation)
                 } label: {
-                    Label("Удалить", systemImage: "trash")
+                    Label(String(localized: "Удалить"), systemImage: "trash")
                 }
             }
         #endif
@@ -282,12 +282,12 @@ struct ChatSidebarView: View {
 
             VStack(spacing: 1) {
                 footerButton(
-                    "Настройки",
+                    String(localized: "Настройки"),
                     systemImage: "gearshape",
                     action: onOpenSettings
                 )
                 footerButton(
-                    "Показатели",
+                    String(localized: "Показатели"),
                     systemImage: "gauge.with.dots.needle.67percent",
                     action: onOpenMetrics
                 )
@@ -361,13 +361,13 @@ struct ChatSidebarView: View {
 
         switch days {
         case 0:
-            return "Сегодня"
+            return String(localized: "Сегодня")
         case 1:
-            return "Вчера"
+            return String(localized: "Вчера")
         case 2...7:
-            return "Предыдущие 7 дней"
+            return String(localized: "Предыдущие 7 дней")
         case 8...30:
-            return "Предыдущие 30 дней"
+            return String(localized: "Предыдущие 30 дней")
         default:
             let text = date.formatted(.dateTime.month(.wide).year())
             return text.prefix(1).uppercased() + text.dropFirst()

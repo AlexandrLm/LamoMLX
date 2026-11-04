@@ -15,7 +15,7 @@ struct SettingsSystemPromptView: View {
     }
 
     var body: some View {
-        SettingsScreen(title: "Системный промпт") {
+        SettingsScreen(title: String(localized: "Системный промпт")) {
             VStack(spacing: 12) {
                 hero
                 editorCard
@@ -27,7 +27,7 @@ struct SettingsSystemPromptView: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
 
-                    Button("Готово") {
+                    Button(String(localized: "Готово")) {
                         isEditorFocused = false
                     }
                     .font(.system(.footnote, weight: .medium))
@@ -40,22 +40,22 @@ struct SettingsSystemPromptView: View {
 
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: "Инструкция",
-            title: "Правила для каждого ответа",
+            eyebrow: String(localized: "Инструкция"),
+            title: String(localized: "Правила для каждого ответа"),
             summary:
-                "Модель получает этот текст в начале диалога. Пустое поле отключает системную инструкцию.",
+                String(localized: "Модель получает этот текст в начале диалога. Пустое поле отключает системную инструкцию."),
             status: SettingsHeroStatus(
-                label: isActive ? "Активен" : "Отключён",
+                label: isActive ? String(localized: "Активен") : String(localized: "Отключён"),
                 tint: isActive ? LAMColor.textPrimary : LAMColor.textTertiary,
                 isActive: isActive
             )
         ) {
-            LAMTag(text: MetricsFormatter.symbols(characterCount))
+            LAMTag(text: String(localized: "\(characterCount) символов"))
                 .fixedSize()
-            LAMTag(text: "≈ \(estimatedTokens.formatted()) ток.")
+            LAMTag(text: String(localized: "≈ \(estimatedTokens.formatted()) ток."))
                 .fixedSize()
             if !isDefault {
-                LAMTag(text: "свой текст")
+                LAMTag(text: String(localized: "свой текст"))
                     .fixedSize()
             }
         }
@@ -65,9 +65,9 @@ struct SettingsSystemPromptView: View {
 
     private var editorCard: some View {
         SettingsCard(
-            title: "Текст инструкции",
+            title: String(localized: "Текст инструкции"),
             icon: "text.cursor",
-            subtitle: isActive ? "\(characterCount.formatted()) симв." : "пусто"
+            subtitle: isActive ? String(localized: "\(characterCount) симв.") : String(localized: "пусто")
         ) {
             editor
             editorFooter
@@ -77,7 +77,7 @@ struct SettingsSystemPromptView: View {
     private var editor: some View {
         ZStack(alignment: .topLeading) {
             if prompt.isEmpty {
-                Text("Например: отвечай кратко, дружелюбно и только по-русски.")
+                Text(String(localized: "Например: отвечай кратко, дружелюбно и только по-русски."))
                     .font(LAMFont.body(14))
                     .foregroundStyle(LAMColor.textTertiary)
                     .padding(.horizontal, 17)
@@ -124,7 +124,7 @@ struct SettingsSystemPromptView: View {
                     .fill(isActive ? LAMColor.signal : LAMColor.textTertiary)
                     .frame(width: 4, height: 4)
 
-                Text(isActive ? "Инструкция включена" : "Инструкция выключена")
+                Text(isActive ? String(localized: "Инструкция включена") : String(localized: "Инструкция выключена"))
                     .font(LAMFont.micro(9.5))
                     .tracking(0.8)
                     .textCase(.uppercase)
@@ -135,19 +135,19 @@ struct SettingsSystemPromptView: View {
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
 
-                Button("Очистить") {
+                Button(String(localized: "Очистить")) {
                     draft.systemPrompt = ""
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                 .disabled(prompt.isEmpty)
-                .help("Убрать системную инструкцию")
+                .help(String(localized: "Убрать системную инструкцию"))
 
-                Button("Стандартный") {
+                Button(String(localized: "Стандартный")) {
                     draft.systemPrompt = ModelCatalog.systemPrompt
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                 .disabled(isDefault)
-                .help("Вернуть стандартный системный промпт")
+                .help(String(localized: "Вернуть стандартный системный промпт"))
             }
         }
     }
@@ -156,30 +156,30 @@ struct SettingsSystemPromptView: View {
 
     private var tipsCard: some View {
         SettingsCard(
-            title: "Как писать",
+            title: String(localized: "Как писать"),
             icon: "lightbulb",
             subtitle: nil
         ) {
             tipRow(
                 icon: "person",
-                title: "Роль",
-                text: "Скажите, кто отвечает: ассистент, редактор, наставник."
+                title: String(localized: "Роль"),
+                text: String(localized: "Скажите, кто отвечает: ассистент, редактор, наставник.")
             )
 
             LAMDivider()
 
             tipRow(
                 icon: "globe",
-                title: "Язык",
-                text: "Зафиксируйте язык ответа, если он может отличаться от вопроса."
+                title: String(localized: "Язык"),
+                text: String(localized: "Зафиксируйте язык ответа, если он может отличаться от вопроса.")
             )
 
             LAMDivider()
 
             tipRow(
                 icon: "text.alignleft",
-                title: "Формат",
-                text: "Опишите длину и структуру: списки, таблицы, без вступлений."
+                title: String(localized: "Формат"),
+                text: String(localized: "Опишите длину и структуру: списки, таблицы, без вступлений.")
             )
         }
     }

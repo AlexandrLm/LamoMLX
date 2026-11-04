@@ -87,8 +87,8 @@ struct ModelRow: View {
         )
         .accessibilityHint(
             isSelectionEnabled
-                ? "Выбрать эту модель"
-                : "Действие сейчас недоступно"
+                ? String(localized: "Выбрать эту модель")
+                : String(localized: "Действие сейчас недоступно")
         )
     }
 
@@ -147,7 +147,7 @@ struct ModelRow: View {
                 .fill(LAMColor.signal)
                 .frame(width: 4, height: 4)
 
-            Text("Рекомендуем")
+            Text(String(localized: "Рекомендуем"))
                 .tracking(0.4)
         }
         .font(LAMFont.micro(8.5))
@@ -159,7 +159,7 @@ struct ModelRow: View {
     }
 
     private var heavyBadge: some View {
-        Label("Много памяти", systemImage: "exclamationmark.triangle")
+        Label(String(localized: "Много памяти"), systemImage: "exclamationmark.triangle")
             .font(LAMFont.micro(8.5))
             .foregroundStyle(LAMColor.warning)
             .lineLimit(1)
@@ -199,7 +199,7 @@ struct ModelRow: View {
         }
         .buttonStyle(LAMSecondaryButtonStyle(compact: true))
         .disabled(!canDownload)
-        .accessibilityLabel("Скачать \(variant.title)")
+        .accessibilityLabel(String(localized: "Скачать \(variant.title)"))
     }
 
     private var activeBadge: some View {
@@ -207,7 +207,7 @@ struct ModelRow: View {
             Image(systemName: "checkmark")
                 .font(.system(size: 7, weight: .bold))
 
-            Text("Активна")
+            Text(String(localized: "Активна"))
                 .font(LAMFont.micro(8.5))
                 .tracking(0.5)
                 .textCase(.uppercase)
@@ -233,27 +233,27 @@ struct ModelRow: View {
         }
         .buttonStyle(.plain)
         .disabled(!canDelete)
-        .help("Удалить \(variant.title)")
-        .accessibilityLabel("Удалить \(variant.title)")
+        .help(String(localized: "Удалить \(variant.title)"))
+        .accessibilityLabel(String(localized: "Удалить \(variant.title)"))
     }
 
     @ViewBuilder
     private var contextItems: some View {
         Link(destination: variant.hfURL) {
-            Label("Открыть на Hugging Face", systemImage: "arrow.up.right")
+            Label(String(localized: "Открыть на Hugging Face"), systemImage: "arrow.up.right")
         }
 
         if isDownloaded && !isSelected {
             Button {
                 onSelect()
             } label: {
-                Label("Использовать", systemImage: "checkmark")
+                Label(String(localized: "Использовать"), systemImage: "checkmark")
             }
             .disabled(!isSelectionEnabled)
         }
 
         if isDownloaded {
-            Button("Удалить", role: .destructive) {
+            Button(String(localized: "Удалить"), role: .destructive) {
                 onDelete()
             }
             .disabled(!canDelete)
@@ -271,9 +271,9 @@ struct ModelRow: View {
 
     private var downloadLabel: String {
         if case .partial = state {
-            return "Докачать"
+            return String(localized: "Докачать")
         }
-        return "Скачать"
+        return String(localized: "Скачать")
     }
 
     private var percentLabel: String {
@@ -285,18 +285,18 @@ struct ModelRow: View {
 
     private var accessibilityState: String {
         if isSelected {
-            return "активна"
+            return String(localized: "активна")
         }
 
         switch state {
         case .notDownloaded:
-            return "не скачано"
+            return String(localized: "не скачано")
         case .downloading:
-            return "скачивается"
+            return String(localized: "скачивается")
         case .downloaded:
-            return "скачано"
+            return String(localized: "скачано")
         case .partial:
-            return "частично скачано"
+            return String(localized: "частично скачано")
         }
     }
 }

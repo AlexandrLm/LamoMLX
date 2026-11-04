@@ -1878,8 +1878,8 @@ MVP памяти реализован в ветке рабочего дерев�
 | Извлечение | `InferenceEngine.complete` на отдельной `ChatSession`, построчный парсер, source-quote validation, privacy filter, exact/cosine/structured дедупликация, supersede, `needsReview`. |
 | Retrieval | FTS5 + cosine + importance/confidence/recency, MMR, token budget, 300-мс deadline; блок не сохраняется в transcript. |
 | Chat | Retrieval в `startGeneration`, extraction после успешного ответа, per-chat `StoredConversation.memoryEnabled`, каскад при удалении чата, детерминированные команды «Запомни/Забудь/Что ты помнишь/Очисти». |
-| UI | «Настройки → Память», список, детали, приватность, карточка модели, toolbar-переключатель чата. |
-| Тесты | 186 тестов в 35 наборах; новые наборы `MemoryStore`, `MemoryMigration`, FTS, embedding space, extraction/privacy, dedup, ranking/context, settings, controller. |
+| UI | «Настройки → Память», список, детали, приватность, карточка модели, toolbar-переключатель чата, управление индексом истории. |
+| Тесты | 198 тестов в 39 наборах; новые наборы `MemoryStore`, `MemoryMigration`, FTS, embedding space, extraction/privacy, dedup, ranking/context, conversation chunks/backfill, settings, controller. |
 | Smoke | `--memory-smoke-test`: SQLite/FTS/очередь и опционально EmbeddingGemma, если чекпойнт уже в кэше. |
 
 ### 17.2. Отклонения от плана
@@ -1887,8 +1887,9 @@ MVP памяти реализован в ветке рабочего дерев�
 1. **Unique active space для NaturalLanguage — `(provider, model_id)`, а не только `provider`.** Иначе активным могло быть пространство только одного языка, и русские/английские воспоминания вытесняли друг друга. Для `embedding_gemma` controller всё равно выбирает ровно одно пространство по `modelID/dim`.
 2. **Активация NL-пространства не требует покрытия всех активных воспоминаний.** Оно покрывает только воспоминания своего языка; `expected_count` для NL равен `ready_count`. Для primary-пространства проверка полного покрытия сохранена.
 3. **Smoke-тест не скачивает 1,2 ГБ автоматически.** На машине разработки было <2 ГБ свободного места; embedding-ветка выполняется только при уже скачанном чекпойнте. Это этап 0, который всё ещё нужно прогнать на целевом iPhone.
-4. **UI обновляется после операций явно, без `ValueObservation`.** `MemoryController` обновляет `stats` после записи и по `.task` экранов; наблюдение за БД не добавлялось, чтобы не держать второй канал состояния.
-5. **`StoredChatMessage` получил optional `id`.** Без него persisted extraction jobs не могли связать источник с сообщением; старые файлы декодируются, `nil` заменяется новым UUID при открытии.
+4. **Добавлен индекс прошлых диалогов сверх исходного плана.** Каждый успешный ход пишется в `conversation_chunks`/`chunk_embeddings` без LLM; retrieval подмешивает релевантные фрагменты других чатов. Это закрывает короткие сессии, которые исходный extraction мог пропустить. Backfill детерминированный, с курсором на чат.
+5. **UI обновляется после операций явно, без `ValueObservation`.** `MemoryController` обновляет `stats` после записи и по `.task` экранов; наблюдение за БД не добавлялось, чтобы не держать второй канал состояния.
+6. **`StoredChatMessage` получил optional `id`.** Без него persisted extraction jobs не могли связать источник с сообщением; старые файлы декодируются, `nil` заменяется новым UUID при открытии.
 
 ### 17.3. Открытые пункты
 

@@ -9,14 +9,14 @@ struct BenchmarkCaseResultRow: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(result.title)
+                    Text(result.displayTitle)
                         .font(LAMFont.label(11.5))
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Spacer(minLength: 6)
 
                     Text(
-                        "\(result.durationSeconds.formatted(.number.precision(.fractionLength(1)))) с"
+                        String(localized: "\(result.durationSeconds.formatted(.number.precision(.fractionLength(1)))) с")
                     )
                     .font(LAMFont.micro(9.5))
                     .foregroundStyle(LAMColor.textTertiary)
@@ -24,15 +24,15 @@ struct BenchmarkCaseResultRow: View {
                 }
 
                 HStack(spacing: 8) {
-                    Text(result.category.rawValue.uppercased())
+                    Text(result.category.title.uppercased())
                     if result.timeToFirstToken > 0 {
                         Text(
-                            "TTFT \(result.timeToFirstToken.formatted(.number.precision(.fractionLength(1)))) с"
+                            String(localized: "TTFT \(result.timeToFirstToken.formatted(.number.precision(.fractionLength(1)))) с")
                         )
                     }
                     if result.tokensPerSecond > 0 {
                         Text(
-                            "\(result.tokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с"
+                            String(localized: "\(result.tokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с")
                         )
                     }
                 }
