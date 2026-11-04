@@ -8,6 +8,19 @@ extension ChatModel {
             !isGenerating, !isBusy, pendingPrompt == nil
         else { return }
 
+        if let command = MemoryCommandParser.parse(prompt) {
+            draft = ""
+            pendingImages = []
+            let message = ChatMessage(role: .user, text: prompt, images: images)
+            messages.append(message)
+            persistConversation()
+            handleMemoryCommand(
+                command,
+                messageID: message.id,
+                conversationID: currentConversationID)
+            return
+        }
+
         switch phase {
         case .ready:
             // Rebuild the live session first when the previous turn was stopped
@@ -165,8 +178,32 @@ extension ChatModel {
                 lastFlush = now
             }
 
+            // Retrieved memory is prompt-local: it is not stored in the
+            // transcript and disappears when the chat is reopened.
+            let memoryConversationID = self.currentConversationID
+            let memoryEnabled = self.memory.isEnabled(
+                for: self.conversations.first { $0.id == memoryConversationID })
+            let memoryBlock = await self.memory.contextBlock(
+                for: prompt,
+                conversationID: memoryConversationID,
+                enabled: memoryEnabled,
+                contextTokenLimit: self.settings.contextTokens)
+            let effectivePrompt =
+                memoryBlock.map { prompt + "\n\n" + $0 } ?? prompt
+
+            if Task.isCancelled {
+                self.finishStreaming(
+                    runID: runID,
+                    assistantID: assistantID,
+                    cancelled: true,
+                    tokensPerSecond: nil,
+                    energyStart: energyStart
+                )
+                return
+            }
+
             do {
-                for try await event in engine.stream(prompt: prompt, images: images) {
+                for try await event in engine.stream(prompt: effectivePrompt, images: images) {
                     if Task.isCancelled {
                         wasCancelled = true
                         break
@@ -305,6 +342,15 @@ extension ChatModel {
             }
         }
         persistConversation()
+
+        let failed = messages.first { $0.id == assistantID }?.errorMessage != nil
+        if !cancelled, !failed, let conversationID = currentConversationID,
+            let stored = conversations.first(where: { $0.id == conversationID }),
+            memory.isEnabled(for: stored)
+        {
+            memory.enqueueExtraction(
+                conversationID: conversationID, messages: messages)
+        }
 
         isGenerating = false
         isStopping = false

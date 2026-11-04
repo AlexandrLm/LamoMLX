@@ -22,6 +22,7 @@ struct SettingsView: View {
                 VStack(spacing: 16) {
                     modelHero
                     generationMenu
+                    memoryMenu
                     toolsMenu
                     checkingMenu
                     footer
@@ -42,6 +43,7 @@ struct SettingsView: View {
             #endif
                 .task {
                     library.refresh()
+                    await model.memory.refreshStats()
                 }
                 .onChange(of: draft) { _, newSettings in
                     model.updateSettings(newSettings)
@@ -123,6 +125,28 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private var memoryMenu: some View {
+        menuSection(title: "Память") {
+            NavigationLink {
+                SettingsMemoryView(model: model)
+            } label: {
+                SettingsMenuRow(
+                    icon: "brain",
+                    title: "Память",
+                    subtitle: memorySubtitle
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var memorySubtitle: String {
+        let memory = model.memory
+        guard memory.settings.isEnabled else { return "Выключена" }
+        guard memory.isAvailable else { return "Недоступна" }
+        return "\(memory.stats.active.formatted()) активных · \(memory.stats.pendingJobs) в очереди"
     }
 
     private var toolsMenu: some View {

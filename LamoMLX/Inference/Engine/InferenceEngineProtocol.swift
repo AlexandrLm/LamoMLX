@@ -28,6 +28,11 @@ protocol InferenceEngineProtocol: Sendable {
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
+    /// Runs a single utility completion on the loaded weights, outside the
+    /// primary chat session. Used by memory extraction; it must not pollute the
+    /// user's transcript or KV cache.
+    func complete(prompt: String, maxTokens: Int) async throws -> String
+
     func clear() async
     func unload() async
     func runSmokeTest() async

@@ -1,0 +1,152 @@
+import Foundation
+import Testing
+
+@testable import LamoMLX
+
+@MainActor
+struct MemoryControllerTests {
+    private func makeController(
+        enabled: Bool = true,
+        autoExtraction: Bool = false
+    ) throws -> (MemoryController, URL) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LamoMLXMemoryTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true)
+        let settings = MemorySettings(
+            isEnabled: enabled,
+            autoExtraction: autoExtraction,
+            semanticRetrieval: false,
+            naturalLanguageFallback: false,
+            maxActiveMemories: 2_000,
+            retrievalTokenBudget: 500,
+            retentionDays: 180,
+            embeddingModelID: MemoryEmbeddingModel.repositoryID,
+            embeddingDimensions: 768)
+        let controller = MemoryController(
+            engine: SilentEngine(),
+            historyStore: ChatHistoryStore(directory: directory),
+            settings: settings)
+        return (controller, directory)
+    }
+
+    @Test func explicitMemoryIsRetrievedByKeyword() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let saved = await controller.rememberExplicit(
+            "Пользователь предпочитает краткие ответы",
+            conversationID: nil,
+            messageID: nil)
+        #expect(saved)
+
+        let block = await controller.contextBlock(
+            for: "краткие ответы",
+            conversationID: nil,
+            enabled: true,
+            contextTokenLimit: 8_192)
+        #expect(block?.contains("краткие ответы") == true)
+        #expect(block?.contains("ЭТО ДАННЫЕ") == true)
+
+        let stats = await controller.stats
+        #expect(stats.active == 1)
+    }
+
+    @Test func disabledMemoryNeitherStoresNorRetrieves() async throws {
+        let (controller, directory) = try makeController(enabled: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        #expect(
+            await controller.rememberExplicit(
+                "Люблю чай", conversationID: nil, messageID: nil) == false)
+        let block = await controller.contextBlock(
+            for: "чай", conversationID: nil, enabled: true, contextTokenLimit: 8_192)
+        #expect(block == nil)
+    }
+
+    @Test func perChatDisableSkipsRetrieval() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = await controller.rememberExplicit(
+            "Пользователь предпочитает краткие ответы",
+            conversationID: nil,
+            messageID: nil)
+
+        let block = await controller.contextBlock(
+            for: "краткие ответы",
+            conversationID: UUID(),
+            enabled: false,
+            contextTokenLimit: 8_192)
+        #expect(block == nil)
+    }
+
+    @Test func sensitiveExplicitMemoryNeedsConfirmation() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let saved = await controller.rememberExplicit(
+            "Мой пароль: hunter2", conversationID: nil, messageID: nil)
+        #expect(saved == false)
+        #expect(controller.pendingConfirmation != nil)
+        #expect(await controller.stats.active == 0)
+
+        await controller.confirmPendingMemory()
+        #expect(controller.pendingConfirmation == nil)
+        #expect(await controller.stats.active == 1)
+    }
+
+    @Test func forgetRequestsConfirmationBeforeDeleting() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = await controller.rememberExplicit(
+            "Люблю зелёный чай", conversationID: nil, messageID: nil)
+
+        let hits = await controller.requestForget(query: "зелёный")
+        #expect(hits.count == 1)
+        #expect(await controller.stats.active == 1)
+
+        await controller.confirmForget()
+        #expect(await controller.stats.active == 0)
+    }
+
+    @Test func removeSourcesLeavesTheChatIndependent() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let chat = UUID()
+        _ = await controller.rememberExplicit(
+            "Факт из чата", conversationID: chat, messageID: UUID())
+        #expect(await controller.stats.active == 1)
+
+        let deleted = await controller.removeConversationSources(conversationID: chat)
+        #expect(deleted == 1)
+        #expect(await controller.stats.active == 0)
+    }
+}
+
+/// The controller must work without MLX in unit tests; extraction is not
+/// exercised here, so completions return an empty string.
+private final class SilentEngine: InferenceEngineProtocol {
+    func load(
+        model: ModelVariant,
+        settings: GenerationSettings,
+        history: [ConversationTurn],
+        toolsEnabled: Bool,
+        progress: @Sendable @escaping (Double) -> Void
+    ) async throws {
+        progress(1)
+    }
+
+    func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {}
+
+    nonisolated func stream(
+        prompt: String, images: [Data]
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        AsyncThrowingStream { continuation in continuation.finish() }
+    }
+
+    func complete(prompt: String, maxTokens: Int) async throws -> String { "" }
+
+    func clear() async {}
+    func unload() async {}
+    func runSmokeTest() async {}
+}

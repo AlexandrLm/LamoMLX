@@ -495,6 +495,41 @@ actor InferenceEngine: InferenceEngineProtocol {
         }
     }
 
+    /// A separate `ChatSession` on the same container: extraction can never
+    /// leak into the user's transcript or overwrite its KV cache.
+    func complete(prompt: String, maxTokens: Int) async throws -> String {
+        await waitUntilIdle()
+        guard !Task.isCancelled else { throw CancellationError() }
+        guard let container else { throw InferenceError.notLoaded }
+
+        isGenerating = true
+        defer { finishGeneration() }
+
+        let parameters = GenerateParameters(
+            maxTokens: max(1, maxTokens),
+            maxKVSize: 2_048,
+            temperature: 0,
+            topP: 1,
+            topK: 1,
+            repetitionPenalty: 1,
+            repetitionContextSize: 20)
+        let utility = ChatSession(
+            container,
+            instructions: nil,
+            history: [],
+            generateParameters: parameters,
+            tools: [])
+
+        var output = ""
+        for try await event in utility.streamDetails(to: prompt, images: []) {
+            if Task.isCancelled { throw CancellationError() }
+            if case .chunk(let chunk) = event {
+                output += chunk
+            }
+        }
+        return output
+    }
+
     private func finishGeneration() {
         isGenerating = false
         session?.toolDispatch = nil

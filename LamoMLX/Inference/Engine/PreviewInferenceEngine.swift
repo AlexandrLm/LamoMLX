@@ -47,6 +47,10 @@
             }
         }
 
+        func complete(prompt: String, maxTokens: Int) async throws -> String {
+            "semantic|пользователь|предпочитает|краткие ответы|0.8|0.8|краткие ответы"
+        }
+
         func clear() async {}
         func unload() async {}
         func runSmokeTest() async {}

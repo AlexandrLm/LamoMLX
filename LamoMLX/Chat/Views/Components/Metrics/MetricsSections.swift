@@ -8,7 +8,6 @@ enum MetricsLayout {
     static let tileMinimumWidth: CGFloat = 168
     static let tileMaximumWidth: CGFloat = 340
     static let heroCornerRadius: CGFloat = 20
-    static let contextSegments = 32
 }
 
 extension MetricsFormatter.Pressure {
@@ -23,26 +22,20 @@ extension MetricsFormatter.Pressure {
 
 // MARK: - Context meter
 
-/// A segmented gauge instead of a continuous bar: it reads like a technical
-/// instrument and stays legible when the value changes quickly.
+/// Context gauge in the brand's dot vocabulary: one dot per slice of the
+/// window, tinted by pressure.
 struct MetricsContextMeter: View {
     let fraction: Double
     let tint: Color
-    private let segments = MetricsLayout.contextSegments
 
     var body: some View {
-        let clamped = min(max(fraction, 0), 1)
-        let lit = Int((clamped * Double(segments)).rounded())
-
-        HStack(spacing: 2) {
-            ForEach(0..<segments, id: \.self) { index in
-                Capsule()
-                    .fill(index < lit ? tint : LAMColor.border)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 6)
-            }
-        }
-        .animation(.easeOut(duration: 0.35), value: lit)
+        LAMDotMeter(
+            value: fraction,
+            tint: tint,
+            dotDiameter: 4,
+            dotSpacing: 3.2
+        )
+        .animation(.easeOut(duration: 0.35), value: min(max(fraction, 0), 1))
         .accessibilityHidden(true)
     }
 }
@@ -369,30 +362,25 @@ private struct MetricsMemoryBudget: View {
                 .minimumScaleFactor(0.8)
             }
 
-            GeometryReader { proxy in
-                let width = proxy.size.width
-
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(LAMColor.surfaceMuted)
-
-                    Capsule()
-                        .fill(LAMColor.signal)
-                        .frame(width: width * activeFraction)
-
-                    Capsule()
-                        .fill(LAMColor.signal.opacity(0.38))
-                        .frame(width: width * cacheFraction)
-                        .offset(x: width * activeFraction)
-                }
-                .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-                .clipShape(Capsule())
-            }
-            .frame(height: 10)
+            LAMDotMeter(
+                segments: [
+                    LAMDotMeter.Segment(
+                        fraction: activeFraction,
+                        color: LAMColor.signal
+                    ),
+                    LAMDotMeter.Segment(
+                        fraction: cacheFraction,
+                        color: LAMColor.signal.opacity(0.38)
+                    ),
+                ],
+                dotDiameter: 4,
+                dotSpacing: 3.2
+            )
             .animation(
                 .easeOut(duration: 0.4),
                 value: activeFraction + cacheFraction
             )
+            .accessibilityHidden(true)
 
             HStack(spacing: 14) {
                 legend(title: "Активные", value: active, color: LAMColor.signal)

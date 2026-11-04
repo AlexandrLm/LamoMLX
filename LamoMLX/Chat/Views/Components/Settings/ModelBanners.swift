@@ -36,28 +36,57 @@ struct ModelBusyBanner: View {
     }
 }
 
-/// Active download with a cancel action.
+/// Active download with progress and a cancel action.
 struct ModelDownloadBanner: View {
     let variant: ModelVariant
     let library: ModelLibrary
 
     var body: some View {
         bannerChrome {
-            HStack(spacing: 9) {
-                LAMActivityDots(active: true)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 9) {
+                    LAMActivityDots(active: true)
 
-                Text("Скачивается \(variant.shortTitle)…")
-                    .font(LAMFont.mono(10.5))
-                    .foregroundStyle(LAMColor.textSecondary)
+                    Text("Скачивается \(variant.title)")
+                        .font(LAMFont.label(11.5))
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
 
-                Spacer(minLength: 8)
+                    Spacer(minLength: 8)
 
-                Button("Отменить") {
-                    library.cancelDownload()
+                    if let progress {
+                        Text("\(Int(progress * 100))%")
+                            .font(LAMFont.data(11))
+                            .foregroundStyle(LAMColor.textSecondary)
+                            .monospacedDigit()
+                    }
+
+                    Button("Отменить") {
+                        library.cancelDownload()
+                    }
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                 }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+
+                if let progress {
+                    LAMProgressBar(value: progress)
+                }
+
+                Text(
+                    "\(variant.approximateSize) · загрузка продолжится, если закрыть экран"
+                )
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var progress: Double? {
+        if case .downloading(let value) = library.status(for: variant) {
+            return value
+        }
+        return nil
     }
 }
 

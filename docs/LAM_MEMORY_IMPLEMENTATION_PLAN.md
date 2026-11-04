@@ -2,7 +2,7 @@
 
 **Документ:** `docs/LAM_MEMORY_IMPLEMENTATION_PLAN.md`  
 **Дата:** 4 ноября 2026  
-**Статус:** аудит и планирование; исходный код приложения не изменялся  
+**Статус:** аудит и планирование сохранены; MVP реализован 2026-11-04 (см. раздел 17)
 **Область:** iOS/ `LamoMLX`, локальный инференс MLX, история чатов, настройки, инструменты, тесты  
 **Целевая модель памяти:** EmbeddingGemma 2 8-bit (`mlx-community/embeddinggemma-2-8bit`) + LFM3-1.7B
 
@@ -1835,7 +1835,7 @@ LamoMLX уже имеет правильную границу между UI и M
 | NaturalLanguage | Apple `NLEmbedding`; публичные данные о поддержке языков и ограничениях sentence embeddings |
 | Swift runtime | `mlx-swift-lm` `Package.swift`, `MLXEmbedders/ModelFactory.swift`, `EmbedderModelContainer.swift`, `README.md`, `Models/EmbeddingGemma2.swift`, `ChatSession.swift` |
 
-**Не выполнялось:** изменение исходного кода, добавление зависимостей, изменение `project.pbxproj`, скачивание моделей, миграции БД, запуск сборки или тестов. Документ — единственный созданный файл.
+**На момент аудита не выполнялось:** изменение исходного кода, добавление зависимостей, изменение `project.pbxproj`, скачивание моделей, миграции БД, запуск сборки или тестов. Документ был единственным созданным файлом; последующая реализация описана в разделе 17.
 
 ## Приложение B. Глоссарий
 
@@ -1859,3 +1859,42 @@ LamoMLX уже имеет правильную границу между UI и M
 | BM25 | Ranking-функция FTS5; в SQLite возвращает отрицательные значения, меньше — лучше |
 | NaturalLanguage fallback | Дешёвый on-device embedding через `NLEmbedding` для поддерживаемых языков; не primary и не dedup |
 | Jetsam | Системный механизм iOS, завершающий приложение при нехватке памяти |
+
+
+---
+
+## 17. Статус реализации (2026-11-04)
+
+MVP памяти реализован в ветке рабочего дерева. Исходный план оставлен без изменений как аудит; ниже — фактическое состояние и отклонения.
+
+### 17.1. Что сделано
+
+| Этап | Результат |
+|---|---|
+| Зависимости | Добавлены `GRDB.swift 7.12.0` и продукт `MLXEmbedders` из закреплённого `mlx-swift-lm @ ac7e54a`; `Package.resolved` обновлён. |
+| Хранилище | `memory.sqlite` через GRDB: `memories`, `memory_sources`, `memory_embeddings`, `memory_embedding_spaces`, `memory_jobs`, standalone `memories_fts`, `DatabaseMigrator`, backup и quarantine только при `SQLITE_CORRUPT`/`SQLITE_NOTADB`. |
+| Эмбеддинги | `MemoryEmbeddingService` загружает только текстовую часть `EmbeddingGemma` с `excludedComponents: [.vision, .audio]`; batch до 8, query/document prefixes, Matryoshka-усечение и повторная нормализация; LRU query-кэш; idle unload. |
+| Fallback | `NaturalLanguageEmbedder` с отдельным active-пространством на язык; FTS5-only, если язык не поддержан. |
+| Извлечение | `InferenceEngine.complete` на отдельной `ChatSession`, построчный парсер, source-quote validation, privacy filter, exact/cosine/structured дедупликация, supersede, `needsReview`. |
+| Retrieval | FTS5 + cosine + importance/confidence/recency, MMR, token budget, 300-мс deadline; блок не сохраняется в transcript. |
+| Chat | Retrieval в `startGeneration`, extraction после успешного ответа, per-chat `StoredConversation.memoryEnabled`, каскад при удалении чата, детерминированные команды «Запомни/Забудь/Что ты помнишь/Очисти». |
+| UI | «Настройки → Память», список, детали, приватность, карточка модели, toolbar-переключатель чата. |
+| Тесты | 186 тестов в 35 наборах; новые наборы `MemoryStore`, `MemoryMigration`, FTS, embedding space, extraction/privacy, dedup, ranking/context, settings, controller. |
+| Smoke | `--memory-smoke-test`: SQLite/FTS/очередь и опционально EmbeddingGemma, если чекпойнт уже в кэше. |
+
+### 17.2. Отклонения от плана
+
+1. **Unique active space для NaturalLanguage — `(provider, model_id)`, а не только `provider`.** Иначе активным могло быть пространство только одного языка, и русские/английские воспоминания вытесняли друг друга. Для `embedding_gemma` controller всё равно выбирает ровно одно пространство по `modelID/dim`.
+2. **Активация NL-пространства не требует покрытия всех активных воспоминаний.** Оно покрывает только воспоминания своего языка; `expected_count` для NL равен `ready_count`. Для primary-пространства проверка полного покрытия сохранена.
+3. **Smoke-тест не скачивает 1,2 ГБ автоматически.** На машине разработки было <2 ГБ свободного места; embedding-ветка выполняется только при уже скачанном чекпойнте. Это этап 0, который всё ещё нужно прогнать на целевом iPhone.
+4. **UI обновляется после операций явно, без `ValueObservation`.** `MemoryController` обновляет `stats` после записи и по `.task` экранов; наблюдение за БД не добавлялось, чтобы не держать второй канал состояния.
+5. **`StoredChatMessage` получил optional `id`.** Без него persisted extraction jobs не могли связать источник с сообщением; старые файлы декодируются, `nil` заменяется новым UUID при открытии.
+
+### 17.3. Открытые пункты
+
+- Stage 0 spike: RAM, latency и cosine EmbeddingGemma на реальном iPhone; решение go/no-go по primary semantic.
+- Калибровка `minimumScore`, `0.85/0.92` cosine и BM25 на 50–100 реальных парах.
+- Замеры retrieval на 2–5 тыс. записей; p95 и размер БД.
+- Проверить срабатывание `DispatchSourceMemoryPressure` (macOS) и iOS memory warning на реальном устройстве.
+- Ручная проверка VoiceOver и Reduce Motion для новых экранов.
+- Проверка фонового завершения extraction при уходе приложения в фон.

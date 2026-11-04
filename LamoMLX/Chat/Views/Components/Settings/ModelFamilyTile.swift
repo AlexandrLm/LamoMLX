@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Compact model tile in the library grid. Tapping opens the full model card
-/// with the download files.
+/// Compact model tile in the library grid. Identity, installed variants and
+/// download state are visible before opening the family screen.
 struct ModelFamilyTile: View {
     let family: ModelFamily
     let library: ModelLibrary
@@ -9,35 +9,10 @@ struct ModelFamilyTile: View {
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 10) {
-                    LAMIconTile(systemName: family.icon, side: 42)
-
-                    Spacer(minLength: 8)
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .padding(.top, 4)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(family.title)
-                        .font(.system(.headline))
-                        .foregroundStyle(LAMColor.textPrimary)
-
-                    Text(family.tagline)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                HStack(spacing: 6) {
-                    LAMTag(text: family.parameters)
-                    LAMTag(text: family.context)
-                    LAMTag(text: family.capability)
-                }
+            VStack(alignment: .leading, spacing: 13) {
+                header
+                tagline
+                tags
 
                 Spacer(minLength: 0)
 
@@ -45,8 +20,8 @@ struct ModelFamilyTile: View {
 
                 footer
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 196, alignment: .topLeading)
+            .padding(15)
+            .frame(maxWidth: .infinity, minHeight: 212, alignment: .topLeading)
         }
         .contentShape(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
@@ -59,6 +34,52 @@ struct ModelFamilyTile: View {
                 )
         )
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Blocks
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 10) {
+            LAMIconTile(systemName: family.icon, side: 42)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(family.title)
+                    .font(.system(.headline))
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .lineLimit(1)
+
+                Text(family.author)
+                    .font(LAMFont.micro(9))
+                    .tracking(0.8)
+                    .textCase(.uppercase)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(LAMColor.textTertiary)
+                .frame(width: 26, height: 26)
+                .background(LAMColor.surfaceMuted, in: Circle())
+        }
+    }
+
+    private var tagline: some View {
+        Text(family.tagline)
+            .font(.system(.caption, design: .monospaced))
+            .foregroundStyle(LAMColor.textTertiary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var tags: some View {
+        HStack(spacing: 6) {
+            LAMTag(text: family.parameters)
+            LAMTag(text: family.context)
+            LAMTag(text: family.capability)
+        }
     }
 
     @ViewBuilder
@@ -75,14 +96,56 @@ struct ModelFamilyTile: View {
                     Text("\(Int(progress * 100))%")
                         .font(LAMFont.data(10))
                         .foregroundStyle(LAMColor.textSecondary)
+                        .monospacedDigit()
                 }
 
                 LAMProgressBar(value: progress)
             }
         } else {
-            LAMStatusCaption(text: statusText, isActive: isActive)
+            HStack(spacing: 10) {
+                LAMStatusCaption(text: statusText, isActive: isActive)
+
+                Spacer(minLength: 8)
+
+                variantDots
+            }
         }
     }
+
+    // MARK: - Variants
+
+    private var variantDots: some View {
+        HStack(spacing: 4) {
+            ForEach(family.variants) { variant in
+                variantDot(variant)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(
+            "Скачано \(downloadedCount) из \(family.variants.count) вариантов"
+        )
+    }
+
+    private func variantDot(_ variant: ModelVariant) -> some View {
+        let current = variant.id == activeVariantID
+        let downloaded = library.isDownloaded(variant)
+        let fill =
+            current
+            ? LAMColor.signal
+            : (downloaded ? LAMColor.textTertiary : Color.clear)
+
+        return Circle()
+            .fill(fill)
+            .overlay(
+                Circle().strokeBorder(
+                    current ? Color.clear : LAMColor.borderStrong,
+                    lineWidth: 0.75
+                )
+            )
+            .frame(width: 5, height: 5)
+    }
+
+    // MARK: - State
 
     private var isActive: Bool {
         family.variants.contains { $0.id == activeVariantID }
@@ -99,6 +162,12 @@ struct ModelFamilyTile: View {
     private var statusText: String {
         if let activeVariant {
             return "активна · \(activeVariant.shortTitle)"
+        }
+        if downloadedCount == 0 {
+            return "не скачана"
+        }
+        if downloadedCount == family.variants.count {
+            return "все варианты"
         }
         return "скачано \(downloadedCount) из \(family.variants.count)"
     }

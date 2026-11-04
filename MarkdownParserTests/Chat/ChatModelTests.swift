@@ -116,6 +116,8 @@ private final class FakeChatEngine: InferenceEngineProtocol {
         }
     }
 
+    func complete(prompt: String, maxTokens: Int) async throws -> String { "" }
+
     func clear() async {}
     func unload() async {}
     func runSmokeTest() async {}

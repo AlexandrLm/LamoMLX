@@ -1,5 +1,9 @@
 import SwiftUI
 
+#if os(iOS)
+    import UIKit
+#endif
+
 @MainActor
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -77,6 +81,61 @@ struct ContentView: View {
                         ?? "Чат остался прежним. Попробуйте открыть его ещё раз."
                 )
             }
+            .alert("Чувствительные данные", isPresented: memoryConfirmationBinding) {
+                Button("Сохранить на устройстве") {
+                    Task { await model.memory.confirmPendingMemory() }
+                }
+                Button("Отмена", role: .cancel) {
+                    model.memory.cancelPendingMemory()
+                }
+            } message: {
+                Text(
+                    "В тексте есть пароль, платёжные, медицинские или другие "
+                        + "чувствительные данные. Автоматическая память их не сохраняет — "
+                        + "только после вашего подтверждения."
+                )
+            }
+            .confirmationDialog(
+                memoryDestructiveTitle,
+                isPresented: memoryDestructiveBinding,
+                titleVisibility: .visible,
+                presenting: memoryDestructivePrompt
+            ) { prompt in
+                switch prompt {
+                case .forget:
+                    Button("Забыть", role: .destructive) {
+                        Task { await model.memory.confirmForget() }
+                    }
+                    Button("Отмена", role: .cancel) {
+                        model.memory.cancelForget()
+                    }
+                case .clearAll:
+                    Button("Удалить всю память", role: .destructive) {
+                        Task { await model.memory.confirmClearAll() }
+                    }
+                    Button("Отмена", role: .cancel) {
+                        model.memory.cancelClearAll()
+                    }
+                }
+            } message: { prompt in
+                switch prompt {
+                case .forget(let items):
+                    Text(
+                        "Будут удалены \(items.count) воспоминаний, включая «"
+                            + (items.first?.text.prefix(80).description ?? "") + "»."
+                    )
+                case .clearAll:
+                    Text("История чатов останется. Это действие нельзя отменить.")
+                }
+            }
+            #if os(iOS)
+                .onReceive(
+                    NotificationCenter.default.publisher(
+                        for: UIApplication.didReceiveMemoryWarningNotification)
+                ) { _ in
+                    model.memory.handleMemoryPressure()
+                }
+            #endif
             .task {
                 #if DEBUG
                     if CommandLine.arguments.contains("--smoke-test") {
@@ -87,6 +146,9 @@ struct ContentView: View {
                     }
                     if CommandLine.arguments.contains("--vl-smoke-test") {
                         await InferenceEngine().runVisionSmokeTest()
+                    }
+                    if CommandLine.arguments.contains("--memory-smoke-test") {
+                        await MemorySmokeTest.run()
                     }
                 #endif
             }
@@ -153,6 +215,56 @@ struct ContentView: View {
             }
             .background(LAMColor.background.ignoresSafeArea())
         #endif
+    }
+
+    private enum MemoryDestructivePrompt: Identifiable {
+        case forget([MemoryItem])
+        case clearAll
+
+        var id: String {
+            switch self {
+            case .forget(let items): "forget-\(items.count)-\(items.first?.id.uuidString ?? "")"
+            case .clearAll: "clear-all"
+            }
+        }
+    }
+
+    private var memoryConfirmationBinding: Binding<Bool> {
+        Binding(
+            get: { model.memory.pendingConfirmation != nil },
+            set: { isPresented in
+                if !isPresented { model.memory.cancelPendingMemory() }
+            }
+        )
+    }
+
+    private var memoryDestructivePrompt: MemoryDestructivePrompt? {
+        if !model.memory.pendingForget.isEmpty {
+            return .forget(model.memory.pendingForget)
+        }
+        if model.memory.pendingClearAll {
+            return .clearAll
+        }
+        return nil
+    }
+
+    private var memoryDestructiveBinding: Binding<Bool> {
+        Binding(
+            get: { memoryDestructivePrompt != nil },
+            set: { isPresented in
+                if !isPresented {
+                    model.memory.cancelForget()
+                    model.memory.cancelClearAll()
+                }
+            }
+        )
+    }
+
+    private var memoryDestructiveTitle: String {
+        if !model.memory.pendingForget.isEmpty {
+            return "Забыть воспоминания?"
+        }
+        return "Очистить всю память?"
     }
 
     private var sidebar: some View {
@@ -276,6 +388,23 @@ struct ContentView: View {
                                     systemImage: "gauge.with.dots.needle.67percent"
                                 )
                             }
+
+                            Divider()
+
+                            Button {
+                                model.setMemoryEnabledForCurrentChat(
+                                    !model.isMemoryEnabledForCurrentChat)
+                            } label: {
+                                Label(
+                                    model.isMemoryEnabledForCurrentChat
+                                        ? "Память в чате включена"
+                                        : "Память в чате выключена",
+                                    systemImage: "brain"
+                                )
+                            }
+                            .disabled(
+                                model.currentConversationID == nil
+                                    || !model.memory.settings.isEnabled)
                         } label: {
                             Image(systemName: "ellipsis")
                                 .font(.system(size: 13, weight: .medium))

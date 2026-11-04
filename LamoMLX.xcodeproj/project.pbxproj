@@ -13,6 +13,8 @@
 		CD0000000000000000000001 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = BD0000000000000000000001 /* Tokenizers */; };
 		CE0000000000000000000001 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = BE0000000000000000000001 /* MLX */; };
 		CF0000000000000000000001 /* MLXVLM in Frameworks */ = {isa = PBXBuildFile; productRef = BF0000000000000000000001 /* MLXVLM */; };
+		CG0000000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = BG0000000000000000000001 /* GRDB */; };
+		CH0000000000000000000001 /* MLXEmbedders in Frameworks */ = {isa = PBXBuildFile; productRef = BH0000000000000000000001 /* MLXEmbedders */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +55,8 @@
 				CD0000000000000000000001 /* Tokenizers in Frameworks */,
 				CE0000000000000000000001 /* MLX in Frameworks */,
 				CF0000000000000000000001 /* MLXVLM in Frameworks */,
+				CG0000000000000000000001 /* GRDB in Frameworks */,
+				CH0000000000000000000001 /* MLXEmbedders in Frameworks */,
 			);
 		};
 		000000000000000200000122 /* Frameworks */ = {
@@ -105,6 +109,8 @@
 				BD0000000000000000000001 /* Tokenizers */,
 				BE0000000000000000000001 /* MLX */,
 				BF0000000000000000000001 /* MLXVLM */,
+				BG0000000000000000000001 /* GRDB */,
+				BH0000000000000000000001 /* MLXEmbedders */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* LamoMLX.app */;
@@ -164,6 +170,7 @@
 				AC0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
 				AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */,
 				AE0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */,
+				AF0000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -537,6 +544,14 @@
 				version = 0.33.0;
 			};
 		};
+		AF0000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift";
+			requirement = {
+				kind = exactVersion;
+				version = 7.12.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -569,6 +584,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXVLM;
+		};
+		BG0000000000000000000001 /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AF0000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB" */;
+			productName = GRDB;
+		};
+		BH0000000000000000000001 /* MLXEmbedders */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXEmbedders;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

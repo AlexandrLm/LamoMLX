@@ -130,6 +130,7 @@ extension ChatModel {
                 phase = .ready
                 sessionDirty = false
                 applySettingsIfNeeded()
+                memory.handleEngineReady()
             } catch {
                 phase = .failed(error.localizedDescription)
             }

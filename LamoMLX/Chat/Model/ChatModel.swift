@@ -92,6 +92,9 @@ final class ChatModel {
 
     let engine: any InferenceEngineProtocol
     let historyStore: ChatHistoryStore
+    /// Long-term memory facade. Injected in tests/previews so a chat never
+    /// touches the real database by accident.
+    let memory: MemoryController
     // Bookkeeping that no view reads: keeping it out of observation avoids
     // pointless invalidation work on every change.
     @ObservationIgnored var generationTask: Task<Void, Never>?
@@ -130,10 +133,17 @@ final class ChatModel {
 
     init(
         engine: (any InferenceEngineProtocol)? = nil,
-        historyStore: ChatHistoryStore = ChatHistoryStore()
+        historyStore: ChatHistoryStore = ChatHistoryStore(),
+        memory: MemoryController? = nil
     ) {
-        self.engine = engine ?? InferenceEngine()
+        let resolvedEngine = engine ?? InferenceEngine()
+        self.engine = resolvedEngine
         self.historyStore = historyStore
+        self.memory =
+            memory
+            ?? MemoryController(
+                engine: resolvedEngine,
+                historyStore: historyStore)
         variant = Self.storedVariant()
         settings = GenerationSettings.load()
         networkToolsEnabled =
@@ -197,6 +207,7 @@ final class ChatModel {
     /// resumed from the cache. Offer that when the app becomes active again,
     /// but only for an interrupted download, and only once per failure.
     func handleSceneBecameActive() {
+        memory.handleSceneActive()
         guard phase.isFailure, canResumeDownload, !resumeOfferDismissed else { return }
         offersDownloadResume = true
     }

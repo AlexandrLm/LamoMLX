@@ -138,6 +138,8 @@ private final class FakeBenchmarkEngine: InferenceEngineProtocol {
         }
     }
 
+    func complete(prompt: String, maxTokens: Int) async throws -> String { "" }
+
     func clear() async {}
     func unload() async {}
     func runSmokeTest() async {}

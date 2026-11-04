@@ -15,6 +15,9 @@ nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
     var endedWithoutAnswer: Bool? = nil
     var stopReason: String? = nil
     var generatedTokens: Int? = nil
+    /// Stable id used by memory provenance. Optional so conversations written
+    /// before memory support still decode.
+    var id: UUID? = nil
 }
 
 /// One saved chat. Everything needed to reopen it lives in this value, so the
@@ -27,6 +30,9 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
     var messages: [StoredChatMessage]
     /// Optional so files written before versioning still decode.
     var schemaVersion: Int? = 2
+    /// Overrides the global memory switch for this chat. `nil` means "use the
+    /// global setting"; optional decoding keeps old history readable.
+    var memoryEnabled: Bool? = nil
 
     init(
         id: UUID = UUID(),
@@ -34,7 +40,8 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         messages: [StoredChatMessage] = [],
-        schemaVersion: Int? = 2
+        schemaVersion: Int? = 2,
+        memoryEnabled: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -42,6 +49,7 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         self.updatedAt = updatedAt
         self.messages = messages
         self.schemaVersion = schemaVersion
+        self.memoryEnabled = memoryEnabled
     }
 
     /// ChatGPT-style title: the first line of the first prompt, shortened.
@@ -62,6 +70,9 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
 /// JSON-backed history of all conversations. Older builds kept a single
 /// `conversation.json`; that file is imported once and removed.
 nonisolated struct ChatHistoryStore {
+    /// Shared directory for app data (`Application Support/LamoMLX` or a test
+    /// temporary directory). Memory uses the same root for `memory.sqlite`.
+    let directory: URL
     private let fileURL: URL
     private let legacyURL: URL
 
@@ -74,6 +85,7 @@ nonisolated struct ChatHistoryStore {
     }
 
     init(directory: URL) {
+        self.directory = directory
         self.fileURL = directory.appendingPathComponent("conversations.json")
         self.legacyURL = directory.appendingPathComponent("conversation.json")
     }

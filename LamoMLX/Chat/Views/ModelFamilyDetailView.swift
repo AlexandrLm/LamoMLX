@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One model family: the MLX download files come first, the Hugging Face model
-/// card follows below them.
+/// One model family: choose a quantization first, then read the model card.
+/// The active checkpoint and the next action stay visible on every row.
 struct ModelFamilyDetailView: View {
     let family: ModelFamily
     let model: ChatModel
@@ -12,7 +12,9 @@ struct ModelFamilyDetailView: View {
 
     var body: some View {
         SettingsScreen(title: family.title) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
+                hero
+
                 if model.isBusy {
                     ModelBusyBanner(model: model)
                 }
@@ -21,8 +23,9 @@ struct ModelFamilyDetailView: View {
                     ModelDownloadBanner(variant: variant, library: library)
                 }
 
-                downloadCard
-                infoCard
+                variantsCard
+                aboutCard
+                factsCard
             }
         }
         .confirmationDialog(
@@ -47,15 +50,106 @@ struct ModelFamilyDetailView: View {
         }
     }
 
-    // MARK: - Downloads
+    // MARK: - Hero
 
-    private var downloadCard: some View {
-        SettingsCard(
-            title: "Файлы для скачивания",
-            icon: "arrow.down.circle",
-            subtitle: "\(downloadedCount) / \(family.variants.count)"
+    private var hero: some View {
+        SettingsHeroCard(
+            eyebrow: "Семейство",
+            title: family.title,
+            summary: family.tagline,
+            status: heroStatus
         ) {
-            VStack(spacing: 2) {
+            LAMTag(text: family.parameters)
+                .fixedSize()
+            LAMTag(text: family.context)
+                .fixedSize()
+            LAMTag(text: family.capability)
+                .fixedSize()
+            LAMTag(text: variantCountLabel)
+                .fixedSize()
+        }
+    }
+
+    private var heroStatus: SettingsHeroStatus {
+        if model.variant.familyID == family.id {
+            switch model.phase {
+            case .downloading(let progress):
+                return SettingsHeroStatus(
+                    label: "Скачивание \(Int(progress * 100))%",
+                    tint: LAMColor.textPrimary,
+                    isActive: true
+                )
+            case .loading:
+                return SettingsHeroStatus(
+                    label: "Загрузка",
+                    tint: LAMColor.textPrimary,
+                    isActive: true
+                )
+            case .failed:
+                return SettingsHeroStatus(
+                    label: "Ошибка",
+                    tint: LAMColor.danger
+                )
+            case .ready:
+                return SettingsHeroStatus(
+                    label: "Активна · \(model.variant.shortTitle)",
+                    tint: LAMColor.textPrimary,
+                    isActive: true
+                )
+            case .idle:
+                return SettingsHeroStatus(
+                    label: "Выбрана · \(model.variant.shortTitle)",
+                    tint: LAMColor.textSecondary
+                )
+            }
+        }
+
+        if let progress = downloadingProgress {
+            return SettingsHeroStatus(
+                label: "Скачивание \(Int(progress * 100))%",
+                tint: LAMColor.textPrimary,
+                isActive: true
+            )
+        }
+
+        if downloadedCount > 0 {
+            return SettingsHeroStatus(
+                label: "Скачано \(downloadedCount) из \(family.variants.count)",
+                tint: LAMColor.textSecondary
+            )
+        }
+
+        return SettingsHeroStatus(
+            label: "Не скачана",
+            tint: LAMColor.textTertiary
+        )
+    }
+
+    private var variantCountLabel: String {
+        MetricsFormatter.plural(
+            family.variants.count,
+            one: "вариант",
+            few: "варианта",
+            many: "вариантов"
+        )
+    }
+
+    // MARK: - Variants
+
+    private var variantsCard: some View {
+        SettingsCard(
+            title: "Варианты модели",
+            icon: "square.stack.3d.up",
+            subtitle: "\(downloadedCount) из \(family.variants.count)"
+        ) {
+            Text(
+                "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
+            )
+            .font(LAMFont.mono(10))
+            .foregroundStyle(LAMColor.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+
+            VStack(spacing: 8) {
                 ForEach(family.variants) { variant in
                     ModelRow(
                         variant: variant,
@@ -76,36 +170,39 @@ struct ModelFamilyDetailView: View {
                     )
                 }
             }
+
+            if model.isGenerating {
+                Label(
+                    "Во время ответа модель не меняется — дождитесь завершения.",
+                    systemImage: "hourglass"
+                )
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
-    // MARK: - Model card
+    // MARK: - About
 
-    private var infoCard: some View {
+    private var aboutCard: some View {
         SettingsCard(
             title: "О модели",
             icon: "doc.text",
             subtitle: family.author
         ) {
-            HStack(spacing: 6) {
-                LAMTag(text: family.parameters)
-                LAMTag(text: family.context)
-                LAMTag(text: family.capability)
-            }
-
             Text(family.summary)
                 .font(LAMFont.body(13.5))
                 .foregroundStyle(LAMColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            highlights
-            facts
+            VStack(alignment: .leading, spacing: 9) {
+                CardSectionLabel(title: "Сильные стороны")
+                highlights
+            }
 
             if let caveat = family.caveat {
-                Label(caveat, systemImage: "exclamationmark")
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                caveatCallout(caveat)
             }
 
             HStack(spacing: 8) {
@@ -116,7 +213,7 @@ struct ModelFamilyDetailView: View {
     }
 
     private var highlights: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 7) {
             ForEach(family.highlights, id: \.self) { highlight in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Circle()
@@ -130,6 +227,65 @@ struct ModelFamilyDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+
+    private func caveatCallout(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(LAMColor.warning)
+                .padding(.top, 1)
+
+            Text(text)
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LAMColor.warning.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(
+                    LAMColor.warning.opacity(0.22),
+                    lineWidth: 0.75
+                )
+        )
+    }
+
+    private var huggingFaceLink: some View {
+        Link(destination: family.hfURL) {
+            HStack(spacing: 5) {
+                Text("Карточка на Hugging Face")
+                    .font(LAMFont.label(11))
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 8, weight: .bold))
+            }
+            .foregroundStyle(LAMColor.textPrimary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(LAMColor.surfaceMuted))
+            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help("Открыть карточку \(family.title) на Hugging Face")
+        .accessibilityLabel("Открыть \(family.title) на Hugging Face")
+    }
+
+    // MARK: - Facts
+
+    private var factsCard: some View {
+        SettingsCard(
+            title: "Характеристики",
+            icon: "list.bullet.rectangle"
+        ) {
+            facts
         }
     }
 
@@ -170,28 +326,6 @@ struct ModelFamilyDetailView: View {
         )
     }
 
-    private var huggingFaceLink: some View {
-        Link(destination: family.hfURL) {
-            HStack(spacing: 4) {
-                Text("Карточка на Hugging Face")
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 8, weight: .bold))
-            }
-            .font(LAMFont.micro(9.5))
-            .tracking(0.6)
-            .foregroundStyle(LAMColor.textSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .overlay(
-                Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75)
-            )
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help("Открыть карточку \(family.title) на Hugging Face")
-        .accessibilityLabel("Открыть \(family.title) на Hugging Face")
-    }
-
     // MARK: - State
 
     private var downloadedCount: Int {
@@ -213,6 +347,14 @@ struct ModelFamilyDetailView: View {
             }
             return false
         }
+    }
+
+    private var downloadingProgress: Double? {
+        guard let variant = downloadingVariant else { return nil }
+        if case .downloading(let progress) = library.status(for: variant) {
+            return progress
+        }
+        return nil
     }
 
     // MARK: - Actions

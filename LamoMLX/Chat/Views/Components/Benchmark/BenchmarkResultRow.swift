@@ -208,16 +208,20 @@ private struct BenchmarkScoreMeter: View {
     var body: some View {
         let segments = max(total, 1)
 
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(Array(0..<segments), id: \.self) { index in
-                Capsule()
+                Circle()
                     .fill(
                         index < passed ? LAMColor.signal : LAMColor.border
                     )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 4)
+                    .frame(width: 5, height: 5)
+
+                if index < segments - 1 {
+                    Spacer(minLength: 3)
+                }
             }
         }
+        .frame(maxWidth: 420, alignment: .leading)
         .animation(.easeOut(duration: 0.3), value: passed)
         .accessibilityHidden(true)
     }

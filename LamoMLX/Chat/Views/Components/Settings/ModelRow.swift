@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One quantization inside a model family card.
+/// One quantization inside a model family card. Memory cost, installed state
+/// and the next action stay together, so the row reads without a legend.
 struct ModelRow: View {
     let variant: ModelVariant
     let state: ModelLibrary.ModelState
@@ -13,125 +14,159 @@ struct ModelRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
-                if isSelectionEnabled {
-                    onSelect()
-                }
-            } label: {
-                HStack(spacing: 10) {
-                    indicator
-                        .frame(width: 22)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(variant.shortTitle)
-                                .font(LAMFont.label(13))
-                                .foregroundStyle(LAMColor.textPrimary)
-
-                            if variant.isRecommended {
-                                HStack(spacing: 4) {
-                                    Circle()
-                                        .fill(LAMColor.signal)
-                                        .frame(width: 4, height: 4)
-                                    Text("РЕКОМЕНДУЕМ")
-                                        .font(LAMFont.micro(8.5))
-                                        .tracking(0.8)
-                                }
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .overlay(
-                                    Capsule().strokeBorder(
-                                        LAMColor.border, lineWidth: 0.75)
-                                )
-                                .foregroundStyle(LAMColor.textSecondary)
-                            }
-
-                            if variant.isHeavy {
-                                Image(systemName: "exclamationmark")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(LAMColor.warning)
-                                    .help("Может не поместиться в память телефона")
-                                    .accessibilityLabel("Требует много памяти")
-                            }
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(variant.note)
-                                .font(LAMFont.body(11.5))
-                                .foregroundStyle(LAMColor.textSecondary)
-                                .lineLimit(1)
-
-                            Text("\(variant.approximateSize) · \(stateLabel)")
-                                .font(LAMFont.micro(9.5))
-                                .foregroundStyle(LAMColor.textTertiary)
-                                .lineLimit(1)
-                        }
-
-                        if case .downloading(let progress) = state {
-                            LAMProgressBar(value: progress)
-                                .frame(maxWidth: 210)
-                                .padding(.top, 3)
-                        }
-                    }
-
-                    Spacer(minLength: 4)
-                }
-                .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                selectionButton
+                action
+                    .padding(.top, 1)
             }
-            .buttonStyle(.plain)
-            .disabled(!isSelectionEnabled)
-            .accessibilityLabel(
-                "\(variant.title), \(variant.approximateSize)\(isSelected ? ", выбрана" : "")"
-            )
 
-            action
+            if case .downloading(let progress) = state {
+                LAMProgressBar(value: progress)
+                    .padding(.leading, 26)
+                    .padding(.trailing, 2)
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
+        .padding(11)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(isSelected ? LAMColor.signal.opacity(0.06) : Color.clear)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    isSelected ? LAMColor.signal.opacity(0.34) : Color.clear,
-                    lineWidth: 0.75)
+                    isSelected ? LAMColor.signal.opacity(0.34) : LAMColor.border,
+                    lineWidth: 0.75
+                )
         )
         .contextMenu {
-            Link(destination: variant.hfURL) {
-                Label("Открыть на Hugging Face", systemImage: "arrow.up.right")
-            }
-
-            if isDownloaded {
-                Button("Удалить", role: .destructive) {
-                    onDelete()
-                }
-                .disabled(!canDelete)
-            }
+            contextItems
         }
+    }
+
+    // MARK: - Selectable content
+
+    private var selectionButton: some View {
+        Button {
+            if isSelectionEnabled {
+                onSelect()
+            }
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                indicator
+                    .padding(.top, 1)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(variant.shortTitle)
+                        .font(LAMFont.label(13.5))
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .lineLimit(1)
+
+                    Text(variant.note)
+                        .font(LAMFont.body(11.5))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .lineLimit(1)
+
+                    Text("\(variant.approximateSize) · \(variant.bits)-bit")
+                        .font(LAMFont.micro(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .lineLimit(1)
+
+                    badges
+                }
+
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isSelectionEnabled)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(variant.title), \(variant.approximateSize), \(accessibilityState)"
+        )
+        .accessibilityHint(
+            isSelectionEnabled
+                ? "Выбрать эту модель"
+                : "Действие сейчас недоступно"
+        )
     }
 
     @ViewBuilder
     private var indicator: some View {
         if isSelected {
-            Circle()
-                .fill(LAMColor.signal)
-                .frame(width: 9, height: 9)
+            ZStack {
+                Circle()
+                    .fill(LAMColor.signal)
+
+                Circle()
+                    .fill(LAMColor.onSignal)
+                    .frame(width: 5, height: 5)
+            }
+            .frame(width: 16, height: 16)
         } else if isDownloaded {
             Circle()
                 .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-                .frame(width: 10, height: 10)
+                .frame(width: 16, height: 16)
         } else {
             Circle()
                 .strokeBorder(
                     LAMColor.border,
-                    style: StrokeStyle(lineWidth: 1, dash: [2, 2])
+                    style: StrokeStyle(lineWidth: 1, dash: [2.5, 2.5])
                 )
-                .frame(width: 10, height: 10)
+                .frame(width: 16, height: 16)
         }
     }
+
+    // MARK: - Badges
+
+    @ViewBuilder
+    private var badges: some View {
+        if variant.isRecommended || variant.isHeavy {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) { badgeItems }
+                VStack(alignment: .leading, spacing: 4) { badgeItems }
+            }
+            .padding(.top, 1)
+        }
+    }
+
+    @ViewBuilder
+    private var badgeItems: some View {
+        if variant.isRecommended {
+            recommendedBadge
+        }
+        if variant.isHeavy {
+            heavyBadge
+        }
+    }
+
+    private var recommendedBadge: some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(LAMColor.signal)
+                .frame(width: 4, height: 4)
+
+            Text("Рекомендуем")
+                .tracking(0.4)
+        }
+        .font(LAMFont.micro(8.5))
+        .foregroundStyle(LAMColor.textSecondary)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .fixedSize()
+    }
+
+    private var heavyBadge: some View {
+        Label("Много памяти", systemImage: "exclamationmark.triangle")
+            .font(LAMFont.micro(8.5))
+            .foregroundStyle(LAMColor.warning)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    // MARK: - Action
 
     @ViewBuilder
     private var action: some View {
@@ -139,11 +174,17 @@ struct ModelRow: View {
             Text(percentLabel)
                 .font(LAMFont.micro(10))
                 .foregroundStyle(LAMColor.textSecondary)
+                .monospacedDigit()
                 .frame(minWidth: 38, alignment: .trailing)
+        } else if isSelected {
+            HStack(spacing: 4) {
+                activeBadge
+                deleteButton
+            }
         } else if isDownloaded {
             deleteButton
         } else if case .partial = state {
-            HStack(spacing: 2) {
+            HStack(spacing: 4) {
                 downloadButton
                 deleteButton
             }
@@ -153,15 +194,29 @@ struct ModelRow: View {
     }
 
     private var downloadButton: some View {
-        Button {
-            onDownload()
-        } label: {
-            Label("Скачать", systemImage: "arrow.down")
-                .font(LAMFont.label(11))
+        Button(action: onDownload) {
+            Label(downloadLabel, systemImage: "arrow.down")
         }
         .buttonStyle(LAMSecondaryButtonStyle(compact: true))
         .disabled(!canDownload)
         .accessibilityLabel("Скачать \(variant.title)")
+    }
+
+    private var activeBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 7, weight: .bold))
+
+            Text("Активна")
+                .font(LAMFont.micro(8.5))
+                .tracking(0.5)
+                .textCase(.uppercase)
+        }
+        .foregroundStyle(LAMColor.onSignal)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(LAMColor.signal, in: Capsule())
+        .fixedSize()
     }
 
     private var deleteButton: some View {
@@ -182,6 +237,31 @@ struct ModelRow: View {
         .accessibilityLabel("Удалить \(variant.title)")
     }
 
+    @ViewBuilder
+    private var contextItems: some View {
+        Link(destination: variant.hfURL) {
+            Label("Открыть на Hugging Face", systemImage: "arrow.up.right")
+        }
+
+        if isDownloaded && !isSelected {
+            Button {
+                onSelect()
+            } label: {
+                Label("Использовать", systemImage: "checkmark")
+            }
+            .disabled(!isSelectionEnabled)
+        }
+
+        if isDownloaded {
+            Button("Удалить", role: .destructive) {
+                onDelete()
+            }
+            .disabled(!canDelete)
+        }
+    }
+
+    // MARK: - State
+
     private var isDownloaded: Bool {
         if case .downloaded = state {
             return true
@@ -189,17 +269,11 @@ struct ModelRow: View {
         return false
     }
 
-    private var stateLabel: String {
-        switch state {
-        case .notDownloaded:
-            "не скачано"
-        case .downloading:
-            "скачивается"
-        case .downloaded:
-            isSelected ? "выбрана" : "скачано"
-        case .partial:
-            "частично"
+    private var downloadLabel: String {
+        if case .partial = state {
+            return "Докачать"
         }
+        return "Скачать"
     }
 
     private var percentLabel: String {
@@ -207,5 +281,22 @@ struct ModelRow: View {
             return "\(Int(progress * 100))%"
         }
         return ""
+    }
+
+    private var accessibilityState: String {
+        if isSelected {
+            return "активна"
+        }
+
+        switch state {
+        case .notDownloaded:
+            return "не скачано"
+        case .downloading:
+            return "скачивается"
+        case .downloaded:
+            return "скачано"
+        case .partial:
+            return "частично скачано"
+        }
     }
 }

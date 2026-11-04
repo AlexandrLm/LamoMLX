@@ -1,7 +1,9 @@
+import Foundation
 import SwiftUI
 
-/// Model library index: both families as tappable tiles. The download files
-/// and the Hugging Face model card live on the family screen.
+/// Model library index: what is installed and how much space it takes, then
+/// the two families as comparable tiles. Files and the model card live one
+/// level deeper.
 struct SettingsModelsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -12,12 +14,8 @@ struct SettingsModelsView: View {
 
     var body: some View {
         SettingsScreen(title: "Модели") {
-            VStack(alignment: .leading, spacing: 10) {
-                CardSectionLabel(
-                    title:
-                        "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"
-                )
-                .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 12) {
+                hero
 
                 if model.isBusy {
                     ModelBusyBanner(model: model)
@@ -28,6 +26,8 @@ struct SettingsModelsView: View {
                 {
                     ModelDownloadBanner(variant: variant, library: library)
                 }
+
+                sectionHeader
 
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(ModelCatalog.families) { family in
@@ -46,7 +46,7 @@ struct SettingsModelsView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(
-                            "Открыть описание модели и файлы для скачивания"
+                            "Открыть описание модели, варианты и файлы для скачивания"
                         )
                     }
                 }
@@ -60,23 +60,108 @@ struct SettingsModelsView: View {
         }
     }
 
+    // MARK: - Hero
+
+    private var hero: some View {
+        let phase = ModelPhaseStyle(
+            phase: model.phase,
+            isGenerating: model.isGenerating
+        )
+
+        return SettingsHeroCard(
+            eyebrow: "Библиотека",
+            title: "Модели на устройстве",
+            summary:
+                "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память.",
+            status: SettingsHeroStatus(
+                label: activeModelLabel,
+                tint: phase.isActive || model.isReady
+                    ? LAMColor.textPrimary : LAMColor.textSecondary,
+                isActive: phase.isActive || model.isReady
+            )
+        ) {
+            LAMTag(
+                text:
+                    "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"
+            )
+            .fixedSize()
+
+            LAMTag(text: librarySizeLabel)
+                .fixedSize()
+        }
+    }
+
+    private var activeModelLabel: String {
+        if model.isReady {
+            return "Активна · \(model.variant.shortTitle)"
+        }
+
+        switch model.phase {
+        case .downloading(let progress):
+            return "Скачивание \(Int(progress * 100))%"
+        case .loading:
+            return "Загрузка"
+        case .failed:
+            return "Ошибка"
+        case .idle, .ready:
+            return "Не загружена"
+        }
+    }
+
+    private var sectionHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            CardSectionLabel(title: "Семейства")
+
+            Spacer(minLength: 8)
+
+            Text(familyCountLabel)
+                .font(LAMFont.micro(9))
+                .foregroundStyle(LAMColor.textTertiary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    // MARK: - Storage
+
     private var downloadedCount: Int {
         ModelCatalog.variants.count { library.isDownloaded($0) }
     }
 
-    private var modelsFooter: String {
-        if model.isBusy {
-            return "Дождитесь завершения загрузки — после этого модель будет готова."
+    private var downloadedBytes: Int {
+        ModelCatalog.variants.reduce(0) { total, variant in
+            total + (library.isDownloaded(variant) ? variant.weightsBytes : 0)
         }
+    }
 
-        if let id = library.activeDownloadID,
-            let variant = ModelCatalog.variants.first(where: { $0.id == id })
-        {
+    private var librarySizeLabel: String {
+        guard downloadedBytes > 0 else { return "пусто" }
+        return "≈ \(size(downloadedBytes))"
+    }
+
+    private var familyCountLabel: String {
+        MetricsFormatter.plural(
+            ModelCatalog.families.count,
+            one: "семейство",
+            few: "семейства",
+            many: "семейств"
+        )
+    }
+
+    private func size(_ bytes: Int) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .memory
+        formatter.allowedUnits = [.useMB, .useGB]
+        return formatter.string(fromByteCount: Int64(bytes))
+    }
+
+    private var modelsFooter: String {
+        if library.activeDownloadID != nil {
             return
-                "Скачивается \(variant.title). Экран можно закрыть — загрузка продолжится, прогресс останется здесь."
+                "Скачивание можно прервать кнопкой «Отменить»; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них."
         }
 
         return
-            "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти, диалог сохранится."
+            "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится."
     }
 }

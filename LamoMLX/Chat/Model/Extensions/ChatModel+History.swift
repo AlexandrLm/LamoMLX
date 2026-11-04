@@ -60,6 +60,7 @@ extension ChatModel {
 
         let restored = stored.messages.map { message in
             ChatMessage(
+                id: message.id ?? UUID(),
                 role: message.role == "user" ? .user : .assistant,
                 text: message.text,
                 reasoning: message.reasoning,
@@ -137,6 +138,7 @@ extension ChatModel {
 
         conversations.removeAll { $0.id == id }
         historyStore.save(conversations)
+        _ = await memory.removeConversationSources(conversationID: id)
     }
 
     /// Writes the current transcript into its history entry. Called after the
@@ -156,7 +158,8 @@ extension ChatModel {
                 toolActivities: message.toolActivities.isEmpty ? nil : message.toolActivities,
                 endedWithoutAnswer: message.endedWithoutAnswer ? true : nil,
                 stopReason: message.stopReason?.rawValue,
-                generatedTokens: message.generatedTokens
+                generatedTokens: message.generatedTokens,
+                id: message.id
             )
         }
         guard !stored.isEmpty else { return }

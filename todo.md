@@ -6,6 +6,16 @@
 
 Режим: только анализ, код приложения не изменялся.
 
+> **Обновление 2026-11-04.** Реализован MVP памяти по
+> `docs/LAM_MEMORY_IMPLEMENTATION_PLAN.md`: GRDB/`memory.sqlite`, FTS5,
+> пространства эмбеддингов, `MemoryEmbeddingService` на `MLXEmbedders`,
+> `complete(prompt:maxTokens:)`, извлечение/дедупликация/privacy filter,
+> retrieval и экраны памяти. Проверено: macOS и iOS Simulator builds,
+> 186 юнит-тестов, `--memory-smoke-test` (FTS/очередь; embedding-ветка ждёт
+> скачанную модель). Осталось до релиза: spike EmbeddingGemma на реальном
+> iPhone (RAM/latency/cosine), замеры 2–5 тыс. записей, калибровка порогов
+> дедупликации и проверка голосом/скринридером.
+
 ## 1. Итог
 
 Проект в целом собран аккуратно: UI отделён от MLX, есть протокол движка для превью и тестов,

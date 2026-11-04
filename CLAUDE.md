@@ -53,6 +53,9 @@ LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test
 # VL: ответ по картинке и текстовый вопрос по истории
 LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
   LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test
+
+# память: SQLite/FTS5/очередь; эмбеддинги проверяются, если модель уже в кэше
+LamoMLX.app/Contents/MacOS/LamoMLX --memory-smoke-test
 ```
 
 В DEBUG также можно выбрать вариант модели через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`).
@@ -67,6 +70,7 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 
 - **`LamoMLX/Chat/Views`** — экраны (чат, сайдбар, настройки, метрики, бенчмарк) и переиспользуемые компоненты. `ContentView` — корневой shell: на macOS сайдбар закреплён, на iOS выдвигается жестом; здесь же подключены CLI smoke-тесты и автоскролл.
 - **`LamoMLX/Chat/Model`** — всё UI-состояние. `ChatModel.swift` хранит transcript, фазы, настройки, pending-состояния и `currentRunID`; поведение разнесено по расширениям: `+Settings` (отложенное применение параметров), `+Lifecycle` (загрузка/выгрузка/смена модели), `+Generation` (стриминг, stop/retry), `+History` (открытие/удаление/сохранение чатов), `+Preview` (DEBUG). Новые методы кладите в тематическое расширение, а не в базовый файл.
+- **`LamoMLX/Memory`** — опциональная долговременная память: `MemoryController` (`@MainActor @Observable`), GRDB-хранилище `memory.sqlite`, FTS5, пространства эмбеддингов, `MemoryEmbeddingService` на `MLXEmbedders`, NaturalLanguage fallback, retrieval/ранжирование, извлечение и privacy filter. Память выключена по умолчанию; UI — `SettingsMemoryView`, `MemoryListView`, `MemoryDetailView`, `MemoryPrivacyView`.
 - **`LamoMLX/Inference/Engine`** — `InferenceEngine` (единственный владелец MLX-контейнера и `ChatSession`), протокол движка, события, настройки генерации, ходы диалога и энергопрофилирование.
 - **`LamoMLX/Inference/Models`** — каталог вариантов, проверка HF-кэша, загрузка весов и адаптеры Hugging Face.
 - **`LamoMLX/Inference/Benchmark`** — набор заданий, скоринг и прогон бенчмарка.
@@ -81,6 +85,10 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 - `InferenceEngine.load` идемпотентен: уже открытая сессия не перезагружается. `apply(settings:history:)` пересобирает `ChatSession` на тех же весах (новые параметры, KV-кэш и история) и бросает `.busy`, если идёт генерация. `unload()` обнуляет сессию и контейнер и обязательно вызывает `Memory.clearCache()` — без этого MLX не возвращает память GPU.
 - **Stop кооперативный.** `ChatModel.stop()` только отменяет task; `isGenerating`/`isStopping` сбрасывает сама задача в `finishStreaming`. Не сбрасывайте эти флаги вручную из UI.
 - **История** — JSON в `Application Support/LamoMLX/conversations.json`, запись после каждого хода. Открытый чат реплеится в новую `ChatSession` через `ConversationTurn`; reasoning в контекст не попадает (модельные шаблоны всё равно вырезают старые мысли). Старый одиночный `conversation.json` мигрируется один раз.
+- **Память — отдельный слой.** История остаётся JSON; воспоминания, источники, векторы и очередь задач лежат в `memory.sqlite` через GRDB (`DatabaseMigrator`, FTS5, `DatabaseQueue`). Удаление чата убирает только его источники и осиротевшие воспоминания; «Очистить всё» не трогает `conversations.json`.
+- **Эмбеддинги не смешиваются.** Пространство задаётся `(provider, modelID, dim, version)`; NL-пространства отдельные для каждого языка. Active-пространство переключается атомарно только после полной индексации активных воспоминаний; старые векторы остаются читаемыми до этого. Векторы NaturalLanguage никогда не используются для дедупликации.
+- **Память prompt-local.** Найденный блок добавляется к тексту промпта в `startGeneration` и не попадает в `ChatMessage.text`, историю или модель. Извлечение — после успешного ответа, в отдельной временной `ChatSession` через `complete(prompt:maxTokens:)`; оно не должно трогать основной transcript.
+- **Приватность.** Автоизвлечение отбрасывает чувствительные категории (`MemoryPrivacyFilter`), явная команда «Запомни» требует подтверждения для чувствительного текста. Per-chat override — `StoredConversation.memoryEnabled`; `nil` означает глобальную настройку.
 - **Изображения.** `ChatImage.prepare` перекодирует вход в JPEG ≤ 1280 px с нормализованной EXIF-ориентацией; в JSON они хранятся base64, поле optional для обратной совместимости. Картинки принимает только VL-вариант, до четырёх на сообщение.
 - **Настройки.** `GenerationSettings` хранится в UserDefaults (`generationSettings.v1`), всегда прогоняется через `sanitized()`. Пустой `systemPrompt` означает отсутствие system message. Изменения применяются к живой сессии без перезагрузки весов — после закрытия настроек или по окончании текущего ответа. Сетевые инструменты и авто-чтение ссылок хранятся отдельно (`networkToolsEnabled.v1`, `autoReadLinksEnabled.v1`), провайдер поиска — в `searchConfiguration.v1`; переключатели применяются к движку без перезагрузки модели.
 - **Модели.** `ModelCatalog.variants` — статический список; `ModelLibrary` только проверяет HF-кэш и качает файлы. Полнота загрузки определяется наличием `config.json`, `tokenizer.json`, `tokenizer_config.json`, `model.safetensors` (для VL ещё `optiq_vision.safetensors`).
@@ -90,8 +98,8 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 
 ### Зависимости
 
-Пакеты зафиксированы на конкретных ревизиях, потому что поддержка LFM3 ещё не вошла в релизы: `alvarogarciapiz/mlx-swift-lm @ ac7e54a`, `swift-transformers @ 93e4db6`, `swift-huggingface 1.0.0`, `mlx-swift 0.33.0`. Не обновляйте их «за компанию» — реализация LFM3 может сломаться.
+Пакеты зафиксированы на конкретных ревизиях, потому что поддержка LFM3 ещё не вошла в релизы: `alvarogarciapiz/mlx-swift-lm @ ac7e54a` (продукты `MLXLLM`, `MLXLMCommon`, `MLXVLM`, `MLXEmbedders`), `swift-transformers @ 93e4db6`, `swift-huggingface 1.0.0`, `mlx-swift 0.33.0`, `GRDB.swift 7.12.0`. Не обновляйте их «за компанию» — реализация LFM3 может сломаться.
 
 ## Тесты
 
-`MarkdownParserTests` использует **Swift Testing** (`import Testing`, `@Test`, `#expect`), а не XCTest. Тестовая цель хостится в приложении. Покрыты Markdown, `BenchmarkScoring` и инварианты suite, `GenerationSettings`, `ChatHistoryStore` и `ChatImage`. MLX inference и сетевые инструменты юнит-тестами не покрыты — для них есть smoke-тесты выше.
+`MarkdownParserTests` использует **Swift Testing** (`import Testing`, `@Test`, `#expect`), а не XCTest. Тестовая цель хостится в приложении. Покрыты Markdown, `BenchmarkScoring` и инварианты suite, `GenerationSettings`, `ChatHistoryStore`, `ChatImage`, а также память: `MemoryStore`, миграции и карантин, FTS5, пространства эмбеддингов, извлечение и privacy filter, дедупликация, ранжирование, context budget и `MemoryController`. MLX inference, реальная загрузка EmbeddingGemma и сетевые инструменты юнит-тестами не покрыты — для них есть smoke-тесты выше; embedding-ветка `--memory-smoke-test` выполняется только при уже скачанной модели.
