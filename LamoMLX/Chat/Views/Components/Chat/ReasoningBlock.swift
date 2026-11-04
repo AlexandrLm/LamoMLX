@@ -4,7 +4,8 @@ import SwiftUI
 ///
 /// Свёрнута по умолчанию, чтобы длинные мысли не выталкивали ответ с экрана.
 /// В развёрнутом виде текст ограничен по высоте и прокручивается внутри карточки,
-/// а во время стриминга сам следует за новым текстом.
+/// а во время стриминга сам следует за новым текстом. Пока модель думает,
+/// карточка обведена мягко пульсирующей зелёной рамкой.
 struct ReasoningBlock: View {
     let text: String
     let isStreaming: Bool
@@ -16,11 +17,15 @@ struct ReasoningBlock: View {
 
     private let maxContentHeight: CGFloat = 240
 
+    /// Цвет «думания». Если фирменный `signal` у тебя зелёный, можно
+    /// заменить на `LAMColor.signal`.
+    private static let thinkingTint = Color(red: 0.32, green: 0.82, blue: 0.52)
+
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
     }
 
-    /// Мысли дописаны, ответ ещё не начался.
+    /// Модель ещё думает: идёт стриминг, а ответ пока не начался.
     private var isThinking: Bool { isStreaming && isWaitingForAnswer }
 
     // MARK: - Body
@@ -40,10 +45,37 @@ struct ReasoningBlock: View {
             }
         }
         .background(shape.fill(LAMColor.surfaceMuted.opacity(0.45)))
-        .overlay(shape.strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5))
+        .overlay {
+            ZStack {
+                shape.strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5)
+
+                if isThinking {
+                    thinkingBorder
+                        .transition(.opacity)
+                }
+            }
+            .allowsHitTesting(false)
+        }
         .clipShape(shape)
         .animation(.snappy(duration: 0.28), value: isExpanded)
+        .animation(.easeInOut(duration: 0.35), value: isThinking)
         .sensoryFeedback(.selection, trigger: isExpanded)
+    }
+
+    /// Зелёная обводка; во время мысли мягко «дышит».
+    @ViewBuilder
+    private var thinkingBorder: some View {
+        let ring = shape.strokeBorder(Self.thinkingTint, lineWidth: 1)
+
+        if reduceMotion {
+            ring.opacity(0.8)
+        } else {
+            ring.phaseAnimator([0.45, 0.95]) { content, phase in
+                content.opacity(phase)
+            } animation: { _ in
+                .easeInOut(duration: 1.1)
+            }
+        }
     }
 
     // MARK: - Header
@@ -57,7 +89,7 @@ struct ReasoningBlock: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isThinking ? LAMColor.signal : LAMColor.textTertiary)
+                    .foregroundStyle(isThinking ? Self.thinkingTint : LAMColor.textTertiary)
                     .symbolEffect(
                         .variableColor.iterative.reversing,
                         isActive: isThinking && !reduceMotion
@@ -69,12 +101,6 @@ struct ReasoningBlock: View {
                     .textCase(.uppercase)
                     .foregroundStyle(LAMColor.textSecondary)
                     .shimmering(active: isThinking && !reduceMotion)
-
-                Text(wordCountLabel)
-                    .font(LAMFont.micro(9.5))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: wordCount)
 
                 if isThinking {
                     LAMActivityDots(
@@ -101,7 +127,6 @@ struct ReasoningBlock: View {
         .animation(.easeOut(duration: 0.2), value: isThinking)
         .accessibilityLabel(isExpanded ? "Скрыть размышления" : "Показать размышления")
         .accessibilityValue(isExpanded ? "развёрнуто" : "свёрнуто")
-        .accessibilityHint(wordCountLabel)
     }
 
     // MARK: - Content
@@ -111,7 +136,10 @@ struct ReasoningBlock: View {
             Capsule()
                 .fill(
                     LinearGradient(
-                        colors: [LAMColor.signal.opacity(0.55), LAMColor.border.opacity(0.4)],
+                        colors: [
+                            (isThinking ? Self.thinkingTint : LAMColor.signal).opacity(0.55),
+                            LAMColor.border.opacity(0.4),
+                        ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -122,6 +150,9 @@ struct ReasoningBlock: View {
             ScrollView(.vertical, showsIndicators: false) {
                 FormattedText(text: text, compact: true, isStreaming: isStreaming)
                     .foregroundStyle(LAMColor.textSecondary)
+                    // Markdown-блоки сами задают цвет текста, поэтому внешний
+                    // foregroundStyle до них не доходит; приглушаем прозрачностью.
+                    .opacity(0.62)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 8)
             }
@@ -142,28 +173,6 @@ struct ReasoningBlock: View {
             Rectangle().fill(.black)
             LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                 .frame(height: 14)
-        }
-    }
-
-    // MARK: - Word count
-
-    private var wordCount: Int {
-        text.split(whereSeparator: { $0.isWhitespace }).count
-    }
-
-    private var wordCountLabel: String {
-        "\(wordCount) \(Self.wordForm(wordCount))"
-    }
-
-    private static func wordForm(_ count: Int) -> String {
-        let lastTwo = count % 100
-        if (11 ... 14).contains(lastTwo) {
-            return "слов"
-        }
-        switch count % 10 {
-        case 1: return "слово"
-        case 2 ... 4: return "слова"
-        default: return "слов"
         }
     }
 }
