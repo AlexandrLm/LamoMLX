@@ -112,6 +112,7 @@ private final class FakeBenchmarkEngine: InferenceEngineProtocol {
         model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
+        toolsEnabled: Bool,
         progress: @Sendable @escaping (Double) -> Void
     ) async throws {
         progress(1)

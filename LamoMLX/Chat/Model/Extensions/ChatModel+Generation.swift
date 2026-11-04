@@ -10,11 +10,15 @@ extension ChatModel {
 
         switch phase {
         case .ready:
+            // Rebuild the live session first when the previous turn was stopped
+            // or failed, or when changed settings have not reached the engine.
+            let syncHistory = sessionDirty || settingsNeedApply ? messages : nil
             draft = ""
             pendingImages = []
             messages.append(ChatMessage(role: .user, text: prompt, images: images))
             persistConversation()
-            startGeneration(prompt: prompt, images: images.map(\.data))
+            startGeneration(
+                prompt: prompt, images: images.map(\.data), syncing: syncHistory)
 
         case .idle, .failed:
             // The model starts loading from this message. Keep the prompt in
@@ -58,12 +62,17 @@ extension ChatModel {
 
         let prompt = messages[userIndex].text
         let images = messages[userIndex].images.map(\.data)
+        // The failed or replaced answer must leave the live session too: rebuild
+        // it from the transcript up to (not including) the prompt being re-sent.
+        let syncHistory = Array(messages[..<userIndex])
         messages.remove(at: index)
         expandedReasoningIDs.remove(id)
-        startGeneration(prompt: prompt, images: images)
+        startGeneration(prompt: prompt, images: images, syncing: syncHistory)
     }
 
-    func startGeneration(prompt: String, images: [Data]) {
+    func startGeneration(
+        prompt: String, images: [Data], syncing history: [ChatMessage]? = nil
+    ) {
         let runID = UUID()
         currentRunID = runID
         isStopping = false
@@ -82,6 +91,44 @@ extension ChatModel {
 
             var tokensPerSecond: Double?
             var wasCancelled = false
+
+            // A stopped, failed or superseded turn left the engine session out
+            // of sync with the transcript. Rebuild it before the model sees the
+            // new prompt, so it never answers from phantom history.
+            if let history {
+                let attempted = self.settings
+                do {
+                    try await self.engine.apply(
+                        settings: attempted,
+                        history: Self.conversationTurns(from: history)
+                    )
+                    self.sessionDirty = false
+                    if self.settings == attempted {
+                        self.settingsNeedApply = false
+                    }
+                } catch {
+                    self.setErrorMessage(error.localizedDescription, for: assistantID)
+                    self.finishStreaming(
+                        runID: runID,
+                        assistantID: assistantID,
+                        cancelled: false,
+                        tokensPerSecond: nil,
+                        energyStart: energyStart
+                    )
+                    return
+                }
+            }
+
+            if Task.isCancelled {
+                self.finishStreaming(
+                    runID: runID,
+                    assistantID: assistantID,
+                    cancelled: true,
+                    tokensPerSecond: nil,
+                    energyStart: energyStart
+                )
+                return
+            }
 
             // Coalesce streamed chunks so the observable transcript, and every
             // Markdown view reading it, updates at most every 40 ms.
@@ -200,6 +247,12 @@ extension ChatModel {
         guard currentRunID == runID else { return }
 
         lastTurnEnergy = EnergyProbe.turnEnergy(since: energyStart)
+
+        // The engine rolls a cancelled or failed turn out of its transcript, so
+        // the next prompt must rebuild the session from what the user sees.
+        if cancelled || messages.first(where: { $0.id == assistantID })?.errorMessage != nil {
+            sessionDirty = true
+        }
 
         if let index = messages.firstIndex(where: { $0.id == assistantID }) {
             messages[index].isStreaming = false

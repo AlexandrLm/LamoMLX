@@ -40,6 +40,7 @@ extension ChatModel {
         }
 
         await engine.clear()
+        sessionDirty = false
     }
 
     /// Replaces the visible transcript with a saved one and rebuilds the live
@@ -85,6 +86,7 @@ extension ChatModel {
 
         currentConversationID = id
         messages = restored
+        sessionDirty = false
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
         pendingPrompt = nil

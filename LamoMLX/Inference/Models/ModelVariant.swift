@@ -1,89 +1,277 @@
 import Foundation
 
-/// One downloadable checkpoint. All variants share the same architecture,
-/// tokenizer and generation settings; only the weight precision differs.
+/// One downloadable checkpoint. Text and vision models share the LFM3
+/// architecture; a variant only chooses precision and repository.
 nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     let id: String
+    /// Stable identifier of the base model this checkpoint belongs to.
+    let familyID: String
     let bits: Int
+    /// Full label used in navigation and benchmark results.
     let title: String
+    /// Short precision label used inside the model card.
+    let shortTitle: String
+    let note: String
     let approximateSize: String
     let weightsBytes: Int
-    /// Whether this checkpoint includes the vision tower and accepts images.
     let supportsImages: Bool
+    let isRecommended: Bool
+    let isOptiQ: Bool
+    /// Files the checkpoint needs beyond the shared LFM3 set.
+    let extraRequiredFiles: [String]
 
     init(
         id: String,
+        familyID: String,
         bits: Int,
         title: String,
+        shortTitle: String,
+        note: String,
         approximateSize: String,
         weightsBytes: Int,
-        supportsImages: Bool = false
+        supportsImages: Bool = false,
+        isRecommended: Bool = false,
+        isOptiQ: Bool = false,
+        extraRequiredFiles: [String] = []
     ) {
         self.id = id
+        self.familyID = familyID
         self.bits = bits
         self.title = title
+        self.shortTitle = shortTitle
+        self.note = note
         self.approximateSize = approximateSize
         self.weightsBytes = weightsBytes
         self.supportsImages = supportsImages
+        self.isRecommended = isRecommended
+        self.isOptiQ = isOptiQ
+        self.extraRequiredFiles = extraRequiredFiles
+    }
+
+    /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
+    var isHeavy: Bool { weightsBytes >= 2_000_000_000 }
+
+    var hfURL: URL {
+        URL(string: "https://huggingface.co/\(id)") ?? URL(string: "https://huggingface.co")!
     }
 }
 
+/// A base model from Hugging Face plus the MLX checkpoints the app can run.
+nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
+    let id: String
+    let title: String
+    let tagline: String
+    let summary: String
+    let parameters: String
+    let context: String
+    let capability: String
+    let icon: String
+    let hfURL: URL
+    let variants: [ModelVariant]
+
+    var supportsImages: Bool { variants.contains(where: \.supportsImages) }
+}
+
+nonisolated extension ModelFamily {
+    static let textID = "lfm3-1.7b"
+    static let visionID = "lfm3-vl-2b"
+}
+
 nonisolated extension ModelVariant {
+    // MARK: LFM3-1.7B
+
     static let fourBit = ModelVariant(
         id: "LiquidAI/LFM3-1.7B-MLX-4bit",
+        familyID: ModelFamily.textID,
         bits: 4,
-        title: "1.7B · 4-bit MLX",
-        approximateSize: "≈ 1 ГБ",
-        weightsBytes: 973_083_386
+        title: "LFM3-1.7B · 4-bit",
+        shortTitle: "4-bit",
+        note: "Базовый вариант",
+        approximateSize: "≈ 1,0 ГБ",
+        weightsBytes: 973_083_386,
+        isRecommended: true
     )
 
     static let optiQ4Bit = ModelVariant(
         id: "mlx-community/LFM3-1.7B-OptiQ-4bit",
+        familyID: ModelFamily.textID,
         bits: 4,
-        title: "1.7B · OptiQ 4-bit",
-        approximateSize: "≈ 1,36 ГБ",
-        weightsBytes: 1_341_304_990
+        title: "LFM3-1.7B · OptiQ 4-bit",
+        shortTitle: "OptiQ 4-bit",
+        note: "Смешанная точность",
+        approximateSize: "≈ 1,4 ГБ",
+        weightsBytes: 1_341_304_990,
+        isOptiQ: true
     )
 
     static let fiveBit = ModelVariant(
         id: "LiquidAI/LFM3-1.7B-MLX-5bit",
+        familyID: ModelFamily.textID,
         bits: 5,
-        title: "1.7B · 5-bit MLX",
-        approximateSize: "≈ 1,19 ГБ",
+        title: "LFM3-1.7B · 5-bit",
+        shortTitle: "5-bit",
+        note: "Точнее 4-bit",
+        approximateSize: "≈ 1,2 ГБ",
         weightsBytes: 1_189_135_385
     )
 
     static let sixBit = ModelVariant(
         id: "LiquidAI/LFM3-1.7B-MLX-6bit",
+        familyID: ModelFamily.textID,
         bits: 6,
-        title: "1.7B · 6-bit MLX",
-        approximateSize: "≈ 1,41 ГБ",
+        title: "LFM3-1.7B · 6-bit",
+        shortTitle: "6-bit",
+        note: "Выше точность",
+        approximateSize: "≈ 1,4 ГБ",
         weightsBytes: 1_405_187_179
     )
 
     static let eightBit = ModelVariant(
         id: "LiquidAI/LFM3-1.7B-MLX-8bit",
+        familyID: ModelFamily.textID,
         bits: 8,
-        title: "1.7B · 8-bit MLX",
-        approximateSize: "≈ 1,84 ГБ",
+        title: "LFM3-1.7B · 8-bit",
+        shortTitle: "8-bit",
+        note: "Почти без потерь",
+        approximateSize: "≈ 1,8 ГБ",
         weightsBytes: 1_837_290_805
     )
 
+    static let textBF16 = ModelVariant(
+        id: "LiquidAI/LFM3-1.7B-MLX-bf16",
+        familyID: ModelFamily.textID,
+        bits: 16,
+        title: "LFM3-1.7B · BF16",
+        shortTitle: "BF16",
+        note: "Референс, много памяти",
+        approximateSize: "≈ 3,5 ГБ",
+        weightsBytes: 3_457_639_585
+    )
+
+    // MARK: LFM3-VL-2B
+
     static let visionOptiQ4Bit = ModelVariant(
         id: "mlx-community/LFM3-VL-2B-OptiQ-4bit",
+        familyID: ModelFamily.visionID,
         bits: 4,
-        title: "VL 2B · OptiQ 4-bit",
+        title: "LFM3-VL-2B · OptiQ 4-bit",
+        shortTitle: "OptiQ 4-bit",
+        note: "Смешанная точность",
         approximateSize: "≈ 1,7 ГБ",
         weightsBytes: 1_707_066_432,
-        supportsImages: true
+        supportsImages: true,
+        isRecommended: true,
+        isOptiQ: true,
+        extraRequiredFiles: ["processor_config.json", "optiq_vision.safetensors"]
+    )
+
+    static let visionFourBit = ModelVariant(
+        id: "LiquidAI/LFM3-VL-2B-MLX-4bit",
+        familyID: ModelFamily.visionID,
+        bits: 4,
+        title: "LFM3-VL-2B · 4-bit",
+        shortTitle: "4-bit",
+        note: "Компактный вариант",
+        approximateSize: "≈ 1,6 ГБ",
+        weightsBytes: 1_590_959_088,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json"]
+    )
+
+    static let visionFiveBit = ModelVariant(
+        id: "LiquidAI/LFM3-VL-2B-MLX-5bit",
+        familyID: ModelFamily.visionID,
+        bits: 5,
+        title: "LFM3-VL-2B · 5-bit",
+        shortTitle: "5-bit",
+        note: "Точнее 4-bit",
+        approximateSize: "≈ 1,6 ГБ",
+        weightsBytes: 1_567_912_704,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json"]
+    )
+
+    static let visionSixBit = ModelVariant(
+        id: "LiquidAI/LFM3-VL-2B-MLX-6bit",
+        familyID: ModelFamily.visionID,
+        bits: 6,
+        title: "LFM3-VL-2B · 6-bit",
+        shortTitle: "6-bit",
+        note: "Выше точность",
+        approximateSize: "≈ 1,8 ГБ",
+        weightsBytes: 1_783_964_482,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json"]
+    )
+
+    static let visionEightBit = ModelVariant(
+        id: "LiquidAI/LFM3-VL-2B-MLX-8bit",
+        familyID: ModelFamily.visionID,
+        bits: 8,
+        title: "LFM3-VL-2B · 8-bit",
+        shortTitle: "8-bit",
+        note: "Почти без потерь",
+        approximateSize: "≈ 2,2 ГБ",
+        weightsBytes: 2_216_068_156,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json"]
+    )
+
+    static let visionBF16 = ModelVariant(
+        id: "LiquidAI/LFM3-VL-2B-MLX-bf16",
+        familyID: ModelFamily.visionID,
+        bits: 16,
+        title: "LFM3-VL-2B · BF16",
+        shortTitle: "BF16",
+        note: "Референс, много памяти",
+        approximateSize: "≈ 3,8 ГБ",
+        weightsBytes: 3_836_416_886,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json"]
     )
 }
 
 /// Model metadata shared by the engine and the UI.
 nonisolated enum ModelCatalog {
-    static let variants: [ModelVariant] = [
-        .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit, .visionOptiQ4Bit,
+    static let families: [ModelFamily] = [
+        ModelFamily(
+            id: ModelFamily.textID,
+            title: "LFM3-1.7B",
+            tagline: "Текстовая модель для локальных агентов",
+            summary:
+                "1,73B параметров и три-гибридная архитектура: 13 свёрточных слоёв, "
+                + "5 скользящих и 6 глобальных attention. Контекст 256K, вызовы "
+                + "инструментов и структурированный вывод. В 4-bit занимает около 1 ГБ.",
+            parameters: "1,73B",
+            context: "256K",
+            capability: "Текст",
+            icon: "text.bubble",
+            hfURL: URL(string: "https://huggingface.co/LiquidAI/LFM3-1.7B")!,
+            variants: [
+                .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit, .textBF16
+            ]
+        ),
+        ModelFamily(
+            id: ModelFamily.visionID,
+            title: "LFM3-VL-2B",
+            tagline: "Локальная модель для изображений",
+            summary:
+                "Понимает изображения, документы, графики и экраны приложений. "
+                + "14-слойный vision-энкодер на свёртках и двунаправленном внимании, "
+                + "128K контекста. До четырёх изображений в одном сообщении.",
+            parameters: "2B",
+            context: "128K",
+            capability: "Изображения",
+            icon: "photo.on.rectangle.angled",
+            hfURL: URL(string: "https://huggingface.co/LiquidAI/LFM3-VL-2B")!,
+            variants: [
+                .visionOptiQ4Bit, .visionFourBit, .visionFiveBit,
+                .visionSixBit, .visionEightBit, .visionBF16
+            ]
+        )
     ]
+
+    static let variants: [ModelVariant] = families.flatMap(\.variants)
     static let defaultVariant = ModelVariant.fourBit
     /// Default KV-cache capacity. Text checkpoints support 256K positions and
     /// LFM3-VL supports 128K; users can raise this in Settings on devices with
@@ -91,6 +279,10 @@ nonisolated enum ModelCatalog {
     static let defaultContextTokens = 8192
     static let systemPrompt =
         "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу."
+
+    static func family(for variant: ModelVariant) -> ModelFamily? {
+        families.first { $0.id == variant.familyID }
+    }
 }
 
 /// Geometry of the checkpoint, used for KV-cache estimates.

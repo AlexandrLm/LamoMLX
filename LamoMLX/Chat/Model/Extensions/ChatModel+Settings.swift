@@ -38,6 +38,7 @@ extension ChatModel {
                     history: Self.conversationTurns(from: messages)
                 )
                 succeeded = true
+                sessionDirty = false
                 if settings == attempted {
                     settingsNeedApply = false
                 }

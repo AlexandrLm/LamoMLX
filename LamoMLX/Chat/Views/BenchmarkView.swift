@@ -89,7 +89,7 @@ struct BenchmarkView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(variant.title)
                                     .foregroundStyle(.primary)
-                                Text("\(variant.bits)-bit · \(variant.approximateSize)")
+                                Text("\(variant.shortTitle) · \(variant.approximateSize)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

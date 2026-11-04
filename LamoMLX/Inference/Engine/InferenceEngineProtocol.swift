@@ -3,10 +3,14 @@ import Foundation
 /// The contract the UI uses. Keeping MLX out of this protocol lets previews
 /// and tests substitute a deterministic engine.
 protocol InferenceEngineProtocol: Sendable {
+    /// Loads a checkpoint. `toolsEnabled` is opt-out: benchmark sessions turn
+    /// network tools and automatic link reading off so their results do not
+    /// depend on the internet.
     func load(
         model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
+        toolsEnabled: Bool,
         progress: @Sendable @escaping (Double) -> Void
     ) async throws
 
@@ -24,6 +28,22 @@ protocol InferenceEngineProtocol: Sendable {
 }
 
 extension InferenceEngineProtocol {
+    /// Regular chat sessions keep the tools available.
+    func load(
+        model: ModelVariant,
+        settings: GenerationSettings,
+        history: [ConversationTurn],
+        progress: @Sendable @escaping (Double) -> Void
+    ) async throws {
+        try await load(
+            model: model,
+            settings: settings,
+            history: history,
+            toolsEnabled: true,
+            progress: progress
+        )
+    }
+
     /// Text-only convenience used by benchmarks and smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(prompt: prompt, images: [])

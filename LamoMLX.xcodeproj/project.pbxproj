@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		1FB41699309AFB1D00F996BA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1FB41657309AFB1D00F996BA /* Assets.xcassets */; };
 		CA0000000000000000000001 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = BA0000000000000000000001 /* MLXLLM */; };
 		CB0000000000000000000001 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000001 /* MLXLMCommon */; };
 		CC0000000000000000000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = BC0000000000000000000001 /* HuggingFace */; };
@@ -29,7 +28,6 @@
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* LamoMLX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LamoMLX.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000200000120 /* MarkdownParserTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MarkdownParserTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		1FB41657309AFB1D00F996BA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -71,7 +69,6 @@
 				000000000000000000000010 /* LamoMLX */,
 				000000000000000200000010 /* MarkdownParserTests */,
 				000000000000000000000020 /* Products */,
-				1FB41657309AFB1D00F996BA /* Assets.xcassets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -183,7 +180,6 @@
 		000000000000000140000000 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
-				1FB41699309AFB1D00F996BA /* Assets.xcassets in Resources */,
 			);
 		};
 		000000000000000200000123 /* Resources */ = {
@@ -350,7 +346,6 @@
 		000000000000000111000000 /* Debug configuration for PBXNativeTarget "LamoMLX" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Config/LamoMLX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -394,7 +389,6 @@
 		000000000000000112000000 /* Release configuration for PBXNativeTarget "LamoMLX" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Config/LamoMLX.entitlements;
 				CODE_SIGN_STYLE = Automatic;

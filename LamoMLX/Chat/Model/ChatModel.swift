@@ -70,6 +70,9 @@ final class ChatModel {
     var isLoadingConversation = false
     /// Settings changed but the live session has not been rebuilt yet.
     var settingsNeedApply = false
+    /// The live `ChatSession` no longer matches `messages` because a turn was
+    /// stopped or failed. The next prompt rebuilds it before generating.
+    var sessionDirty = false
     var settingsApplyTask: Task<Void, Never>?
     /// A saved chat could not be restored into the live session. Shown as an
     /// alert; the previous, consistent conversation stays open.

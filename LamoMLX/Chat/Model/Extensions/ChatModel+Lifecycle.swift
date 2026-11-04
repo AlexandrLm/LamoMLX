@@ -112,6 +112,7 @@ extension ChatModel {
                     }
                 )
                 phase = .ready
+                sessionDirty = false
                 applySettingsIfNeeded()
             } catch {
                 phase = .failed(error.localizedDescription)
@@ -140,6 +141,7 @@ extension ChatModel {
         pendingImages = []
         isPreparingModel = false
         await engine.unload()
+        sessionDirty = false
         persistConversation()
         currentConversationID = nil
         messages.removeAll()

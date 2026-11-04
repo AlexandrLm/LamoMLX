@@ -12,7 +12,7 @@ struct BenchmarkResultRow: View {
                     Text(result.model.title)
                         .font(.body.weight(.medium))
                     Text(
-                        "\(result.model.bits)-bit · \(result.model.approximateSize) · suite \(result.suiteVersion)"
+                        "\(result.model.shortTitle) · \(result.model.approximateSize) · suite \(result.suiteVersion)"
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)

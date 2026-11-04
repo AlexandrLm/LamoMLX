@@ -22,7 +22,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    modelsCard
+                    modelsSection
                     systemPromptCard
                     generationCard
                     benchmarkCard
@@ -110,12 +110,19 @@ struct SettingsView: View {
         ModelCatalog.variants.filter { library.isDownloaded($0) }.count
     }
 
-    private var modelsCard: some View {
-        SettingsCard(
-            title: "Модели",
-            icon: "square.stack.3d.up",
-            subtitle: "\(downloadedCount) из \(ModelCatalog.variants.count)"
-        ) {
+    private var modelsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Модели")
+                    .font(.headline)
+                Spacer(minLength: 8)
+                Text("\(downloadedCount) из \(ModelCatalog.variants.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 4)
+
             if model.isBusy {
                 HStack(spacing: 9) {
                     ProgressView()
@@ -124,37 +131,45 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    Color.accentColor.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
             }
 
-            VStack(spacing: 0) {
-                ForEach(ModelCatalog.variants) { variant in
-                    ModelRow(
-                        variant: variant,
-                        state: library.status(for: variant),
-                        isSelected: variant.id == model.variant.id,
-                        isSelectionEnabled: canSelect(variant),
-                        canDelete: canDelete(variant),
-                        canDownload: library.activeDownloadID == nil && !model.isBusy,
-                        onSelect: { select(variant) },
-                        onDownload: { library.download(variant) },
-                        onDelete: {
-                            pendingDeletion = variant
-                            showsDeleteConfirmation = true
-                        }
-                    )
-
-                    if variant.id != ModelCatalog.variants.last?.id {
-                        Divider()
-                            .padding(.leading, 34)
+            ForEach(ModelCatalog.families) { family in
+                ModelFamilyCard(
+                    family: family,
+                    library: library,
+                    selectedVariantID: model.variant.id,
+                    canStartDownload: canStartDownload,
+                    interactionEnabled: interactionEnabled,
+                    onSelect: { select($0) },
+                    onDownload: { library.download($0) },
+                    onDelete: { variant in
+                        pendingDeletion = variant
+                        showsDeleteConfirmation = true
                     }
-                }
+                )
             }
 
             Text(modelsFooter)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
         }
+    }
+
+    private var interactionEnabled: Bool {
+        !model.isBusy && !model.isGenerating
+    }
+
+    private var canStartDownload: Bool {
+        library.activeDownloadID == nil && !model.isBusy
     }
 
     private var busyLabel: String {
@@ -185,10 +200,6 @@ struct SettingsView: View {
             && variant.id != model.variant.id
             && !model.isGenerating
             && !model.isBusy
-    }
-
-    private func canDelete(_ variant: ModelVariant) -> Bool {
-        library.hasCachedData(variant) && !model.isBusy && !model.isGenerating
     }
 
     private func select(_ variant: ModelVariant) {

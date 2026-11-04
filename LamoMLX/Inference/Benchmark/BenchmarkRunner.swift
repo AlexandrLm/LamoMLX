@@ -87,10 +87,13 @@ final class BenchmarkRunner {
         let loadStart = clock.now
 
         do {
+            // Benchmarks must stay reproducible and offline: no tool calls and
+            // no automatic link reading in the measured session.
             try await engine.load(
                 model: model,
                 settings: Self.settings,
                 history: [],
+                toolsEnabled: false,
                 progress: { _ in }
             )
         } catch {

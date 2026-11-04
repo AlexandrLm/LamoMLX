@@ -26,12 +26,11 @@ final class ModelLibrary {
         "model.safetensors",
     ]
 
-    /// Vision checkpoints add the image processor settings and keep the tower
-    /// in a separate bf16 sidecar. Loading fails without either file.
+    /// Vision checkpoints add the image processor settings. OptiQ keeps the
+    /// bf16 tower in a separate sidecar; the official MLX conversions pack it
+    /// into `model.safetensors`.
     private static func requiredFiles(for model: ModelVariant) -> [String] {
-        model.supportsImages
-            ? baseRequiredFiles + ["processor_config.json", "optiq_vision.safetensors"]
-            : baseRequiredFiles
+        baseRequiredFiles + model.extraRequiredFiles
     }
 
     /// Root-level JSON, weights and the chat template. Auxiliary model-card

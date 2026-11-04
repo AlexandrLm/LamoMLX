@@ -16,6 +16,11 @@ actor InferenceEngine: InferenceEngineProtocol {
     private var container: ModelContainer?
     private(set) var session: ChatSession?
     private var isGenerating = false
+    /// Benchmark sessions opt out of network tools and automatic link reading.
+    private var toolsEnabled = true
+    /// Callers waiting for the active stream to unwind before touching the
+    /// session; `ChatSession` is not thread-safe.
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
     // MARK: - Loading
 
@@ -23,9 +28,11 @@ actor InferenceEngine: InferenceEngineProtocol {
         model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
+        toolsEnabled: Bool,
         progress: @Sendable @escaping (Double) -> Void
     ) async throws {
         guard session == nil else { return }
+        self.toolsEnabled = toolsEnabled
 
         // The default buffer pool is sized for a desktop GPU. Phones have far
         // less headroom, so keep the reusable buffer cache small.
@@ -81,7 +88,9 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// Rebuilds the session with new sampling parameters. The model weights
     /// stay loaded; only the KV cache and chat history are replaced.
     func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {
-        guard !isGenerating else { throw InferenceError.busy }
+        // A stop is cooperative: the stream may still be unwinding when the UI
+        // asks for a rebuild, so wait instead of failing with `.busy`.
+        await waitUntilIdle()
         guard let container else { throw InferenceError.notLoaded }
         session = makeSession(container: container, settings: settings, history: history)
     }
@@ -106,7 +115,7 @@ actor InferenceEngine: InferenceEngineProtocol {
             // square would upscale small photos and discard resolution from
             // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
             processing: UserInput.Processing(maxPixels: Self.imageMaxPixels),
-            tools: AgentTools.schemas
+            tools: toolsEnabled ? AgentTools.schemas : []
         )
     }
 
@@ -157,8 +166,11 @@ actor InferenceEngine: InferenceEngineProtocol {
         images: [Data],
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
-        guard !isGenerating else {
-            continuation.finish(throwing: InferenceError.busy)
+        // Wait for a previous stream that is still unwinding instead of racing
+        // it for the session.
+        await waitUntilIdle()
+        guard !Task.isCancelled else {
+            continuation.finish()
             return
         }
         guard let session else {
@@ -167,71 +179,71 @@ actor InferenceEngine: InferenceEngineProtocol {
         }
 
         isGenerating = true
-        defer {
-            isGenerating = false
-            session.toolDispatch = nil
-        }
 
         let toolBudget = AgentToolBudget(limit: 4)
-        session.tools = AgentTools.schemas
-        session.toolDispatch = { call in
-            let activityID = UUID()
-            let detail = AgentTools.detail(for: call)
-            _ = continuation.yield(
-                .tool(
-                    ToolActivity(
-                        id: activityID,
-                        name: call.function.name,
-                        detail: detail,
-                        state: .running
-                    )
-                )
-            )
-
-            guard await toolBudget.consume() else {
-                _ = continuation.yield(
-                    .tool(
-                        ToolActivity(
-                            id: activityID,
-                            name: call.function.name,
-                            detail: "лимит вызовов на этот ответ",
-                            state: .failed
-                        )
-                    )
-                )
-                return "Лимит инструментов на этот ответ исчерпан. Ответь пользователю без новых вызовов."
-            }
-
-            do {
-                let result = try await AgentTools.execute(call)
+        session.tools = toolsEnabled ? AgentTools.schemas : []
+        if toolsEnabled {
+            session.toolDispatch = { call in
+                let activityID = UUID()
+                let detail = AgentTools.detail(for: call)
                 _ = continuation.yield(
                     .tool(
                         ToolActivity(
                             id: activityID,
                             name: call.function.name,
                             detail: detail,
-                            state: .finished
+                            state: .running
                         )
                     )
                 )
-                return result
-            } catch {
-                _ = continuation.yield(
-                    .tool(
-                        ToolActivity(
-                            id: activityID,
-                            name: call.function.name,
-                            detail: error.localizedDescription,
-                            state: .failed
+
+                guard await toolBudget.consume() else {
+                    _ = continuation.yield(
+                        .tool(
+                            ToolActivity(
+                                id: activityID,
+                                name: call.function.name,
+                                detail: "лимит вызовов на этот ответ",
+                                state: .failed
+                            )
                         )
                     )
-                )
-                return "Инструмент не сработал: \(error.localizedDescription)"
+                    return "Лимит инструментов на этот ответ исчерпан. Ответь пользователю без новых вызовов."
+                }
+
+                do {
+                    let result = try await AgentTools.execute(call)
+                    _ = continuation.yield(
+                        .tool(
+                            ToolActivity(
+                                id: activityID,
+                                name: call.function.name,
+                                detail: detail,
+                                state: .finished
+                            )
+                        )
+                    )
+                    return result
+                } catch {
+                    _ = continuation.yield(
+                        .tool(
+                            ToolActivity(
+                                id: activityID,
+                                name: call.function.name,
+                                detail: error.localizedDescription,
+                                state: .failed
+                            )
+                        )
+                    )
+                    return "Инструмент не сработал: \(error.localizedDescription)"
+                }
             }
+        } else {
+            session.toolDispatch = nil
         }
 
         var effectivePrompt = prompt
-        if let link = AgentTools.firstURL(in: prompt) {
+        if toolsEnabled, let link = AgentTools.firstURL(in: prompt) {
             let activityID = UUID()
             let detail = String(link.absoluteString.prefix(110))
             _ = continuation.yield(
@@ -292,20 +304,47 @@ actor InferenceEngine: InferenceEngineProtocol {
                     break
                 }
             }
+            // Clear the engine's busy state before the consumer learns that the
+            // stream ended; otherwise the next send/apply races with cleanup.
+            finishGeneration()
             continuation.finish()
         } catch {
+            finishGeneration()
             continuation.finish(throwing: error)
+        }
+    }
+
+    /// Suspends until the active stream has fully unwound. Must be called
+    /// before rebuilding, clearing or dropping the session.
+    private func waitUntilIdle() async {
+        while isGenerating {
+            await withCheckedContinuation { continuation in
+                idleWaiters.append(continuation)
+            }
+        }
+    }
+
+    private func finishGeneration() {
+        isGenerating = false
+        session?.toolDispatch = nil
+        let waiters = idleWaiters
+        idleWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
         }
     }
 
     // MARK: - Session lifecycle
 
     func clear() async {
-        guard !isGenerating else { return }
+        // Waiting keeps a clear from being silently skipped mid-generation.
+        await waitUntilIdle()
         await session?.clear()
     }
 
     func unload() async {
+        // Dropping the session while decoding would corrupt MLX state.
+        await waitUntilIdle()
         session = nil
         container = nil
         // MLX keeps a pool of GPU buffers outside Swift's object graph; dropping

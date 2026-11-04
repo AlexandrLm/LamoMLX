@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// One quantization inside a model family card.
 struct ModelRow: View {
     let variant: ModelVariant
     let state: ModelLibrary.ModelState
@@ -12,52 +13,91 @@ struct ModelRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 if isSelectionEnabled {
                     onSelect()
                 }
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     indicator
                         .frame(width: 22)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(variant.title)
-                            .font(.body)
-                            .foregroundStyle(.primary)
+                        HStack(spacing: 6) {
+                            Text(variant.shortTitle)
+                                .font(.callout.weight(.semibold))
+                                .foregroundStyle(.primary)
 
-                        Text(subtitle)
+                            if variant.isRecommended {
+                                Text("Рекомендуем")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        Color.accentColor.opacity(0.12), in: Capsule()
+                                    )
+                                    .foregroundStyle(.tint)
+                            }
+
+                            if variant.isHeavy {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                                    .help("Может не поместиться в память телефона")
+                                    .accessibilityLabel("Требует много памяти")
+                            }
+                        }
+
+                        Text(detail)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
 
                         if case .downloading(let progress) = state {
                             ProgressView(value: progress)
                                 .tint(.accentColor)
-                                .frame(maxWidth: 190)
+                                .frame(maxWidth: 210)
                                 .padding(.top, 2)
                         }
                     }
 
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 4)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(!isSelectionEnabled)
+            .accessibilityLabel(
+                "\(variant.title), \(variant.approximateSize)\(isSelected ? ", выбрана" : "")"
+            )
 
             action
         }
-        .padding(.vertical, 3)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(isSelected ? Color.accentColor.opacity(0.08) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(
+                    isSelected ? Color.accentColor.opacity(0.22) : Color.clear,
+                    lineWidth: 0.5)
+        )
     }
 
     @ViewBuilder
     private var indicator: some View {
-        if isDownloaded {
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+        if isSelected {
+            Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(
-                    isSelected ? Color.accentColor : Color.secondary.opacity(0.55)
-                )
+                .foregroundStyle(Color.accentColor)
+        } else if isDownloaded {
+            Image(systemName: "circle")
+                .font(.title3)
+                .foregroundStyle(Color.secondary.opacity(0.55))
         } else {
             Image(systemName: "circle.dashed")
                 .font(.title3)
@@ -72,8 +112,21 @@ struct ModelRow: View {
                 .font(.caption.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+                .frame(minWidth: 38, alignment: .trailing)
         } else if isDownloaded {
-            deleteButton
+            HStack(spacing: 4) {
+                if !isSelected {
+                    Button("Выбрать") {
+                        onSelect()
+                    }
+                    .font(.caption.weight(.medium))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!isSelectionEnabled)
+                }
+
+                deleteButton
+            }
         } else if case .partial = state {
             HStack(spacing: 2) {
                 downloadButton
@@ -88,15 +141,13 @@ struct ModelRow: View {
         Button {
             onDownload()
         } label: {
-            Image(systemName: "arrow.down.circle")
-                .font(.title3)
-                .foregroundStyle(
-                    canDownload ? Color.accentColor : Color.secondary.opacity(0.35)
-                )
-                .frame(width: 30, height: 30)
-                .contentShape(Rectangle())
+            Label("Скачать", systemImage: "arrow.down")
+                .font(.caption.weight(.medium))
+                .labelStyle(.titleAndIcon)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .tint(.accentColor)
         .disabled(!canDownload)
         .accessibilityLabel("Скачать \(variant.title)")
     }
@@ -115,6 +166,7 @@ struct ModelRow: View {
         }
         .buttonStyle(.plain)
         .disabled(!canDelete)
+        .help("Удалить \(variant.title)")
         .accessibilityLabel("Удалить \(variant.title)")
     }
 
@@ -125,16 +177,20 @@ struct ModelRow: View {
         return false
     }
 
-    private var subtitle: String {
+    private var detail: String {
+        "\(variant.note) · \(variant.approximateSize) · \(stateLabel)"
+    }
+
+    private var stateLabel: String {
         switch state {
         case .notDownloaded:
-            "\(variant.approximateSize) · не скачано"
-        case .downloading(let progress):
-            "\(variant.approximateSize) · \(Int(progress * 100))%"
+            "не скачано"
+        case .downloading:
+            "скачивается"
         case .downloaded:
-            "\(variant.approximateSize) · скачано"
+            isSelected ? "выбрана" : "скачано"
         case .partial:
-            "\(variant.approximateSize) · частично"
+            "частично"
         }
     }
 

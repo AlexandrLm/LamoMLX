@@ -80,7 +80,7 @@ Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
 
 ## 3. P1 — корректность, данные, безопасность
 
-### [ ] P1-1. Сериализовать жизненный цикл генерации в `InferenceEngine`
+### [x] P1-1. Сериализовать жизненный цикл генерации в `InferenceEngine`
 
 **Где:**
 - `LamoMLX/Chat/Model/Extensions/ChatModel+Generation.swift:73-142,145-151,177-221`
@@ -125,7 +125,7 @@ Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
 
 ---
 
-### [ ] P1-2. Stop и retry не синхронизируют UI-транскрипт с `ChatSession`
+### [x] P1-2. Stop и retry не синхронизируют UI-транскрипт с `ChatSession`
 
 **Где:**
 - `LamoMLX/Chat/Model/Extensions/ChatModel+Generation.swift:46-57` — `retry(_:)`
@@ -210,7 +210,7 @@ persistConversation()
 
 ---
 
-### [ ] P1-5. Настройки могут не примениться к следующему ответу
+### [x] P1-5. Настройки могут не примениться к следующему ответу
 
 **Где:**
 - `LamoMLX/Chat/Model/Extensions/ChatModel+Settings.swift:15-50`
@@ -234,7 +234,7 @@ persistConversation()
 
 ---
 
-### [ ] P1-6. SSRF и небезопасные сетевые запросы в `open_link`
+### [x] P1-6. SSRF и небезопасные сетевые запросы в `open_link`
 
 **Где:**
 - `LamoMLX/Inference/Tools/LinkReaderTool.swift:37-61` — автоматическое извлечение URL
@@ -313,7 +313,7 @@ persistConversation()
 
 ---
 
-### [ ] P1-8. Бенчмарк зависит от сети и инструментов
+### [x] P1-8. Бенчмарк зависит от сети и инструментов
 
 **Где:**
 - `LamoMLX/Inference/Engine/InferenceEngine.swift:59-75` — `makeSession` всегда передаёт `AgentTools.schemas`

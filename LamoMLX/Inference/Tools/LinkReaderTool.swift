@@ -51,12 +51,7 @@ nonisolated enum LinkReaderTool {
         while let last = raw.last, ".,;:!?)]}»\"'".contains(last) {
             raw.removeLast()
         }
-        guard let url = URL(string: raw),
-            let scheme = url.scheme?.lowercased(),
-            ["http", "https"].contains(scheme),
-            let host = url.host,
-            !isPrivateHost(host)
-        else { return nil }
+        guard let url = URL(string: raw), NetworkSafety.isAllowed(url) else { return nil }
         return url
     }
 
@@ -66,11 +61,7 @@ nonisolated enum LinkReaderTool {
     }
 
     static func read(url: URL) async throws -> String {
-        guard let scheme = url.scheme?.lowercased(),
-            ["http", "https"].contains(scheme),
-            let host = url.host,
-            !isPrivateHost(host)
-        else { throw ToolFailure.badURL }
+        guard NetworkSafety.isAllowed(url) else { throw ToolFailure.badURL }
 
         let (data, response) = try await ToolSupport.fetch(url)
         let finalURL = response.url ?? url
@@ -93,24 +84,7 @@ nonisolated enum LinkReaderTool {
         if !value.contains("://") {
             value = "https://\(value)"
         }
-        guard let url = URL(string: value),
-            let scheme = url.scheme?.lowercased(),
-            ["http", "https"].contains(scheme),
-            let host = url.host,
-            !isPrivateHost(host)
-        else { return nil }
+        guard let url = URL(string: value), NetworkSafety.isAllowed(url) else { return nil }
         return url
-    }
-
-    private static func isPrivateHost(_ host: String) -> Bool {
-        let value = host.lowercased()
-        return value == "localhost"
-            || value == "0.0.0.0"
-            || value == "::1"
-            || value.hasSuffix(".local")
-            || value.hasPrefix("127.")
-            || value.hasPrefix("10.")
-            || value.hasPrefix("192.168.")
-            || value.hasPrefix("169.254.")
     }
 }
