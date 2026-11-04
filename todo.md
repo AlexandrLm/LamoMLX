@@ -44,7 +44,7 @@
 | P1-8 | P1 | Бенчмарк включает инструменты и сеть, поэтому результат не детерминирован | `InferenceEngine.swift:59-75`, `:182-223` |
 | P1-9 | P1 | Потеря введённого prompt при `startNewChat`/смене модели | `ChatModel+History.swift:6-25`, `ChatModel+Lifecycle.swift:44-55` |
 | P2-1 | P2 | `load()` молча игнорирует новый modelID/settings/history при живой сессии | `InferenceEngine.swift:20-26` |
-| P2-2 | P2 | `.info` теряет `stopReason` и usage; обрезанный ответ не помечается | `InferenceEngine.swift:229-238`, `InferenceEvent.swift:51-55` |
+| P2-2 | P2 | `.info` теряет `stopReason` и usage; обрезанный ответ не помечается | `InferenceEngine.swift:229-238`, `LamoMLX/Inference/Engine/InferenceEvent.swift:51-55` |
 | P2-3 | P2 | Бенчмарк: прогресс застревает при ошибке загрузки, результаты не сохраняются, stop не дожидается очистки | `BenchmarkRunner.swift` |
 | P2-4 | P2 | Загрузки моделей нельзя отменить; прогресс создаёт Task на каждое обновление; нет координации с автозагрузкой движка | `ModelLibrary.swift:71-108` |
 | P2-5 | P2 | Настройки пишут в UserDefaults на каждый тик слайдера/символ; 262K контекста грозит OOM | `SettingsView.swift:62-64,290-372` |
@@ -84,8 +84,8 @@ Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
 
 **Где:**
 - `LamoMLX/Chat/Model/Extensions/ChatModel+Generation.swift:73-142,145-151,177-221`
-- `LamoMLX/Inference/InferenceEngine.swift:105-122,225-243,248-259`
-- `LamoMLX/Inference/InferenceEngineProtocol.swift:17-20`
+- `LamoMLX/Inference/Engine/InferenceEngine.swift:105-122,225-243,248-259`
+- `LamoMLX/Inference/Engine/InferenceEngineProtocol.swift:17-20`
 
 **Что происходит:**
 
@@ -131,7 +131,7 @@ Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
 - `LamoMLX/Chat/Model/Extensions/ChatModel+Generation.swift:46-57` — `retry(_:)`
 - `LamoMLX/Chat/Model/Extensions/ChatModel+Generation.swift:123-141` — обработка отмены
 - `LamoMLX/Chat/Model/Extensions/ChatModel+History.swift:102-137` — сохранение истории
-- `LamoMLX/Inference/InferenceEngine.swift:64-75` — создание `ChatSession`
+- `LamoMLX/Inference/Engine/InferenceEngine.swift:64-75` — создание `ChatSession`
 
 **Что происходит:**
 
@@ -316,9 +316,9 @@ persistConversation()
 ### [ ] P1-8. Бенчмарк зависит от сети и инструментов
 
 **Где:**
-- `LamoMLX/Inference/InferenceEngine.swift:59-75` — `makeSession` всегда передаёт `AgentTools.schemas`
+- `LamoMLX/Inference/Engine/InferenceEngine.swift:59-75` — `makeSession` всегда передаёт `AgentTools.schemas`
 - `:182-223` — автоматическое чтение первой ссылки из prompt
-- `LamoMLX/Inference/BenchmarkRunner.swift:84-186` — прогон использует тот же `engine.stream`
+- `LamoMLX/Inference/Benchmark/BenchmarkRunner.swift:84-186` — прогон использует тот же `engine.stream`
 
 **Что происходит:** benchmark-сессия создаётся с теми же tool schemas и авто-чтением ссылок, что и
 чат. Модель может вызвать `web_search`, `get_weather` или `open_link`, потратить лимит из 4 вызовов
@@ -365,7 +365,7 @@ persistConversation()
 
 ### [ ] P2-1. `InferenceEngine.load` молча игнорирует новые параметры
 
-**Где:** `LamoMLX/Inference/InferenceEngine.swift:20-26`.
+**Где:** `LamoMLX/Inference/Engine/InferenceEngine.swift:20-26`.
 
 `guard session == nil else { return }` возвращает успех, даже если вызван с другим `modelID`,
 `settings` или `history`. Вызывающий считает, что модель загружена с новыми параметрами, а
@@ -374,7 +374,7 @@ persistConversation()
 
 ### [ ] P2-2. Потеря `stopReason` и token usage
 
-**Где:** `LamoMLX/Inference/InferenceEngine.swift:229-238`, `InferenceEvent.swift:51-55`,
+**Где:** `LamoMLX/Inference/Engine/InferenceEngine.swift:229-238`, `LamoMLX/Inference/Engine/InferenceEvent.swift:51-55`,
 `ChatModel+Generation.swift:117-118,208-212`.
 
 `Generation.info` содержит `tokensPerSecond`, но движок выбрасывает `stopReason`, количество
@@ -390,7 +390,7 @@ prompt/generated tokens и эффективность prompt cache. Из-за э
 
 ### [ ] P2-3. Бенчмарк: прогресс, отмена и сохранение результатов
 
-**Где:** `LamoMLX/Inference/BenchmarkRunner.swift:84-115,126-186,188-216`;
+**Где:** `LamoMLX/Inference/Benchmark/BenchmarkRunner.swift:84-115,126-186,188-216`;
 `LamoMLX/Chat/Views/BenchmarkView.swift:27-35,163-215,228-240`.
 
 Проблемы:
@@ -412,7 +412,7 @@ benchmark-движок не освободил память; добавить э
 
 ### [ ] P2-4. `ModelLibrary`: отмена, прогресс и координация загрузок
 
-**Где:** `LamoMLX/Inference/ModelLibrary.swift:71-108,88-93,129-133,135-183`.
+**Где:** `LamoMLX/Inference/Models/ModelLibrary.swift:71-108,88-93,129-133,135-183`.
 
 - `Task` загрузки не сохраняется, поэтому её нельзя отменить/поставить на паузу; закрытие
   настроек не проблема, но отмена и повтор — да.

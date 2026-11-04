@@ -67,7 +67,9 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 
 - **`LamoMLX/Chat/Views`** — экраны (чат, сайдбар, настройки, метрики, бенчмарк) и переиспользуемые компоненты. `ContentView` — корневой shell: на macOS сайдбар закреплён, на iOS выдвигается жестом; здесь же подключены CLI smoke-тесты и автоскролл.
 - **`LamoMLX/Chat/Model`** — всё UI-состояние. `ChatModel.swift` хранит transcript, фазы, настройки, pending-состояния и `currentRunID`; поведение разнесено по расширениям: `+Settings` (отложенное применение параметров), `+Lifecycle` (загрузка/выгрузка/смена модели), `+Generation` (стриминг, stop/retry), `+History` (открытие/удаление/сохранение чатов), `+Preview` (DEBUG). Новые методы кладите в тематическое расширение, а не в базовый файл.
-- **`LamoMLX/Inference`** — `InferenceEngine` (единственный владелец MLX-контейнера и `ChatSession`), протокол движка, события, настройки, каталог моделей, бенчмарк и адаптеры Hugging Face.
+- **`LamoMLX/Inference/Engine`** — `InferenceEngine` (единственный владелец MLX-контейнера и `ChatSession`), протокол движка, события, настройки генерации, ходы диалога и энергопрофилирование.
+- **`LamoMLX/Inference/Models`** — каталог вариантов, проверка HF-кэша, загрузка весов и адаптеры Hugging Face.
+- **`LamoMLX/Inference/Benchmark`** — набор заданий, скоринг и прогон бенчмарка.
 - **`LamoMLX/Inference/Vision`** — локальная реализация LFM3-VL: конфигурация, vision tower, проектор, image processor и `LFM3VLFactory` — отдельный `VLMModelFactory` с `model_type: "lfm3_vl"`. Текстовая часть переиспользует `LFM3Model`, поэтому генерация ведёт себя одинаково с текстовыми чекпойнтами.
 - **`LamoMLX/Inference/Tools`** — реестр `AgentTools` и реализации `web_search`, `open_link`, `get_weather` на публичных HTTP-эндпоинтах без API-ключей.
 - **`LamoMLX/Chat/Markdown`** — собственный блочный парсер, inline-разметка, incremental-кэш и рендер.

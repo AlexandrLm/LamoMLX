@@ -28,6 +28,19 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144,
     ]
 
+    /// A single answer beyond this is impractical on device even though the
+    /// checkpoints accept far more positions.
+    static let maxOutputTokensCeiling = 32_768
+
+    /// The answer shares the KV cache with the rendered prompt and history.
+    /// Reserving this much keeps the settings from promising the whole context
+    /// to the answer; the actual prompt can still be larger.
+    static let promptReserveTokens = 1_024
+
+    static func maxOutputTokens(for contextTokens: Int) -> Int {
+        min(maxOutputTokensCeiling, max(128, contextTokens - promptReserveTokens))
+    }
+
     init(
         temperature: Float,
         topP: Float,
@@ -89,10 +102,11 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         copy.topP = min(max(copy.topP, 0.1), 1)
         copy.topK = min(max(copy.topK, 0), 100)
         copy.repetitionPenalty = min(max(copy.repetitionPenalty, 1), 1.5)
-        copy.maxTokens = min(max(copy.maxTokens, 128), 4096)
         if !Self.contextOptions.contains(copy.contextTokens) {
             copy.contextTokens = ModelCatalog.defaultContextTokens
         }
+        copy.maxTokens = min(
+            max(copy.maxTokens, 128), Self.maxOutputTokens(for: copy.contextTokens))
         return copy
     }
 

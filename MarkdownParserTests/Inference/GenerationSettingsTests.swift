@@ -41,4 +41,35 @@ struct GenerationSettingsTests {
 
         #expect(settings.effectiveSystemPrompt == nil)
     }
+
+    @Test func outputBudgetKeepsTheDefault() {
+        #expect(GenerationSettings.defaults.sanitized() == GenerationSettings.defaults)
+    }
+
+    @Test func outputBudgetCannotExceedContext() {
+        var settings = GenerationSettings.defaults
+        settings.contextTokens = 4096
+        settings.maxTokens = 4096
+
+        #expect(settings.sanitized().maxTokens == 3072)
+    }
+
+    @Test func outputBudgetIsCappedAtTheCeiling() {
+        var settings = GenerationSettings.defaults
+        settings.contextTokens = 131_072
+        settings.maxTokens = 100_000
+
+        #expect(settings.sanitized().maxTokens == 32_768)
+    }
+
+    @Test func invalidContextResetsTheOutputBudget() {
+        var settings = GenerationSettings.defaults
+        settings.contextTokens = 1_000
+        settings.maxTokens = 32_768
+
+        let sanitized = settings.sanitized()
+
+        #expect(sanitized.contextTokens == ModelCatalog.defaultContextTokens)
+        #expect(sanitized.maxTokens == 7168)
+    }
 }

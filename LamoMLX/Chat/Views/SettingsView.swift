@@ -321,7 +321,11 @@ struct SettingsView: View {
 
             CardSectionLabel(title: "Ответ")
 
-            Stepper(value: $draft.maxTokens, in: 128...4096, step: 128) {
+            Stepper(
+                value: $draft.maxTokens,
+                in: 128...GenerationSettings.maxOutputTokens(for: draft.contextTokens),
+                step: 128
+            ) {
                 settingValueRow(
                     "Максимум ответа",
                     value: "\(draft.maxTokens.formatted()) токенов"
@@ -331,7 +335,18 @@ struct SettingsView: View {
             HStack {
                 Text("Контекст")
                 Spacer(minLength: 8)
-                Picker("Контекст", selection: $draft.contextTokens) {
+                Picker(
+                    "Контекст",
+                    selection: Binding(
+                        get: { draft.contextTokens },
+                        set: { tokens in
+                            draft.contextTokens = tokens
+                            draft.maxTokens = min(
+                                draft.maxTokens,
+                                GenerationSettings.maxOutputTokens(for: tokens))
+                        }
+                    )
+                ) {
                     ForEach(GenerationSettings.contextOptions, id: \.self) { tokens in
                         Text(contextLabel(tokens)).tag(tokens)
                     }

@@ -194,10 +194,15 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 - `LamoMLX/Chat/Views` — экраны и переиспользуемые компоненты:
   welcome, composer, история чатов, строки настроек, метрики и результаты
   бенчмарка.
+- `LamoMLX/Chat/Views/Components` — общие компоненты, разложенные по `Chat`,
+  `Metrics`, `Settings` и `Benchmark`; каркасы карточек лежат рядом.
 - `LamoMLX/Chat/Markdown` — парсер блоков, inline-разметка, кэш стриминга и
   рендер Markdown.
-- `LamoMLX/Inference` — `InferenceEngine`, типы событий, настройки, модели,
-  бенчмарк и HF-адаптеры.
+- `LamoMLX/Inference/Engine` — `InferenceEngine`, протокол движка, события,
+  настройки генерации, ходы диалога и энергопрофилирование.
+- `LamoMLX/Inference/Models` — каталог вариантов, проверка HF-кэша, загрузка
+  весов и адаптеры Hugging Face.
+- `LamoMLX/Inference/Benchmark` — набор заданий, скоринг и прогон бенчмарка.
 - `LamoMLX/Inference/Vision` — LFM3-VL: конфигурация, vision-башня, проектор,
   процессор изображений и локальная фабрика моделей.
 - `LamoMLX/Inference/Tools` — поиск, ссылки, погода, HTML-парсинг и лимит вызовов.
@@ -209,7 +214,8 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 - `top-p = 1.0`
 - `top-k = 50`
 - `repetition penalty = 1.1`
-- максимум 4096 новых токенов
+- максимум 4096 новых токенов по умолчанию (до 32 768, но не больше
+  выбранного контекста минус 1024 токена на промпт)
 - контекст / KV-кэш 8192 токена
 
 Параметры меняются в настройках. Большой контекст требует больше памяти;
