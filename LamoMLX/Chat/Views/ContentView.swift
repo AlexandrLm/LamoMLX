@@ -39,6 +39,7 @@ struct ContentView: View {
 
     var body: some View {
         rootLayout
+            .sensoryFeedback(.impact(weight: .light), trigger: showsSidebar)
             .sheet(isPresented: $showsMetrics) {
                 MetricsView(model: model)
             }
@@ -95,6 +96,8 @@ struct ContentView: View {
 
     /// macOS docks the floating panel beside the chat. iOS slides it over the
     /// transcript, following the finger, with tap-outside and swipe-left to close.
+    /// While the drawer opens the chat drifts slightly to the right, which gives
+    /// the panel depth instead of a flat cut-in.
     @ViewBuilder
     private var rootLayout: some View {
         #if os(macOS)
@@ -117,6 +120,7 @@ struct ContentView: View {
         #else
             ZStack(alignment: .leading) {
                 chatNavigation
+                    .offset(x: drawerProgress * 20)
                     .overlay(alignment: .leading) {
                         if !showsSidebar {
                             edgeSwipeCatcher
@@ -124,21 +128,30 @@ struct ContentView: View {
                     }
 
                 Color.black
-                    .opacity(Double(drawerProgress) * 0.32)
+                    .opacity(Double(drawerProgress) * 0.34)
                     .ignoresSafeArea()
                     .allowsHitTesting(showsSidebar)
                     .onTapGesture { setSidebar(false) }
+                    .accessibilityHidden(!showsSidebar)
+                    .accessibilityLabel("Закрыть меню")
+                    .accessibilityAddTraits(.isButton)
                     .zIndex(1)
 
                 sidebar
                     .frame(width: sidebarWidth)
                     .frame(maxHeight: .infinity)
                     .offset(x: (drawerProgress - 1) * sidebarWidth)
+                    .shadow(
+                        color: .black.opacity(0.28 * Double(drawerProgress)),
+                        radius: 28, x: 6, y: 0
+                    )
                     .allowsHitTesting(showsSidebar)
                     .accessibilityHidden(!showsSidebar)
+                    .accessibilityAction(.escape) { setSidebar(false) }
                     .zIndex(2)
                     .simultaneousGesture(closeDrawerGesture)
             }
+            .background(LAMColor.background.ignoresSafeArea())
         #endif
     }
 
@@ -218,13 +231,20 @@ struct ContentView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
 
-                            Text(statusLabel)
-                                .font(LAMFont.micro(8.5))
-                                .tracking(1.2)
-                                .textCase(.uppercase)
-                                .foregroundStyle(LAMColor.textTertiary)
-                                .lineLimit(1)
+                            HStack(spacing: 5) {
+                                StatusDot(color: status.tint, isActive: status.isActive)
+
+                                Text(status.label)
+                                    .font(LAMFont.micro(8.5))
+                                    .tracking(1.2)
+                                    .textCase(.uppercase)
+                                    .foregroundStyle(LAMColor.textTertiary)
+                                    .lineLimit(1)
+                                    .contentTransition(.opacity)
+                            }
+                            .animation(.easeOut(duration: 0.2), value: status.label)
                         }
+                        .accessibilityElement(children: .combine)
                     }
 
                     ToolbarItemGroup(placement: .primaryAction) {
@@ -264,11 +284,7 @@ struct ContentView: View {
                         .accessibilityLabel("Ещё")
                     }
                 }
-                #if os(iOS)
-                    .toolbarBackground(LAMColor.background, for: .navigationBar)
-                #elseif os(macOS)
-                    .toolbarBackground(LAMColor.background, for: .windowToolbar)
-                #endif
+                .chatChromeBackground()
         }
     }
 
@@ -401,6 +417,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .softScrollEdges()
             .background(LAMColor.background)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.containerSize.height
@@ -410,29 +427,13 @@ struct ContentView: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if !isPinnedToBottom {
-                    Button {
-                        isPinnedToBottom = true
-                        scrollToBottom(proxy, animated: true)
-                    } label: {
-                        Image(systemName: "arrow.down")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .frame(width: 36, height: 36)
-                            .background(
-                                Circle().fill(LAMColor.surface)
-                            )
-                            .overlay(
-                                Circle().strokeBorder(LAMColor.border, lineWidth: 0.75)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, 20)
-                    .padding(.bottom, 10)
-                    .accessibilityLabel("Прокрутить вниз")
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    scrollToBottomButton(proxy)
+                        .padding(.trailing, 20)
+                        .padding(.bottom, 10)
+                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 }
             }
-            .animation(.snappy(duration: 0.2), value: isPinnedToBottom)
+            .animation(.snappy(duration: 0.22), value: isPinnedToBottom)
             .onChange(of: model.messages.count) {
                 // A new message is the user's own turn or a fresh answer;
                 // always take them to it.
@@ -477,21 +478,54 @@ struct ContentView: View {
         }
     }
 
-    private var statusLabel: String {
+    /// Стеклянная кнопка «вниз». Пока идёт генерация, на ней горит точка:
+    /// ответ продолжает приходить ниже экрана.
+    private func scrollToBottomButton(_ proxy: ScrollViewProxy) -> some View {
+        Button {
+            isPinnedToBottom = true
+            scrollToBottom(proxy, animated: true)
+        } label: {
+            Image(systemName: "arrow.down")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(LAMColor.textPrimary)
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .floatingGlass(in: Circle(), interactive: true)
+        .overlay(alignment: .topTrailing) {
+            if model.isGenerating {
+                StatusDot(color: LAMColor.signal, isActive: true)
+                    .scaleEffect(1.5)
+                    .offset(x: -2, y: 2)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: model.isGenerating)
+        .accessibilityLabel("Прокрутить вниз")
+    }
+
+    // MARK: - Status
+
+    private struct Status {
+        let label: String
+        let tint: Color
+        let isActive: Bool
+    }
+
+    private var status: Status {
         if model.isGenerating {
-            return "thinking"
+            return Status(label: "думает", tint: LAMColor.signal, isActive: true)
         }
         switch model.phase {
         case .idle:
-            return "idle"
-        case .downloading:
-            return "loading"
-        case .loading:
-            return "loading"
+            return Status(label: "ожидание", tint: LAMColor.textTertiary, isActive: false)
+        case .downloading, .loading:
+            return Status(label: "загрузка", tint: LAMColor.signal, isActive: true)
         case .failed:
-            return "error"
+            return Status(label: "ошибка", tint: LAMColor.warning, isActive: false)
         case .ready:
-            return "ready"
+            return Status(label: "готова", tint: LAMColor.signal.opacity(0.85), isActive: false)
         }
     }
 
@@ -575,6 +609,88 @@ struct ContentView: View {
             }
         } else {
             proxy.scrollTo(bottomID, anchor: .bottom)
+        }
+    }
+}
+
+// MARK: - Status dot
+
+/// Маленькая точка статуса; во время работы мягко пульсирует.
+private struct StatusDot: View {
+    let color: Color
+    let isActive: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if isActive, !reduceMotion {
+                Circle()
+                    .fill(color)
+                    .phaseAnimator([0.35, 1.0]) { content, phase in
+                        content
+                            .opacity(phase)
+                            .scaleEffect(0.7 + 0.3 * phase)
+                    } animation: { _ in
+                        .easeInOut(duration: 0.7)
+                    }
+            } else {
+                Circle().fill(color)
+            }
+        }
+        .frame(width: 5, height: 5)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Liquid Glass / chrome helpers
+
+private extension View {
+    /// Liquid Glass на iOS 26 / macOS 26, материал на старых системах.
+    @ViewBuilder
+    func floatingGlass<S: Shape>(in shape: S, interactive: Bool = false) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            glassEffect(interactive ? Glass.regular.interactive() : Glass.regular, in: shape)
+        } else {
+            background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(LAMColor.surface.opacity(0.88))
+                    shape.stroke(LAMColor.border, lineWidth: 0.75)
+                }
+            }
+            .shadow(color: .black.opacity(0.14), radius: 10, x: 0, y: 3)
+        }
+    }
+
+    /// На iOS 26+ панель инструментов остаётся прозрачной со стеклом и мягким
+    /// затуханием списка под ней; сплошной фон нужен только старым системам.
+    @ViewBuilder
+    func chatChromeBackground() -> some View {
+        #if os(iOS)
+            if #available(iOS 26.0, *) {
+                self
+            } else {
+                toolbarBackground(LAMColor.background, for: .navigationBar)
+            }
+        #elseif os(macOS)
+            if #available(macOS 26.0, *) {
+                self
+            } else {
+                toolbarBackground(LAMColor.background, for: .windowToolbar)
+            }
+        #else
+            self
+        #endif
+    }
+
+    /// Мягкое затухание контента у верхнего и нижнего краёв (iOS 26+).
+    @ViewBuilder
+    func softScrollEdges() -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: .all)
+        } else {
+            self
         }
     }
 }

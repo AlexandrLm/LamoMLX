@@ -15,19 +15,39 @@ final class ChatModel {
         case loading
         case ready
         case failed(String)
+
+        var isFailure: Bool {
+            if case .failed = self { return true }
+            return false
+        }
     }
 
     static let variants = ModelCatalog.variants
 
     static let variantDefaultsKey = "selectedModelVariantID"
 
-    var phase: Phase = .idle
+    static let maxImagesPerMessage = 4
+
+    // MARK: - Model state
+
+    var phase: Phase = .idle {
+        didSet {
+            // A fresh failure deserves a fresh resume offer, even if the
+            // previous one was dismissed with "Позже".
+            if phase.isFailure, !oldValue.isFailure {
+                resumeOfferDismissed = false
+            }
+        }
+    }
     /// Energy and battery change measured for the most recent answer.
     var lastTurnEnergy: TurnEnergy?
     /// Selected checkpoint. Changing it while a session is loaded rebuilds
     /// that session with the new weights.
     var variant: ModelVariant
     var settings: GenerationSettings
+
+    // MARK: - Transcript and generation
+
     var messages: [ChatMessage] = []
     var isGenerating = false
     /// A stop was requested and the streaming task has not unwound yet. The
@@ -60,12 +80,16 @@ final class ChatModel {
     /// Images waiting to be sent with the next user message.
     var pendingImages: [ChatImage] = []
 
+    // MARK: - Internals
+
     let engine: any InferenceEngineProtocol
     let historyStore: ChatHistoryStore
-    var generationTask: Task<Void, Never>?
+    // Bookkeeping that no view reads: keeping it out of observation avoids
+    // pointless invalidation work on every change.
+    @ObservationIgnored var generationTask: Task<Void, Never>?
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
-    var currentRunID: UUID?
+    @ObservationIgnored var currentRunID: UUID?
     /// A model swap is between unloading the old session and loading the new
     /// one. Kept synchronous so a second tap cannot start another swap.
     var isSwitchingVariant = false
@@ -75,14 +99,19 @@ final class ChatModel {
     var settingsNeedApply = false
     /// The live `ChatSession` no longer matches `messages` because a turn was
     /// stopped or failed. The next prompt rebuilds it before generating.
-    var sessionDirty = false
+    @ObservationIgnored var sessionDirty = false
+    /// Tracked on purpose: `isBusy` reads it.
     var settingsApplyTask: Task<Void, Never>?
     /// Debounced write of the settings draft; typing must not hit UserDefaults
     /// on every character.
-    var settingsSaveTask: Task<Void, Never>?
+    @ObservationIgnored var settingsSaveTask: Task<Void, Never>?
     /// A saved chat could not be restored into the live session. Shown as an
     /// alert; the previous, consistent conversation stays open.
     var sessionErrorMessage: String?
+
+    /// The user said "Позже" to the current failure; do not ask again on every
+    /// return to the foreground until a new failure happens.
+    @ObservationIgnored private var resumeOfferDismissed = false
 
     /// All saved chats, newest first. The open transcript itself lives in
     /// `messages`; a launch always begins with a fresh, unsaved chat.
@@ -99,6 +128,8 @@ final class ChatModel {
         settings = GenerationSettings.load()
         conversations = historyStore.load()
     }
+
+    // MARK: - Derived state
 
     var isReady: Bool {
         if case .ready = phase { return true }
@@ -119,45 +150,59 @@ final class ChatModel {
         }
     }
 
+    /// Only an interrupted download can be resumed; after all files arrived a
+    /// failure comes from loading them (memory, corrupt weights), and
+    /// "Continue downloading" would be the wrong message.
+    var canResumeDownload: Bool {
+        hasStartedDownload && !downloadCompleted
+    }
+
+    /// The composer may take another image right now.
+    var canAttachMoreImages: Bool {
+        variant.supportsImages && pendingImages.count < Self.maxImagesPerMessage
+    }
+
+    // MARK: - Reasoning disclosures
+
     func isReasoningExpanded(_ id: UUID) -> Bool {
         expandedReasoningIDs.contains(id)
     }
 
     func toggleReasoning(_ id: UUID) {
-        if expandedReasoningIDs.contains(id) {
-            expandedReasoningIDs.remove(id)
-        } else {
+        if expandedReasoningIDs.remove(id) == nil {
             expandedReasoningIDs.insert(id)
         }
     }
 
+    // MARK: - Download resume
+
     /// A download that failed while the app was in the background can be
-    /// resumed from the cache. Offer that when the app becomes active again.
+    /// resumed from the cache. Offer that when the app becomes active again,
+    /// but only for an interrupted download, and only once per failure.
     func handleSceneBecameActive() {
-        guard case .failed = phase, hasStartedDownload else { return }
+        guard phase.isFailure, canResumeDownload, !resumeOfferDismissed else { return }
         offersDownloadResume = true
     }
 
     func dismissDownloadResumeOffer() {
         offersDownloadResume = false
+        resumeOfferDismissed = true
     }
 
     func dismissSessionError() {
         sessionErrorMessage = nil
     }
 
+    // MARK: - Images
+
     /// Adds a picked image to the composer. Exactly one model in the catalog
     /// accepts images; the caller checks that before offering the attach button.
     func attachImage(_ data: Data) {
-        guard variant.supportsImages, pendingImages.count < Self.maxImagesPerMessage,
-            let image = ChatImage.prepare(data)
-        else { return }
+        guard canAttachMoreImages, let image = ChatImage.prepare(data) else { return }
         pendingImages.append(image)
     }
 
     func removePendingImage(_ id: UUID) {
         pendingImages.removeAll { $0.id == id }
     }
-
-    static let maxImagesPerMessage = 4
 }

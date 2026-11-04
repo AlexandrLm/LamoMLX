@@ -1,12 +1,22 @@
 import SwiftUI
 
+#if canImport(UIKit)
+    import UIKit
+#elseif canImport(AppKit)
+    import AppKit
+#endif
+
 /// Renders one parsed block. The layout is deliberately quiet: hierarchy comes
 /// from font weight, spacing and a few subtle surfaces instead of borders and
-/// saturated colors everywhere.
+/// saturated colors everywhere. The accent color appears only where it guides
+/// the eye: bullets, quote bars and table headers.
 struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let compact: Bool
     let isSelectable: Bool
+
+    /// How far a bullet sits above the text baseline; scales with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var bulletLift: CGFloat = 5.5
 
     var body: some View {
         switch block.kind {
@@ -16,6 +26,7 @@ struct MarkdownBlockView: View {
         case .heading(let level, let text):
             inline(text, font: headingFont(level), codeSize: headingCodeSize(level))
                 .padding(.top, headingTopPadding(level))
+                .accessibilityAddTraits(.isHeader)
 
         case .bulletList(let items):
             list(items, ordered: false)
@@ -27,14 +38,18 @@ struct MarkdownBlockView: View {
             quote(text)
 
         case .code(let language, let code):
-            codeBlock(language: language, code: code)
+            CodeBlockView(
+                language: language,
+                code: code,
+                compact: compact,
+                isSelectable: isSelectable
+            )
 
         case .table(let header, let alignments, let rows):
             table(header: header, alignments: alignments, rows: rows)
 
         case .rule:
-            LAMDivider()
-                .padding(.vertical, 4)
+            rule
         }
     }
 
@@ -79,8 +94,8 @@ struct MarkdownBlockView: View {
 
     private func headingTopPadding(_ level: Int) -> CGFloat {
         switch level {
-        case 1: return 8
-        case 2: return 6
+        case 1: return 10
+        case 2: return 7
         default: return 3
         }
     }
@@ -98,6 +113,23 @@ struct MarkdownBlockView: View {
             .selectableText(isSelectable)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Rule
+
+    /// Линия, мягко растворяющаяся к краям.
+    private var rule: some View {
+        Rectangle()
+            .fill(
+                LinearGradient(
+                    colors: [.clear, LAMColor.border, LAMColor.border, .clear],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .frame(height: 1)
+            .padding(.vertical, 8)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Lists
@@ -122,37 +154,44 @@ struct MarkdownBlockView: View {
         }
     }
 
+    @ViewBuilder
     private func listMarker(
         item: MarkdownBlock.Item,
         ordered: Bool,
         index: Int
     ) -> some View {
-        Text(markerText(item: item, ordered: ordered, index: index))
-            .font(ordered ? .callout.weight(.medium) : .callout)
-            .monospacedDigit()
-            .foregroundStyle(
-                ordered ? LAMColor.textSecondary : LAMColor.textTertiary
-            )
-            .frame(
-                width: ordered ? 26 : 12,
-                alignment: ordered ? .trailing : .center
-            )
+        if ordered {
+            Text("\(item.number ?? (index + 1)).")
+                .font(.callout.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(LAMColor.textSecondary)
+                .frame(width: 26, alignment: .trailing)
+        } else {
+            bullet(depth: item.depth)
+                .frame(width: 12, height: 12)
+                .alignmentGuide(.firstTextBaseline) { d in
+                    d.height / 2 + bulletLift
+                }
+        }
     }
 
-    private func markerText(
-        item: MarkdownBlock.Item,
-        ordered: Bool,
-        index: Int
-    ) -> String {
-        if ordered {
-            return "\(item.number ?? (index + 1))."
-        }
-
-        switch item.depth {
-        case 0: return "•"
-        case 1: return "◦"
-        case 2: return "▪"
-        default: return "·"
+    /// Нарисованные маркеры вместо символов шрифта: ровные, одного размера
+    /// в любом шрифте. Уровень вложенности — заливка, кольцо, квадрат.
+    @ViewBuilder
+    private func bullet(depth: Int) -> some View {
+        switch depth {
+        case 0:
+            Circle()
+                .fill(LAMColor.signal.opacity(0.85))
+                .frame(width: 5, height: 5)
+        case 1:
+            Circle()
+                .strokeBorder(LAMColor.textTertiary, lineWidth: 1.2)
+                .frame(width: 6, height: 6)
+        default:
+            RoundedRectangle(cornerRadius: 1, style: .continuous)
+                .fill(LAMColor.textTertiary)
+                .frame(width: 4.5, height: 4.5)
         }
     }
 
@@ -160,13 +199,20 @@ struct MarkdownBlockView: View {
 
     private func quote(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                .fill(LAMColor.signal.opacity(0.7))
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [LAMColor.signal.opacity(0.85), LAMColor.signal.opacity(0.3)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
                 .frame(width: 3)
 
+            // Без курсива: у кириллицы он синтезируется и выглядит грубо.
             inline(
                 text,
-                font: .callout.italic(),
+                font: .callout,
                 codeSize: compact ? 13 : 14,
                 color: LAMColor.textSecondary
             )
@@ -174,55 +220,8 @@ struct MarkdownBlockView: View {
         .padding(.horizontal, compact ? 10 : 12)
         .padding(.vertical, compact ? 8 : 10)
         .background(
-            LAMColor.surfaceMuted,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-        )
-    }
-
-    // MARK: - Code
-
-    private func codeBlock(language: String?, code: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 7) {
-                Image(systemName: "curlybraces")
-                    .font(.system(size: 10, weight: .semibold))
-
-                Text(
-                    language.flatMap { $0.isEmpty ? nil : $0 }?.uppercased()
-                        ?? "CODE"
-                )
-                .font(LAMFont.micro(9.5))
-                .tracking(0.9)
-
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(LAMColor.textSecondary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(LAMColor.codeSurface)
-
-            LAMDivider()
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(code.isEmpty ? " " : code)
-                    .font(
-                        .system(
-                            size: compact ? 12.5 : 13.5,
-                            design: .monospaced
-                        )
-                    )
-                    .lineSpacing(3.5)
-                    .selectableText(isSelectable)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-            }
-        }
-        .background(LAMColor.codeSurface)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(LAMColor.signal.opacity(0.06))
         )
     }
 
@@ -233,7 +232,9 @@ struct MarkdownBlockView: View {
         alignments: [MarkdownTableAlignment],
         rows: [[String]]
     ) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+        return ScrollView(.horizontal, showsIndicators: false) {
             Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
                 GridRow {
                     ForEach(header.indices, id: \.self) { column in
@@ -241,17 +242,17 @@ struct MarkdownBlockView: View {
                             header[column],
                             font: tableHeaderFont,
                             alignment: alignment(column, in: alignments),
-                            background: LAMColor.signal.opacity(0.08)
+                            background: LAMColor.signal.opacity(0.1)
                         )
                     }
                 }
 
-                Rectangle()
-                    .fill(LAMColor.border)
-                    .frame(height: 0.75)
-                    .gridCellColumns(max(header.count, 1))
-
                 ForEach(rows.indices, id: \.self) { row in
+                    Rectangle()
+                        .fill(LAMColor.border.opacity(0.6))
+                        .frame(height: 0.5)
+                        .gridCellColumns(max(header.count, 1))
+
                     GridRow {
                         ForEach(header.indices, id: \.self) { column in
                             tableCell(
@@ -259,22 +260,17 @@ struct MarkdownBlockView: View {
                                 font: tableFont,
                                 alignment: alignment(column, in: alignments),
                                 background: row.isMultiple(of: 2)
-                                    ? LAMColor.surfaceMuted : Color.clear
+                                    ? Color.clear : LAMColor.surfaceMuted.opacity(0.5)
                             )
                         }
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .background(
-            LAMColor.background,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
+        .scrollBounceBehavior(.basedOnSize)
+        .background(shape.fill(LAMColor.background))
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
     }
 
     private func tableCell(
@@ -285,14 +281,17 @@ struct MarkdownBlockView: View {
     ) -> some View {
         Text(MarkdownInlineCache.attributed(text, codeSize: tableCodeSize))
             .font(font)
+            .foregroundStyle(LAMColor.textPrimary)
             .multilineTextAlignment(alignment.textAlignment)
             .lineSpacing(compact ? 2 : 3)
-            .frame(minWidth: 64, alignment: alignment.frameAlignment)
-            .padding(.horizontal, 12)
-            .padding(.vertical, compact ? 7 : 9)
-            .background(background)
             .selectableText(isSelectable)
             .fixedSize(horizontal: false, vertical: true)
+            // Длинные ячейки переносятся, а не растягивают таблицу бесконечно.
+            .frame(minWidth: 64, maxWidth: 280, alignment: alignment.frameAlignment)
+            .padding(.horizontal, 12)
+            .padding(.vertical, compact ? 7 : 9)
+            .frame(maxHeight: .infinity, alignment: .center)
+            .background(background)
     }
 
     private func alignment(
@@ -302,6 +301,174 @@ struct MarkdownBlockView: View {
         column < alignments.count ? alignments[column] : .leading
     }
 }
+
+// MARK: - Code block
+
+/// Блок кода: значок и название языка, кнопка копирования с подтверждением,
+/// номера строк для длинных фрагментов. Горизонтальная прокрутка вместо
+/// переноса, чтобы отступы сохранялись.
+private struct CodeBlockView: View {
+    let language: String?
+    let code: String
+    let compact: Bool
+    let isSelectable: Bool
+
+    private let lineNumberThreshold = 6
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+    }
+
+    private var normalizedLanguage: String? {
+        guard let value = language?.trimmingCharacters(in: .whitespaces), !value.isEmpty
+        else { return nil }
+        return value
+    }
+
+    private var lineCount: Int {
+        let trimmed = code.hasSuffix("\n") ? String(code.dropLast()) : code
+        return trimmed.split(separator: "\n", omittingEmptySubsequences: false).count
+    }
+
+    private var lineNumbers: String {
+        (1 ... lineCount).map(String.init).joined(separator: "\n")
+    }
+
+    private var codeFont: Font {
+        .system(size: compact ? 12.5 : 13.5, design: .monospaced)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+
+            Rectangle()
+                .fill(LAMColor.border.opacity(0.7))
+                .frame(height: 0.5)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    if lineCount >= lineNumberThreshold {
+                        Text(lineNumbers)
+                            .font(codeFont)
+                            .lineSpacing(3.5)
+                            .multilineTextAlignment(.trailing)
+                            .foregroundStyle(LAMColor.textTertiary)
+                            .textSelection(.disabled)
+                            .accessibilityHidden(true)
+                    }
+
+                    Text(code.isEmpty ? " " : code)
+                        .font(codeFont)
+                        .lineSpacing(3.5)
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .selectableText(isSelectable)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(LAMColor.codeSurface)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+    }
+
+    private var header: some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .semibold))
+
+            Text(normalizedLanguage?.uppercased() ?? "CODE")
+                .font(LAMFont.micro(9.5))
+                .tracking(0.9)
+
+            Spacer(minLength: 8)
+
+            // Пока ответ стримится, копировать рано: код ещё дописывается.
+            if isSelectable {
+                CopyButton(text: code)
+                    .transition(.opacity)
+            }
+        }
+        .foregroundStyle(LAMColor.textSecondary)
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 5)
+        .frame(minHeight: 32)
+        .background(LAMColor.surfaceMuted.opacity(0.5))
+        .animation(.easeOut(duration: 0.2), value: isSelectable)
+    }
+
+    /// Значок по языку; для остальных — фигурные скобки.
+    private var symbol: String {
+        switch normalizedLanguage?.lowercased() {
+        case "bash", "sh", "zsh", "shell", "console", "terminal":
+            return "terminal"
+        case "html", "xml", "svg", "jsx", "tsx":
+            return "chevron.left.forwardslash.chevron.right"
+        case "swift":
+            return "swift"
+        case "json", "yaml", "yml", "toml", "csv", "text", "txt", "markdown", "md":
+            return "doc.text"
+        case "sql":
+            return "cylinder.split.1x2"
+        default:
+            return "curlybraces"
+        }
+    }
+}
+
+// MARK: - Copy button
+
+private struct CopyButton: View {
+    let text: String
+
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            copy()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 10, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+
+                Text(copied ? "Скопировано" : "Копировать")
+                    .font(LAMFont.micro(9.5))
+                    .tracking(0.4)
+                    .contentTransition(.opacity)
+            }
+            .foregroundStyle(copied ? LAMColor.signal : LAMColor.textSecondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy(duration: 0.2), value: copied)
+        .sensoryFeedback(.success, trigger: copied) { _, new in new }
+        .accessibilityLabel(copied ? "Код скопирован" : "Копировать код")
+    }
+
+    private func copy() {
+        #if canImport(UIKit)
+            UIPasteboard.general.string = text
+        #elseif canImport(AppKit)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        #endif
+
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            copied = false
+        }
+    }
+}
+
+// MARK: - Helpers
 
 private extension MarkdownTableAlignment {
     var textAlignment: TextAlignment {
