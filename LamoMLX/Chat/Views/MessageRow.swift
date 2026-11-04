@@ -82,8 +82,6 @@ struct MessageRow: View {
 
     private var assistantMessage: some View {
         VStack(alignment: .leading, spacing: 9) {
-
-
             if !message.reasoning.isEmpty {
                 ReasoningBlock(
                     text: message.reasoning,

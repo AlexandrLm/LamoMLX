@@ -1,7 +1,6 @@
 /// One block of Markdown parsed from a model answer.
 struct MarkdownBlock: Identifiable {
-    struct Item: Identifiable {
-        let id: Int
+    struct Item {
         var text: String
         let depth: Int
         let number: Int?

@@ -56,7 +56,6 @@ nonisolated struct InferenceInfo: Equatable, Sendable {
     }
 
     let tokensPerSecond: Double
-    let promptTokens: Int
     let generatedTokens: Int
     let stopReason: StopReason
 }
@@ -71,15 +70,12 @@ nonisolated enum InferenceEvent: Sendable, Equatable {
 
 nonisolated enum InferenceError: LocalizedError, Sendable {
     case notLoaded
-    case busy
     case alreadyLoaded
 
     var errorDescription: String? {
         switch self {
         case .notLoaded:
             "Модель ещё не загружена."
-        case .busy:
-            "Модель уже отвечает."
         case .alreadyLoaded:
             "Уже загружена другая модель. Выгрузите её перед загрузкой новой."
         }

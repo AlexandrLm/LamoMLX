@@ -239,8 +239,6 @@ struct ModelFamilyDetailView: View {
             // first so deleting the cache cannot pull files out from under it.
             if variant.id == model.variant.id, model.isReady {
                 await model.releaseModel()
-                // The weights are memory-mapped from these files; deleting them
-                // while the model is still loaded can crash the app.
                 guard !model.isReady else {
                     library.errorMessage =
                         "Не удалось выгрузить модель из памяти — файлы не удалены."

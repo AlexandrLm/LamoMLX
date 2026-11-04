@@ -182,19 +182,3 @@ private nonisolated struct UncheckedBox<Value>: @unchecked Sendable {
         self.value = value
     }
 }
-
-// MARK: - ChatImage
-
-extension ChatImage {
-    /// Синхронный доступ для остальных экранов; использует тот же кэш,
-    /// так что повторное декодирование не происходит.
-    @MainActor
-    var platformImage: PlatformImage? {
-        if let cached = ImageDecodeCache.image(for: id) {
-            return cached
-        }
-        guard let decoded = PlatformImage(data: data) else { return nil }
-        ImageDecodeCache.store(decoded, for: id)
-        return decoded
-    }
-}

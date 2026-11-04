@@ -5,8 +5,10 @@ import Testing
 struct WebSearchFallbackTests {
     @Test func duckDuckGoClassesAreParsed() {
         let html = """
+            <div class="result result--web">
             <a class="result__a" href="https://example.com/page">Заголовок</a>
             <a class="result__snippet">Краткое описание</a>
+            </div>
             """
         let hits = WebSearchTool.parseResults(html)
         #expect(hits.count == 1)

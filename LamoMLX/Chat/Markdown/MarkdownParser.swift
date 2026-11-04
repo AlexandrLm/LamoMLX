@@ -184,7 +184,6 @@ enum MarkdownParser {
 
                     let indentation = raw.prefix { $0 == " " || $0 == "\t" }.count
                     var item = MarkdownBlock.Item(
-                        id: items.count,
                         text: parsed.text,
                         depth: min(indentation / 2, 3),
                         number: parsed.number

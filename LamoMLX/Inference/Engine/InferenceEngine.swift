@@ -1,9 +1,5 @@
 import Foundation
 
-#if canImport(Darwin)
-    import Darwin
-#endif
-
 import CoreImage
 import MLX
 import MLXLLM
@@ -151,7 +147,6 @@ actor InferenceEngine: InferenceEngineProtocol {
     private static func inferenceInfo(from info: GenerateCompletionInfo) -> InferenceInfo {
         InferenceInfo(
             tokensPerSecond: info.tokensPerSecond,
-            promptTokens: info.promptTokenCount,
             generatedTokens: info.generationTokenCount,
             stopReason: {
                 switch info.stopReason {

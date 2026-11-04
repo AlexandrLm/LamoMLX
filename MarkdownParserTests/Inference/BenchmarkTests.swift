@@ -129,7 +129,6 @@ private final class FakeBenchmarkEngine: InferenceEngineProtocol {
                 .info(
                     InferenceInfo(
                         tokensPerSecond: 42,
-                        promptTokens: 0,
                         generatedTokens: 8,
                         stopReason: .stop
                     )

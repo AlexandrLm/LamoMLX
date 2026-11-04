@@ -8,7 +8,6 @@ struct LAMWordmark: View {
     var dotSize: CGFloat = 3.5
     var spacing: CGFloat = 3
     var color: Color = LAMColor.textPrimary
-    var showsSignal = true
     var isLive = false
     var animates = false
 
@@ -23,16 +22,14 @@ struct LAMWordmark: View {
             animates: animates
         )
         .overlay(alignment: .topTrailing) {
-            if showsSignal {
-                LAMSignalDot(diameter: signalDiameter, pulses: isLive)
-                    .offset(
-                        x: signalDiameter + spacing,
-                        y: -signalDiameter * 0.55
-                    )
-            }
+            LAMSignalDot(diameter: signalDiameter, pulses: isLive)
+                .offset(
+                    x: signalDiameter + spacing,
+                    y: -signalDiameter * 0.55
+                )
         }
-        .padding(.trailing, showsSignal ? signalDiameter + spacing : 0)
-        .padding(.top, showsSignal ? signalDiameter * 0.55 : 0)
+        .padding(.trailing, signalDiameter + spacing)
+        .padding(.top, signalDiameter * 0.55)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("LAM")
     }
@@ -179,12 +176,11 @@ struct LAMDotField: View {
 struct LAMIconTile: View {
     let systemName: String
     var side: CGFloat = 38
-    var color: Color = LAMColor.textPrimary
 
     var body: some View {
         Image(systemName: systemName)
             .font(.system(size: side * 0.42, weight: .medium))
-            .foregroundStyle(color)
+            .foregroundStyle(LAMColor.textPrimary)
             .frame(width: side, height: side)
             .background(
                 RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
@@ -201,7 +197,6 @@ struct LAMIconTile: View {
 struct LAMStatusCaption: View {
     let text: String
     var isActive = false
-    var color: Color = LAMColor.textSecondary
 
     var body: some View {
         HStack(spacing: 5) {
@@ -213,7 +208,7 @@ struct LAMStatusCaption: View {
                 .font(LAMFont.micro())
                 .tracking(1.1)
                 .textCase(.uppercase)
-                .foregroundStyle(color)
+                .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(1)
         }
     }
@@ -222,24 +217,17 @@ struct LAMStatusCaption: View {
 /// Outlined technical tag. Used for model facts and capability labels.
 struct LAMTag: View {
     let text: String
-    var emphasized = false
 
     var body: some View {
         Text(text)
             .font(LAMFont.micro(10))
             .tracking(0.7)
             .textCase(.uppercase)
-            .foregroundStyle(
-                emphasized ? LAMColor.textPrimary : LAMColor.textSecondary
-            )
+            .foregroundStyle(LAMColor.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .overlay(
-                Capsule()
-                    .strokeBorder(
-                        emphasized ? LAMColor.borderStrong : LAMColor.border,
-                        lineWidth: 0.75
-                    )
+                Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75)
             )
     }
 }
@@ -296,5 +284,28 @@ struct LAMSecondaryButtonStyle: ButtonStyle {
             )
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(Capsule())
+    }
+}
+
+extension View {
+    /// A moving highlight for labels that are actively working.
+    @ViewBuilder
+    func shimmering(active: Bool) -> some View {
+        if active {
+            mask {
+                TimelineView(.animation) { context in
+                    let t = context.date.timeIntervalSinceReferenceDate
+                    let p = (t.truncatingRemainder(dividingBy: 1.6) / 1.6) * 2.0 - 0.5
+
+                    LinearGradient(
+                        colors: [.black.opacity(0.4), .black, .black.opacity(0.4)],
+                        startPoint: UnitPoint(x: p - 0.35, y: 0.5),
+                        endPoint: UnitPoint(x: p + 0.35, y: 0.5)
+                    )
+                }
+            }
+        } else {
+            self
+        }
     }
 }

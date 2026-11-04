@@ -372,11 +372,7 @@ struct ContentView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 26) {
                     if model.messages.isEmpty, model.pendingPrompt == nil {
-                        ConversationEmptyView(
-                            willLoadModel: !model.isReady,
-                            modelSummary:
-                                "\(model.variant.title) · \(model.variant.approximateSize)"
-                        )
+                        ConversationEmptyView(willLoadModel: !model.isReady)
                     }
 
                     ForEach(model.messages) { message in

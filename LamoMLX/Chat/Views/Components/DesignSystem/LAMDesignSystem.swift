@@ -13,16 +13,7 @@ import SwiftUI
 /// Black and near-white carry the interface; signal green is reserved for
 /// active state, selection and the single brand accent.
 enum LAMColor {
-    static let black = Color(hex: 0x000000)
-    static let white = Color(hex: 0xF2F2F2)
     static let signal = Color(hex: 0xC7FF00)
-    static let gray = Color(hex: 0x777777)
-
-    static let deepBlack = Color(hex: 0x0A0A0A)
-    static let darkSurface = Color(hex: 0x171717)
-    static let midGray = Color(hex: 0xA6A6A6)
-    static let lightGray = Color(hex: 0xD9D9D9)
-    static let pureWhite = Color(hex: 0xFFFFFF)
 
     /// Transcript and sheet canvas.
     static let background = Color(light: 0xF2F2F2, dark: 0x000000)

@@ -14,14 +14,12 @@ import Foundation
 struct EnergySnapshot {
     let processEnergyNanojoules: UInt64?
     let batteryLevel: Double?
-    let thermalState: ProcessInfo.ThermalState
 }
 
 /// Energy and battery change measured across one model answer.
 struct TurnEnergy {
     let joules: Double?
     let batteryDeltaPoints: Double?
-    let thermalState: ProcessInfo.ThermalState
 }
 
 /// Reads Darwin's per-process power counter and, on iPhone, the battery level.
@@ -33,8 +31,7 @@ enum EnergyProbe {
     static func snapshot() -> EnergySnapshot {
         EnergySnapshot(
             processEnergyNanojoules: processEnergyNanojoules(),
-            batteryLevel: batteryLevel(),
-            thermalState: ProcessInfo.processInfo.thermalState
+            batteryLevel: batteryLevel()
         )
     }
 
@@ -57,8 +54,7 @@ enum EnergyProbe {
 
         return TurnEnergy(
             joules: joules,
-            batteryDeltaPoints: batteryDelta,
-            thermalState: end.thermalState
+            batteryDeltaPoints: batteryDelta
         )
     }
 

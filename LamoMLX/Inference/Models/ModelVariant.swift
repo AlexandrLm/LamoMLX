@@ -345,11 +345,6 @@ nonisolated enum ModelGeometry {
         2 * kvHeads * headDim * 2
     }
 
-    /// Cache added by a token while the sliding window is still filling.
-    static var kvBytesPerToken: Int {
-        kvBytesPerTokenPerLayer * (fullAttentionLayers + slidingAttentionLayers)
-    }
-
     static func kvCacheBytes(contextTokens: Int) -> Int {
         let tokens = max(0, contextTokens)
         let slidingTokens = min(tokens, slidingWindow)

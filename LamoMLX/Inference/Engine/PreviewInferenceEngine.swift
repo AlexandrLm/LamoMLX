@@ -34,7 +34,6 @@
                         .info(
                             InferenceInfo(
                                 tokensPerSecond: 42,
-                                promptTokens: 0,
                                 generatedTokens: 12,
                                 stopReason: .stop
                             )

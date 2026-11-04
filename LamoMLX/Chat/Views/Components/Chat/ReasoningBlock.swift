@@ -176,28 +176,3 @@ struct ReasoningBlock: View {
         }
     }
 }
-
-// MARK: - Shimmer
-
-private extension View {
-    /// Бегущий блик по тексту: приглушает всё, кроме движущегося светлого пятна.
-    @ViewBuilder
-    func shimmering(active: Bool) -> some View {
-        if active {
-            mask {
-                TimelineView(.animation) { context in
-                    let t = context.date.timeIntervalSinceReferenceDate
-                    let p = (t.truncatingRemainder(dividingBy: 1.6) / 1.6) * 2.0 - 0.5 // -0.5 ... 1.5
-
-                    LinearGradient(
-                        colors: [.black.opacity(0.4), .black, .black.opacity(0.4)],
-                        startPoint: UnitPoint(x: p - 0.35, y: 0.5),
-                        endPoint: UnitPoint(x: p + 0.35, y: 0.5)
-                    )
-                }
-            }
-        } else {
-            self
-        }
-    }
-}

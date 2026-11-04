@@ -387,8 +387,3 @@ struct ChatSidebarView: View {
         #endif
     }
 }
-
-extension Color {
-    /// Sidebar surface, distinct from the transcript behind it.
-    static var sidebarBackground: Color { LAMColor.sidebar }
-}

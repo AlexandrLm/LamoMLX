@@ -77,9 +77,4 @@ struct CardSectionLabel: View {
 extension Color {
     /// Page background behind cards.
     static var screenBackground: Color { LAMColor.background }
-
-    /// Opaque card fill so blocks stay readable in both appearances.
-    static var cardFill: Color { LAMColor.surface }
-
-    static var cardStroke: Color { LAMColor.border }
 }
