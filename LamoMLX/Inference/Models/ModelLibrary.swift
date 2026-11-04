@@ -44,6 +44,9 @@ final class ModelLibrary {
     private let models: [ModelVariant]
     private let client = HubClient()
     private let cache = HubCache.default
+    private var downloadTask: Task<Void, Never>?
+    /// Avoids republishing the same progress value and hammering the UI.
+    private var lastProgress: [String: Double] = [:]
 
     init() {
         models = ModelCatalog.variants
@@ -88,8 +91,9 @@ final class ModelLibrary {
         errorMessage = nil
         activeDownloadID = model.id
         states[model.id] = .downloading(0)
+        lastProgress[model.id] = 0
 
-        Task {
+        downloadTask = Task {
             do {
                 _ = try await client.downloadSnapshot(
                     of: repoID,
@@ -103,17 +107,38 @@ final class ModelLibrary {
                     }
                 )
 
+                guard activeDownloadID == model.id else { return }
                 activeDownloadID = nil
+                downloadTask = nil
+                lastProgress[model.id] = nil
                 let state = Self.cacheStatus(for: model)
                 states[model.id] = state
                 if state != .downloaded {
                     errorMessage = "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз."
                 }
             } catch {
+                guard activeDownloadID == model.id else { return }
                 activeDownloadID = nil
+                downloadTask = nil
+                lastProgress[model.id] = nil
                 states[model.id] = Self.cacheStatus(for: model)
-                errorMessage = error.localizedDescription
+                if !Task.isCancelled {
+                    errorMessage = error.localizedDescription
+                }
             }
+        }
+    }
+
+    /// Stops the active snapshot download. Files already fetched stay in the
+    /// cache, so a later download resumes from them.
+    func cancelDownload() {
+        guard let id = activeDownloadID else { return }
+        downloadTask?.cancel()
+        downloadTask = nil
+        activeDownloadID = nil
+        lastProgress[id] = nil
+        if let model = models.first(where: { $0.id == id }) {
+            states[id] = Self.cacheStatus(for: model)
         }
     }
 
@@ -139,6 +164,9 @@ final class ModelLibrary {
     private func updateDownload(modelID: String, fraction: Double) {
         guard activeDownloadID == modelID else { return }
         let clamped = min(max(fraction, 0), 0.99)
+        let previous = lastProgress[modelID] ?? 0
+        guard clamped >= 1 || clamped - previous >= 0.01 else { return }
+        lastProgress[modelID] = clamped
         states[modelID] = .downloading(clamped)
     }
 
@@ -152,16 +180,22 @@ final class ModelLibrary {
         let hasCacheData = FileManager.default.fileExists(atPath: repoDirectory.path)
 
         let requiredFiles = Self.requiredFiles(for: model)
-        let hasMainSnapshot = requiredFiles.allSatisfy { filename in
-            cache.cachedFilePath(
-                repo: repoID,
-                kind: .model,
-                revision: "main",
-                filename: filename
-            ) != nil
-        }
-        if hasMainSnapshot {
-            return .downloaded
+        let metadataFiles = requiredFiles.filter { $0 != "model.safetensors" }
+
+        if let configPath = cache.cachedFilePath(
+            repo: repoID,
+            kind: .model,
+            revision: "main",
+            filename: "config.json"
+        ) {
+            let snapshot = configPath.deletingLastPathComponent()
+            let manager = FileManager.default
+            let hasMetadata = metadataFiles.allSatisfy {
+                manager.fileExists(atPath: snapshot.appendingPathComponent($0).path)
+            }
+            if hasMetadata, Self.hasCompleteWeights(in: snapshot) {
+                return .downloaded
+            }
         }
 
         // Fall back to any snapshot when refs/main is missing, for example
@@ -181,15 +215,35 @@ final class ModelLibrary {
             let isDirectory = try? commit.resourceValues(forKeys: [.isDirectoryKey]).isDirectory
             guard isDirectory == true else { continue }
 
-            let complete = requiredFiles.allSatisfy { filename in
+            let complete = metadataFiles.allSatisfy { filename in
                 FileManager.default.fileExists(
                     atPath: commit.appendingPathComponent(filename).path)
             }
-            if complete {
+            if complete, Self.hasCompleteWeights(in: commit) {
                 return .downloaded
             }
         }
 
         return hasCacheData ? .partial : .notDownloaded
+    }
+
+    /// Accepts both a single `model.safetensors` and a sharded checkpoint with
+    /// `model.safetensors.index.json` plus every shard it references.
+    private static func hasCompleteWeights(in directory: URL) -> Bool {
+        let manager = FileManager.default
+        let direct = directory.appendingPathComponent("model.safetensors")
+        if manager.fileExists(atPath: direct.path) { return true }
+
+        let indexURL = directory.appendingPathComponent("model.safetensors.index.json")
+        guard let data = try? Data(contentsOf: indexURL),
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let map = json["weight_map"] as? [String: String]
+        else { return false }
+
+        let shards = Set(map.values)
+        return !shards.isEmpty
+            && shards.allSatisfy {
+                manager.fileExists(atPath: directory.appendingPathComponent($0).path)
+            }
     }
 }

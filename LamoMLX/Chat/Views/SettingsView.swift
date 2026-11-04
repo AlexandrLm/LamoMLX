@@ -49,11 +49,16 @@ struct SettingsView: View {
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
+                #if os(iOS)
+                    .toolbarBackground(LAMColor.background, for: .navigationBar)
+                #endif
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Готово") {
                             dismiss()
                         }
+                        .font(LAMFont.label(13))
+                        .tint(LAMColor.textPrimary)
                     }
                 }
                 .task {
@@ -102,6 +107,7 @@ struct SettingsView: View {
         #if os(iOS)
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+            .presentationBackground(LAMColor.background)
         #endif
     }
 
@@ -115,29 +121,58 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Модели")
-                    .font(.headline)
+                    .font(LAMFont.label(14))
+                    .foregroundStyle(LAMColor.textPrimary)
                 Spacer(minLength: 8)
-                Text("\(downloadedCount) из \(ModelCatalog.variants.count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                Text("\(downloadedCount) / \(ModelCatalog.variants.count)")
+                    .font(LAMFont.micro())
+                    .foregroundStyle(LAMColor.textTertiary)
             }
             .padding(.horizontal, 4)
 
             if model.isBusy {
                 HStack(spacing: 9) {
-                    ProgressView()
-                        .controlSize(.small)
+                    LAMActivityDots(active: true)
                     Text(busyLabel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(LAMFont.mono(10.5))
+                        .foregroundStyle(LAMColor.textSecondary)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    Color.accentColor.opacity(0.08),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LAMColor.surfaceMuted)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
+                )
+            }
+
+            if let id = library.activeDownloadID,
+                let variant = ModelCatalog.variants.first(where: { $0.id == id })
+            {
+                HStack(spacing: 9) {
+                    LAMActivityDots(active: true)
+                    Text("Скачивается \(variant.shortTitle)…")
+                        .font(LAMFont.mono(10.5))
+                        .foregroundStyle(LAMColor.textSecondary)
+                    Spacer(minLength: 8)
+                    Button("Отменить") {
+                        library.cancelDownload()
+                    }
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LAMColor.surfaceMuted)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
                 )
             }
 
@@ -158,8 +193,8 @@ struct SettingsView: View {
             }
 
             Text(modelsFooter)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
         }
@@ -267,15 +302,16 @@ struct SettingsView: View {
             ZStack(alignment: .topLeading) {
                 if draft.systemPrompt.isEmpty {
                     Text("Например: отвечай кратко, дружелюбно и только по-русски.")
-                        .font(.callout)
-                        .foregroundStyle(.tertiary)
+                        .font(LAMFont.body(14))
+                        .foregroundStyle(LAMColor.textTertiary)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 10)
                         .allowsHitTesting(false)
                 }
 
                 TextEditor(text: $draft.systemPrompt)
-                    .font(.callout)
+                    .font(LAMFont.body(14))
+                    .foregroundStyle(LAMColor.textPrimary)
                     .lineSpacing(3)
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: 108)
@@ -283,18 +319,18 @@ struct SettingsView: View {
                     .padding(.vertical, 6)
             }
             .background(
-                Color.primary.opacity(0.04),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(LAMColor.surfaceMuted)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06))
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
             )
 
             HStack(spacing: 12) {
                 Text("Пустое поле отключает инструкцию")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
 
                 Spacer(minLength: 8)
 
@@ -346,9 +382,8 @@ struct SettingsView: View {
                 step: 0.05
             )
 
-            Divider()
-                .opacity(0.5)
-                .padding(.vertical, 1)
+            LAMDivider()
+                .padding(.vertical, 6)
 
             CardSectionLabel(title: "Ответ")
 
@@ -386,9 +421,8 @@ struct SettingsView: View {
                 .pickerStyle(.menu)
             }
 
-            Divider()
-                .opacity(0.5)
-                .padding(.vertical, 1)
+            LAMDivider()
+                .padding(.vertical, 6)
 
             HStack(spacing: 8) {
                 Label(
@@ -411,10 +445,10 @@ struct SettingsView: View {
             if draft.estimatedKVCacheBytes > 1_500_000_000 {
                 Label(
                     "KV-кэш займёт примерно \(size(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.",
-                    systemImage: "exclamationmark.triangle"
+                    systemImage: "exclamationmark"
                 )
-                .font(.caption)
-                .foregroundStyle(.orange)
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.warning)
             }
         }
     }
@@ -428,7 +462,7 @@ struct SettingsView: View {
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
-        .font(.callout)
+        .font(LAMFont.body(14))
     }
 
     private var temperatureBinding: Binding<Double> {
@@ -475,39 +509,22 @@ struct SettingsView: View {
                 BenchmarkView(model: model, library: library)
             } label: {
                 HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color.accentColor.opacity(0.22),
-                                        Color.accentColor.opacity(0.08),
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-
-                        Image(systemName: "chart.bar.xaxis")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.tint)
-                    }
-                    .frame(width: 38, height: 38)
+                    LAMIconTile(systemName: "chart.bar.xaxis")
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Бенчмарк моделей")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
+                            .font(LAMFont.body(14))
+                            .foregroundStyle(LAMColor.textPrimary)
                         Text("Скорость, память и качество")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(LAMFont.mono(10))
+                            .foregroundStyle(LAMColor.textTertiary)
                     }
 
                     Spacer(minLength: 8)
 
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(LAMColor.textTertiary)
                 }
                 .contentShape(Rectangle())
             }

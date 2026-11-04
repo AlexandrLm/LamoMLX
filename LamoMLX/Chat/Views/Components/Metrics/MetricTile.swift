@@ -8,46 +8,48 @@ struct MetricTile: View {
     let icon: String
     var unit: String?
     var detail: String?
-    var tint: Color = .accentColor
+    var tint: Color = LAMColor.signal
     var progress: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.caption2.weight(.semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(tint)
 
                 Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.micro(9.5))
+                    .textCase(.uppercase)
+                    .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
+                    .font(.system(size: 20, weight: .medium, design: .monospaced))
+                    .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
 
                 if let unit {
                     Text(unit)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(LAMFont.micro(9))
+                        .foregroundStyle(LAMColor.textTertiary)
                 }
             }
 
             if let progress {
-                ProgressView(value: min(max(progress, 0), 1))
-                    .tint(tint)
-                    .controlSize(.mini)
+                LAMProgressBar(
+                    value: min(max(progress, 0), 1),
+                    tint: tint
+                )
             }
 
             if let detail {
                 Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }

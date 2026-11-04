@@ -18,6 +18,7 @@ struct FormattedText: View {
                 )
             }
         }
+        .foregroundStyle(LAMColor.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

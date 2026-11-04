@@ -117,6 +117,53 @@ struct ChatHistoryTests {
         #expect(store.load() == [second])
     }
 
+    @Test func toolActivitiesAndStopReasonRoundTrip() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let activity = ToolActivity(
+            id: UUID(),
+            name: "web_search",
+            detail: "погода",
+            state: .finished
+        )
+        let conversation = StoredConversation(
+            title: "С инструментом",
+            messages: [
+                StoredChatMessage(role: "user", text: "Погода?", reasoning: ""),
+                StoredChatMessage(
+                    role: "assistant",
+                    text: "Солнечно",
+                    reasoning: "Нашёл прогноз",
+                    toolActivities: [activity],
+                    endedWithoutAnswer: nil,
+                    stopReason: InferenceInfo.StopReason.length.rawValue,
+                    generatedTokens: 42
+                ),
+            ]
+        )
+
+        let store = ChatHistoryStore(directory: directory)
+        store.save([conversation])
+
+        let loaded = store.load()
+        #expect(loaded == [conversation])
+        #expect(loaded.first?.messages.last?.toolActivities == [activity])
+        #expect(loaded.first?.messages.last?.generatedTokens == 42)
+        #expect(loaded.first?.messages.last?.stopReason == "length")
+    }
+
+    @Test func legacyMessagesDecodeWithoutNewFields() throws {
+        let json = """
+            [{"role":"user","text":"Привет","reasoning":""}]
+            """
+        let messages = try JSONDecoder().decode(
+            [StoredChatMessage].self, from: Data(json.utf8))
+        #expect(messages.first?.text == "Привет")
+        #expect(messages.first?.toolActivities == nil)
+        #expect(messages.first?.stopReason == nil)
+    }
+
     private func makeDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXTests-\(UUID().uuidString)", isDirectory: true)

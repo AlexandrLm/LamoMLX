@@ -209,26 +209,33 @@ extension ChatModel {
         generationTask?.cancel()
     }
 
+    /// The streaming assistant is almost always the last message, so check it
+    /// first instead of scanning the whole transcript every 40 ms.
+    private func messageIndex(_ id: UUID) -> Int? {
+        if messages.last?.id == id { return messages.count - 1 }
+        return messages.firstIndex(where: { $0.id == id })
+    }
+
     func append(_ chunk: String, to id: UUID) {
-        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = messageIndex(id) else { return }
         messages[index].text += chunk
         scrollTick += 1
     }
 
     func setErrorMessage(_ message: String, for id: UUID) {
-        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = messageIndex(id) else { return }
         messages[index].errorMessage = message
         scrollTick += 1
     }
 
     func appendReasoning(_ chunk: String, to id: UUID) {
-        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = messageIndex(id) else { return }
         messages[index].reasoning += chunk
         scrollTick += 1
     }
 
     func updateToolActivity(_ activity: ToolActivity, in id: UUID) {
-        guard let messageIndex = messages.firstIndex(where: { $0.id == id }) else { return }
+        guard let messageIndex = messageIndex(id) else { return }
         if let activityIndex = messages[messageIndex].toolActivities.firstIndex(
             where: { $0.id == activity.id }
         ) {

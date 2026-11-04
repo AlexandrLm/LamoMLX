@@ -33,9 +33,7 @@ struct MarkdownBlockView: View {
             table(header: header, alignments: alignments, rows: rows)
 
         case .rule:
-            Rectangle()
-                .fill(Color.primary.opacity(0.08))
-                .frame(height: 1)
+            LAMDivider()
                 .padding(.vertical, 4)
         }
     }
@@ -91,9 +89,9 @@ struct MarkdownBlockView: View {
         _ text: String,
         font: Font,
         codeSize: CGFloat? = nil,
-        color: Color = .primary
+        color: Color = LAMColor.textPrimary
     ) -> some View {
-        Text(MarkdownInline.attributed(text, codeSize: codeSize))
+        Text(MarkdownInlineCache.attributed(text, codeSize: codeSize))
             .font(font)
             .foregroundStyle(color)
             .lineSpacing(compact ? 2.5 : 4)
@@ -133,7 +131,7 @@ struct MarkdownBlockView: View {
             .font(ordered ? .callout.weight(.medium) : .callout)
             .monospacedDigit()
             .foregroundStyle(
-                ordered ? Color.secondary : Color.accentColor.opacity(0.75)
+                ordered ? LAMColor.textSecondary : LAMColor.textTertiary
             )
             .frame(
                 width: ordered ? 26 : 12,
@@ -163,21 +161,21 @@ struct MarkdownBlockView: View {
     private func quote(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                .fill(Color.accentColor.opacity(0.55))
+                .fill(LAMColor.signal.opacity(0.7))
                 .frame(width: 3)
 
             inline(
                 text,
                 font: .callout.italic(),
                 codeSize: compact ? 13 : 14,
-                color: .secondary
+                color: LAMColor.textSecondary
             )
         }
         .padding(.horizontal, compact ? 10 : 12)
         .padding(.vertical, compact ? 8 : 10)
         .background(
-            Color.primary.opacity(0.03),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            LAMColor.surfaceMuted,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
     }
 
@@ -193,18 +191,17 @@ struct MarkdownBlockView: View {
                     language.flatMap { $0.isEmpty ? nil : $0 }?.uppercased()
                         ?? "CODE"
                 )
-                .font(.caption2.weight(.semibold))
-                .tracking(0.7)
+                .font(LAMFont.micro(9.5))
+                .tracking(0.9)
 
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(LAMColor.textSecondary)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Color.primary.opacity(0.045))
+            .background(LAMColor.codeSurface)
 
-            Divider()
-                .opacity(0.45)
+            LAMDivider()
 
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(code.isEmpty ? " " : code)
@@ -221,11 +218,11 @@ struct MarkdownBlockView: View {
                     .padding(.vertical, 12)
             }
         }
-        .background(Color.primary.opacity(0.05))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(LAMColor.codeSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(LAMColor.border, lineWidth: 0.75)
         )
     }
 
@@ -244,7 +241,7 @@ struct MarkdownBlockView: View {
                             header[column],
                             font: tableHeaderFont,
                             alignment: alignment(column, in: alignments),
-                            background: Color.accentColor.opacity(0.065)
+                            background: LAMColor.signal.opacity(0.08)
                         )
                     }
                 }
@@ -260,21 +257,21 @@ struct MarkdownBlockView: View {
                                 font: tableFont,
                                 alignment: alignment(column, in: alignments),
                                 background: row.isMultiple(of: 2)
-                                    ? Color.primary.opacity(0.022) : Color.clear
+                                    ? LAMColor.surfaceMuted : Color.clear
                             )
                         }
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .background(
-            Color.primary.opacity(0.02),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            LAMColor.background,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(LAMColor.border, lineWidth: 0.75)
         )
     }
 
@@ -284,7 +281,7 @@ struct MarkdownBlockView: View {
         alignment: MarkdownTableAlignment,
         background: Color
     ) -> some View {
-        Text(MarkdownInline.attributed(text, codeSize: tableCodeSize))
+        Text(MarkdownInlineCache.attributed(text, codeSize: tableCodeSize))
             .font(font)
             .multilineTextAlignment(alignment.textAlignment)
             .lineSpacing(compact ? 2 : 3)

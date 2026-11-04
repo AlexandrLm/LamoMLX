@@ -6,23 +6,24 @@ struct BenchmarkResultRow: View {
     @State private var showsCases = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(result.model.title)
-                        .font(.body.weight(.medium))
+                        .font(LAMFont.label(13))
+                        .foregroundStyle(LAMColor.textPrimary)
+
                     Text(
                         "\(result.model.shortTitle) · \(result.model.approximateSize) · suite \(result.suiteVersion)"
                     )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.micro(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
                 }
 
                 Spacer(minLength: 8)
 
                 Text("\(result.score)/\(result.caseCount)")
-                    .font(.callout.weight(.semibold))
-                    .monospacedDigit()
+                    .font(.system(size: 15, weight: .medium, design: .monospaced))
                     .foregroundStyle(scoreColor)
             }
 
@@ -40,7 +41,7 @@ struct BenchmarkResultRow: View {
                     unit: "TTFT, с"
                 )
                 metric(
-                    icon: "arrow.down.circle",
+                    icon: "arrow.down",
                     value: result.loadSeconds.formatted(
                         .number.precision(.fractionLength(1))),
                     unit: "загрузка, с"
@@ -51,10 +52,10 @@ struct BenchmarkResultRow: View {
                 Text("MLX память")
                 Spacer(minLength: 8)
                 Text(size(result.memoryBytes))
-                    .monospacedDigit()
+                    .foregroundStyle(LAMColor.textPrimary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(LAMFont.mono(10))
+            .foregroundStyle(LAMColor.textSecondary)
 
             if !result.caseResults.isEmpty {
                 DisclosureGroup(isExpanded: $showsCases) {
@@ -63,44 +64,52 @@ struct BenchmarkResultRow: View {
                             BenchmarkCaseResultRow(result: caseResult)
                         }
                     }
-                    .padding(.top, 4)
+                    .padding(.top, 5)
                 } label: {
                     HStack {
-                        Label("По заданиям", systemImage: "list.bullet.rectangle")
+                        Label("По заданиям", systemImage: "list.bullet")
                         Spacer(minLength: 8)
                         Text("\(result.score)/\(result.caseCount)")
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(LAMColor.textTertiary)
                     }
-                    .font(.caption.weight(.medium))
+                    .font(LAMFont.micro(10))
+                    .tracking(0.6)
+                    .foregroundStyle(LAMColor.textSecondary)
                 }
-                .tint(.secondary)
+                .tint(LAMColor.textSecondary)
             }
 
             if let error = result.error {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                Label(error, systemImage: "exclamationmark")
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.warning)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 
     private var scoreColor: Color {
         let ratio = Double(result.score) / Double(max(result.caseCount, 1))
-        if ratio >= 0.8 { return .green }
-        if ratio >= 0.5 { return .orange }
-        return .red
+        if ratio >= 0.5 { return LAMColor.textPrimary }
+        return LAMColor.danger
     }
 
     private func metric(icon: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(value, systemImage: icon)
-                .font(.caption.weight(.medium))
-                .monospacedDigit()
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(LAMColor.textTertiary)
+
+                Text(value)
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundStyle(LAMColor.textPrimary)
+            }
+
             Text(unit)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .font(LAMFont.mono(9))
+                .foregroundStyle(LAMColor.textTertiary)
         }
     }
 

@@ -6,23 +6,25 @@ struct BenchmarkCaseResultRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: result.passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(result.passed ? Color.green : Color.red)
+                Image(systemName: result.passed ? "checkmark" : "xmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(
+                        result.passed ? LAMColor.textPrimary : LAMColor.danger
+                    )
 
                 Text(result.title)
-                    .font(.caption.weight(.medium))
+                    .font(LAMFont.label(11.5))
+                    .foregroundStyle(LAMColor.textPrimary)
 
                 Spacer(minLength: 6)
 
                 Text("\(result.durationSeconds.formatted(.number.precision(.fractionLength(1)))) с")
-                    .font(.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.micro(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
             }
 
             HStack(spacing: 8) {
-                Text(result.category.rawValue)
+                Text(result.category.rawValue.uppercased())
                 if result.timeToFirstToken > 0 {
                     Text("TTFT \(result.timeToFirstToken.formatted(.number.precision(.fractionLength(1)))) с")
                 }
@@ -30,21 +32,21 @@ struct BenchmarkCaseResultRow: View {
                     Text("\(result.tokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с")
                 }
             }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+            .font(LAMFont.micro(9))
+            .foregroundStyle(LAMColor.textTertiary)
 
             if !result.answer.isEmpty {
                 Text(result.answer)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.body(11.5))
+                    .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(3)
                     .textSelection(.enabled)
             }
 
             if let error = result.error {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
+                Label(error, systemImage: "exclamationmark")
+                    .font(LAMFont.mono(9))
+                    .foregroundStyle(LAMColor.warning)
             }
         }
         .padding(.vertical, 2)

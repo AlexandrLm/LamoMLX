@@ -105,11 +105,15 @@ struct ContentView: View {
                         .frame(maxHeight: .infinity)
                         .transition(.move(edge: .leading))
 
-                    Divider()
+                    Rectangle()
+                        .fill(LAMColor.border)
+                        .frame(width: 0.75)
+                        .ignoresSafeArea()
                 }
 
                 chatNavigation
             }
+            .background(LAMColor.background)
         #else
             ZStack(alignment: .leading) {
                 chatNavigation
@@ -188,6 +192,7 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(LAMColor.background)
             .navigationTitle(model.variant.title)
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -198,16 +203,36 @@ struct ContentView: View {
                             toggleSidebar()
                         } label: {
                             Image(systemName: "sidebar.left")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(LAMColor.textPrimary)
                         }
                         .keyboardShortcut("s", modifiers: [.command, .shift])
                         .accessibilityLabel(showsSidebar ? "Скрыть меню" : "Показать меню")
+                    }
+
+                    ToolbarItem(placement: .principal) {
+                        VStack(spacing: 3) {
+                            Text(model.variant.shortTitle)
+                                .font(LAMFont.label(12))
+                                .foregroundStyle(LAMColor.textPrimary)
+                                .lineLimit(1)
+
+                            Text(statusLabel)
+                                .font(LAMFont.micro(8.5))
+                                .tracking(1.2)
+                                .textCase(.uppercase)
+                                .foregroundStyle(LAMColor.textTertiary)
+                                .lineLimit(1)
+                        }
                     }
 
                     ToolbarItemGroup(placement: .primaryAction) {
                         Button {
                             startNewChat()
                         } label: {
-                            Image(systemName: "square.and.pencil")
+                            Image(systemName: "plus")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(LAMColor.textPrimary)
                         }
                         .disabled(model.isBusy)
                         .keyboardShortcut("n", modifiers: .command)
@@ -231,11 +256,16 @@ struct ContentView: View {
                                 )
                             }
                         } label: {
-                            Image(systemName: "ellipsis.circle")
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(LAMColor.textPrimary)
                         }
                         .accessibilityLabel("Ещё")
                     }
                 }
+                #if os(iOS)
+                    .toolbarBackground(LAMColor.background, for: .navigationBar)
+                #endif
         }
     }
 
@@ -321,7 +351,7 @@ struct ContentView: View {
     private var conversationView: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
+                LazyVStack(alignment: .leading, spacing: 26) {
                     if model.messages.isEmpty, model.pendingPrompt == nil {
                         ConversationEmptyView(
                             willLoadModel: !model.isReady,
@@ -337,6 +367,7 @@ struct ContentView: View {
                             onToggleReasoning: { model.toggleReasoning(message.id) },
                             onRetry: retryAction(for: message)
                         )
+                        .equatable()
                         .id(message.id)
                     }
 
@@ -362,11 +393,12 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: columnWidth)
                 .padding(.horizontal, 20)
-                .padding(.top, 20)
+                .padding(.top, 24)
                 .padding(.bottom, 12)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .background(LAMColor.background)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.containerSize.height
                     >= geometry.contentSize.height - 44
@@ -380,10 +412,15 @@ struct ContentView: View {
                         scrollToBottom(proxy, animated: true)
                     } label: {
                         Image(systemName: "arrow.down")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 38, height: 38)
-                            .glassEffect(.regular.interactive(), in: Circle())
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(LAMColor.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .background(
+                                Circle().fill(LAMColor.surface)
+                            )
+                            .overlay(
+                                Circle().strokeBorder(LAMColor.border, lineWidth: 0.75)
+                            )
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 20)
@@ -434,6 +471,24 @@ struct ContentView: View {
                     onStop: { model.stop() }
                 )
             }
+        }
+    }
+
+    private var statusLabel: String {
+        if model.isGenerating {
+            return "генерация"
+        }
+        switch model.phase {
+        case .idle:
+            return "ожидание"
+        case .downloading:
+            return "загрузка"
+        case .loading:
+            return "инициализация"
+        case .failed:
+            return "ошибка"
+        case .ready:
+            return "готово"
         }
     }
 

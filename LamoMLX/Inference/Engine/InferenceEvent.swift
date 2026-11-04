@@ -2,8 +2,8 @@ import Foundation
 
 /// One tool call shown while the model works. The id stays stable between the
 /// running and finished events so the same row can be updated in place.
-nonisolated struct ToolActivity: Identifiable, Equatable, Sendable {
-    nonisolated enum State: Sendable, Equatable {
+nonisolated struct ToolActivity: Identifiable, Equatable, Sendable, Codable {
+    nonisolated enum State: String, Sendable, Equatable, Codable {
         case running
         case finished
         case failed

@@ -5,32 +5,58 @@ struct ConversationEmptyView: View {
     var modelSummary: String?
 
     var body: some View {
-        VStack(spacing: 9) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(.tertiary)
+        ZStack {
+            LAMDotField()
+                .frame(height: 340)
+                .offset(y: -24)
 
-            Text("Чем помочь?")
-                .font(.title3.weight(.semibold))
+            VStack(spacing: 0) {
+                LAMWordmark(
+                    dotSize: 5,
+                    spacing: 4.4,
+                    isLive: willLoadModel,
+                    animates: true
+                )
 
-            Text(
-                willLoadModel
-                    ? "Напишите сообщение — модель загрузится автоматически."
-                    : "Напишите сообщение — отвечу на этом устройстве."
-            )
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+                Text("Intelligence, locally.")
+                    .font(LAMFont.micro(9.5))
+                    .tracking(2.2)
+                    .textCase(.uppercase)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .padding(.top, 24)
 
-            if willLoadModel, let modelSummary {
-                Label(modelSummary, systemImage: "arrow.down.circle")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .padding(.top, 3)
+                LAMDivider()
+                    .frame(width: 42)
+                    .padding(.vertical, 26)
+
+                VStack(spacing: 9) {
+                    Text("Чем помочь?")
+                        .font(LAMFont.display(25))
+                        .foregroundStyle(LAMColor.textPrimary)
+
+                    Text(
+                        willLoadModel
+                            ? "Напишите сообщение — модель загрузится автоматически."
+                            : "Напишите сообщение — отвечу на этом устройстве."
+                    )
+                    .font(LAMFont.body(15))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 360)
+                }
+
+                if let modelSummary {
+                    LAMStatusCaption(
+                        text: modelSummary,
+                        isActive: !willLoadModel
+                    )
+                    .padding(.top, 22)
+                }
             }
+            .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 130)
+        .padding(.top, 92)
+        .padding(.bottom, 32)
     }
 }

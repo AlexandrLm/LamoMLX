@@ -63,6 +63,12 @@ extension ChatModel {
                 role: message.role == "user" ? .user : .assistant,
                 text: message.text,
                 reasoning: message.reasoning,
+                endedWithoutAnswer: message.endedWithoutAnswer ?? false,
+                stopReason: message.stopReason.flatMap {
+                    InferenceInfo.StopReason(rawValue: $0)
+                },
+                generatedTokens: message.generatedTokens,
+                toolActivities: message.toolActivities ?? [],
                 images: (message.images ?? []).map { ChatImage(data: $0) }
             )
         }
@@ -138,13 +144,19 @@ extension ChatModel {
     /// list immediately.
     func persistConversation() {
         let stored = messages.compactMap { message -> StoredChatMessage? in
-            guard !message.isStreaming, !message.text.isEmpty || !message.images.isEmpty
-            else { return nil }
+            guard !message.isStreaming else { return nil }
+            let hasContent = !message.text.isEmpty || !message.images.isEmpty
+                || !message.reasoning.isEmpty || !message.toolActivities.isEmpty
+            guard hasContent else { return nil }
             return StoredChatMessage(
                 role: message.role == .user ? "user" : "assistant",
                 text: message.text,
                 reasoning: message.reasoning,
-                images: message.images.isEmpty ? nil : message.images.map(\.data)
+                images: message.images.isEmpty ? nil : message.images.map(\.data),
+                toolActivities: message.toolActivities.isEmpty ? nil : message.toolActivities,
+                endedWithoutAnswer: message.endedWithoutAnswer ? true : nil,
+                stopReason: message.stopReason?.rawValue,
+                generatedTokens: message.generatedTokens
             )
         }
         guard !stored.isEmpty else { return }

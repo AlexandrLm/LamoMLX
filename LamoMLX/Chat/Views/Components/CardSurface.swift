@@ -1,18 +1,12 @@
 import SwiftUI
 
-#if os(iOS)
-    import UIKit
-#elseif os(macOS)
-    import AppKit
-#endif
-
-/// One visual language for the settings and metrics sheets: grouped page
-/// background, opaque cards with a hairline border and a very soft shadow.
+/// One visual language for the settings and metrics sheets: flat panels with
+/// a hairline border. No shadows, gradients or glass.
 struct CardSurface<Content: View>: View {
-    var cornerRadius: CGFloat = 22
+    var cornerRadius: CGFloat = LAMRadius.card
     let content: Content
 
-    init(cornerRadius: CGFloat = 22, @ViewBuilder content: () -> Content) {
+    init(cornerRadius: CGFloat = LAMRadius.card, @ViewBuilder content: () -> Content) {
         self.cornerRadius = cornerRadius
         self.content = content()
     }
@@ -21,12 +15,11 @@ struct CardSurface<Content: View>: View {
         content
             .background {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.cardFill)
-                    .shadow(color: Color.black.opacity(0.05), radius: 10, y: 3)
+                    .fill(LAMColor.surface)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(Color.cardStroke, lineWidth: 0.5)
+                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
             }
     }
 }
@@ -46,21 +39,22 @@ struct CardHeader: View {
         HStack(spacing: 7) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 16)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .frame(width: 15)
             }
 
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(LAMFont.label(14))
+                .foregroundStyle(LAMColor.textPrimary)
 
             Spacer(minLength: 8)
 
             if let subtitle {
                 Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .monospacedDigit()
+                    .font(LAMFont.micro())
+                    .tracking(0.4)
+                    .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
             }
         }
@@ -72,37 +66,20 @@ struct CardSectionLabel: View {
     let title: String
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.caption2.weight(.semibold))
-            .tracking(0.6)
-            .foregroundStyle(.tertiary)
+        Text(title)
+            .font(LAMFont.micro())
+            .tracking(1.3)
+            .textCase(.uppercase)
+            .foregroundStyle(LAMColor.textTertiary)
     }
 }
 
 extension Color {
     /// Page background behind cards.
-    static var screenBackground: Color {
-        #if os(iOS)
-            Color(uiColor: .systemGroupedBackground)
-        #elseif os(macOS)
-            Color(nsColor: .underPageBackgroundColor)
-        #else
-            Color.primary.opacity(0.03)
-        #endif
-    }
+    static var screenBackground: Color { LAMColor.background }
 
     /// Opaque card fill so blocks stay readable in both appearances.
-    static var cardFill: Color {
-        #if os(iOS)
-            Color(uiColor: .secondarySystemGroupedBackground)
-        #elseif os(macOS)
-            Color(nsColor: .controlBackgroundColor)
-        #else
-            Color.primary.opacity(0.04)
-        #endif
-    }
+    static var cardFill: Color { LAMColor.surface }
 
-    static var cardStroke: Color {
-        Color.primary.opacity(0.06)
-    }
+    static var cardStroke: Color { LAMColor.border }
 }

@@ -30,10 +30,18 @@ final class BenchmarkRunner {
     private(set) var modelLoadProgress: Double = 0
 
     private let engine: any InferenceEngineProtocol
+    private let resultStore: BenchmarkResultStore?
     private var runTask: Task<Void, Never>?
 
-    init(engine: (any InferenceEngineProtocol)? = nil) {
+    init(
+        engine: (any InferenceEngineProtocol)? = nil,
+        persistsResults: Bool = false
+    ) {
         self.engine = engine ?? InferenceEngine()
+        self.resultStore = persistsResults ? BenchmarkResultStore() : nil
+        if persistsResults {
+            results = resultStore?.load() ?? []
+        }
     }
 
     var isRunning: Bool {
@@ -53,6 +61,7 @@ final class BenchmarkRunner {
         guard !isRunning, !models.isEmpty else { return }
 
         results = []
+        resultStore?.save(results)
         completedSteps = 0
         totalSteps = models.count * Self.cases.count
         isLoadingModel = false
@@ -137,6 +146,7 @@ final class BenchmarkRunner {
                         error: error.localizedDescription
                     )
                 )
+                persistResults()
             }
             await engine.unload()
             return
@@ -239,9 +249,14 @@ final class BenchmarkRunner {
                 error: errorMessage
             )
         )
+        persistResults()
 
         currentCaseTitle = ""
         await engine.unload()
+    }
+
+    private func persistResults() {
+        resultStore?.save(results)
     }
 
     private static func seconds(_ duration: Duration) -> Double {

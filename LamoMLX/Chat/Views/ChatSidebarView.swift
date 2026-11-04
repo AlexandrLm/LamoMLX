@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Chat sidebar in the spirit of ChatGPT / Claude: flat list, soft rounded
-/// rows, compact search with a "new chat" button, and a quiet footer.
+/// Flat, technical navigation: dot-matrix identity, hairline rules and a
+/// single signal accent for the open conversation.
 struct ChatSidebarView: View {
     let model: ChatModel
     let onNewChat: () -> Void
@@ -20,11 +20,11 @@ struct ChatSidebarView: View {
         let groups = groups
         VStack(spacing: 0) {
             header
-            searchRow
+            actions
             chatList(groups)
             footer
         }
-        .background(Color.sidebarBackground.ignoresSafeArea())
+        .background(LAMColor.sidebar.ignoresSafeArea())
         .confirmationDialog(
             "Удалить чат?",
             isPresented: $showsDeleteConfirmation,
@@ -50,62 +50,116 @@ struct ChatSidebarView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Text("Чаты")
-                .font(.title2.weight(.bold))
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 9) {
+                LAMWordmark(
+                    dotSize: 3.1,
+                    spacing: 2.6,
+                    isLive: model.isGenerating,
+                    animates: true
+                )
+
+                LAMStatusCaption(text: statusText, isActive: isActive)
+            }
 
             Spacer(minLength: 8)
 
             Button(action: onClose) {
                 Image(systemName: closeIcon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(Color.primary.opacity(0.06)))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        Circle().fill(LAMColor.surfaceMuted)
+                    )
+                    .overlay(
+                        Circle().strokeBorder(LAMColor.border, lineWidth: 0.75)
+                    )
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel("Закрыть меню")
+            .padding(.top, 2)
         }
         .padding(.horizontal, 18)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
+    }
+
+    private var statusText: String {
+        switch model.phase {
+        case .idle:
+            return "ожидание"
+        case .downloading(let progress):
+            return "загрузка \(Int(progress * 100))%"
+        case .loading:
+            return "загрузка модели"
+        case .failed:
+            return "ошибка"
+        case .ready:
+            return model.isGenerating ? "генерация" : "локально"
+        }
+    }
+
+    private var isActive: Bool {
+        if case .ready = model.phase {
+            return true
+        }
+        return false
     }
 
     // MARK: - Search + new chat
 
-    private var searchRow: some View {
-        HStack(spacing: 8) {
-            searchField
-
+    private var actions: some View {
+        VStack(spacing: 8) {
             Button(action: onNewChat) {
-                Image(systemName: "square.and.pencil")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 38, height: 38)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.primary.opacity(0.06))
-                    )
+                HStack(spacing: 9) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 16)
+
+                    Text("Новый чат")
+                        .font(LAMFont.body(14))
+
+                    Spacer(minLength: 8)
+
+                    Text("⌘N")
+                        .font(LAMFont.micro(9))
+                        .foregroundStyle(LAMColor.textTertiary)
+                }
+                .foregroundStyle(LAMColor.textPrimary)
+                .padding(.horizontal, 12)
+                .frame(height: 38)
+                .background(
+                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                        .fill(LAMColor.surface)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
+                )
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(model.isBusy)
             .opacity(model.isBusy ? 0.4 : 1)
             .accessibilityLabel("Новый чат")
+
+            searchField
         }
         .padding(.horizontal, 14)
-        .padding(.bottom, 8)
+        .padding(.bottom, 12)
     }
 
     private var searchField: some View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(LAMColor.textTertiary)
 
-            TextField("Поиск", text: $query)
+            TextField("Поиск по чатам", text: $query)
                 .textFieldStyle(.plain)
-                .font(.subheadline)
+                .font(LAMFont.body(13))
                 .autocorrectionDisabled()
                 .submitLabel(.search)
 
@@ -113,19 +167,24 @@ struct ChatSidebarView: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.tertiary)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .frame(width: 16, height: 16)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Очистить поиск")
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .padding(.horizontal, 11)
+        .frame(height: 34)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
+            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                .fill(LAMColor.surfaceMuted)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                .strokeBorder(LAMColor.border, lineWidth: 0.75)
         )
     }
 
@@ -150,10 +209,12 @@ struct ChatSidebarView: View {
                         }
                     } header: {
                         Text(group.title)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(nil)
-                            .padding(.leading, 8)
+                            .font(LAMFont.micro(9))
+                            .tracking(1.2)
+                            .textCase(.uppercase)
+                            .foregroundStyle(LAMColor.textTertiary)
+                            .padding(.leading, 10)
+                            .padding(.top, 4)
                     }
                     .listSectionSeparator(.hidden)
                 }
@@ -165,20 +226,32 @@ struct ChatSidebarView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label(
-                query.isEmpty ? "Пока нет чатов" : "Ничего не найдено",
-                systemImage: query.isEmpty
-                    ? "bubble.left.and.bubble.right" : "magnifyingglass"
+        VStack(spacing: 12) {
+            LAMWordmark(
+                dotSize: 2.2,
+                spacing: 2,
+                color: LAMColor.textTertiary,
+                showsSignal: false
             )
-        } description: {
-            Text(
-                query.isEmpty
-                    ? "Отправьте первое сообщение — чат появится здесь."
-                    : "Попробуйте другой запрос."
-            )
+            .opacity(0.8)
+
+            VStack(spacing: 4) {
+                Text(query.isEmpty ? "Пока нет чатов" : "Ничего не найдено")
+                    .font(LAMFont.label(13))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                Text(
+                    query.isEmpty
+                        ? "Отправьте первое сообщение — чат появится здесь."
+                        : "Попробуйте другой запрос."
+                )
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .multilineTextAlignment(.center)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 260)
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .padding(.horizontal, 20)
     }
 
     private func row(_ conversation: StoredConversation) -> some View {
@@ -213,23 +286,39 @@ struct ChatSidebarView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        VStack(spacing: 2) {
-            footerButton(
-                "Настройки",
-                systemImage: "gearshape",
-                action: onOpenSettings
-            )
-            footerButton(
-                "Показатели",
-                systemImage: "gauge.with.dots.needle.67percent",
-                action: onOpenMetrics
-            )
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-        .background(alignment: .top) {
-            Divider()
+        VStack(spacing: 0) {
+            LAMDivider()
+
+            VStack(spacing: 1) {
+                footerButton(
+                    "Настройки",
+                    systemImage: "gearshape",
+                    action: onOpenSettings
+                )
+                footerButton(
+                    "Показатели",
+                    systemImage: "gauge.with.dots.needle.67percent",
+                    action: onOpenMetrics
+                )
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+
+            LAMDivider()
+
+            HStack(spacing: 6) {
+                LAMStatusCaption(text: "on device", isActive: model.isReady)
+
+                Spacer(minLength: 6)
+
+                Text(model.variant.shortTitle)
+                    .font(LAMFont.micro(9))
+                    .tracking(0.5)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
         }
     }
 
@@ -239,20 +328,20 @@ struct ChatSidebarView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 16, weight: .regular))
-                    .frame(width: 22)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 13, weight: .regular))
+                    .frame(width: 18)
+                    .foregroundStyle(LAMColor.textSecondary)
 
                 Text(title)
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                    .font(LAMFont.body(13.5))
+                    .foregroundStyle(LAMColor.textPrimary)
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
             .contentShape(Rectangle())
         }
         .buttonStyle(SidebarRowButtonStyle())
@@ -335,19 +424,26 @@ private struct ConversationRow: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.body)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(background)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            HStack(spacing: 9) {
+                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                    .fill(isCurrent ? LAMColor.signal : Color.clear)
+                    .frame(width: 2, height: 14)
+
+                Text(title)
+                    .font(LAMFont.body(14))
+                    .foregroundStyle(isCurrent ? LAMColor.textPrimary : LAMColor.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(background)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
         #if os(macOS)
@@ -358,8 +454,8 @@ private struct ConversationRow: View {
     }
 
     private var background: Color {
-        if isCurrent { return Color.primary.opacity(0.09) }
-        if isHovering { return Color.primary.opacity(0.05) }
+        if isCurrent { return LAMColor.surface }
+        if isHovering { return LAMColor.surfaceMuted }
         return .clear
     }
 }
@@ -370,8 +466,12 @@ private struct SidebarRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0))
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(
+                        LAMColor.surfaceMuted.opacity(
+                            configuration.isPressed ? 1 : 0
+                        )
+                    )
             )
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
@@ -388,13 +488,5 @@ private struct ConversationGroup: Identifiable {
 
 extension Color {
     /// Sidebar surface, distinct from the transcript behind it.
-    static var sidebarBackground: Color {
-        #if os(iOS)
-            Color(uiColor: .secondarySystemBackground)
-        #elseif os(macOS)
-            Color(nsColor: .windowBackgroundColor)
-        #else
-            Color.primary.opacity(0.02)
-        #endif
-    }
+    static var sidebarBackground: Color { LAMColor.sidebar }
 }

@@ -16,31 +16,33 @@ struct ReasoningBlock: View {
                     onToggle()
                 }
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "brain")
-                        .font(.caption)
-
+                HStack(spacing: 7) {
                     Text("Размышления")
-                        .font(.footnote.weight(.medium))
+                        .font(LAMFont.micro(10.5))
+                        .tracking(1.1)
+                        .textCase(.uppercase)
+                        .foregroundStyle(LAMColor.textSecondary)
 
                     Text(wordCountLabel)
-                        .font(.caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .font(LAMFont.micro(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
 
                     if isStreaming, isWaitingForAnswer {
-                        ProgressView()
-                            .controlSize(.mini)
-                            .padding(.leading, 2)
+                        LAMActivityDots(
+                            dotCount: 3,
+                            diameter: 2.5,
+                            spacing: 2.5
+                        )
+                        .padding(.leading, 2)
                     }
 
                     Spacer(minLength: 8)
 
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(LAMColor.textTertiary)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
-                .foregroundStyle(.secondary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -48,13 +50,13 @@ struct ReasoningBlock: View {
             .accessibilityValue(isExpanded ? "развёрнуто" : "свёрнуто")
 
             if isExpanded {
-                HStack(alignment: .top, spacing: 10) {
-                    RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(.quaternary)
-                        .frame(width: 2)
+                HStack(alignment: .top, spacing: 11) {
+                    Rectangle()
+                        .fill(LAMColor.border)
+                        .frame(width: 1)
 
                     FormattedText(text: text, compact: true, isStreaming: isStreaming)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(LAMColor.textSecondary)
                 }
                 .transition(.opacity)
             }

@@ -38,20 +38,33 @@ struct ChatInputBar: View {
                     axis: .vertical
                 )
                 .textFieldStyle(.plain)
+                .font(LAMFont.body(16))
+                .foregroundStyle(LAMColor.textPrimary)
                 .lineLimit(1 ... 6)
                 .focused($isFocused)
                 .submitLabel(.send)
                 .onSubmit(onSend)
-                .padding(.leading, canAttachImages ? 4 : 18)
+                .padding(.leading, canAttachImages ? 4 : 17)
                 .padding(.trailing, 4)
-                .padding(.vertical, 12)
+                .padding(.vertical, 11)
 
                 actionButton
-                    .padding(.trailing, 7)
-                    .padding(.bottom, 7)
+                    .padding(.trailing, 6)
+                    .padding(.bottom, 6)
             }
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(
+            RoundedRectangle(cornerRadius: LAMRadius.composer, style: .continuous)
+                .fill(LAMColor.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: LAMRadius.composer, style: .continuous)
+                .strokeBorder(
+                    isFocused ? LAMColor.signal.opacity(0.62) : LAMColor.border,
+                    lineWidth: isFocused ? 1 : 0.75
+                )
+        )
+        .animation(.easeOut(duration: 0.18), value: isFocused)
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -73,17 +86,20 @@ struct ChatInputBar: View {
                 ForEach(images) { image in
                     ZStack(alignment: .topTrailing) {
                         ChatImageView(image: image)
-                            .frame(width: 56, height: 56)
+                            .frame(width: 52, height: 52)
                             .clipShape(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                RoundedRectangle(cornerRadius: 9, style: .continuous))
 
                         Button {
                             onRemoveImage(image.id)
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 16))
+                                .font(.system(size: 15))
                                 .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, Color.black.opacity(0.55))
+                                .foregroundStyle(
+                                    LAMColor.textPrimary,
+                                    LAMColor.background.opacity(0.85)
+                                )
                         }
                         .buttonStyle(.plain)
                         .offset(x: 5, y: -5)
@@ -105,8 +121,10 @@ struct ChatInputBar: View {
             photoLibrary: .shared()
         ) {
             Image(systemName: "photo")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(
+                    isGenerating ? LAMColor.textTertiary : LAMColor.textSecondary
+                )
                 .frame(width: 34, height: 34)
                 .contentShape(Circle())
         }
@@ -123,15 +141,19 @@ struct ChatInputBar: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill(.fill.quaternary)
+                        .fill(LAMColor.signal)
 
                     if isStopping {
-                        ProgressView()
-                            .controlSize(.mini)
+                        LAMActivityDots(
+                            dotCount: 3,
+                            diameter: 2.5,
+                            spacing: 2.5,
+                            active: true
+                        )
                     } else {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.primary)
+                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                            .fill(LAMColor.onSignal)
+                            .frame(width: 10, height: 10)
                     }
                 }
                 .frame(width: 34, height: 34)
@@ -145,12 +167,21 @@ struct ChatInputBar: View {
                 onSend()
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(canSend ? Color.white : Color.secondary)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(
+                        canSend ? LAMColor.onSignal : LAMColor.textTertiary
+                    )
                     .frame(width: 34, height: 34)
                     .background(
-                        canSend ? Color.accentColor : Color.primary.opacity(0.08),
-                        in: Circle()
+                        Circle().fill(
+                            canSend ? LAMColor.signal : LAMColor.surfaceMuted
+                        )
+                    )
+                    .overlay(
+                        Circle().strokeBorder(
+                            canSend ? Color.clear : LAMColor.border,
+                            lineWidth: 0.75
+                        )
                     )
                     .contentShape(Circle())
             }

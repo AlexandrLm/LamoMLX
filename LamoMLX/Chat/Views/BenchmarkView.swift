@@ -12,14 +12,25 @@ struct BenchmarkView: View {
     @State private var showsUnloadConfirmation = false
 
     var body: some View {
-        List {
-            modelsSection
-            testSection
-            runSection
-            if !runner.results.isEmpty {
-                resultsSection
+        ScrollView {
+            VStack(spacing: 12) {
+                modelsSection
+                testSection
+                runSection
+
+                if !runner.results.isEmpty {
+                    resultsSection
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .background(LAMColor.background.ignoresSafeArea())
         .navigationTitle("Бенчмарк")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -68,40 +79,20 @@ struct BenchmarkView: View {
     }
 
     private var modelsSection: some View {
-        Section {
+        BenchmarkCard(
+            title: "Модели",
+            icon: "cpu",
+            footer: "Тест запускается для выбранных скачанных моделей."
+        ) {
             if downloadedModels.isEmpty {
                 Text("Сначала скачайте хотя бы одну модель в разделе «Модели».")
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.body(13))
+                    .foregroundStyle(LAMColor.textSecondary)
             } else {
-                ForEach(downloadedModels) { variant in
-                    Button {
-                        toggle(variant)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(
-                                systemName: selectedIDs.contains(variant.id)
-                                    ? "checkmark.circle.fill" : "circle"
-                            )
-                            .font(.title3)
-                            .foregroundStyle(
-                                selectedIDs.contains(variant.id)
-                                    ? Color.accentColor : Color.secondary
-                            )
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(variant.title)
-                                    .foregroundStyle(.primary)
-                                Text("\(variant.shortTitle) · \(variant.approximateSize)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer(minLength: 0)
-                        }
-                        .contentShape(Rectangle())
+                VStack(spacing: 6) {
+                    ForEach(downloadedModels) { variant in
+                        modelRow(variant)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(runner.isRunning)
                 }
 
                 if downloadedModels.count > 1 {
@@ -109,15 +100,59 @@ struct BenchmarkView: View {
                         selectedIDs =
                             allSelected ? [] : Set(downloadedModels.map(\.id))
                     }
-                    .font(.callout)
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                     .disabled(runner.isRunning)
                 }
             }
-        } header: {
-            Text("Модели")
-        } footer: {
-            Text("Тест запускается для выбранных скачанных моделей.")
         }
+    }
+
+    private func modelRow(_ variant: ModelVariant) -> some View {
+        let isSelected = selectedIDs.contains(variant.id)
+
+        return Button {
+            toggle(variant)
+        } label: {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(isSelected ? LAMColor.signal : Color.clear)
+                    .overlay(
+                        Circle().strokeBorder(
+                            isSelected ? Color.clear : LAMColor.borderStrong,
+                            lineWidth: 1
+                        )
+                    )
+                    .frame(width: 11, height: 11)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(variant.title)
+                        .font(LAMFont.label(13))
+                        .foregroundStyle(LAMColor.textPrimary)
+
+                    Text("\(variant.shortTitle) · \(variant.approximateSize)")
+                        .font(LAMFont.micro(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(isSelected ? LAMColor.signal.opacity(0.06) : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? LAMColor.signal.opacity(0.3) : LAMColor.border,
+                        lineWidth: 0.75
+                    )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(runner.isRunning)
     }
 
     private func toggle(_ variant: ModelVariant) {
@@ -131,70 +166,92 @@ struct BenchmarkView: View {
     // MARK: - Test
 
     private var testSection: some View {
-        Section {
-            ForEach(BenchmarkSuite.cases) { testCase in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(testCase.title)
-                            .font(.callout.weight(.medium))
-                        Spacer(minLength: 8)
-                        Text(testCase.category.rawValue)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                    Text(testCase.prompt)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("Проверка: \(testCase.check.expectedDescription)")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.vertical, 2)
-            }
-        } header: {
-            Text("Задания · \(BenchmarkSuite.cases.count)")
-        } footer: {
-            Text(
+        BenchmarkCard(
+            title: "Задания · \(BenchmarkSuite.cases.count)",
+            icon: "list.bullet",
+            footer:
                 "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K, до \(BenchmarkSuite.settings.maxTokens) токенов. Одинаковые задания для всех моделей."
-            )
+        ) {
+            VStack(spacing: 0) {
+                ForEach(Array(BenchmarkSuite.cases.enumerated()), id: \.element.id) {
+                    index, testCase in
+                    if index > 0 {
+                        LAMDivider()
+                            .padding(.vertical, 9)
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(testCase.title)
+                                .font(LAMFont.label(12.5))
+                                .foregroundStyle(LAMColor.textPrimary)
+
+                            Spacer(minLength: 8)
+
+                            Text(testCase.category.rawValue)
+                                .font(LAMFont.micro(9))
+                                .tracking(0.7)
+                                .textCase(.uppercase)
+                                .foregroundStyle(LAMColor.textTertiary)
+                        }
+
+                        Text(testCase.prompt)
+                            .font(LAMFont.body(12))
+                            .foregroundStyle(LAMColor.textSecondary)
+
+                        Text("Проверка: \(testCase.check.expectedDescription)")
+                            .font(LAMFont.mono(9.5))
+                            .foregroundStyle(LAMColor.textTertiary)
+                    }
+                }
+            }
         }
     }
 
     // MARK: - Run
 
     private var runSection: some View {
-        Section {
+        BenchmarkCard(
+            title: "Запуск",
+            icon: "play",
+            footer: model.isReady
+                ? "Перед тестом активная модель будет выгружена из памяти. Диалог сохранится."
+                : "Модели загружаются последовательно; это может занять несколько минут."
+        ) {
             if runner.isRunning {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 9) {
                     HStack {
                         Text(runner.currentModelTitle)
-                            .font(.callout.weight(.medium))
+                            .font(LAMFont.label(13))
+                            .foregroundStyle(LAMColor.textPrimary)
+
                         Spacer(minLength: 8)
-                        Text("\(runner.completedSteps)/\(runner.totalSteps)")
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
+
+                        Text("\(runner.completedSteps) / \(runner.totalSteps)")
+                            .font(LAMFont.data(11))
+                            .foregroundStyle(LAMColor.textSecondary)
                     }
 
-                    ProgressView(
+                    LAMProgressBar(
                         value: runner.isLoadingModel
                             ? runner.modelLoadProgress : runner.progress
                     )
 
                     if runner.isLoadingModel {
                         Text("Загрузка модели… \(Int(runner.modelLoadProgress * 100))%")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(LAMFont.mono(10))
+                            .foregroundStyle(LAMColor.textSecondary)
                     } else if !runner.currentCaseTitle.isEmpty {
                         Text(runner.currentCaseTitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(LAMFont.mono(10))
+                            .foregroundStyle(LAMColor.textSecondary)
                     }
                 }
 
-                Button("Остановить", role: .destructive) {
+                Button("Остановить") {
                     runner.stop()
                 }
+                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                 .disabled(runner.isStopping)
             } else {
                 Button {
@@ -202,23 +259,14 @@ struct BenchmarkView: View {
                 } label: {
                     Label("Запустить бенчмарк", systemImage: "play.fill")
                 }
+                .buttonStyle(LAMPrimaryButtonStyle())
                 .disabled(selectedModels.isEmpty || model.isGenerating || model.isBusy)
 
                 if model.isGenerating || model.isBusy {
                     Text("Дождитесь завершения текущей работы модели.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(LAMFont.mono(10))
+                        .foregroundStyle(LAMColor.textSecondary)
                 }
-            }
-        } header: {
-            Text("Запуск")
-        } footer: {
-            if model.isReady {
-                Text(
-                    "Перед тестом активная модель будет выгружена из памяти. Диалог сохранится."
-                )
-            } else {
-                Text("Модели загружаются последовательно; это может занять несколько минут.")
             }
         }
     }
@@ -235,16 +283,62 @@ struct BenchmarkView: View {
     // MARK: - Results
 
     private var resultsSection: some View {
-        Section {
-            ForEach(runner.results) { result in
-                BenchmarkResultRow(result: result)
-            }
-        } header: {
-            Text("Результаты")
-        } footer: {
-            Text(
+        BenchmarkCard(
+            title: "Результаты",
+            icon: "chart.bar",
+            footer:
                 "Балл — количество пройденных заданий. Скорость и TTFT — средние по заданиям; раскройте «По заданиям», чтобы увидеть ответы и ошибки. Первый запуск может быть медленнее из-за прогрева MLX."
-            )
+        ) {
+            VStack(spacing: 0) {
+                ForEach(Array(runner.results.enumerated()), id: \.element.id) {
+                    index, result in
+                    if index > 0 {
+                        LAMDivider()
+                            .padding(.vertical, 12)
+                    }
+
+                    BenchmarkResultRow(result: result)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Card
+
+private struct BenchmarkCard<Content: View>: View {
+    let title: String
+    let icon: String
+    let footer: String?
+    let content: Content
+
+    init(
+        title: String,
+        icon: String,
+        footer: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.icon = icon
+        self.footer = footer
+        self.content = content()
+    }
+
+    var body: some View {
+        CardSurface {
+            VStack(alignment: .leading, spacing: 13) {
+                CardHeader(title: title, icon: icon)
+                content
+
+                if let footer {
+                    LAMDivider()
+                    Text(footer)
+                        .font(LAMFont.mono(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(16)
         }
     }
 }

@@ -5,26 +5,38 @@ struct ModelDownloadView: View {
     let approximateSize: String
 
     var body: some View {
-        VStack(spacing: 22) {
-            Text("\(Int(progress * 100))%")
-                .font(.system(size: 52, weight: .semibold, design: .rounded))
-                .monospacedDigit()
+        VStack(spacing: 0) {
+            LAMWordmark(dotSize: 3.2, spacing: 2.7, isLive: true)
 
-            ProgressView(value: progress)
-                .progressViewStyle(.linear)
-                .tint(.accentColor)
-                .frame(maxWidth: 240)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(Int(progress * 100))")
+                    .font(.system(size: 54, weight: .medium, design: .monospaced))
+                    .foregroundStyle(LAMColor.textPrimary)
 
-            VStack(spacing: 4) {
-                Text("Скачивание модели")
-                    .font(.headline)
-                Text("Один раз · \(approximateSize)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text("%")
+                    .font(LAMFont.mono(16))
+                    .foregroundStyle(LAMColor.textTertiary)
             }
+            .padding(.top, 38)
+
+            LAMProgressBar(value: progress)
+                .frame(maxWidth: 260)
+                .padding(.top, 24)
+
+            VStack(spacing: 6) {
+                Text("Скачивание модели")
+                    .font(LAMFont.label(14))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                Text("Один раз · \(approximateSize)")
+                    .font(LAMFont.mono(10.5))
+                    .foregroundStyle(LAMColor.textTertiary)
+            }
+            .padding(.top, 22)
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LAMColor.background)
     }
 }
 
@@ -33,15 +45,15 @@ struct ModelDownloadView: View {
 /// invisible to the user.
 struct ModelPreparingRow: View {
     var body: some View {
-        HStack(spacing: 8) {
-            ProgressView()
-                .controlSize(.mini)
+        HStack(spacing: 9) {
+            LAMActivityDots(active: true)
+
             Text("Загружаю модель…")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(LAMFont.mono(11))
+                .foregroundStyle(LAMColor.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 1)
+        .padding(.vertical, 3)
     }
 }
 
@@ -51,17 +63,17 @@ struct ModelErrorView: View {
     let onRetry: () -> Void
 
     var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 34))
-                .foregroundStyle(.orange)
+        VStack(spacing: 22) {
+            LAMIconTile(systemName: "exclamationmark", side: 46)
 
-            VStack(spacing: 7) {
+            VStack(spacing: 9) {
                 Text("Не удалось загрузить модель")
-                    .font(.headline)
+                    .font(LAMFont.display(21))
+                    .foregroundStyle(LAMColor.textPrimary)
+
                 Text(message)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.body(14))
+                    .foregroundStyle(LAMColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
                     .frame(maxWidth: 420)
@@ -70,11 +82,10 @@ struct ModelErrorView: View {
             Button(canResume ? "Продолжить" : "Повторить") {
                 onRetry()
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            .buttonStyle(LAMPrimaryButtonStyle())
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LAMColor.background)
     }
 }

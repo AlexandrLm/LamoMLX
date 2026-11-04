@@ -20,10 +20,10 @@ struct ChatImageView: View {
                 .scaledToFill()
         } else {
             ZStack {
-                Color.primary.opacity(0.08)
+                LAMColor.surfaceMuted
                 Image(systemName: "photo")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(LAMColor.textTertiary)
             }
         }
     }

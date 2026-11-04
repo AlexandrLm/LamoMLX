@@ -7,19 +7,19 @@ struct ToolActivityRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: activity.symbolName)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 16)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(LAMColor.textSecondary)
+                .frame(width: 15)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(activity.title)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.mono(10.5))
+                    .foregroundStyle(LAMColor.textSecondary)
 
                 if !activity.detail.isEmpty {
                     Text(activity.detail)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(LAMFont.mono(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -32,8 +32,12 @@ struct ToolActivityRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(
-            Color.secondary.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LAMColor.surfaceMuted)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(LAMColor.border, lineWidth: 0.75)
         )
         .accessibilityElement(children: .combine)
     }
@@ -42,16 +46,15 @@ struct ToolActivityRow: View {
     private var status: some View {
         switch activity.state {
         case .running:
-            ProgressView()
-                .controlSize(.mini)
+            LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5, active: true)
         case .finished:
             Image(systemName: "checkmark")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(LAMColor.textTertiary)
         case .failed:
             Image(systemName: "exclamationmark")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.orange)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(LAMColor.warning)
         }
     }
 }

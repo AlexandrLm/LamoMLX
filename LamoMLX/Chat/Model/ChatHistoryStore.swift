@@ -8,6 +8,13 @@ struct StoredChatMessage: Codable, Equatable, Sendable {
     /// JPEG images attached to the message, base64-encoded by `JSONEncoder`.
     /// Optional so conversations written before image support still decode.
     var images: [Data]? = nil
+    /// Tool calls shown under the answer. Optional for backward compatibility.
+    var toolActivities: [ToolActivity]? = nil
+    /// A turn that ended without an answer or hit the token budget keeps its
+    /// notice after reopening the chat.
+    var endedWithoutAnswer: Bool? = nil
+    var stopReason: String? = nil
+    var generatedTokens: Int? = nil
 }
 
 /// One saved chat. Everything needed to reopen it lives in this value, so the
@@ -18,19 +25,23 @@ struct StoredConversation: Codable, Identifiable, Equatable, Sendable {
     var createdAt: Date
     var updatedAt: Date
     var messages: [StoredChatMessage]
+    /// Optional so files written before versioning still decode.
+    var schemaVersion: Int? = 2
 
     init(
         id: UUID = UUID(),
         title: String,
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
-        messages: [StoredChatMessage] = []
+        messages: [StoredChatMessage] = [],
+        schemaVersion: Int? = 2
     ) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.messages = messages
+        self.schemaVersion = schemaVersion
     }
 
     /// ChatGPT-style title: the first line of the first prompt, shortened.

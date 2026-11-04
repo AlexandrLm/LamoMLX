@@ -27,24 +27,31 @@ struct ModelRow: View {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Text(variant.shortTitle)
-                                .font(.callout.weight(.semibold))
-                                .foregroundStyle(variant.isOptiQ ? accent : Color.primary)
+                                .font(LAMFont.label(13))
+                                .foregroundStyle(LAMColor.textPrimary)
 
                             if variant.isRecommended {
-                                Text("Рекомендуем")
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2)
-                                    .background(
-                                        accent.opacity(0.12), in: Capsule()
-                                    )
-                                    .foregroundStyle(accent)
+                                HStack(spacing: 4) {
+                                    Circle()
+                                        .fill(LAMColor.signal)
+                                        .frame(width: 4, height: 4)
+                                    Text("РЕКОМЕНДУЕМ")
+                                        .font(LAMFont.micro(8.5))
+                                        .tracking(0.8)
+                                }
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .overlay(
+                                    Capsule().strokeBorder(
+                                        LAMColor.border, lineWidth: 0.75)
+                                )
+                                .foregroundStyle(LAMColor.textSecondary)
                             }
 
                             if variant.isHeavy {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(.orange)
+                                Image(systemName: "exclamationmark")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(LAMColor.warning)
                                     .help("Может не поместиться в память телефона")
                                     .accessibilityLabel("Требует много памяти")
                             }
@@ -52,22 +59,20 @@ struct ModelRow: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(variant.note)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(LAMFont.body(11.5))
+                                .foregroundStyle(LAMColor.textSecondary)
                                 .lineLimit(1)
 
                             Text("\(variant.approximateSize) · \(stateLabel)")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                                .monospacedDigit()
+                                .font(LAMFont.micro(9.5))
+                                .foregroundStyle(LAMColor.textTertiary)
                                 .lineLimit(1)
                         }
 
                         if case .downloading(let progress) = state {
-                            ProgressView(value: progress)
-                                .tint(accent)
+                            LAMProgressBar(value: progress)
                                 .frame(maxWidth: 210)
-                                .padding(.top, 2)
+                                .padding(.top, 3)
                         }
                     }
 
@@ -86,14 +91,14 @@ struct ModelRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isSelected ? accent.opacity(0.08) : Color.clear)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isSelected ? LAMColor.signal.opacity(0.06) : Color.clear)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(
-                    isSelected ? accent.opacity(0.22) : Color.clear,
-                    lineWidth: 0.5)
+                    isSelected ? LAMColor.signal.opacity(0.34) : Color.clear,
+                    lineWidth: 0.75)
         )
         .contextMenu {
             Link(destination: variant.hfURL) {
@@ -119,17 +124,20 @@ struct ModelRow: View {
     @ViewBuilder
     private var indicator: some View {
         if isSelected {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.title3)
-                .foregroundStyle(accent)
+            Circle()
+                .fill(LAMColor.signal)
+                .frame(width: 9, height: 9)
         } else if isDownloaded {
-            Image(systemName: "circle")
-                .font(.title3)
-                .foregroundStyle(Color.secondary.opacity(0.55))
+            Circle()
+                .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
+                .frame(width: 10, height: 10)
         } else {
-            Image(systemName: "circle.dashed")
-                .font(.title3)
-                .foregroundStyle(.quaternary)
+            Circle()
+                .strokeBorder(
+                    LAMColor.border,
+                    style: StrokeStyle(lineWidth: 1, dash: [2, 2])
+                )
+                .frame(width: 10, height: 10)
         }
     }
 
@@ -137,9 +145,8 @@ struct ModelRow: View {
     private var action: some View {
         if case .downloading = state {
             Text(percentLabel)
-                .font(.caption.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .font(LAMFont.micro(10))
+                .foregroundStyle(LAMColor.textSecondary)
                 .frame(minWidth: 38, alignment: .trailing)
         } else if isDownloaded {
             HStack(spacing: 4) {
@@ -147,9 +154,7 @@ struct ModelRow: View {
                     Button("Выбрать") {
                         onSelect()
                     }
-                    .font(.caption.weight(.medium))
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                     .disabled(!isSelectionEnabled)
                 }
 
@@ -170,12 +175,9 @@ struct ModelRow: View {
             onDownload()
         } label: {
             Label("Скачать", systemImage: "arrow.down")
-                .font(.caption.weight(.medium))
-                .labelStyle(.titleAndIcon)
+                .font(LAMFont.label(11))
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .tint(accent)
+        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
         .disabled(!canDownload)
         .accessibilityLabel("Скачать \(variant.title)")
     }
@@ -187,7 +189,7 @@ struct ModelRow: View {
             Image(systemName: "trash")
                 .font(.body)
                 .foregroundStyle(
-                    canDelete ? Color.red : Color.secondary.opacity(0.35)
+                    canDelete ? LAMColor.danger : LAMColor.textTertiary.opacity(0.4)
                 )
                 .frame(width: 30, height: 30)
                 .contentShape(Rectangle())

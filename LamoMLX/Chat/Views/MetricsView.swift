@@ -42,17 +42,23 @@ struct MetricsView: View {
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
+                #if os(iOS)
+                    .toolbarBackground(LAMColor.background, for: .navigationBar)
+                #endif
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Готово") {
                             dismiss()
                         }
+                        .font(LAMFont.label(13))
+                        .tint(LAMColor.textPrimary)
                     }
                 }
         }
         #if os(iOS)
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+            .presentationBackground(LAMColor.background)
         #endif
     }
 
@@ -62,36 +68,20 @@ struct MetricsView: View {
         CardSurface {
             VStack(alignment: .leading, spacing: 13) {
                 HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color.accentColor.opacity(0.22),
-                                        Color.accentColor.opacity(0.08),
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-
-                        Image(systemName: "cpu")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundStyle(.tint)
-                    }
-                    .frame(width: 46, height: 46)
+                    LAMIconTile(systemName: "cpu", side: 44)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(model.variant.title)
-                            .font(.headline)
+                            .font(LAMFont.label(15))
+                            .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
 
                         Text(
-                            "\(ModelGeometry.layerCount) слоя · \(Self.size(model.variant.weightsBytes)) весов"
+                            "\(ModelGeometry.layerCount) СЛОЯ · \(Self.size(model.variant.weightsBytes)) ВЕСОВ"
                         )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(LAMFont.micro(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                     }
 
@@ -129,37 +119,70 @@ struct MetricsView: View {
         }
     }
 
-    private var phaseColor: Color {
+    private var phaseFill: Color {
         switch model.phase {
-        case .idle:
-            .secondary
-        case .downloading, .loading:
-            .orange
-        case .failed:
-            .red
         case .ready:
-            model.isGenerating ? .accentColor : .green
+            LAMColor.signal
+        case .failed:
+            LAMColor.danger.opacity(0.12)
+        default:
+            LAMColor.surfaceMuted
+        }
+    }
+
+    private var phaseText: Color {
+        switch model.phase {
+        case .ready:
+            LAMColor.onSignal
+        case .failed:
+            LAMColor.danger
+        default:
+            LAMColor.textSecondary
+        }
+    }
+
+    private var phaseDot: Color {
+        switch model.phase {
+        case .ready:
+            LAMColor.onSignal
+        case .failed:
+            LAMColor.danger
+        default:
+            LAMColor.textTertiary
         }
     }
 
     private var phasePill: some View {
-        Text(phaseLabel)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(phaseColor)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(phaseColor.opacity(0.12), in: Capsule())
-            .lineLimit(1)
+        HStack(spacing: 5) {
+            Circle()
+                .fill(phaseDot)
+                .frame(width: 4, height: 4)
+
+            Text(phaseLabel)
+                .font(LAMFont.micro(9.5))
+                .tracking(0.8)
+                .textCase(.uppercase)
+                .lineLimit(1)
+        }
+        .foregroundStyle(phaseText)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(phaseFill, in: Capsule())
+        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
     }
 
     private func chip(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(Color.primary.opacity(0.05), in: Capsule())
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 9, weight: .medium))
+            Text(title)
+                .font(LAMFont.micro(9.5))
+        }
+        .foregroundStyle(LAMColor.textSecondary)
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
     }
 
     // MARK: - Overview
@@ -167,7 +190,9 @@ struct MetricsView: View {
     private func summaryCard(snapshot: Memory.Snapshot?) -> some View {
         let fraction = contextFraction
         let contextTint: Color =
-            fraction > 0.85 ? .red : fraction > 0.65 ? .orange : .accentColor
+            fraction > 0.85
+            ? LAMColor.danger
+            : fraction > 0.65 ? LAMColor.warning : LAMColor.signal
         let speed = speedValue
 
         return MetricsCard(title: "Сейчас", icon: "gauge.with.dots.needle.50percent") {
@@ -229,8 +254,8 @@ struct MetricsView: View {
                 MetricRow(label: "MLX", value: "Не загружен")
             }
 
-            Divider()
-                .opacity(0.5)
+            LAMDivider()
+                .padding(.vertical, 2)
 
             MetricRow(label: "Процесс", value: Self.size(footprint))
             MetricRow(
@@ -262,6 +287,11 @@ struct MetricsView: View {
                     value: Self.batteryDeltaLabel(turnEnergy?.batteryDeltaPoints)
                 )
             #endif
+
+            Text("Включает время сетевых инструментов и ожидание страниц.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -272,6 +302,10 @@ struct MetricsView: View {
             MetricRow(label: "Сообщений", value: model.messages.count.formatted())
             MetricRow(label: "Символов", value: textCharacterCount.formatted())
             MetricRow(label: "Токенов ≈", value: estimatedTokens.formatted())
+            if lastTurnTokens > 0 {
+                MetricRow(
+                    label: "Последний ответ ≈", value: lastTurnTokens.formatted())
+            }
             if generatedTokenCount > 0 {
                 MetricRow(label: "Сгенерировано", value: generatedTokenCount.formatted())
             }
@@ -283,7 +317,13 @@ struct MetricsView: View {
     }
 
     private var textCharacterCount: Int {
-        model.messages.reduce(0) { $0 + $1.text.count }
+        model.messages.reduce(0) { $0 + $1.text.count + $1.reasoning.count }
+    }
+
+    /// Reasoning is part of the context too, even though it is not replayed.
+    private var lastTurnTokens: Int {
+        guard let last = model.messages.last else { return 0 }
+        return (last.text.count + last.reasoning.count) / 3
     }
 
     /// Actual generated tokens summed over the turns that reported them.
@@ -335,8 +375,8 @@ struct MetricsView: View {
         Text(
             "Токены и KV-кэш — оценка по конфигурации модели. Энергия — системный счётчик Darwin; если он недоступен, остаются батарея и нагрев."
         )
-        .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .font(LAMFont.mono(9.5))
+        .foregroundStyle(LAMColor.textTertiary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
