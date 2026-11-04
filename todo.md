@@ -12,8 +12,8 @@
 > `complete(prompt:maxTokens:)`, извлечение/дедупликация/privacy filter,
 > retrieval, индекс прошлых диалогов без LLM и экраны памяти. Проверено: macOS и iOS Simulator builds,
 > 198 юнит-тестов, `--memory-smoke-test` (FTS/очередь; embedding-ветка ждёт
-> скачанную модель). Осталось до релиза: spike EmbeddingGemma на реальном
-> iPhone (RAM/latency/cosine), замеры 2–5 тыс. записей, калибровка порогов
+> скачанную модель). На macOS EmbeddingGemma уже проверена: cosine 0,995, пик RSS ≈ 749 МБ (sandboxed app); автоматическая загрузка при старте отключена. Осталось до релиза: spike на реальном
+> iPhone (RAM/latency), замеры 2–5 тыс. записей, калибровка порогов
 > дедупликации и проверка голосом/скринридером.
 
 ## 1. Итог

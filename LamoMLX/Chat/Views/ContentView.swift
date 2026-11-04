@@ -53,6 +53,8 @@ struct ContentView: View {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     model.handleSceneBecameActive()
+                } else if newPhase == .background {
+                    model.memory.handleAppBackground()
                 }
             }
             .onChange(of: showsSettings) { _, isShowing in
@@ -147,9 +149,6 @@ struct ContentView: View {
                     }
                     if CommandLine.arguments.contains("--vl-smoke-test") {
                         await InferenceEngine().runVisionSmokeTest()
-                    }
-                    if CommandLine.arguments.contains("--memory-smoke-test") {
-                        await MemorySmokeTest.run()
                     }
                 #endif
             }

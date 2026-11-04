@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Flat, technical navigation: dot-matrix identity, hairline rules and a
-/// single signal accent for the open conversation.
+/// Боковая панель: точечная идентичность, мягкое сияние цвета `signal` позади
+/// логотипа и несколько стеклянных элементов (Liquid Glass на iOS/macOS 26,
+/// материал на старых системах). Акцент остаётся один — открытый чат.
 struct ChatSidebarView: View {
     let model: ChatModel
     let onNewChat: () -> Void
@@ -11,8 +12,16 @@ struct ChatSidebarView: View {
     let onClose: () -> Void
 
     @State private var query = ""
+    /// Запрос, по которому реально строится список: поиск идёт и по тексту
+    /// сообщений, поэтому на каждый символ его запускать незачем.
+    @State private var activeQuery = ""
     @State private var pendingDeletion: StoredConversation?
     @State private var showsDeleteConfirmation = false
+    @FocusState private var isSearchFocused: Bool
+
+    private var chipShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+    }
 
     var body: some View {
         // Compute the filtered groups once per body instead of in both the
@@ -24,27 +33,53 @@ struct ChatSidebarView: View {
             chatList(groups)
             footer
         }
-        .background(LAMColor.sidebar.ignoresSafeArea())
+        #if os(iOS)
+            .background {
+                backdrop.clipShape(
+                    UnevenRoundedRectangle(
+                        bottomTrailingRadius: 30,
+                        topTrailingRadius: 30,
+                        style: .continuous
+                    )
+                )
+            }
+        #else
+            .background { backdrop }
+        #endif
+        .task(id: query) {
+            if query.isEmpty {
+                activeQuery = ""
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled else { return }
+            activeQuery = query
+        }
         .confirmationDialog(
-            String(localized: "Удалить чат?"),
+            "Удалить чат?",
             isPresented: $showsDeleteConfirmation,
             titleVisibility: .visible,
             presenting: pendingDeletion
         ) { conversation in
-            Button(String(localized: "Удалить"), role: .destructive) {
+            Button("Удалить", role: .destructive) {
                 Task {
                     await model.deleteConversation(conversation.id)
                 }
             }
-            Button(String(localized: "Отмена"), role: .cancel) {}
+            Button("Отмена", role: .cancel) {}
         } message: { conversation in
-            Text(String(localized: "«\(conversation.title)» будет удалён с этого устройства."))
+            Text("«\(conversation.title)» будет удалён с этого устройства.")
         }
         .onChange(of: showsDeleteConfirmation) { _, isPresented in
             if !isPresented {
                 pendingDeletion = nil
             }
         }
+    }
+
+    /// Ровный фон панели без градиента.
+    private var backdrop: some View {
+        LAMColor.sidebar.ignoresSafeArea()
     }
 
     // MARK: - Header
@@ -65,38 +100,33 @@ struct ChatSidebarView: View {
 
             Button(action: onClose) {
                 Image(systemName: closeIcon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(LAMColor.textSecondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle().fill(LAMColor.surfaceMuted)
-                    )
-                    .overlay(
-                        Circle().strokeBorder(LAMColor.border, lineWidth: 0.75)
-                    )
+                    .frame(width: 34, height: 34)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .sidebarGlass(in: Circle(), interactive: true)
             .keyboardShortcut(.cancelAction)
-            .accessibilityLabel(String(localized: "Закрыть меню"))
-            .padding(.top, 2)
+            .accessibilityLabel("Закрыть меню")
         }
         .padding(.horizontal, 18)
-        .padding(.top, 18)
+        .padding(.top, 14)
         .padding(.bottom, 16)
     }
 
     private var statusText: String {
         switch model.phase {
         case .idle:
-            return String(localized: "ожидание")
+            return "ожидание"
         case .downloading(let progress):
-            return String(localized: "загрузка \(Int(progress * 100))%")
+            return "загрузка \(Int(progress * 100))%"
         case .loading:
-            return String(localized: "загрузка")
+            return "загрузка"
         case .failed:
-            return String(localized: "ошибка")
+            return "ошибка"
         case .ready:
-            return model.isGenerating ? String(localized: "думает") : String(localized: "готова")
+            return model.isGenerating ? "думает" : "готова"
         }
     }
 
@@ -110,83 +140,92 @@ struct ChatSidebarView: View {
     // MARK: - Search + new chat
 
     private var actions: some View {
-        VStack(spacing: 8) {
-            Button(action: onNewChat) {
-                HStack(spacing: 9) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .semibold))
-                        .frame(width: 16)
-
-                    Text(String(localized: "Новый чат"))
-                        .font(LAMFont.body(14))
-
-                    Spacer(minLength: 8)
-
-                    #if os(macOS)
-                        Text("⌘N")
-                            .font(LAMFont.micro(9))
-                            .foregroundStyle(LAMColor.textTertiary)
-                    #endif
-                }
-                .foregroundStyle(LAMColor.textPrimary)
-                .padding(.horizontal, 12)
-                .frame(height: 38)
-                .background(
-                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                        .fill(LAMColor.surface)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                )
-                .contentShape(Rectangle())
+        SidebarGlassGroup(spacing: 8) {
+            VStack(spacing: 8) {
+                newChatButton
+                searchField
             }
-            .buttonStyle(.plain)
-            .disabled(model.isBusy)
-            .opacity(model.isBusy ? 0.4 : 1)
-            .accessibilityLabel(String(localized: "Новый чат"))
-
-            searchField
         }
         .padding(.horizontal, 14)
-        .padding(.bottom, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var newChatButton: some View {
+        Button(action: onNewChat) {
+            HStack(spacing: 9) {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: 13, weight: .medium))
+                    .frame(width: 18)
+
+                Text("Новый чат")
+                    .font(LAMFont.body(14))
+
+                Spacer(minLength: 8)
+
+                #if os(macOS)
+                    Text("⌘N")
+                        .font(LAMFont.micro(9))
+                        .foregroundStyle(LAMColor.textTertiary)
+                #endif
+            }
+            .foregroundStyle(LAMColor.textPrimary)
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .contentShape(chipShape)
+        }
+        .buttonStyle(.plain)
+        .sidebarGlass(in: chipShape, tint: LAMColor.signal.opacity(0.28), interactive: true)
+        .disabled(model.isBusy)
+        .opacity(model.isBusy ? 0.4 : 1)
+        .animation(.easeOut(duration: 0.2), value: model.isBusy)
+        .accessibilityLabel("Новый чат")
     }
 
     private var searchField: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(LAMColor.textTertiary)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(isSearchFocused ? LAMColor.signal : LAMColor.textTertiary)
 
-            TextField(String(localized: "Поиск по чатам"), text: $query)
-                .textFieldStyle(.plain)
-                .font(LAMFont.body(13))
-                .autocorrectionDisabled()
-                .submitLabel(.search)
+            TextField(
+                "",
+                text: $query,
+                prompt: Text("Поиск по чатам").foregroundStyle(LAMColor.textTertiary)
+            )
+            .textFieldStyle(.plain)
+            .font(LAMFont.body(13.5))
+            .foregroundStyle(LAMColor.textPrimary)
+            .tint(LAMColor.signal)
+            .focused($isSearchFocused)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
 
             if !query.isEmpty {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .bold))
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
                         .foregroundStyle(LAMColor.textTertiary)
-                        .frame(width: 16, height: 16)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Очистить поиск"))
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                .accessibilityLabel("Очистить поиск")
             }
         }
-        .padding(.horizontal, 11)
-        .frame(height: 34)
-        .background(
-            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
+        .padding(.horizontal, 13)
+        .frame(height: 40)
+        .sidebarGlass(in: chipShape)
         .overlay(
-            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
+            chipShape.strokeBorder(
+                LAMColor.signal.opacity(isSearchFocused ? 0.55 : 0),
+                lineWidth: 1
+            )
         )
+        .animation(.easeOut(duration: 0.2), value: isSearchFocused)
+        .animation(.snappy(duration: 0.2), value: query.isEmpty)
     }
 
     // MARK: - List
@@ -200,6 +239,15 @@ struct ChatSidebarView: View {
             } else {
                 ForEach(groups) { group in
                     Section {
+                        // Заголовок группы — обычная строка, а не прилипающий
+                        // header: так под ним не нужен сплошной фон.
+                        groupTitleRow(group.title)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(
+                                EdgeInsets(top: 12, leading: 18, bottom: 4, trailing: 8)
+                            )
+
                         ForEach(group.conversations) { conversation in
                             row(conversation)
                                 .listRowBackground(Color.clear)
@@ -208,14 +256,6 @@ struct ChatSidebarView: View {
                                     EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8)
                                 )
                         }
-                    } header: {
-                        Text(group.title)
-                            .font(LAMFont.micro(9))
-                            .tracking(1.2)
-                            .textCase(.uppercase)
-                            .foregroundStyle(LAMColor.textTertiary)
-                            .padding(.leading, 10)
-                            .padding(.top, 4)
                     }
                     .listSectionSeparator(.hidden)
                 }
@@ -224,25 +264,46 @@ struct ChatSidebarView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .animation(.snappy(duration: 0.25), value: model.conversations.count)
+    }
+
+    private func groupTitleRow(_ title: String) -> some View {
+        Text(title)
+            .font(LAMFont.micro(9))
+            .tracking(1.2)
+            .textCase(.uppercase)
+            .foregroundStyle(LAMColor.textTertiary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var emptyState: some View {
-        VStack(spacing: 5) {
-            Text(query.isEmpty ? String(localized: "Пока нет чатов") : String(localized: "Ничего не найдено"))
-                .font(LAMFont.label(13))
-                .foregroundStyle(LAMColor.textPrimary)
+        VStack(spacing: 12) {
+            Image(systemName: activeQuery.isEmpty ? "bubble.left.and.bubble.right" : "magnifyingglass")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(LAMColor.textTertiary)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(LAMColor.surfaceMuted.opacity(0.6)))
+                .overlay(Circle().strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5))
 
-            Text(
-                query.isEmpty
-                    ? String(localized: "Отправьте первое сообщение — чат появится здесь.")
-                    : String(localized: "Попробуйте другой запрос.")
-            )
-            .font(LAMFont.mono(10.5))
-            .foregroundStyle(LAMColor.textTertiary)
-            .multilineTextAlignment(.center)
+            VStack(spacing: 5) {
+                Text(activeQuery.isEmpty ? "Пока нет чатов" : "Ничего не найдено")
+                    .font(LAMFont.label(13))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                Text(
+                    activeQuery.isEmpty
+                        ? "Отправьте первое сообщение — чат появится здесь."
+                        : "Попробуйте другой запрос."
+                )
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 240)
         .padding(.horizontal, 20)
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ conversation: StoredConversation) -> some View {
@@ -259,7 +320,7 @@ struct ChatSidebarView: View {
             Button(role: .destructive) {
                 askToDelete(conversation)
             } label: {
-                Label(String(localized: "Удалить"), systemImage: "trash")
+                Label("Удалить", systemImage: "trash")
             }
         }
         #if os(iOS)
@@ -267,7 +328,7 @@ struct ChatSidebarView: View {
                 Button(role: .destructive) {
                     askToDelete(conversation)
                 } label: {
-                    Label(String(localized: "Удалить"), systemImage: "trash")
+                    Label("Удалить", systemImage: "trash")
                 }
             }
         #endif
@@ -277,55 +338,54 @@ struct ChatSidebarView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        VStack(spacing: 0) {
-            LAMDivider()
-
-            VStack(spacing: 1) {
-                footerButton(
-                    String(localized: "Настройки"),
+        SidebarGlassGroup(spacing: 8) {
+            HStack(spacing: 8) {
+                footerTile(
+                    "Настройки",
                     systemImage: "gearshape",
                     action: onOpenSettings
                 )
-                footerButton(
-                    String(localized: "Показатели"),
+                footerTile(
+                    "Показатели",
                     systemImage: "gauge.with.dots.needle.67percent",
                     action: onOpenMetrics
                 )
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
         }
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
     }
 
-    private func footerButton(
+    private func footerTile(
         _ title: String,
         systemImage: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: 7) {
                 Image(systemName: systemImage)
                     .font(.system(size: 13, weight: .regular))
-                    .frame(width: 18)
                     .foregroundStyle(LAMColor.textSecondary)
 
                 Text(title)
-                    .font(LAMFont.body(13.5))
+                    .font(LAMFont.body(12.5))
                     .foregroundStyle(LAMColor.textPrimary)
-
-                Spacer(minLength: 0)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity)
+            .frame(height: 42)
+            .contentShape(chipShape)
         }
-        .buttonStyle(SidebarRowButtonStyle())
+        .buttonStyle(.plain)
+        .sidebarGlass(in: chipShape, interactive: true)
     }
 
     // MARK: - Data
 
     private var groups: [ConversationGroup] {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let needle = activeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let matches = model.conversations
             .sorted { $0.updatedAt > $1.updatedAt }
             .filter { conversation in
@@ -361,13 +421,13 @@ struct ChatSidebarView: View {
 
         switch days {
         case 0:
-            return String(localized: "Сегодня")
+            return "Сегодня"
         case 1:
-            return String(localized: "Вчера")
+            return "Вчера"
         case 2...7:
-            return String(localized: "Предыдущие 7 дней")
+            return "Предыдущие 7 дней"
         case 8...30:
-            return String(localized: "Предыдущие 30 дней")
+            return "Предыдущие 30 дней"
         default:
             let text = date.formatted(.dateTime.month(.wide).year())
             return text.prefix(1).uppercased() + text.dropFirst()
@@ -385,5 +445,57 @@ struct ChatSidebarView: View {
         #else
             "sidebar.left"
         #endif
+    }
+}
+
+extension Color {
+    /// Sidebar surface, distinct from the transcript behind it.
+    static var sidebarBackground: Color { LAMColor.sidebar }
+}
+
+// MARK: - Liquid Glass helpers
+
+@available(iOS 26.0, macOS 26.0, *)
+private func makeSidebarGlass(tint: Color?, interactive: Bool) -> Glass {
+    var glass = Glass.regular
+    if let tint { glass = glass.tint(tint) }
+    if interactive { glass = glass.interactive() }
+    return glass
+}
+
+private extension View {
+    /// Liquid Glass на iOS 26 / macOS 26, материал со своей кромкой на старых.
+    @ViewBuilder
+    func sidebarGlass<S: Shape>(
+        in shape: S,
+        tint: Color? = nil,
+        interactive: Bool = false
+    ) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            glassEffect(makeSidebarGlass(tint: tint, interactive: interactive), in: shape)
+        } else {
+            background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(tint ?? LAMColor.surface.opacity(0.7))
+                    shape.stroke(LAMColor.border, lineWidth: 0.75)
+                }
+            }
+        }
+    }
+}
+
+/// `GlassEffectContainer` на новых системах: соседние стеклянные элементы
+/// рендерятся вместе и не накладываются друг на друга.
+private struct SidebarGlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content() }
+        } else {
+            content()
+        }
     }
 }

@@ -1,5 +1,6 @@
 #if DEBUG
     import Foundation
+    import HuggingFace
     #if canImport(Darwin)
         import Darwin
     #endif
@@ -10,6 +11,25 @@
     /// normalized vectors; otherwise that part is skipped with a clear notice.
     enum MemorySmokeTest {
         private struct SmokeExit: Error {}
+
+        static func downloadOnly() async {
+            do {
+                var lastBucket = -1
+                let directory = try await MemoryEmbeddingService().download {
+                    progress in
+                    let bucket = Int(progress * 10)
+                    if bucket != lastBucket {
+                        lastBucket = bucket
+                        print("MEMORY DOWNLOAD: \(bucket * 10)%")
+                    }
+                }
+                print("MEMORY DOWNLOAD OK: \(directory.path)")
+                exit(0)
+            } catch {
+                print("MEMORY DOWNLOAD FAILED: \(error)")
+                exit(1)
+            }
+        }
 
         static func run() async {
             var failures: [String] = []
@@ -97,6 +117,8 @@
                     failures.append("context block lost the relevant fact")
                 }
 
+                print(
+                    "MEMORY SMOKE CACHE: \(HubCache.default.cacheDirectory.path)")
                 if MemoryEmbeddingService.isDownloaded() {
                     print("MEMORY SMOKE: embedding checkpoint found, checking encoder")
                     do {

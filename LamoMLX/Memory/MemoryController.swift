@@ -44,7 +44,6 @@ final class MemoryController {
     @ObservationIgnored private let cache = MemoryEmbeddingCache()
     @ObservationIgnored private var jobTask: Task<Void, Never>?
     @ObservationIgnored private var idleUnloadTask: Task<Void, Never>?
-    @ObservationIgnored private var prepareTask: Task<Void, Never>?
     @ObservationIgnored private var backfillInFlight = false
     #if os(macOS)
         @ObservationIgnored private var memoryPressureSource: DispatchSourceMemoryPressure?
@@ -109,11 +108,6 @@ final class MemoryController {
     func updateSettings(_ newValue: MemorySettings) {
         let previous = settings
         settings = newValue.sanitized()
-        if settings.isEnabled, settings.semanticRetrieval,
-            !previous.isEnabled || !previous.semanticRetrieval
-        {
-            prepareEmbeddingsInBackground()
-        }
         if !settings.isEnabled {
             cache.removeAll()
             idleUnloadTask?.cancel()
@@ -158,7 +152,9 @@ final class MemoryController {
     func handleEngineReady() {
         guard isEnabled else { return }
         resumePendingJobs()
-        prepareEmbeddingsInBackground()
+        // The embedding model is intentionally not loaded on app/model start:
+        // it can add ~600–700 MB beside LFM3. It loads on first semantic
+        // retrieval or an explicit reindex instead.
         Task { [weak self] in
             await self?.backfillHistory()
             await self?.consolidateIfNeeded()
@@ -169,24 +165,26 @@ final class MemoryController {
         resumePendingJobs()
     }
 
-    func handleMemoryPressure() {
+    /// Embedding weights are auxiliary: release them when the app leaves the
+    /// foreground, but keep the chat model and its KV cache intact.
+    func handleAppBackground() {
         idleUnloadTask?.cancel()
         idleUnloadTask = nil
-        prepareTask?.cancel()
-        prepareTask = nil
-        Task { await embedding.handleMemoryPressure() }
+        Task { await embedding.unload() }
         cache.removeAll()
         embeddingState =
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
             ? .downloaded : .notDownloaded
     }
 
-    private func prepareEmbeddingsInBackground() {
-        guard settings.semanticRetrieval, embeddingState != .ready else { return }
-        prepareTask?.cancel()
-        prepareTask = Task { [weak self] in
-            await self?.loadEmbedderIfPossible()
-        }
+    func handleMemoryPressure() {
+        idleUnloadTask?.cancel()
+        idleUnloadTask = nil
+        Task { await embedding.handleMemoryPressure() }
+        cache.removeAll()
+        embeddingState =
+            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+            ? .downloaded : .notDownloaded
     }
 
     private func loadEmbedderIfPossible() async {
@@ -360,7 +358,7 @@ final class MemoryController {
                 modelID: settings.embeddingModelID,
                 dim: settings.embeddingDimensions)
         {
-            if embeddingState != .ready {
+            if embeddingState == .downloaded {
                 await loadEmbedderIfPossible()
             }
             if embeddingState == .ready {
@@ -436,7 +434,7 @@ final class MemoryController {
                 modelID: settings.embeddingModelID,
                 dim: settings.embeddingDimensions)
         {
-            if embeddingState != .ready {
+            if embeddingState == .downloaded {
                 await loadEmbedderIfPossible()
             }
             if embeddingState == .ready {
@@ -548,7 +546,10 @@ final class MemoryController {
         Task { [weak self] in
             guard let self, let store = self.store else { return }
             _ = try? await store.insertChunk(chunk)
-            await self.indexChunksIfNeeded(store: store, chunkIDs: [chunk.id])
+            await self.indexChunksIfNeeded(
+                store: store,
+                chunkIDs: [chunk.id],
+                allowPrimaryLoad: false)
             await self.refreshStats()
         }
     }
@@ -611,7 +612,8 @@ final class MemoryController {
             }
         }
         if !inserted.isEmpty {
-            await indexChunksIfNeeded(store: store, chunkIDs: inserted)
+            await indexChunksIfNeeded(
+                store: store, chunkIDs: inserted, allowPrimaryLoad: force)
         }
         await refreshStats()
         return inserted.count
@@ -725,8 +727,6 @@ final class MemoryController {
         jobTask?.cancel()
         await jobTask?.value
         jobTask = nil
-        prepareTask?.cancel()
-        prepareTask = nil
         do {
             try await store.deleteAll()
             cache.removeAll()
@@ -1019,11 +1019,14 @@ final class MemoryController {
 
     // MARK: - Indexes
 
-    private func indexIfNeeded(store: MemoryStore) async {
+    private func indexIfNeeded(
+        store: MemoryStore, allowLoad: Bool = false
+    ) async {
         guard settings.semanticRetrieval,
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
         else { return }
         if embeddingState != .ready {
+            guard allowLoad else { return }
             await loadEmbedderIfPossible()
         }
         guard embeddingState == .ready else { return }
@@ -1059,7 +1062,7 @@ final class MemoryController {
         guard let store else { return }
         isWorking = true
         defer { isWorking = false }
-        await indexIfNeeded(store: store)
+        await indexIfNeeded(store: store, allowLoad: true)
         await indexChunksIfNeeded(store: store)
         await refreshStats()
     }
@@ -1086,11 +1089,14 @@ final class MemoryController {
     }
 
     private func indexChunksIfNeeded(
-        store: MemoryStore, chunkIDs: [UUID]? = nil
+        store: MemoryStore,
+        chunkIDs: [UUID]? = nil,
+        allowPrimaryLoad: Bool = false
     ) async {
         var primaryWorked = false
         if settings.semanticRetrieval,
-            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID),
+            allowPrimaryLoad || embeddingState == .ready
         {
             if embeddingState != .ready {
                 await loadEmbedderIfPossible()
@@ -1102,7 +1108,8 @@ final class MemoryController {
                         modelID: settings.embeddingModelID,
                         dim: settings.embeddingDimensions)
                     if space == nil {
-                        await indexIfNeeded(store: store)
+                        await indexIfNeeded(
+                            store: store, allowLoad: allowPrimaryLoad)
                         space = try await store.activeSpace(
                             for: .embeddingGemma,
                             modelID: settings.embeddingModelID,

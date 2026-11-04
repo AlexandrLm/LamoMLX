@@ -4,6 +4,10 @@ import MLX
 import MLXEmbedders
 import MLXLMCommon
 
+#if os(iOS)
+    import os
+#endif
+
 /// Owns the EmbeddingGemma container. Loading is explicit and lazy; retrieval
 /// never downloads weights behind the user's back.
 actor MemoryEmbeddingService {
@@ -70,6 +74,15 @@ actor MemoryEmbeddingService {
 
     private func performLoad(modelID: String) async throws {
         guard container == nil else { return }
+        #if os(iOS)
+            // The text encoder peaks around 700 MB. Refuse to load it when the
+            // app's remaining budget is too small; FTS/NL still work.
+            let available = os_proc_available_memory()
+            if available > 0, available < 1_100_000_000 {
+                throw MemoryError.unavailable(
+                    "Недостаточно свободной памяти для модели эмбеддингов.")
+            }
+        #endif
         guard let directory = MemoryEmbeddingModel.cachedDirectory(modelID: modelID) else {
             throw MemoryError.modelNotDownloaded
         }
