@@ -294,22 +294,6 @@ struct ChatSidebarView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 8)
-
-            LAMDivider()
-
-            HStack(spacing: 6) {
-                LAMStatusCaption(text: "on device", isActive: model.isReady)
-
-                Spacer(minLength: 6)
-
-                Text(model.variant.title)
-                    .font(LAMFont.micro(8.5))
-                    .tracking(0.3)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
         }
     }
 

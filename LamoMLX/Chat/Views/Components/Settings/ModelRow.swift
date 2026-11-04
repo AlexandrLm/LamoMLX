@@ -105,13 +105,6 @@ struct ModelRow: View {
             }
 
             if isDownloaded {
-                if !isSelected {
-                    Button("Выбрать") {
-                        onSelect()
-                    }
-                    .disabled(!isSelectionEnabled)
-                }
-
                 Button("Удалить", role: .destructive) {
                     onDelete()
                 }
@@ -148,17 +141,7 @@ struct ModelRow: View {
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(minWidth: 38, alignment: .trailing)
         } else if isDownloaded {
-            HStack(spacing: 4) {
-                if !isSelected {
-                    Button("Выбрать") {
-                        onSelect()
-                    }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-                    .disabled(!isSelectionEnabled)
-                }
-
-                deleteButton
-            }
+            deleteButton
         } else if case .partial = state {
             HStack(spacing: 2) {
                 downloadButton

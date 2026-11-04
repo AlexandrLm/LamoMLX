@@ -56,12 +56,26 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     }
 }
 
+/// One row of the Hugging Face model-details table shown on the card.
+nonisolated struct ModelFact: Hashable, Sendable, Identifiable {
+    let label: String
+    let value: String
+
+    var id: String { label }
+}
+
 /// A base model from Hugging Face plus the MLX checkpoints the app can run.
+/// Text and facts mirror the model card on Hugging Face.
 nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
+    /// Hugging Face organization that publishes the checkpoint.
+    let author: String
     let tagline: String
     let summary: String
+    let highlights: [String]
+    let caveat: String?
+    let facts: [ModelFact]
     let parameters: String
     let context: String
     let capability: String
@@ -237,12 +251,27 @@ nonisolated enum ModelCatalog {
         ModelFamily(
             id: ModelFamily.textID,
             title: "LFM3-1.7B",
+            author: "LiquidAI",
             tagline: "Текстовая модель для локальных агентов",
             summary:
-                "1,73B параметров и гибридная архитектура из трёх типов слоёв: "
-                + "13 свёрточных, 5 скользящих и 6 глобальных attention. Контекст "
-                + "256K, вызовы инструментов и структурированный вывод. В 4-bit "
-                + "занимает около 1 ГБ.",
+                "Текстовая модель для локальных агентов и специализированных "
+                + "приложений на три-гибридной архитектуре: 13 свёрточных слоёв, "
+                + "5 скользящих и 6 глобальных attention. Посттренинг под агентские "
+                + "сценарии и вызов инструментов, контекст 256K. В 4-bit занимает "
+                + "около 1 ГБ.",
+            highlights: [
+                "Агентский посттренинг для Hermes Agent, Pi и OpenClaw: вызов инструментов и структурированный вывод.",
+                "16 языков, включая русский; словарь на 128 000 токенов.",
+                "Специализация под домен, формат и инструменты через fine-tuning на одной GPU.",
+            ],
+            caveat:
+                "Не рекомендуется для агентского кодинга и сложных многошаговых рассуждений.",
+            facts: [
+                ModelFact(label: "Параметры", value: "1,73B"),
+                ModelFact(label: "Архитектура", value: "24 слоя: 13 conv, 5 sliding, 6 global"),
+                ModelFact(label: "Языки", value: "16, включая русский"),
+                ModelFact(label: "Лицензия", value: "LFM Open License v1.0"),
+            ],
             parameters: "1,73B",
             context: "256K",
             capability: "Текст",
@@ -255,12 +284,27 @@ nonisolated enum ModelCatalog {
         ModelFamily(
             id: ModelFamily.visionID,
             title: "LFM3-VL-2B",
-            tagline: "Локальная модель для изображений",
+            author: "LiquidAI",
+            tagline: "Понимает изображения, документы и видео",
             summary:
-                "Понимает изображения, документы, графики и экраны приложений. "
-                + "14-слойный vision-энкодер на свёртках и двунаправленном внимании, "
-                + "128K контекста. До четырёх изображений в одном сообщении.",
-            parameters: "2B",
+                "Модель для локального понимания изображений и видео: принимает "
+                + "текст, изображения и видео на нативном разрешении. Языковая часть — "
+                + "LFM3, рядом собственный vision-энкодер на 164M параметров и "
+                + "проектор на 25M. Каждый блок 2×2 патча становится одним токеном.",
+            highlights: [
+                "Видео: первый LFM с видео на входе — лекции, съёмка с телефона, кадры с камеры.",
+                "Thinking: рассуждает по шагам перед ответом, помогает со схемами, графиками и математикой.",
+                "Пространственное мышление: находит объекты и оценивает их расположение — основа для роботов.",
+            ],
+            caveat:
+                "Не рекомендуется для кодинга, многоходовых диалогов и сложных рассуждений.",
+            facts: [
+                ModelFact(label: "Параметры", value: "1,92B: 1,73B LM + 164M vision + 25M проектор"),
+                ModelFact(label: "Vision", value: "14 слоёв, патчи 16×16, 2D RoPE"),
+                ModelFact(label: "Вход", value: "Текст, изображения, видео"),
+                ModelFact(label: "Лицензия", value: "LFM Open License v1.0"),
+            ],
+            parameters: "1,92B",
             context: "128K",
             capability: "Изображения",
             icon: "photo.on.rectangle.angled",
