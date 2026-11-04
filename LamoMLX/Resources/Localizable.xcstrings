@@ -194,6 +194,16 @@
         }
       }
     },
+    "%@ можно приложить только к модели, которая понимает изображения." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can only be attached to a model that understands images."
+          }
+        }
+      }
+    },
     "%@ с" : {
       "localizations" : {
         "en" : {
@@ -682,6 +692,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld стр." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pages"
           }
         }
       }
@@ -1178,6 +1198,29 @@
         }
       }
     },
+    "PDF" : {
+
+    },
+    "PDF «%@» защищён паролем." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF “%@” is password-protected."
+          }
+        }
+      }
+    },
+    "PDF: %@, страниц: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF: %@, pages: %lld"
+          }
+        }
+      }
+    },
     "RAM всего" : {
       "localizations" : {
         "en" : {
@@ -1534,6 +1577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Response budget"
+          }
+        }
+      }
+    },
+    "В «%@» нет текста." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” has no text."
           }
         }
       }
@@ -2558,6 +2611,16 @@
         }
       }
     },
+    "Изображение: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image: %@"
+          }
+        }
+      }
+    },
     "изображения" : {
       "localizations" : {
         "en" : {
@@ -2768,6 +2831,26 @@
         }
       }
     },
+    "К сообщению можно приложить не больше 4 изображений и страниц PDF." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can attach up to 4 images and PDF pages to a message."
+          }
+        }
+      }
+    },
+    "К сообщению можно приложить не больше 4 файлов." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can attach up to 4 files to a message."
+          }
+        }
+      }
+    },
     "Каждый успешный ответ сохраняется как локальный фрагмент диалога без вызова LLM. По нему можно найти даже одну короткую сессию." : {
       "localizations" : {
         "en" : {
@@ -2894,6 +2977,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Active limit"
+          }
+        }
+      }
+    },
+    "Лимит изображений и страниц PDF для сообщения исчерпан." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit of images and PDF pages for a message has been reached."
+          }
+        }
+      }
+    },
+    "Лимит текста для сообщения исчерпан. Отправьте файл отдельным сообщением." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text limit for a message has been reached. Send this file in a separate message."
           }
         }
       }
@@ -3354,6 +3457,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The memory database could not be opened."
+          }
+        }
+      }
+    },
+    "Не удалось прочитать «%@»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” could not be read."
+          }
+        }
+      }
+    },
+    "Не удалось прочитать изображение." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image could not be read."
           }
         }
       }
@@ -4408,6 +4531,16 @@
         }
       }
     },
+    "показано начало" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beginning shown"
+          }
+        }
+      }
+    },
     "Показатели" : {
       "localizations" : {
         "en" : {
@@ -4629,11 +4762,32 @@
       }
     },
     "Прикрепить изображение" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attach an image"
+          }
+        }
+      }
+    },
+    "Прикрепить файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach a file"
+          }
+        }
+      }
+    },
+    "Прикрепить фото или файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach a photo or file"
           }
         }
       }
@@ -5589,6 +5743,7 @@
       }
     },
     "Сообщение" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5599,11 +5754,32 @@
       }
     },
     "Сообщение или изображение" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message or image"
+          }
+        }
+      }
+    },
+    "Сообщение или файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message or file"
+          }
+        }
+      }
+    },
+    "Сообщение, файл или изображение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message, file, or image"
           }
         }
       }
@@ -5774,6 +5950,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text"
+          }
+        }
+      }
+    },
+    "ТЕКСТ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TEXT"
           }
         }
       }
@@ -5988,6 +6174,16 @@
         }
       }
     },
+    "Удалить вложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove attachment"
+          }
+        }
+      }
+    },
     "Удалить воспоминание" : {
       "localizations" : {
         "en" : {
@@ -6029,6 +6225,7 @@
       }
     },
     "Удалить изображение" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6158,6 +6355,36 @@
         }
       }
     },
+    "Файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "Файл «%@» больше %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file “%@” is larger than %@."
+          }
+        }
+      }
+    },
+    "Файл: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File: %@"
+          }
+        }
+      }
+    },
     "факт" : {
       "localizations" : {
         "en" : {
@@ -6248,12 +6475,32 @@
         }
       }
     },
+    "Формат файла «%@» не поддерживается." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file format “%@” is not supported."
+          }
+        }
+      }
+    },
     "Формулирует ответ…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Writing response…"
+          }
+        }
+      }
+    },
+    "Фото" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
           }
         }
       }

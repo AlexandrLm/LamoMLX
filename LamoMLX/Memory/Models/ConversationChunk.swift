@@ -57,7 +57,10 @@ nonisolated enum ConversationChunkBuilder {
                 key: "index-\(userIndex + offset)",
                 role: message.role,
                 text: message.text,
-                hasImages: !message.images.isEmpty)
+                hasImages: !message.visionImages.isEmpty,
+                attachmentName: message.attachments.first {
+                    $0.kind != .image
+                }?.name)
         }
         return make(
             conversationID: conversationID,
@@ -88,7 +91,12 @@ nonisolated enum ConversationChunkBuilder {
                         key: "index-\(index)",
                         role: message.role == "user" ? .user : .assistant,
                         text: message.text,
-                        hasImages: !(message.images?.isEmpty ?? true)))
+                        hasImages: !(message.attachments ?? []).allSatisfy {
+                            $0.images.isEmpty
+                        } || !(message.images?.isEmpty ?? true),
+                        attachmentName: message.attachments?.first {
+                            $0.kind != .image
+                        }?.name))
                 index += 1
             } while index < messages.count
                 && messages[index].role != "user"
@@ -110,6 +118,7 @@ nonisolated enum ConversationChunkBuilder {
         let role: ChatMessage.Role
         let text: String
         let hasImages: Bool
+        let attachmentName: String?
     }
 
     private static func make(
@@ -123,8 +132,12 @@ nonisolated enum ConversationChunkBuilder {
 
         for entry in entries {
             var text = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if text.isEmpty, entry.hasImages {
-                text = "[изображение]"
+            if text.isEmpty {
+                if let name = entry.attachmentName {
+                    text = "[файл: \(name)]"
+                } else if entry.hasImages {
+                    text = "[изображение]"
+                }
             }
             guard !text.isEmpty else { continue }
 

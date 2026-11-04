@@ -48,7 +48,7 @@ struct ChatImageTests {
     @Test func imageOnlyTurnsReachTheEngine() {
         let image = ChatImage(data: Data([1, 2, 3]))
         let turns = ChatModel.conversationTurns(from: [
-            ChatMessage(role: .user, text: "", images: [image])
+            ChatMessage(role: .user, text: "", attachments: [.image(image)])
         ])
 
         #expect(turns.count == 1)
@@ -63,14 +63,14 @@ struct ChatImageTests {
 
         model.variant = .fourBit
         model.attachImage(png)
-        #expect(model.pendingImages.isEmpty)
+        #expect(model.pendingAttachments.isEmpty)
 
         model.variant = .visionOptiQ4Bit
         model.attachImage(png)
-        #expect(model.pendingImages.count == 1)
+        #expect(model.pendingAttachments.count == 1)
 
-        model.removePendingImage(model.pendingImages[0].id)
-        #expect(model.pendingImages.isEmpty)
+        model.removePendingAttachment(model.pendingAttachments[0].id)
+        #expect(model.pendingAttachments.isEmpty)
     }
 
     private func makePNG(width: Int, height: Int) throws -> Data {

@@ -28,7 +28,8 @@ final class ChatModel {
     static let toolsEnabledDefaultsKey = "networkToolsEnabled.v1"
     static let autoReadLinksDefaultsKey = "autoReadLinksEnabled.v1"
 
-    static let maxImagesPerMessage = 4
+    static let maxImagesPerMessage = ChatAttachmentSupport.maxVisionImages
+    static let maxAttachmentsPerMessage = ChatAttachmentSupport.maxAttachments
 
     // MARK: - Model state
 
@@ -77,16 +78,21 @@ final class ChatModel {
     /// First prompt typed before the model was loaded. It is sent as soon as
     /// the checkpoint is ready, so the message is not lost behind setup UI.
     var pendingPrompt: String?
-    /// Images belonging to `pendingPrompt`, moved out of the composer while the
-    /// model loads so the transcript can show them once.
-    var pendingPromptImages: [ChatImage] = []
+    /// Attachments belonging to `pendingPrompt`, moved out of the composer
+    /// while the model loads so the transcript can show them once.
+    var pendingPromptAttachments: [ChatAttachment] = []
     /// Covers the short gap between tapping Send and `load()` entering its
     /// downloading/loading phase.
     var isPreparingModel = false
 
     var draft = ""
-    /// Images waiting to be sent with the next user message.
-    var pendingImages: [ChatImage] = []
+    /// Files waiting to be sent with the next user message.
+    var pendingAttachments: [ChatAttachment] = []
+    /// A rejected attachment or a file that could not be read. The composer
+    /// shows it inline and clears it automatically.
+    var attachmentNotice: String?
+    /// A picked file is being read or a PDF is being rendered.
+    var isProcessingAttachments = false
 
     // MARK: - Internals
 
@@ -118,6 +124,8 @@ final class ChatModel {
     @ObservationIgnored var settingsSaveTask: Task<Void, Never>?
     /// Network toggles are applied in order and awaited before the next answer.
     @ObservationIgnored var networkSettingsTask: Task<Void, Never>?
+    /// Auto-dismiss timer for `attachmentNotice`.
+    @ObservationIgnored var attachmentNoticeTask: Task<Void, Never>?
     /// A saved chat could not be restored into the live session. Shown as an
     /// alert; the previous, consistent conversation stays open.
     var sessionErrorMessage: String?
@@ -184,9 +192,36 @@ final class ChatModel {
         hasStartedDownload && !downloadCompleted
     }
 
-    /// The composer may take another image right now.
+    /// The composer may take another file right now.
+    var canAttachMoreAttachments: Bool {
+        pendingAttachments.count < Self.maxAttachmentsPerMessage
+    }
+
+    /// The composer may take another photo or PDF page right now.
     var canAttachMoreImages: Bool {
-        variant.supportsImages && pendingImages.count < Self.maxImagesPerMessage
+        variant.supportsImages && visionImageCount < Self.maxImagesPerMessage
+    }
+
+    var visionImageCount: Int {
+        pendingAttachments.reduce(0) { $0 + $1.images.count }
+    }
+
+    /// Text budget for one message: enough for a real source file, still
+    /// proportional to the configured context. A 8192-token context gets about
+    /// 12K characters, which leaves room for the answer and history.
+    static func attachmentTextLimit(for contextTokens: Int) -> Int {
+        min(48_000, max(4_000, contextTokens * 3 / 2))
+    }
+
+    var remainingAttachmentTextCharacters: Int {
+        let used = pendingAttachments.reduce(0) { $0 + ($1.text?.count ?? 0) }
+        return max(
+            0,
+            Self.attachmentTextLimit(for: settings.contextTokens) - used)
+    }
+
+    var remainingVisionImageSlots: Int {
+        max(0, Self.maxImagesPerMessage - visionImageCount)
     }
 
     // MARK: - Reasoning disclosures
@@ -221,16 +256,108 @@ final class ChatModel {
         sessionErrorMessage = nil
     }
 
-    // MARK: - Images
+    // MARK: - Attachments
 
-    /// Adds a picked image to the composer. Exactly one model in the catalog
-    /// accepts images; the caller checks that before offering the attach button.
+    /// Adds a photo from the system picker. The caller only offers the button
+    /// for a variant that accepts images.
     func attachImage(_ data: Data) {
-        guard canAttachMoreImages, let image = ChatImage.prepare(data) else { return }
-        pendingImages.append(image)
+        guard variant.supportsImages else {
+            showAttachmentNotice(
+                ChatAttachmentError.visionRequired(
+                    String(localized: "Изображение")
+                ).localizedDescription)
+            return
+        }
+        guard canAttachMoreAttachments else {
+            showAttachmentNotice(Self.attachmentCountMessage)
+            return
+        }
+        guard canAttachMoreImages else {
+            showAttachmentNotice(Self.visionImageCountMessage)
+            return
+        }
+        guard let image = ChatImage.prepare(data) else {
+            showAttachmentNotice(
+                ChatAttachmentError.unreadable(String(localized: "Изображение"))
+                    .localizedDescription)
+            return
+        }
+        pendingAttachments.append(.image(image))
+        clearAttachmentNotice()
     }
 
-    func removePendingImage(_ id: UUID) {
-        pendingImages.removeAll { $0.id == id }
+    /// Reads picked files off the main actor. PDFs can take a moment to render,
+    /// so the composer shows a progress state while this runs.
+    func attachFiles(_ urls: [URL]) {
+        guard !urls.isEmpty, !isProcessingAttachments else { return }
+        isProcessingAttachments = true
+        let conversationID = currentConversationID
+        let allowsVision = variant.supportsImages
+
+        Task {
+            defer { isProcessingAttachments = false }
+
+            for url in urls {
+                // A chat switch or a model swap while the picker was open
+                // makes the file belong to a different composer.
+                guard currentConversationID == conversationID else { return }
+                guard canAttachMoreAttachments else {
+                    showAttachmentNotice(Self.attachmentCountMessage)
+                    break
+                }
+                do {
+                    let attachment = try await ChatAttachmentProcessor.prepare(
+                        url: url,
+                        allowsVision: allowsVision,
+                        textCharacterLimit: remainingAttachmentTextCharacters,
+                        imageSlots: remainingVisionImageSlots)
+                    guard currentConversationID == conversationID else { return }
+                    guard variant.supportsImages || attachment.kind == .text
+                    else { continue }
+                    pendingAttachments.append(attachment)
+                    clearAttachmentNotice()
+                } catch {
+                    showAttachmentNotice(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func removePendingAttachment(_ id: UUID) {
+        pendingAttachments.removeAll { $0.id == id }
+    }
+
+    func dismissAttachmentNotice() {
+        attachmentNoticeTask?.cancel()
+        attachmentNoticeTask = nil
+        attachmentNotice = nil
+    }
+
+    /// The system picker itself failed (permissions, unreadable file).
+    func reportAttachmentImportError(_ message: String) {
+        showAttachmentNotice(message)
+    }
+
+    static let attachmentCountMessage = String(
+        localized: "К сообщению можно приложить не больше 4 файлов.")
+    static let visionImageCountMessage = String(
+        localized: "К сообщению можно приложить не больше 4 изображений и страниц PDF."
+    )
+
+    private func showAttachmentNotice(_ message: String) {
+        guard !message.isEmpty else { return }
+        attachmentNotice = message
+        attachmentNoticeTask?.cancel()
+        attachmentNoticeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.attachmentNotice = nil
+            self?.attachmentNoticeTask = nil
+        }
+    }
+
+    private func clearAttachmentNotice() {
+        guard attachmentNotice != nil else { return }
+        dismissAttachmentNotice()
     }
 }

@@ -46,16 +46,20 @@ extension ChatModel {
         // for the old checkpoint. Put it back into the composer instead.
         if let pendingPrompt {
             draft = Self.mergeDraft(draft, with: pendingPrompt)
-            if newVariant.supportsImages {
-                pendingImages.append(contentsOf: pendingPromptImages)
-            }
+            pendingAttachments.append(
+                contentsOf: pendingPromptAttachments.filter {
+                    newVariant.supportsImages || $0.kind == .text
+                })
         }
         pendingPrompt = nil
-        pendingPromptImages = []
+        pendingPromptAttachments = []
         isPreparingModel = false
         if !newVariant.supportsImages {
-            pendingImages = []
+            // A text checkpoint cannot see photos or PDF pages; keep the
+            // text files that still work with it.
+            pendingAttachments.removeAll { $0.kind != .text }
         }
+        dismissAttachmentNotice()
 
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
@@ -150,11 +154,14 @@ extension ChatModel {
     /// is not replayed: model templates strip old thoughts anyway.
     static func conversationTurns(from messages: [ChatMessage]) -> [ConversationTurn] {
         messages.compactMap { message in
-            guard !message.text.isEmpty || !message.images.isEmpty else { return nil }
+            guard !message.text.isEmpty || !message.attachments.isEmpty else {
+                return nil
+            }
             return ConversationTurn(
                 role: message.role == .user ? .user : .assistant,
-                text: message.text,
-                images: message.images.map(\.data),
+                text: ChatAttachmentPrompt.compose(
+                    message.text, with: message.attachments),
+                images: message.visionImages.map(\.data),
                 sources: message.role == .assistant
                     ? uniqueSources(from: message.toolActivities)
                     : []

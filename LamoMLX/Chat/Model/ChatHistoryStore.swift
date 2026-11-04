@@ -18,6 +18,9 @@ nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
     /// Stable id used by memory provenance. Optional so conversations written
     /// before memory support still decode.
     var id: UUID? = nil
+    /// Text/code, photo and PDF attachments with everything needed to replay
+    /// them. Kept after `id` so older memberwise call sites keep compiling.
+    var attachments: [ChatAttachment]? = nil
 }
 
 /// One saved chat. Everything needed to reopen it lives in this value, so the

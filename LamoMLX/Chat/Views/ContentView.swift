@@ -523,7 +523,7 @@ struct ContentView: View {
                             message: ChatMessage(
                                 role: .user,
                                 text: pendingPrompt,
-                                images: model.pendingPromptImages
+                                attachments: model.pendingPromptAttachments
                             ),
                             isReasoningExpanded: false
                         )
@@ -588,14 +588,20 @@ struct ContentView: View {
                 ChatInputBar(
                     draft: $model.draft,
                     isFocused: $isInputFocused,
-                    images: model.pendingImages,
-                    canAttachImages: model.variant.supportsImages,
+                    attachments: model.pendingAttachments,
+                    allowsVisionAttachments: model.variant.supportsImages,
+                    canAttachMoreAttachments: model.canAttachMoreAttachments,
+                    canAttachMoreImages: model.canAttachMoreImages,
+                    isProcessingAttachments: model.isProcessingAttachments,
+                    attachmentNotice: model.attachmentNotice,
                     isGenerating: model.isGenerating,
                     isStopping: model.isStopping,
                     canSend: canSend,
                     maxWidth: columnWidth,
                     onAddImage: { model.attachImage($0) },
-                    onRemoveImage: { model.removePendingImage($0) },
+                    onAddFiles: { model.attachFiles($0) },
+                    onRemoveAttachment: { model.removePendingAttachment($0) },
+                    onImportFailed: { model.reportAttachmentImportError($0) },
                     onSend: { model.send() },
                     onStop: { model.stop() }
                 )
@@ -722,9 +728,9 @@ struct ContentView: View {
     }
 
     private var canSend: Bool {
-        !model.isBusy
+        !model.isBusy && !model.isProcessingAttachments
             && (!model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || !model.pendingImages.isEmpty)
+                || !model.pendingAttachments.isEmpty)
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = false) {

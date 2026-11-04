@@ -3,15 +3,16 @@ import Foundation
 extension ChatModel {
     func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let images = pendingImages
-        guard !prompt.isEmpty || !images.isEmpty,
-            !isGenerating, !isBusy, pendingPrompt == nil
+        let attachments = pendingAttachments
+        guard !prompt.isEmpty || !attachments.isEmpty,
+            !isGenerating, !isBusy, !isProcessingAttachments, pendingPrompt == nil
         else { return }
 
         if let command = MemoryCommandParser.parse(prompt) {
             draft = ""
-            pendingImages = []
-            let message = ChatMessage(role: .user, text: prompt, images: images)
+            pendingAttachments = []
+            let message = ChatMessage(
+                role: .user, text: prompt, attachments: attachments)
             messages.append(message)
             persistConversation()
             handleMemoryCommand(
@@ -27,19 +28,20 @@ extension ChatModel {
             // or failed, or when changed settings have not reached the engine.
             let syncHistory = sessionDirty || settingsNeedApply ? messages : nil
             draft = ""
-            pendingImages = []
-            messages.append(ChatMessage(role: .user, text: prompt, images: images))
+            pendingAttachments = []
+            messages.append(
+                ChatMessage(role: .user, text: prompt, attachments: attachments))
             persistConversation()
             startGeneration(
-                prompt: prompt, images: images.map(\.data), syncing: syncHistory)
+                prompt: prompt, attachments: attachments, syncing: syncHistory)
 
         case .idle, .failed:
             // The model starts loading from this message. Keep the prompt in
             // memory and start the answer as soon as the session is ready.
             draft = ""
             pendingPrompt = prompt
-            pendingPromptImages = images
-            pendingImages = []
+            pendingPromptAttachments = attachments
+            pendingAttachments = []
             isPreparingModel = true
             Task { await loadAndSendPending() }
 
@@ -56,12 +58,13 @@ extension ChatModel {
         isPreparingModel = false
 
         guard isReady, let prompt = pendingPrompt else { return }
-        let images = pendingPromptImages
+        let attachments = pendingPromptAttachments
         pendingPrompt = nil
-        pendingPromptImages = []
-        messages.append(ChatMessage(role: .user, text: prompt, images: images))
+        pendingPromptAttachments = []
+        messages.append(
+            ChatMessage(role: .user, text: prompt, attachments: attachments))
         persistConversation()
-        startGeneration(prompt: prompt, images: images.map(\.data))
+        startGeneration(prompt: prompt, attachments: attachments)
     }
 
     /// Re-runs the prompt that produced `id` after the model stopped before
@@ -74,7 +77,7 @@ extension ChatModel {
         else { return }
 
         let prompt = messages[userIndex].text
-        let images = messages[userIndex].images.map(\.data)
+        let attachments = messages[userIndex].attachments
         // The failed or replaced answer must leave the live session too: rebuild
         // it from the transcript up to (not including) the prompt being re-sent.
         let syncHistory = Array(messages[..<userIndex])
@@ -84,12 +87,17 @@ extension ChatModel {
         }
         messages.remove(at: index)
         expandedReasoningIDs.remove(id)
-        startGeneration(prompt: prompt, images: images, syncing: syncHistory)
+        startGeneration(
+            prompt: prompt, attachments: attachments, syncing: syncHistory)
     }
 
     func startGeneration(
-        prompt: String, images: [Data], syncing history: [ChatMessage]? = nil
+        prompt: String,
+        attachments: [ChatAttachment],
+        syncing history: [ChatMessage]? = nil
     ) {
+        let images = attachments.flatMap(\.images).map(\.data)
+
         let runID = UUID()
         currentRunID = runID
         isStopping = false
@@ -192,8 +200,11 @@ extension ChatModel {
                 conversationID: memoryConversationID,
                 enabled: memoryEnabled,
                 contextTokenLimit: self.settings.contextTokens)
+            let promptWithAttachments = ChatAttachmentPrompt.compose(
+                prompt, with: attachments)
             let effectivePrompt =
-                memoryBlock.map { prompt + "\n\n" + $0 } ?? prompt
+                memoryBlock.map { promptWithAttachments + "\n\n" + $0 }
+                ?? promptWithAttachments
 
             if Task.isCancelled {
                 self.finishStreaming(

@@ -33,7 +33,7 @@ struct ConversationChunkBuilderTests {
         let user = ChatMessage(
             role: .user,
             text: "",
-            images: [ChatImage(data: Data([0xFF, 0xD8, 0xFF]))])
+            attachments: [.image(ChatImage(data: Data([0xFF, 0xD8, 0xFF])))])
         let assistant = ChatMessage(role: .assistant, text: "Вижу изображение.")
         let chunk = ConversationChunkBuilder.liveChunk(
             conversationID: conversationID, messages: [user, assistant])

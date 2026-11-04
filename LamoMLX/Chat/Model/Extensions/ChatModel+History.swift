@@ -21,12 +21,14 @@ extension ChatModel {
         // silently dropping what the user typed.
         if let queuedPrompt = pendingPrompt {
             draft = Self.mergeDraft(draft, with: queuedPrompt)
-            if variant.supportsImages {
-                pendingImages.append(contentsOf: pendingPromptImages)
-            }
+            pendingAttachments.append(
+                contentsOf: pendingPromptAttachments.filter {
+                    variant.supportsImages || $0.kind == .text
+                })
         }
         pendingPrompt = nil
-        pendingPromptImages = []
+        pendingPromptAttachments = []
+        dismissAttachmentNotice()
 
         currentConversationID = nil
         messages.removeAll()
@@ -70,7 +72,10 @@ extension ChatModel {
                 },
                 generatedTokens: message.generatedTokens,
                 toolActivities: message.toolActivities ?? [],
-                images: (message.images ?? []).map { ChatImage(data: $0) }
+                attachments: message.attachments
+                    ?? (message.images ?? []).map {
+                        ChatAttachment.image(ChatImage(data: $0))
+                    }
             )
         }
 
@@ -97,8 +102,9 @@ extension ChatModel {
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
         pendingPrompt = nil
-        pendingPromptImages = []
-        pendingImages = []
+        pendingPromptAttachments = []
+        pendingAttachments = []
+        dismissAttachmentNotice()
         draft = ""
     }
 
@@ -130,8 +136,9 @@ extension ChatModel {
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil
             pendingPrompt = nil
-            pendingPromptImages = []
-            pendingImages = []
+            pendingPromptAttachments = []
+            pendingAttachments = []
+            dismissAttachmentNotice()
             draft = ""
             await engine.clear()
         }
@@ -141,25 +148,32 @@ extension ChatModel {
         _ = await memory.removeConversationSources(conversationID: id)
     }
 
+    private static func titleName(for attachment: ChatAttachment) -> String {
+        attachment.kind == .image
+            ? String(localized: "Изображение")
+            : attachment.name
+    }
+
     /// Writes the current transcript into its history entry. Called after the
     /// user's turn and after every finished answer, so a chat appears in the
     /// list immediately.
     func persistConversation() {
         let stored = messages.compactMap { message -> StoredChatMessage? in
             guard !message.isStreaming else { return nil }
-            let hasContent = !message.text.isEmpty || !message.images.isEmpty
+            let attachments = message.attachments
+            let hasContent = !message.text.isEmpty || !attachments.isEmpty
                 || !message.reasoning.isEmpty || !message.toolActivities.isEmpty
             guard hasContent else { return nil }
             return StoredChatMessage(
                 role: message.role == .user ? "user" : "assistant",
                 text: message.text,
                 reasoning: message.reasoning,
-                images: message.images.isEmpty ? nil : message.images.map(\.data),
                 toolActivities: message.toolActivities.isEmpty ? nil : message.toolActivities,
                 endedWithoutAnswer: message.endedWithoutAnswer ? true : nil,
                 stopReason: message.stopReason?.rawValue,
                 generatedTokens: message.generatedTokens,
-                id: message.id
+                id: message.id,
+                attachments: attachments.isEmpty ? nil : attachments
             )
         }
         guard !stored.isEmpty else { return }
@@ -176,11 +190,11 @@ extension ChatModel {
             currentConversationID = id
             let firstUser = messages.first(where: { $0.role == .user })
             let prompt = firstUser?.text ?? ""
-            let title =
+            let titleSource =
                 prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    && !(firstUser?.images.isEmpty ?? true)
-                ? String(localized: "Изображение")
-                : StoredConversation.makeTitle(from: prompt)
+                ? firstUser?.attachments.first.map(Self.titleName(for:)) ?? ""
+                : prompt
+            let title = StoredConversation.makeTitle(from: titleSource)
             conversations.append(
                 StoredConversation(
                     id: id,

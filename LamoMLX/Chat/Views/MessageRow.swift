@@ -27,8 +27,8 @@ struct MessageRow: View {
             Spacer(minLength: 52)
 
             VStack(alignment: .trailing, spacing: 6) {
-                if !message.images.isEmpty {
-                    imageStrip
+                if !message.attachments.isEmpty {
+                    attachmentStrip
                 }
 
                 if !message.text.isEmpty {
@@ -60,17 +60,11 @@ struct MessageRow: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
-    private var imageStrip: some View {
+    private var attachmentStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(message.images) { image in
-                    ChatImageView(image: image)
-                        .frame(width: 156, height: 156)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                        )
+                ForEach(message.attachments) { attachment in
+                    ChatAttachmentTile(attachment: attachment, size: .large)
                 }
             }
         }

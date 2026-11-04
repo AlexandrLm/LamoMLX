@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Плавающий композер сообщений в стиле Liquid Glass (iOS 26+ / iOS 27).
 ///
@@ -12,45 +13,78 @@ import SwiftUI
 struct ChatInputBar: View {
     @Binding var draft: String
     @FocusState.Binding var isFocused: Bool
-    let images: [ChatImage]
-    let canAttachImages: Bool
+    let attachments: [ChatAttachment]
+    /// VL-модели принимают фото и PDF; текстовые — только файлы с текстом.
+    let allowsVisionAttachments: Bool
+    let canAttachMoreAttachments: Bool
+    let canAttachMoreImages: Bool
+    let isProcessingAttachments: Bool
+    let attachmentNotice: String?
     let isGenerating: Bool
     let isStopping: Bool
     let canSend: Bool
     let maxWidth: CGFloat
     let onAddImage: (Data) -> Void
-    let onRemoveImage: (UUID) -> Void
+    let onAddFiles: ([URL]) -> Void
+    let onRemoveAttachment: (UUID) -> Void
+    let onImportFailed: (String) -> Void
     let onSend: () -> Void
     let onStop: () -> Void
 
     @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var showsPhotoPicker = false
+    @State private var showsFileImporter = false
     @State private var sendTick = 0
     @Namespace private var glassNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let control: CGFloat = 44
-    private let maxAttachments = 4
 
     private var fieldShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: LAMRadius.composer, style: .continuous)
     }
 
     private var placeholder: String {
-        canAttachImages ? String(localized: "Сообщение или изображение") : String(localized: "Сообщение")
+        allowsVisionAttachments
+            ? String(localized: "Сообщение, файл или изображение")
+            : String(localized: "Сообщение или файл")
     }
 
     private var isActive: Bool { isGenerating || canSend }
+
+    private var visionImageCount: Int {
+        attachments.reduce(0) { $0 + $1.images.count }
+    }
+
+    private var photoSelectionLimit: Int {
+        max(
+            1,
+            min(
+                ChatAttachmentSupport.maxAttachments - attachments.count,
+                ChatAttachmentSupport.maxVisionImages - visionImageCount))
+    }
+
+    private var allowedContentTypes: [UTType] {
+        ChatAttachmentSupport.contentTypes(
+            allowsVision: allowsVisionAttachments)
+    }
+
+    private var canPickPhoto: Bool {
+        canAttachMoreAttachments && canAttachMoreImages && !isGenerating
+    }
+
+    private var canPickFile: Bool {
+        canAttachMoreAttachments && !isGenerating
+    }
 
     // MARK: - Body
 
     var body: some View {
         GlassGroup(spacing: 12) {
             HStack(alignment: .bottom, spacing: 8) {
-                if canAttachImages {
-                    attachButton
-                        .glassID("attach", in: glassNamespace)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                }
+                attachButton
+                    .glassID("attach", in: glassNamespace)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
 
                 field
                     .glassID("field", in: glassNamespace)
@@ -59,23 +93,52 @@ struct ChatInputBar: View {
                     .glassID("action", in: glassNamespace)
             }
         }
-        .animation(.spring(response: 0.42, dampingFraction: 0.82), value: canAttachImages)
-        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: images.count)
+        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: attachments.count)
         .animation(.easeOut(duration: 0.22), value: isFocused)
         .animation(.easeOut(duration: 0.3), value: isGenerating)
+        .animation(.easeOut(duration: 0.2), value: attachmentNotice)
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .sensoryFeedback(.selection, trigger: images.count)
+        .sensoryFeedback(.selection, trigger: attachments.count)
         .sensoryFeedback(.impact(weight: .medium), trigger: sendTick)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: isGenerating)
+        .photosPicker(
+            isPresented: $showsPhotoPicker,
+            selection: $pickerItems,
+            maxSelectionCount: photoSelectionLimit,
+            matching: .images,
+            photoLibrary: .shared()
+        )
+        .fileImporter(
+            isPresented: $showsFileImporter,
+            allowedContentTypes: allowedContentTypes,
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                onAddFiles(urls)
+            case .failure(let error):
+                onImportFailed(error.localizedDescription)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard canAttachMoreAttachments, !isProcessingAttachments else {
+                return false
+            }
+            onAddFiles(urls)
+            return true
+        }
         .onChange(of: pickerItems) { _, items in
             guard !items.isEmpty else { return }
             Task {
                 for item in items {
                     if let data = try? await item.loadTransferable(type: Data.self) {
                         onAddImage(data)
+                    } else {
+                        onImportFailed(
+                            String(localized: "Не удалось прочитать изображение."))
                     }
                 }
                 pickerItems = []
@@ -87,9 +150,23 @@ struct ChatInputBar: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !images.isEmpty {
-                attachments
+            if !attachments.isEmpty {
+                attachmentStrip
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            if let attachmentNotice {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 9))
+                    Text(attachmentNotice)
+                        .font(LAMFont.micro(10))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(LAMColor.warning)
+                .padding(.horizontal, 18)
+                .padding(.top, 10)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
             TextField(
@@ -121,12 +198,16 @@ struct ChatInputBar: View {
 
     // MARK: - Attachments
 
-    private var attachments: some View {
+    private var attachmentStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(images) { image in
-                    thumbnail(image)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                ForEach(attachments) { attachment in
+                    ChatAttachmentTile(
+                        attachment: attachment,
+                        size: .compact,
+                        onRemove: { onRemoveAttachment(attachment.id) }
+                    )
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
             .padding(.horizontal, 12)
@@ -136,53 +217,65 @@ struct ChatInputBar: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    private func thumbnail(_ image: ChatImage) -> some View {
-        ChatImageView(image: image)
-            .frame(width: 60, height: 60)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(.white.opacity(0.14), lineWidth: 0.75)
-            )
-            .overlay(alignment: .topTrailing) {
-                Button {
-                    onRemoveImage(image.id)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 19, height: 19)
-                        .background(.black.opacity(0.55), in: Circle())
-                        .background(.ultraThinMaterial, in: Circle())
-                        .frame(width: 32, height: 32) // зона нажатия
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel(String(localized: "Удалить изображение"))
-            }
-    }
-
     // MARK: - Buttons
 
     private var attachButton: some View {
-        PhotosPicker(
-            selection: $pickerItems,
-            maxSelectionCount: maxAttachments,
-            matching: .images,
-            photoLibrary: .shared()
-        ) {
-            Image(systemName: "plus")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(
-                    isGenerating ? LAMColor.textTertiary : LAMColor.textPrimary
-                )
-                .frame(width: control, height: control)
-                .contentShape(Circle())
+        Group {
+            if allowsVisionAttachments {
+                Menu {
+                    Button {
+                        showsPhotoPicker = true
+                    } label: {
+                        Label(String(localized: "Фото"), systemImage: "photo")
+                    }
+                    .disabled(!canPickPhoto)
+
+                    Button {
+                        showsFileImporter = true
+                    } label: {
+                        Label(String(localized: "Файл"), systemImage: "doc")
+                    }
+                    .disabled(!canPickFile)
+                } label: {
+                    attachIcon
+                }
+                .menuIndicator(.hidden)
+            } else {
+                Button {
+                    showsFileImporter = true
+                } label: {
+                    attachIcon
+                }
+                .disabled(!canPickFile)
+            }
         }
         .buttonStyle(.plain)
         .glassSurface(in: Circle(), interactive: true)
-        .disabled(isGenerating || images.count >= maxAttachments)
-        .accessibilityLabel(String(localized: "Прикрепить изображение"))
+        .disabled(
+            isGenerating || isProcessingAttachments || !canAttachMoreAttachments)
+        .accessibilityLabel(
+            allowsVisionAttachments
+                ? String(localized: "Прикрепить фото или файл")
+                : String(localized: "Прикрепить файл"))
+    }
+
+    @ViewBuilder
+    private var attachIcon: some View {
+        ZStack {
+            if isProcessingAttachments {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(LAMColor.textPrimary)
+            } else {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(
+                        isGenerating ? LAMColor.textTertiary : LAMColor.textPrimary
+                    )
+            }
+        }
+        .frame(width: control, height: control)
+        .contentShape(Circle())
     }
 
     private var actionButton: some View {
@@ -282,16 +375,5 @@ private struct GlassGroup<Content: View>: View {
         } else {
             content()
         }
-    }
-}
-
-// MARK: - Нажатие
-
-private struct PressableStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.9 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.snappy(duration: 0.12), value: configuration.isPressed)
     }
 }

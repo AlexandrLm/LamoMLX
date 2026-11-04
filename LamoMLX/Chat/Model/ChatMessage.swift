@@ -29,8 +29,13 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     var generatedTokens: Int?
     /// Tool calls made while producing this answer.
     var toolActivities: [ToolActivity]
-    /// Images attached to a user message, in the order they were added.
-    var images: [ChatImage]
+    /// Files attached to a user message, in the order they were added.
+    var attachments: [ChatAttachment]
+
+    /// Images the vision encoder receives, including rendered PDF pages.
+    var visionImages: [ChatImage] {
+        attachments.flatMap(\.images)
+    }
 
     init(
         id: UUID = UUID(),
@@ -44,7 +49,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         stopReason: InferenceInfo.StopReason? = nil,
         generatedTokens: Int? = nil,
         toolActivities: [ToolActivity] = [],
-        images: [ChatImage] = []
+        attachments: [ChatAttachment] = []
     ) {
         self.id = id
         self.role = role
@@ -57,6 +62,6 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         self.stopReason = stopReason
         self.generatedTokens = generatedTokens
         self.toolActivities = toolActivities
-        self.images = images
+        self.attachments = attachments
     }
 }
