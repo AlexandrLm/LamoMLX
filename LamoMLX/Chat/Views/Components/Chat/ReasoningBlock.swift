@@ -19,7 +19,7 @@ struct ReasoningBlock: View {
 
     /// Цвет «думания». Если фирменный `signal` у тебя зелёный, можно
     /// заменить на `LAMColor.signal`.
-    private static let thinkingTint = Color(red: 0.32, green: 0.82, blue: 0.52)
+    private static let thinkingTint = LAMColor.signal
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
