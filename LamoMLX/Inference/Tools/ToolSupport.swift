@@ -19,18 +19,62 @@ nonisolated enum ToolSupport {
     }()
 
     static func fetch(
-        _ url: URL, maxBytes: Int = maxResponseBytes
+        _ url: URL,
+        maxBytes: Int = maxResponseBytes,
+        timeout: TimeInterval = 15
+    ) async throws -> (Data, URLResponse) {
+        var attempt = 0
+        while true {
+            do {
+                return try await fetchOnce(url, maxBytes: maxBytes, timeout: timeout)
+            } catch let failure as ToolFailure
+                where failure.isRetryable && attempt == 0
+            {
+                attempt += 1
+                let delay = min(max(0, failure.retryDelay ?? 0.6), 3)
+                try await Task.sleep(
+                    nanoseconds: UInt64(delay * 1_000_000_000))
+            } catch let error as URLError
+                where attempt == 0 && isTransient(error)
+            {
+                attempt += 1
+                try await Task.sleep(nanoseconds: 600_000_000)
+            }
+        }
+    }
+
+    /// DNS/connection hiccups are worth one more attempt; cancellation and
+    /// TLS failures are not.
+    private static func isTransient(_ error: URLError) -> Bool {
+        switch error.code {
+        case .timedOut, .networkConnectionLost, .cannotConnectToHost,
+            .cannotFindHost, .dnsLookupFailed:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func fetchOnce(
+        _ url: URL,
+        maxBytes: Int,
+        timeout: TimeInterval
     ) async throws -> (Data, URLResponse) {
         // Validate both the URL syntax and every resolved address before the
-        // request leaves the device.
+        // request leaves the device. URLSession resolves the name again, so a
+        // DNS-rebinding race remains a residual risk; closing it would require
+        // connecting to the validated address with a custom TLS stack.
         guard NetworkSafety.isAllowed(url), let host = url.host,
             await NetworkSafety.isPublicHost(host)
         else { throw ToolFailure.blockedURL }
 
         var request = URLRequest(url: url)
-        request.timeoutInterval = 15
+        request.timeoutInterval = timeout
         request.setValue("MLXChat/1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("ru,en;q=0.8", forHTTPHeaderField: "Accept-Language")
+        request.setValue(
+            "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+            forHTTPHeaderField: "Accept")
 
         let delegate = SafeFetchDelegate(maxBytes: maxBytes)
         let data: Data
@@ -48,6 +92,11 @@ nonisolated enum ToolSupport {
                 let expected = Int(header), expected > maxBytes
             {
                 throw ToolFailure.responseTooLarge
+            }
+            if http.statusCode == 429 {
+                let retryAfter = http.value(forHTTPHeaderField: "Retry-After")
+                    .flatMap(Double.init)
+                throw ToolFailure.rateLimited(retryAfter: retryAfter)
             }
             guard (200..<300).contains(http.statusCode) else {
                 throw ToolFailure.httpStatus(http.statusCode)
@@ -74,6 +123,55 @@ nonisolated enum ToolSupport {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard cleaned.count > limit else { return cleaned }
         return String(cleaned.prefix(max(0, limit - 1))) + "…"
+    }
+
+    // MARK: - URL canonicalization
+
+    /// Strips fragments, `www.`, trailing slashes and tracking parameters so
+    /// the same page is not treated as several search results or cached twice.
+    static func canonicalKey(for url: URL) -> String {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return url.absoluteString }
+
+        components.fragment = nil
+        components.host = normalizedHost(components.host)
+
+        var path = components.path
+        if path == "/" {
+            path = ""
+        } else if path.hasSuffix("/") {
+            path.removeLast()
+        }
+        components.path = path
+
+        if let items = components.queryItems {
+            let kept = items
+                .filter { !isTrackingParameter($0.name) }
+                .sorted { lhs, rhs in
+                    if lhs.name != rhs.name { return lhs.name < rhs.name }
+                    return (lhs.value ?? "") < (rhs.value ?? "")
+                }
+            components.queryItems = kept.isEmpty ? nil : kept
+        }
+
+        return components.string ?? url.absoluteString
+    }
+
+    /// Only parameters known to be analytics/referral noise are removed;
+    /// content-bearing query parameters such as `?id=` are preserved.
+    static func isTrackingParameter(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        if lower.hasPrefix("utm_") { return true }
+        return [
+            "fbclid", "gclid", "yclid", "mc_cid", "mc_eid", "igshid",
+            "_ga", "_gl",
+        ].contains(lower)
+    }
+
+    private static func normalizedHost(_ host: String?) -> String? {
+        guard let host else { return nil }
+        let lower = host.lowercased()
+        return lower.hasPrefix("www.") ? String(lower.dropFirst(4)) : lower
     }
 }
 
@@ -145,9 +243,29 @@ nonisolated enum ToolFailure: LocalizedError {
     case badURL
     case blockedURL
     case httpStatus(Int)
+    case rateLimited(retryAfter: TimeInterval?)
     case emptyPage
     case responseTooLarge
+    case unsupportedContent(String)
     case unknownTool(String)
+
+    /// Transient failures are retried once. A 403 is a policy decision and is
+    /// deliberately not retried.
+    var isRetryable: Bool {
+        switch self {
+        case .rateLimited:
+            return true
+        case .httpStatus(let code):
+            return (500..<600).contains(code)
+        default:
+            return false
+        }
+    }
+
+    var retryDelay: TimeInterval? {
+        if case .rateLimited(let retryAfter) = self { return retryAfter }
+        return nil
+    }
 
     var errorDescription: String? {
         switch self {
@@ -157,10 +275,18 @@ nonisolated enum ToolFailure: LocalizedError {
             return "Ссылка ведёт в локальную сеть или на недопустимый адрес."
         case .httpStatus(let code):
             return "Сервер ответил кодом \(code)."
+        case .rateLimited(let retryAfter):
+            if let retryAfter {
+                return
+                    "Слишком много запросов. Повтори через \(Int(retryAfter.rounded(.up))) с."
+            }
+            return "Слишком много запросов. Попробуй позже."
         case .emptyPage:
             return "На странице не нашлось текста."
         case .responseTooLarge:
             return "Ответ оказался слишком большим."
+        case .unsupportedContent(let type):
+            return "Формат страницы не поддерживается: \(type)."
         case .unknownTool(let name):
             return "Неизвестный инструмент: \(name)."
         }

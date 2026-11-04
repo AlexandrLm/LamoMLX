@@ -25,6 +25,8 @@ final class ChatModel {
     static let variants = ModelCatalog.variants
 
     static let variantDefaultsKey = "selectedModelVariantID"
+    static let toolsEnabledDefaultsKey = "networkToolsEnabled.v1"
+    static let autoReadLinksDefaultsKey = "autoReadLinksEnabled.v1"
 
     static let maxImagesPerMessage = 4
 
@@ -45,6 +47,12 @@ final class ChatModel {
     /// that session with the new weights.
     var variant: ModelVariant
     var settings: GenerationSettings
+    /// Network tools are on by default. Users can turn them off for privacy or
+    /// offline use without unloading the model.
+    var networkToolsEnabled: Bool
+    /// Automatic reading of the first URL in a user message.
+    var autoReadLinksEnabled: Bool
+    var searchConfiguration: SearchConfiguration
 
     // MARK: - Transcript and generation
 
@@ -126,6 +134,13 @@ final class ChatModel {
         self.historyStore = historyStore
         variant = Self.storedVariant()
         settings = GenerationSettings.load()
+        networkToolsEnabled =
+            (UserDefaults.standard.object(forKey: Self.toolsEnabledDefaultsKey) as? Bool)
+            ?? true
+        autoReadLinksEnabled =
+            (UserDefaults.standard.object(forKey: Self.autoReadLinksDefaultsKey) as? Bool)
+            ?? true
+        searchConfiguration = SearchConfiguration.load()
         conversations = historyStore.load()
     }
 

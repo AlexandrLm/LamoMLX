@@ -1,7 +1,7 @@
 import Foundation
 
 /// One message as written to disk. Streaming-only flags are not persisted.
-struct StoredChatMessage: Codable, Equatable, Sendable {
+nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
     let role: String
     let text: String
     let reasoning: String
@@ -19,7 +19,7 @@ struct StoredChatMessage: Codable, Equatable, Sendable {
 
 /// One saved chat. Everything needed to reopen it lives in this value, so the
 /// store stays a plain JSON file instead of needing a database.
-struct StoredConversation: Codable, Identifiable, Equatable, Sendable {
+nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     var title: String
     var createdAt: Date
@@ -61,7 +61,7 @@ struct StoredConversation: Codable, Identifiable, Equatable, Sendable {
 
 /// JSON-backed history of all conversations. Older builds kept a single
 /// `conversation.json`; that file is imported once and removed.
-struct ChatHistoryStore {
+nonisolated struct ChatHistoryStore {
     private let fileURL: URL
     private let legacyURL: URL
 

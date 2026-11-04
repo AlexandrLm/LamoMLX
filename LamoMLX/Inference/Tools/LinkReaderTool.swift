@@ -7,10 +7,33 @@ nonisolated enum LinkReaderTool {
         let url: String
     }
 
+    /// Structured page: the formatted text goes to the model, the title and
+    /// final URL become a source chip in the transcript.
+    struct LinkPage: Codable, Sendable, Equatable {
+        let title: String
+        let url: String
+        let text: String
+
+        func formatted(maxCharacters: Int = 3_500) -> String {
+            let limited = String(text.prefix(maxCharacters))
+            let suffix = text.count > maxCharacters ? "…" : ""
+            return """
+                Заголовок: \(title.isEmpty ? "без названия" : title)
+                Ссылка: \(url)
+
+                \(limited)\(suffix)
+                """
+        }
+    }
+
+    private static let maxStoredCharacters = 12_000
+    private static let cache = LinkPageCache()
+
     static let definition = Tool<Input, String>(
         name: AgentToolName.openLink.rawValue,
         description:
-            "Открыть страницу по ссылке и прочитать её текст. Используй, когда пользователь прислал URL или нужно изучить найденную страницу.",
+            "Открыть страницу по ссылке и прочитать её текст. "
+            + "Используй, когда пользователь прислал URL или нужно изучить найденную страницу.",
         parameters: [
             .required(
                 "url", type: .string,
@@ -21,8 +44,14 @@ nonisolated enum LinkReaderTool {
         }
     )
 
-    static func execute(_ call: ToolCall) async throws -> String {
-        try await call.execute(with: definition)
+    static func execute(_ call: ToolCall) async throws -> LinkPage {
+        let tool = Tool<Input, LinkPage>(
+            schema: definition.schema,
+            handler: { input in
+                try await fetchPage(string: input.url)
+            }
+        )
+        return try await call.execute(with: tool)
     }
 
     static func detail(for call: ToolCall) -> String {
@@ -56,26 +85,48 @@ nonisolated enum LinkReaderTool {
     }
 
     static func read(string: String) async throws -> String {
-        guard let url = normalizedURL(string) else { throw ToolFailure.badURL }
-        return try await read(url: url)
+        try await fetchPage(string: string).formatted()
     }
 
     static func read(url: URL) async throws -> String {
+        try await fetchPage(url: url).formatted()
+    }
+
+    static func fetchPage(string: String) async throws -> LinkPage {
+        guard let url = normalizedURL(string) else { throw ToolFailure.badURL }
+        return try await fetchPage(url: url)
+    }
+
+    static func fetchPage(
+        url: URL,
+        timeout: TimeInterval = 15
+    ) async throws -> LinkPage {
         guard NetworkSafety.isAllowed(url) else { throw ToolFailure.badURL }
 
-        let (data, response) = try await ToolSupport.fetch(url)
+        let key = ToolSupport.canonicalKey(for: url)
+        if let cached = await cache.value(for: key) { return cached }
+
+        let (data, response) = try await ToolSupport.fetch(url, timeout: timeout)
+        guard let html = WebText.decode(data, response: response) else {
+            let type = (response as? HTTPURLResponse)?.mimeType ?? "неизвестный"
+            throw ToolFailure.unsupportedContent(type)
+        }
+
         let finalURL = response.url ?? url
-        let html = String(decoding: data.prefix(1_500_000), as: UTF8.self)
-        let title = ToolSupport.shortened(WebText.title(from: html), limit: 180)
-        let body = WebText.clean(html)
-
+        let isHTML = WebText.isHTML(response)
+        let title = isHTML
+            ? ToolSupport.shortened(WebText.title(from: html), limit: 180)
+            : ""
+        let body = isHTML ? WebText.readableText(from: html) : html
         guard body.count >= 40 else { throw ToolFailure.emptyPage }
-        return """
-            Заголовок: \(title.isEmpty ? "без названия" : title)
-            Ссылка: \(finalURL.absoluteString)
 
-            \(String(body.prefix(3500)))
-            """
+        let page = LinkPage(
+            title: title,
+            url: finalURL.absoluteString,
+            text: String(body.prefix(maxStoredCharacters))
+        )
+        await cache.store(page, for: key)
+        return page
     }
 
     private static func normalizedURL(_ string: String) -> URL? {
@@ -86,5 +137,31 @@ nonisolated enum LinkReaderTool {
         }
         guard let url = URL(string: value), NetworkSafety.isAllowed(url) else { return nil }
         return url
+    }
+}
+
+/// Re-reading the same URL (automatic link preview, then an `open_link` call)
+/// must not hit the network twice.
+private actor LinkPageCache {
+    private var entries: [String: (page: LinkReaderTool.LinkPage, date: Date)] = [:]
+    private let ttl: TimeInterval = 120
+    private let capacity = 8
+
+    func value(for key: String) -> LinkReaderTool.LinkPage? {
+        guard let entry = entries[key] else { return nil }
+        guard Date().timeIntervalSince(entry.date) < ttl else {
+            entries[key] = nil
+            return nil
+        }
+        return entry.page
+    }
+
+    func store(_ page: LinkReaderTool.LinkPage, for key: String) {
+        if entries.count >= capacity,
+            let oldest = entries.min(by: { $0.value.date < $1.value.date })?.key
+        {
+            entries[oldest] = nil
+        }
+        entries[key] = (page, Date())
     }
 }

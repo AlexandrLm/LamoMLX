@@ -1,8 +1,8 @@
 import Foundation
 
 /// One message in the conversation shown by the UI.
-struct ChatMessage: Identifiable, Equatable, Sendable {
-    enum Role: Sendable {
+nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
+    nonisolated enum Role: Sendable {
         case user
         case assistant
     }

@@ -18,6 +18,12 @@ protocol InferenceEngineProtocol: Sendable {
     /// weights. Used when generation settings change during a live chat.
     func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws
 
+    /// Live settings that do not require reloading weights. Defaults are
+    /// no-ops so previews and test doubles do not have to implement them.
+    func setToolsEnabled(_ enabled: Bool) async
+    func setAutoReadLinksEnabled(_ enabled: Bool) async
+    func setSearchConfiguration(_ configuration: SearchConfiguration) async
+
     nonisolated func stream(
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
@@ -43,6 +49,10 @@ extension InferenceEngineProtocol {
             progress: progress
         )
     }
+
+    func setToolsEnabled(_ enabled: Bool) async {}
+    func setAutoReadLinksEnabled(_ enabled: Bool) async {}
+    func setSearchConfiguration(_ configuration: SearchConfiguration) async {}
 
     /// Text-only convenience used by benchmarks and smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {

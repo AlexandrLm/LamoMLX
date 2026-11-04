@@ -22,6 +22,7 @@ struct SettingsView: View {
                     currentModelCard
                     modelMenu
                     generationMenu
+                    toolsMenu
                     checkingMenu
                     footnote
                 }
@@ -180,6 +181,21 @@ struct SettingsView: View {
         }
     }
 
+    private var toolsMenu: some View {
+        menuSection(title: "Сеть") {
+            NavigationLink {
+                SettingsToolsView(model: model)
+            } label: {
+                SettingsMenuRow(
+                    icon: "network",
+                    title: "Инструменты",
+                    subtitle: toolsSubtitle
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private var checkingMenu: some View {
         menuSection(title: "Проверка") {
             NavigationLink {
@@ -227,6 +243,12 @@ struct SettingsView: View {
         let topP = Double(draft.topP).formatted(
             .number.precision(.fractionLength(1)))
         return "T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
+    }
+
+    private var toolsSubtitle: String {
+        guard model.networkToolsEnabled else { return "Выключены" }
+        let search = model.searchConfiguration.provider.title
+        return model.autoReadLinksEnabled ? "\(search) · ссылки" : search
     }
 
     // MARK: - Footer

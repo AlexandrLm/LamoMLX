@@ -114,10 +114,13 @@ extension ChatModel {
             defer { ModelActivity.isEngineLoading = false }
 
             do {
+                await engine.setAutoReadLinksEnabled(autoReadLinksEnabled)
+                await engine.setSearchConfiguration(searchConfiguration)
                 try await engine.load(
                     model: variant,
                     settings: settings,
                     history: Self.conversationTurns(from: messages),
+                    toolsEnabled: networkToolsEnabled,
                     progress: { [weak self] fraction in
                         Task { @MainActor [weak self] in
                             self?.updateDownloadProgress(fraction)
@@ -150,9 +153,21 @@ extension ChatModel {
             return ConversationTurn(
                 role: message.role == .user ? .user : .assistant,
                 text: message.text,
-                images: message.images.map(\.data)
+                images: message.images.map(\.data),
+                sources: message.role == .assistant
+                    ? uniqueSources(from: message.toolActivities)
+                    : []
             )
         }
+    }
+
+    private static func uniqueSources(
+        from activities: [ToolActivity]
+    ) -> [ToolSource] {
+        var seen = Set<String>()
+        return activities
+            .flatMap { $0.sources ?? [] }
+            .filter { seen.insert($0.canonicalKey).inserted }
     }
 
     func updateDownloadProgress(_ fraction: Double) {

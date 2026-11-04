@@ -116,6 +116,10 @@ struct MessageRow: View {
                 .padding(.vertical, 3)
             }
 
+            if !sources.isEmpty {
+                SourceChipsRow(sources: sources)
+            }
+
             if let errorMessage = message.errorMessage {
                 errorNotice(errorMessage)
             }
@@ -145,6 +149,13 @@ struct MessageRow: View {
                 }
             }
         }
+    }
+
+    private var sources: [ToolSource] {
+        var seen = Set<String>()
+        return message.toolActivities
+            .flatMap { $0.sources ?? [] }
+            .filter { seen.insert($0.canonicalKey).inserted }
     }
 
     private func errorNotice(_ message: String) -> some View {

@@ -7,16 +7,24 @@ struct MetricRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(label)
-                .font(LAMFont.body(13))
+                .font(.system(.footnote))
                 .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
 
             Spacer(minLength: 0)
 
             Text(value)
-                .font(LAMFont.data(12))
+                .font(.system(.footnote, design: .monospaced, weight: .medium))
                 .foregroundStyle(LAMColor.textPrimary)
+                .monospacedDigit()
                 .multilineTextAlignment(.trailing)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }

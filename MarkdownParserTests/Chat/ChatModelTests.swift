@@ -56,6 +56,31 @@ struct ChatModelTests {
         #expect(model.sessionErrorMessage != nil)
     }
 
+    @Test func conversationTurnsCarryAssistantSources() {
+        let activity = ToolActivity(
+            id: UUID(),
+            name: "web_search",
+            detail: "запрос",
+            state: .finished,
+            sources: [
+                ToolSource(title: "Один", url: "https://example.com/one"),
+                ToolSource(title: "Дубль", url: "https://example.com/one"),
+            ]
+        )
+        let turns = ChatModel.conversationTurns(from: [
+            ChatMessage(role: .user, text: "Вопрос"),
+            ChatMessage(
+                role: .assistant,
+                text: "Ответ",
+                toolActivities: [activity]
+            ),
+        ])
+
+        #expect(turns.count == 2)
+        #expect(turns.last?.sources.count == 1)
+        #expect(turns.last?.sources.first?.title == "Один")
+    }
+
     private func makeDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXChatTests-\(UUID().uuidString)", isDirectory: true)

@@ -4,6 +4,14 @@ import MLXLMCommon
 /// The tools exposed to the local model. Implementation lives in the
 /// per-tool client files so this registry stays easy to scan.
 nonisolated enum AgentTools {
+    struct ToolExecutionResult: Sendable {
+        let text: String
+        let sources: [ToolSource]
+        /// Extra context for the finished activity row, such as the search
+        /// provider that actually answered.
+        let detailSuffix: String?
+    }
+
     static var schemas: [ToolSpec] {
         [
             WebSearchTool.definition.schema,
@@ -12,14 +20,39 @@ nonisolated enum AgentTools {
         ]
     }
 
-    static func execute(_ call: ToolCall) async throws -> String {
+    static func execute(
+        _ call: ToolCall,
+        configuration: SearchConfiguration
+    ) async throws -> ToolExecutionResult {
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
-            return try await WebSearchTool.execute(call)
+            let outcome = try await WebSearchTool.perform(
+                call, configuration: configuration)
+            return ToolExecutionResult(
+                text: outcome.text,
+                sources: outcome.hits.map {
+                    ToolSource(title: $0.title, url: $0.url)
+                },
+                detailSuffix: outcome.provider
+            )
         case AgentToolName.openLink.rawValue:
-            return try await LinkReaderTool.execute(call)
+            let page = try await LinkReaderTool.execute(call)
+            return ToolExecutionResult(
+                text: page.formatted(),
+                sources: [
+                    ToolSource(
+                        title: page.title.isEmpty ? page.url : page.title,
+                        url: page.url
+                    )
+                ],
+                detailSuffix: nil
+            )
         case AgentToolName.weather.rawValue:
-            return try await WeatherTool.execute(call)
+            return ToolExecutionResult(
+                text: try await WeatherTool.execute(call),
+                sources: [],
+                detailSuffix: nil
+            )
         default:
             throw ToolFailure.unknownTool(call.function.name)
         }
@@ -45,7 +78,11 @@ nonisolated enum AgentTools {
         LinkReaderTool.firstURL(in: text)
     }
 
-    static func linkText(for url: URL) async throws -> String {
-        try await LinkReaderTool.read(url: url)
+    static func linkPage(
+        for url: URL,
+        timeout: TimeInterval
+    ) async throws -> LinkReaderTool.LinkPage {
+        try await LinkReaderTool.fetchPage(url: url, timeout: timeout)
     }
+
 }

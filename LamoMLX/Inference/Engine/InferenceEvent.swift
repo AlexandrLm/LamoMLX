@@ -1,5 +1,19 @@
 import Foundation
 
+/// A web page a tool used while producing an answer. Stored with the message
+/// so the sources survive reopening a chat and can be shown as links.
+nonisolated struct ToolSource: Identifiable, Equatable, Sendable, Codable {
+    let title: String
+    let url: String
+
+    var id: String { url }
+
+    var canonicalKey: String {
+        guard let url = URL(string: url) else { return url }
+        return ToolSupport.canonicalKey(for: url)
+    }
+}
+
 /// One tool call shown while the model works. The id stays stable between the
 /// running and finished events so the same row can be updated in place.
 nonisolated struct ToolActivity: Identifiable, Equatable, Sendable, Codable {
@@ -13,9 +27,32 @@ nonisolated struct ToolActivity: Identifiable, Equatable, Sendable, Codable {
     let name: String
     let detail: String
     let state: State
+    /// Pages returned by the tool. Optional so activities written by older
+    /// builds still decode.
+    let sources: [ToolSource]?
+
+    init(
+        id: UUID,
+        name: String,
+        detail: String,
+        state: State,
+        sources: [ToolSource]? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.detail = detail
+        self.state = state
+        self.sources = sources
+    }
 
     func replacing(state newState: State) -> ToolActivity {
-        ToolActivity(id: id, name: name, detail: detail, state: newState)
+        ToolActivity(
+            id: id,
+            name: name,
+            detail: detail,
+            state: newState,
+            sources: sources
+        )
     }
 }
 

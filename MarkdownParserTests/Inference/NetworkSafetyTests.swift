@@ -82,6 +82,24 @@ struct NetworkSafetyTests {
         #expect(NetworkSafety.isBlocked(ipLiteral: "example.com") == nil)
     }
 
+    @Test func additionalIPv6SpecialRangesAreRejected() {
+        let blocked = [
+            "http://[2001::1]/",
+            "http://[2001:2::1]/",
+            "http://[2001:10::1]/",
+            "http://[2001:1f::1]/",
+            "http://[2001:20::1]/",
+            "http://[2001:2f::1]/",
+            "http://[fec0::1]/",
+            "http://[64:ff9b:1::1]/",
+        ]
+        for string in blocked {
+            #expect(isAllowed(string) == false, "\(string) must be blocked")
+        }
+
+        #expect(NetworkSafety.isBlocked(ipLiteral: "2001:4860:4860::8888") == false)
+    }
+
     private func isAllowed(_ string: String) -> Bool {
         guard let url = URL(string: string) else {
             Issue.record("Test URL did not parse: \(string)")

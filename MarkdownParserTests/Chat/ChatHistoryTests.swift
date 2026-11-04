@@ -124,8 +124,11 @@ struct ChatHistoryTests {
         let activity = ToolActivity(
             id: UUID(),
             name: "web_search",
-            detail: "погода",
-            state: .finished
+            detail: "погода · DuckDuckGo",
+            state: .finished,
+            sources: [
+                ToolSource(title: "Погода", url: "https://example.com/weather")
+            ]
         )
         let conversation = StoredConversation(
             title: "С инструментом",

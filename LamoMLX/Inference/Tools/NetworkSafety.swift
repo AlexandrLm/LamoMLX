@@ -129,10 +129,35 @@ nonisolated enum NetworkSafety {
             return isBlockedIPv4(Array(bytes[12..<16]))
         }
 
+        // 64:ff9b:1::/48 is the local-use NAT64 prefix; the well-known
+        // 64:ff9b::/96 form is handled above.
+        if bytes[0] == 0x00, bytes[1] == 0x64, bytes[2] == 0xFF, bytes[3] == 0x9B,
+            bytes[4] == 0x00, bytes[5] == 0x01
+        {
+            return true
+        }
+
         if (bytes[0] & 0xFE) == 0xFC { return true }  // fc00::/7 ULA
         if bytes[0] == 0xFE, (bytes[1] & 0xC0) == 0x80 { return true }  // fe80::/10
+        if bytes[0] == 0xFE, (bytes[1] & 0xC0) == 0xC0 { return true }  // fec0::/10 site-local
         if bytes[0] == 0xFF { return true }  // multicast
         if bytes[0] == 0x20, bytes[1] == 0x01, bytes[2] == 0x0D, bytes[3] == 0xB8 { return true }
+        if bytes[0] == 0x20, bytes[1] == 0x01, bytes[2] == 0x00, bytes[3] == 0x00 {
+            return true  // 2001:0000::/32 Teredo
+        }
+        if bytes[0] == 0x20, bytes[1] == 0x01, bytes[2] == 0x00, bytes[3] == 0x02 {
+            return true  // 2001:2::/48 benchmarking
+        }
+        if bytes[0] == 0x20, bytes[1] == 0x01, bytes[2] == 0x00,
+            (bytes[3] & 0xF0) == 0x10
+        {
+            return true  // 2001:0010::/28 ORCHID
+        }
+        if bytes[0] == 0x20, bytes[1] == 0x01, bytes[2] == 0x00,
+            (bytes[3] & 0xF0) == 0x20
+        {
+            return true  // 2001:0020::/28 ORCHIDv2
+        }
         if bytes[0] == 0x20, bytes[1] == 0x02 { return true }  // 2002::/16 6to4
         if bytes[0] == 0x01, bytes[1] == 0x00, bytes[2..<8].allSatisfy({ $0 == 0 }) { return true }
 

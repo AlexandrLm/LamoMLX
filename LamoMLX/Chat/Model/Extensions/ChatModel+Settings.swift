@@ -30,6 +30,33 @@ extension ChatModel {
         settings.save()
     }
 
+    // MARK: - Network tools
+
+    func setNetworkToolsEnabled(_ enabled: Bool) {
+        guard enabled != networkToolsEnabled else { return }
+        networkToolsEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.toolsEnabledDefaultsKey)
+        let engine = engine
+        Task { await engine.setToolsEnabled(enabled) }
+    }
+
+    func setAutoReadLinksEnabled(_ enabled: Bool) {
+        guard enabled != autoReadLinksEnabled else { return }
+        autoReadLinksEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.autoReadLinksDefaultsKey)
+        let engine = engine
+        Task { await engine.setAutoReadLinksEnabled(enabled) }
+    }
+
+    func updateSearchConfiguration(_ configuration: SearchConfiguration) {
+        let sanitized = configuration.sanitized
+        guard sanitized != searchConfiguration else { return }
+        searchConfiguration = sanitized
+        sanitized.save()
+        let engine = engine
+        Task { await engine.setSearchConfiguration(sanitized) }
+    }
+
     /// Applies pending generation parameters without reloading model weights.
     func applySettingsIfNeeded() {
         guard settingsNeedApply, isReady, !isGenerating, !isBusy,
