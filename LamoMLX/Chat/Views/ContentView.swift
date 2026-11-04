@@ -10,10 +10,29 @@ struct ContentView: View {
 
     @State private var model: ChatModel
     @State private var library = ModelLibrary()
-    @State private var isPinnedToBottom = true
+    /// The transcript position. The geometry watcher below re-pins it to the
+    /// bottom whenever content grows and following is on; a user gesture
+    /// clears the edge and stops the chase.
+    @State private var scrollPosition = ScrollPosition(idType: UUID.self, edge: .bottom)
+    /// While true, growing content stays anchored to the bottom.
+    @State private var followsOutput = true
+    /// The jump control appears only after a deliberate scroll away, so a
+    /// small drag does not flash it.
+    @State private var showsJumpButton = false
+    /// A user gesture moved the transcript. Programmatic scrolls must not
+    /// change the follow state when they end.
+    @State private var userScrolled = false
+    /// The newest user turn, used to tell a sent prompt apart from a streamed
+    /// answer: both change the message count, only one should scroll.
+    @State private var lastUserMessageID: UUID?
     @State private var showsMetrics = false
     @State private var showsSettings = false
     @State private var showsModelPicker = false
+    /// The picker asked for Settings; wait for its dismissal before presenting
+    /// the next sheet.
+    @State private var opensSettingsAfterPicker = false
+    /// Settings should start on the model library, not the index.
+    @State private var opensModelsInSettings = false
     @State private var showsSidebar: Bool = {
         #if os(macOS)
             true
@@ -24,7 +43,6 @@ struct ContentView: View {
     @State private var drawerDrag: CGFloat = 0
     @FocusState private var isInputFocused: Bool
 
-    private let bottomID = "conversation-bottom"
     private let columnWidth: CGFloat = 720
     private var sidebarWidth: CGFloat {
         #if os(macOS)
@@ -49,11 +67,30 @@ struct ContentView: View {
             .sheet(isPresented: $showsMetrics) {
                 MetricsView(model: model)
             }
-            .sheet(isPresented: $showsSettings) {
-                SettingsView(model: model, library: library)
+            .sheet(
+                isPresented: $showsSettings,
+                onDismiss: {
+                    opensModelsInSettings = false
+                }
+            ) {
+                SettingsView(
+                    model: model,
+                    library: library,
+                    opensModels: opensModelsInSettings
+                )
             }
-            .sheet(isPresented: $showsModelPicker) {
-                ModelPickerView(model: model, library: library)
+            .sheet(
+                isPresented: $showsModelPicker,
+                onDismiss: {
+                    guard opensSettingsAfterPicker else { return }
+                    opensSettingsAfterPicker = false
+                    opensModelsInSettings = true
+                    showsSettings = true
+                }
+            ) {
+                ModelPickerView(model: model, library: library) {
+                    opensSettingsAfterPicker = true
+                }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
@@ -286,6 +323,7 @@ struct ContentView: View {
             onOpenSettings: {
                 isInputFocused = false
                 setSidebar(false)
+                opensModelsInSettings = false
                 showsSettings = true
             },
             onOpenMetrics: {
@@ -352,54 +390,25 @@ struct ContentView: View {
                         Button {
                             startNewChat()
                         } label: {
-                            Image(systemName: "plus")
+                            Image(systemName: "square.and.pencil")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(LAMColor.textPrimary)
                         }
                         .disabled(model.isBusy)
                         .keyboardShortcut("n", modifiers: .command)
+                        .help(String(localized: "Новый чат"))
                         .accessibilityLabel(String(localized: "Новый чат"))
 
-                        Menu {
-                            Button {
-                                isInputFocused = false
-                                showsSettings = true
-                            } label: {
-                                Label(String(localized: "Настройки"), systemImage: "gearshape")
-                            }
-
-                            Button {
-                                isInputFocused = false
-                                showsMetrics = true
-                            } label: {
-                                Label(
-                                    String(localized: "Показатели"),
-                                    systemImage: "gauge.with.dots.needle.67percent"
-                                )
-                            }
-
-                            Divider()
-
-                            Button {
-                                model.setMemoryEnabledForCurrentChat(
-                                    !model.isMemoryEnabledForCurrentChat)
-                            } label: {
-                                Label(
-                                    model.isMemoryEnabledForCurrentChat
-                                        ? String(localized: "Память в чате включена")
-                                        : String(localized: "Память в чате выключена"),
-                                    systemImage: "brain"
-                                )
-                            }
-                            .disabled(
-                                model.currentConversationID == nil
-                                    || !model.memory.settings.isEnabled)
+                        Button {
+                            isInputFocused = false
+                            showsMetrics = true
                         } label: {
-                            Image(systemName: "ellipsis")
+                            Image(systemName: "gauge.with.dots.needle.67percent")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(LAMColor.textPrimary)
                         }
-                        .accessibilityLabel(String(localized: "Ещё"))
+                        .help(String(localized: "Показатели"))
+                        .accessibilityLabel(String(localized: "Показатели"))
                     }
                 }
                 .chatChromeBackground()
@@ -486,124 +495,121 @@ struct ContentView: View {
     // MARK: - Conversation
 
     private var conversationView: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 26) {
-                    if model.messages.isEmpty, model.pendingPrompt == nil {
-                        ConversationEmptyView(willLoadModel: !model.isReady)
-                    }
-
-                    ForEach(model.messages) { message in
-                        MessageRow(
-                            message: message,
-                            isReasoningExpanded: model.isReasoningExpanded(message.id),
-                            onToggleReasoning: { model.toggleReasoning(message.id) },
-                            onRetry: retryAction(for: message)
-                        )
-                        .equatable()
-                        .id(message.id)
-                    }
-
-                    // The first prompt is kept out of the transcript until the
-                    // checkpoint is ready. Showing it here makes sending feel
-                    // instant instead of swapping in a loading screen.
-                    if let pendingPrompt = model.pendingPrompt {
-                        MessageRow(
-                            message: ChatMessage(
-                                role: .user,
-                                text: pendingPrompt,
-                                attachments: model.pendingPromptAttachments
-                            ),
-                            isReasoningExpanded: false
-                        )
-
-                        ModelPreparingRow()
-                    }
-
-                    Color.clear
-                        .frame(height: 1)
-                        .id(bottomID)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 26) {
+                if model.messages.isEmpty, model.pendingPrompt == nil {
+                    ConversationEmptyView(willLoadModel: !model.isReady)
                 }
-                .frame(maxWidth: columnWidth)
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .softScrollEdges()
-            .background(LAMColor.background)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.containerSize.height
-                    >= geometry.contentSize.height - 44
-            } action: { _, pinned in
-                isPinnedToBottom = pinned
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if !isPinnedToBottom {
-                    scrollToBottomButton(proxy)
-                        .padding(.trailing, 20)
-                        .padding(.bottom, 10)
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
+
+                ForEach(model.messages) { message in
+                    MessageRow(
+                        message: message,
+                        isReasoningExpanded: model.isReasoningExpanded(message.id),
+                        onToggleReasoning: { model.toggleReasoning(message.id) },
+                        onRetry: retryAction(for: message)
+                    )
+                    .equatable()
+                    .id(message.id)
+                }
+
+                // The first prompt is kept out of the transcript until the
+                // checkpoint is ready. Showing it here makes sending feel
+                // instant instead of swapping in a loading screen.
+                if let pendingPrompt = model.pendingPrompt {
+                    MessageRow(
+                        message: ChatMessage(
+                            role: .user,
+                            text: pendingPrompt,
+                            attachments: model.pendingPromptAttachments
+                        ),
+                        isReasoningExpanded: false
+                    )
+
+                    ModelPreparingRow()
                 }
             }
-            .animation(.snappy(duration: 0.22), value: isPinnedToBottom)
-            .onChange(of: model.messages.count) {
-                // A new message is the user's own turn or a fresh answer;
-                // always take them to it.
-                isPinnedToBottom = true
-                scrollToBottom(proxy, animated: true)
+            .frame(maxWidth: columnWidth)
+            .padding(.horizontal, 20)
+            .padding(.top, 24)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollPosition($scrollPosition)
+        .scrollDismissesKeyboard(.interactively)
+        .softScrollEdges()
+        .background(LAMColor.background)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentSize.height
+        } action: { _, _ in
+            guard followsOutput else { return }
+            scrollPosition.scrollTo(edge: .bottom)
+        }
+        .onScrollPhaseChange { _, phase, context in
+            updateScrollFollow(phase, geometry: context.geometry)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if showsJumpButton {
+                scrollToBottomButton()
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
             }
-            .onChange(of: model.pendingPrompt) {
-                guard model.pendingPrompt != nil else { return }
-                isPinnedToBottom = true
-                scrollToBottom(proxy, animated: true)
-            }
-            .onChange(of: model.currentConversationID) {
-                isPinnedToBottom = true
-                scrollToBottom(proxy)
-            }
-            .onChange(of: model.scrollTick) {
-                guard isPinnedToBottom else { return }
-                scrollToBottom(proxy)
-            }
-            .onChange(of: isInputFocused) { _, focused in
-                if focused {
-                    isPinnedToBottom = true
-                    scrollToBottom(proxy, animated: true)
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatInputBar(
-                    draft: $model.draft,
-                    isFocused: $isInputFocused,
-                    attachments: model.pendingAttachments,
-                    allowsVisionAttachments: model.variant.supportsImages,
-                    canAttachMoreAttachments: model.canAttachMoreAttachments,
-                    canAttachMoreImages: model.canAttachMoreImages,
-                    isProcessingAttachments: model.isProcessingAttachments,
-                    attachmentNotice: model.attachmentNotice,
-                    isGenerating: model.isGenerating,
-                    isStopping: model.isStopping,
-                    canSend: canSend,
-                    maxWidth: columnWidth,
-                    onAddImage: { model.attachImage($0) },
-                    onAddFiles: { model.attachFiles($0) },
-                    onRemoveAttachment: { model.removePendingAttachment($0) },
-                    onImportFailed: { model.reportAttachmentImportError($0) },
-                    onSend: { model.send() },
-                    onStop: { model.stop() }
-                )
-            }
+        }
+        .animation(.snappy(duration: 0.22), value: showsJumpButton)
+        .onChange(of: model.messages.count) { _, _ in
+            // A sent turn appends the user message and the empty assistant
+            // placeholder together. The assistant streaming into it must not
+            // yank a reader who scrolled up, so compare user turns instead of
+            // the last role.
+            let newestUserID = model.messages.last(where: { $0.role == .user })?.id
+            guard newestUserID != lastUserMessageID else { return }
+            lastUserMessageID = newestUserID
+            followOutput()
+        }
+        .onChange(of: model.pendingPrompt) { _, prompt in
+            guard prompt != nil else { return }
+            followOutput()
+        }
+        .onChange(of: model.currentConversationID) {
+            followOutput(animated: false)
+        }
+        .onChange(of: model.isGenerating) { _, generating in
+            guard !generating, followsOutput else { return }
+            followOutput()
+        }
+        .onChange(of: isInputFocused) { _, focused in
+            guard focused else { return }
+            followOutput()
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ChatInputBar(
+                draft: $model.draft,
+                isFocused: $isInputFocused,
+                attachments: model.pendingAttachments,
+                allowsVisionAttachments: model.variant.supportsImages,
+                canAttachMoreAttachments: model.canAttachMoreAttachments,
+                canAttachMoreImages: model.canAttachMoreImages,
+                isProcessingAttachments: model.isProcessingAttachments,
+                attachmentNotice: model.attachmentNotice,
+                isGenerating: model.isGenerating,
+                isStopping: model.isStopping,
+                canSend: canSend,
+                maxWidth: columnWidth,
+                onAddImage: { model.attachImage($0) },
+                onAddFiles: { model.attachFiles($0) },
+                onRemoveAttachment: { model.removePendingAttachment($0) },
+                onImportFailed: { model.reportAttachmentImportError($0) },
+                onSend: { model.send() },
+                onStop: { model.stop() }
+            )
         }
     }
 
     /// Стеклянная кнопка «вниз». Пока идёт генерация, на ней горит точка:
     /// ответ продолжает приходить ниже экрана.
-    private func scrollToBottomButton(_ proxy: ScrollViewProxy) -> some View {
+    private func scrollToBottomButton() -> some View {
         Button {
-            isPinnedToBottom = true
-            scrollToBottom(proxy, animated: true)
+            followOutput()
         } label: {
             Image(systemName: "arrow.down")
                 .font(.system(size: 13, weight: .semibold))
@@ -789,14 +795,60 @@ struct ContentView: View {
                 || !model.pendingAttachments.isEmpty)
     }
 
-    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = false) {
+    /// Returns the transcript to the bottom for an explicit user action:
+    /// sending, focusing the composer, opening a chat, or the jump button.
+    /// Content growth stays pinned through the geometry watcher.
+    private func followOutput(animated: Bool = true) {
+        followsOutput = true
+        showsJumpButton = false
+
         if animated {
             withAnimation(.easeOut(duration: 0.2)) {
-                proxy.scrollTo(bottomID, anchor: .bottom)
+                scrollPosition.scrollTo(edge: .bottom)
             }
         } else {
-            proxy.scrollTo(bottomID, anchor: .bottom)
+            scrollPosition.scrollTo(edge: .bottom)
         }
+    }
+
+    /// A user drag stops following immediately, before the next chunk can
+    /// pull the transcript back. Release near the bottom re-enables it; a
+    /// deliberate scroll away reveals the jump control.
+    private func updateScrollFollow(_ phase: ScrollPhase, geometry: ScrollGeometry) {
+        switch phase {
+        case .interacting:
+            userScrolled = true
+            followsOutput = false
+        case .decelerating:
+            userScrolled = true
+            if distanceFromBottom(geometry) > 24 {
+                followsOutput = false
+                showsJumpButton = true
+            }
+        case .idle:
+            guard userScrolled else { break }
+            userScrolled = false
+            if distanceFromBottom(geometry) <= 24 {
+                followsOutput = true
+                showsJumpButton = false
+                scrollPosition.scrollTo(edge: .bottom)
+            } else {
+                followsOutput = false
+                showsJumpButton = true
+            }
+        case .tracking, .animating:
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    private func distanceFromBottom(_ geometry: ScrollGeometry) -> CGFloat {
+        max(
+            0,
+            geometry.contentSize.height - geometry.containerSize.height
+                - geometry.contentOffset.y
+        )
     }
 }
 

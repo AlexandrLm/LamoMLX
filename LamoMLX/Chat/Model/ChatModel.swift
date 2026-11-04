@@ -67,9 +67,6 @@ final class ChatModel {
     /// All weight files arrived; a later failure is a load/OOM error rather
     /// than an interrupted download.
     var downloadCompleted = false
-    /// Bumped whenever streamed text is published. The conversation view uses
-    /// this as the single auto-scroll trigger for streaming updates.
-    var scrollTick = 0
     /// Reasoning disclosures the user opened. Stored outside the row so
     /// LazyVStack recycling cannot collapse them.
     var expandedReasoningIDs: Set<UUID> = []

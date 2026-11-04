@@ -487,7 +487,7 @@ benchmark-движок не освободил память; добавить э
 ### [ ] P2-7. Производительность ленты и Markdown во время стрима
 
 **Где:**
-- `ContentView.swift:306-349,351-395` — `ForEach(model.messages)` и `scrollTick`
+- `ContentView.swift` — `ForEach(model.messages)`
 - `FormattedText.swift:9-19`
 - `MarkdownBlockView.swift:90-103` — `MarkdownInline.attributed` в body
 - `MarkdownParseCache.swift:15-52,69-93`
@@ -515,8 +515,8 @@ benchmark-движок не освободил память; добавить э
 - Для длинного абзаца парсить по границам предложений/строк или ограничить частоту обновления
   Markdown до 80–100 мс, показывая «сырой» хвост.
 - Считать количество слов инкрементально в `ChatMessage`/`ChatModel`, а не в body.
-- Для append использовать `messages.lastIndex`/словарь `id → index`; обновлять `scrollTick` только
-  когда лента действительно привязана к низу (или перенести автопрокрутку в отдельный слой).
+- Для append использовать `messages.lastIndex`/словарь `id → index`; автопрокрутка уже вынесена
+  в `ScrollPosition(edge: .bottom)` и не зависит от счётчика на каждый чанк.
 
 ### [x] P2-8. Сайдбар пересчитывает поиск и группы несколько раз
 

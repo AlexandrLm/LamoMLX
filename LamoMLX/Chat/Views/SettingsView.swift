@@ -6,13 +6,18 @@ import SwiftUI
 struct SettingsView: View {
     let model: ChatModel
     let library: ModelLibrary
+    /// The chat picker found no installed checkpoint and asked for the model
+    /// library directly.
+    let opensModels: Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GenerationSettings
+    @State private var showsModels = false
 
-    init(model: ChatModel, library: ModelLibrary) {
+    init(model: ChatModel, library: ModelLibrary, opensModels: Bool = false) {
         self.model = model
         self.library = library
+        self.opensModels = opensModels
         _draft = State(initialValue: model.settings)
     }
 
@@ -42,8 +47,14 @@ struct SettingsView: View {
                 .toolbarBackground(LAMColor.background, for: .navigationBar)
             #endif
                 .task {
+                    if opensModels {
+                        showsModels = true
+                    }
                     library.refresh()
                     await model.memory.refreshStats()
+                }
+                .navigationDestination(isPresented: $showsModels) {
+                    SettingsModelsView(model: model, library: library)
                 }
                 .onChange(of: draft) { _, newSettings in
                     model.updateSettings(newSettings)

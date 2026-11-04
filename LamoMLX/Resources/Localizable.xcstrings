@@ -1984,9 +1984,6 @@
         }
       }
     },
-    "выбрана, но не скачана" : {
-
-    },
     "Выбрать все" : {
       "localizations" : {
         "en" : {
@@ -2291,6 +2288,7 @@
       }
     },
     "Ещё" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2336,6 +2334,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading model…"
+          }
+        }
+      }
+    },
+    "Загрузите чекпойнт в настройках — после этого он появится здесь." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download a checkpoint in Settings — it will appear here."
           }
         }
       }
@@ -3976,6 +3984,16 @@
         }
       }
     },
+    "Открыть настройки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "Открыть описание модели, варианты и файлы для скачивания" : {
       "localizations" : {
         "en" : {
@@ -4167,6 +4185,7 @@
       }
     },
     "Память в чате включена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4177,6 +4196,7 @@
       }
     },
     "Память в чате выключена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4315,9 +4335,6 @@
           }
         }
       }
-    },
-    "Переключение сохраняет диалог. Модели скачиваются с Hugging Face и работают офлайн." : {
-
     },
     "пик" : {
       "localizations" : {
@@ -5410,9 +5427,6 @@
         }
       }
     },
-    "скачана частично" : {
-
-    },
     "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится." : {
       "localizations" : {
         "en" : {
@@ -5503,9 +5517,6 @@
         }
       }
     },
-    "Скачать чекпойнт с Hugging Face" : {
-
-    },
     "скачивается" : {
       "localizations" : {
         "en" : {
@@ -5535,9 +5546,6 @@
           }
         }
       }
-    },
-    "скачивается, %lld%%" : {
-
     },
     "Скачивание" : {
       "localizations" : {
@@ -6150,6 +6158,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "on device only"
+          }
+        }
+      }
+    },
+    "Только скачанные модели. Переключение сохраняет диалог." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded models only. Switching keeps the conversation."
           }
         }
       }

@@ -280,19 +280,16 @@ extension ChatModel {
     func append(_ chunk: String, to id: UUID) {
         guard let index = messageIndex(id) else { return }
         messages[index].text += chunk
-        scrollTick += 1
     }
 
     func setErrorMessage(_ message: String, for id: UUID) {
         guard let index = messageIndex(id) else { return }
         messages[index].errorMessage = message
-        scrollTick += 1
     }
 
     func appendReasoning(_ chunk: String, to id: UUID) {
         guard let index = messageIndex(id) else { return }
         messages[index].reasoning += chunk
-        scrollTick += 1
     }
 
     func updateToolActivity(_ activity: ToolActivity, in id: UUID) {
@@ -304,7 +301,6 @@ extension ChatModel {
         } else {
             messages[messageIndex].toolActivities.append(activity)
         }
-        scrollTick += 1
     }
 
     func finishStreaming(
