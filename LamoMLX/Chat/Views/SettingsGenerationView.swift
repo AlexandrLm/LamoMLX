@@ -46,10 +46,10 @@ struct SettingsGenerationView: View {
 
     private var isCustomized: Bool {
         let base = defaults
-        return draft.temperature != base.temperature
-            || draft.topP != base.topP
+        return !isSame(draft.temperature, base.temperature)
+            || !isSame(draft.topP, base.topP)
             || draft.topK != base.topK
-            || draft.repetitionPenalty != base.repetitionPenalty
+            || !isSame(draft.repetitionPenalty, base.repetitionPenalty)
             || draft.maxTokens != base.maxTokens
             || draft.contextTokens != base.contextTokens
     }
@@ -76,7 +76,7 @@ struct SettingsGenerationView: View {
                 icon: "thermometer.medium",
                 hint:
                     "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(temperatureTone).",
-                isDefault: draft.temperature == defaults.temperature,
+                isDefault: isSame(draft.temperature, defaults.temperature),
                 onReset: { draft.temperature = defaults.temperature }
             )
 
@@ -91,7 +91,7 @@ struct SettingsGenerationView: View {
                 icon: "chart.line.downtrend.xyaxis",
                 hint:
                     "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.",
-                isDefault: draft.topP == defaults.topP,
+                isDefault: isSame(draft.topP, defaults.topP),
                 onReset: { draft.topP = defaults.topP }
             )
 
@@ -118,7 +118,10 @@ struct SettingsGenerationView: View {
                 icon: "arrow.triangle.2.circlepath",
                 hint:
                     "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво.",
-                isDefault: draft.repetitionPenalty == defaults.repetitionPenalty,
+                isDefault: isSame(
+                    draft.repetitionPenalty,
+                    defaults.repetitionPenalty
+                ),
                 onReset: { draft.repetitionPenalty = defaults.repetitionPenalty }
             )
         }
@@ -397,6 +400,10 @@ struct SettingsGenerationView: View {
 
     private func decimal(_ value: Float) -> String {
         Double(value).formatted(.number.precision(.fractionLength(1)))
+    }
+
+    private func isSame(_ lhs: Float, _ rhs: Float) -> Bool {
+        abs(lhs - rhs) < 0.0001
     }
 
     private var contextOptions: [Int] {
