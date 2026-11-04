@@ -316,22 +316,43 @@ nonisolated final class LFM3VLVisionConv: Module {
     ) -> MLXArray {
         let parts = inProj(hidden).split(parts: 3, axis: -1)
         let gated = parts[0] * parts[2]
-        let channels = gated.dim(-1)
-        let blockHeight = gridHeight / mergeSize
-        let blockWidth = gridWidth / mergeSize
 
         // Merge-block order -> raster grid -> depthwise conv -> merge-block order.
-        let raster = gated
-            .reshaped(blockHeight, mergeSize, blockWidth, mergeSize, channels)
+        let raster = Self.rasterized(
+            gated, gridHeight: gridHeight, gridWidth: gridWidth, mergeSize: mergeSize)
+        let convolved = spatialConv(raster.expandedDimensions(axis: 0))[0]
+        let blocks = Self.blockified(
+            convolved, gridHeight: gridHeight, gridWidth: gridWidth, mergeSize: mergeSize)
+
+        return outProj(parts[1] * blocks)
+    }
+
+    /// Tokens arrive as `[blockRow, blockColumn, mergeRow, mergeColumn]`.
+    /// The depthwise convolution needs the spatial raster instead, so the
+    /// block indices are interleaved with the inner ones before the reshape.
+    static func rasterized(
+        _ tokens: MLXArray, gridHeight: Int, gridWidth: Int, mergeSize: Int
+    ) -> MLXArray {
+        let channels = tokens.dim(-1)
+        let blockHeight = gridHeight / mergeSize
+        let blockWidth = gridWidth / mergeSize
+        return tokens
+            .reshaped(blockHeight, blockWidth, mergeSize, mergeSize, channels)
             .transposed(0, 2, 1, 3, 4)
             .reshaped(gridHeight, gridWidth, channels)
-        let convolved = spatialConv(raster.expandedDimensions(axis: 0))[0]
-        let blocks = convolved
+    }
+
+    /// Inverse of ``rasterized(_:gridHeight:gridWidth:mergeSize:)``.
+    static func blockified(
+        _ raster: MLXArray, gridHeight: Int, gridWidth: Int, mergeSize: Int
+    ) -> MLXArray {
+        let channels = raster.dim(-1)
+        let blockHeight = gridHeight / mergeSize
+        let blockWidth = gridWidth / mergeSize
+        return raster
             .reshaped(blockHeight, mergeSize, blockWidth, mergeSize, channels)
             .transposed(0, 2, 1, 3, 4)
             .reshaped(gridHeight * gridWidth, channels)
-
-        return outProj(parts[1] * blocks)
     }
 }
 

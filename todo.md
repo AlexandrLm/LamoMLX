@@ -58,7 +58,7 @@
 
 ## 2. P0 — исправить сразу
 
-### [ ] P0-1. Литералы вместо интерполяции в бенчмарке
+### [x] P0-1. Литералы вместо интерполяции в бенчмарке
 
 **Где:** `LamoMLX/Chat/Views/BenchmarkView.swift:92` и `:171`.
 
@@ -160,7 +160,7 @@ Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
 
 ---
 
-### [ ] P1-3. `openConversation` скрывает ошибку восстановления контекста
+### [x] P1-3. `openConversation` скрывает ошибку восстановления контекста
 
 **Где:** `LamoMLX/Chat/Model/Extensions/ChatModel+History.swift:29-70`, особенно `:57-69`.
 
@@ -183,7 +183,7 @@ Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
 
 ---
 
-### [ ] P1-4. Текст ошибки сохраняется как часть ответа модели
+### [x] P1-4. Текст ошибки сохраняется как часть ответа модели
 
 **Где:** `LamoMLX/Chat/Model/Extensions/ChatModel+Generation.swift:126-128` и `:203-214`.
 
@@ -284,7 +284,7 @@ persistConversation()
 
 ---
 
-### [ ] P1-7. Повреждённая история чатов теряется молча
+### [x] P1-7. Повреждённая история чатов теряется молча
 
 **Где:** `LamoMLX/Chat/Model/ChatHistoryStore.swift:67-75,77-95,98-121`.
 
@@ -335,7 +335,7 @@ persistConversation()
 
 ---
 
-### [ ] P1-9. Потеря pending prompt при новом чате и смене модели
+### [x] P1-9. Потеря pending prompt при новом чате и смене модели
 
 **Где:**
 - `LamoMLX/Chat/Model/Extensions/ChatModel+History.swift:6-25` — `startNewChat`

@@ -66,6 +66,16 @@ struct ContentView: View {
             } message: {
                 Text("Можно продолжить с того же места: уже скачанные файлы останутся в кэше.")
             }
+            .alert("Не удалось восстановить контекст", isPresented: sessionErrorBinding) {
+                Button("OK", role: .cancel) {
+                    model.dismissSessionError()
+                }
+            } message: {
+                Text(
+                    model.sessionErrorMessage
+                        ?? "Чат остался прежним. Попробуйте открыть его ещё раз."
+                )
+            }
             .task {
                 #if DEBUG
                     if CommandLine.arguments.contains("--smoke-test") {
@@ -468,6 +478,17 @@ struct ContentView: View {
         else { return nil }
 
         return { model.retry(message.id) }
+    }
+
+    private var sessionErrorBinding: Binding<Bool> {
+        Binding(
+            get: { model.sessionErrorMessage != nil },
+            set: { isPresented in
+                if !isPresented {
+                    model.dismissSessionError()
+                }
+            }
+        )
     }
 
     private var downloadResumeBinding: Binding<Bool> {

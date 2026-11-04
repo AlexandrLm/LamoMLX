@@ -12,6 +12,10 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var text: String
     /// Private reasoning the model produced before its answer, if any.
     var reasoning: String
+    /// Failure that ended this turn early. It is shown as a separate notice and
+    /// never becomes part of `text`, so it is neither saved to history nor
+    /// replayed to the model as if the assistant had written it.
+    var errorMessage: String?
     var isStreaming: Bool
     /// The model ran out of its token budget while still reasoning, so the
     /// answer never started. The UI offers a retry instead of an empty bubble.
@@ -28,6 +32,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         role: Role,
         text: String,
         reasoning: String = "",
+        errorMessage: String? = nil,
         isStreaming: Bool = false,
         endedWithoutAnswer: Bool = false,
         tokensPerSecond: Double? = nil,
@@ -38,6 +43,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         self.role = role
         self.text = text
         self.reasoning = reasoning
+        self.errorMessage = errorMessage
         self.isStreaming = isStreaming
         self.endedWithoutAnswer = endedWithoutAnswer
         self.tokensPerSecond = tokensPerSecond

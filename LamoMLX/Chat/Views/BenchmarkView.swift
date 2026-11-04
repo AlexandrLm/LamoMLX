@@ -89,7 +89,7 @@ struct BenchmarkView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(variant.title)
                                     .foregroundStyle(.primary)
-                                Text("\\(variant.bits)-bit · \\(variant.approximateSize)")
+                                Text("\(variant.bits)-bit · \(variant.approximateSize)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -168,7 +168,7 @@ struct BenchmarkView: View {
                         Text(runner.currentModelTitle)
                             .font(.callout.weight(.medium))
                         Spacer(minLength: 8)
-                        Text("\\(runner.completedSteps)/\\(runner.totalSteps)")
+                        Text("\(runner.completedSteps)/\(runner.totalSteps)")
                             .font(.caption)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)

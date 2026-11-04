@@ -72,6 +72,51 @@ struct ChatHistoryTests {
         #expect(store.load().isEmpty)
     }
 
+    @Test func corruptFileIsQuarantinedInsteadOfOverwritten() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let fileURL = directory.appendingPathComponent("conversations.json")
+        try Data("{ not json".utf8).write(to: fileURL)
+
+        let store = ChatHistoryStore(directory: directory)
+        #expect(store.load().isEmpty)
+        #expect(FileManager.default.fileExists(atPath: fileURL.path) == false)
+
+        let quarantined = try FileManager.default
+            .contentsOfDirectory(atPath: directory.path)
+            .filter { $0.hasPrefix("conversations.corrupt-") }
+        #expect(quarantined.count == 1)
+
+        // A later save writes a fresh file and leaves the quarantined copy alone.
+        store.save([StoredConversation(title: "Новый чат")])
+        #expect(FileManager.default.fileExists(atPath: fileURL.path))
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: directory.path)
+                .filter { $0.hasPrefix("conversations.corrupt-") }
+                .count == 1
+        )
+    }
+
+    @Test func saveKeepsPreviousFileAsBackup() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let first = StoredConversation(title: "Первый")
+        let second = StoredConversation(title: "Второй")
+        store.save([first])
+        store.save([second])
+
+        let backupURL = directory.appendingPathComponent("conversations.json.bak")
+        let backup = try JSONDecoder().decode(
+            [StoredConversation].self,
+            from: Data(contentsOf: backupURL)
+        )
+        #expect(backup == [first])
+        #expect(store.load() == [second])
+    }
+
     private func makeDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXTests-\(UUID().uuidString)", isDirectory: true)

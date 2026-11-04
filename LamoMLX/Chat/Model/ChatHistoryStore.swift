@@ -68,33 +68,70 @@ struct ChatHistoryStore {
     }
 
     func load() -> [StoredConversation] {
-        if let data = try? Data(contentsOf: fileURL),
-            let stored = try? JSONDecoder().decode([StoredConversation].self, from: data)
-        {
-            return stored.sorted { $0.updatedAt > $1.updatedAt }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            return migrateLegacyConversation()
         }
 
-        return migrateLegacyConversation()
+        do {
+            let data = try Data(contentsOf: fileURL)
+            let stored = try JSONDecoder().decode([StoredConversation].self, from: data)
+            return stored.sorted { $0.updatedAt > $1.updatedAt }
+        } catch {
+            // An unreadable file must never be treated as "no history": the
+            // next save would overwrite the only copy of every chat. Keep the
+            // bytes under a dated name so they can still be recovered.
+            quarantineCorruptFile()
+            return []
+        }
     }
 
     func save(_ conversations: [StoredConversation]) {
+        let fileManager = FileManager.default
+
         guard !conversations.isEmpty else {
-            try? FileManager.default.removeItem(at: fileURL)
+            backupCurrentFile()
+            try? fileManager.removeItem(at: fileURL)
             return
         }
 
         do {
-            try FileManager.default.createDirectory(
+            try fileManager.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
             let data = try JSONEncoder().encode(conversations)
+            backupCurrentFile()
             try data.write(to: fileURL, options: .atomic)
         } catch {
             #if DEBUG
                 print("HISTORY: failed to save conversations: \(error)")
             #endif
         }
+    }
+
+    private var backupURL: URL {
+        fileURL.appendingPathExtension("bak")
+    }
+
+    /// Copies the last good file aside before replacing or removing it, so a
+    /// failed write or an accidental empty save keeps the previous state.
+    private func backupCurrentFile() {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: fileURL.path) else { return }
+        try? fileManager.removeItem(at: backupURL)
+        try? fileManager.copyItem(at: fileURL, to: backupURL)
+    }
+
+    /// Moves an undecodable file out of the way instead of deleting it, so the
+    /// app can start a fresh history without destroying recoverable data.
+    private func quarantineCorruptFile() {
+        let fileManager = FileManager.default
+        let stamp = ISO8601DateFormatter().string(from: Date())
+            .replacingOccurrences(of: ":", with: "-")
+        let suffix = UUID().uuidString.prefix(8)
+        let destination = fileURL.deletingLastPathComponent()
+            .appendingPathComponent("conversations.corrupt-\(stamp)-\(suffix).json")
+        try? fileManager.moveItem(at: fileURL, to: destination)
     }
 
     /// The previous single-chat format becomes one entry in the new history.

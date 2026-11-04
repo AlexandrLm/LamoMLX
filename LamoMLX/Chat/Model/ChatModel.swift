@@ -71,6 +71,9 @@ final class ChatModel {
     /// Settings changed but the live session has not been rebuilt yet.
     var settingsNeedApply = false
     var settingsApplyTask: Task<Void, Never>?
+    /// A saved chat could not be restored into the live session. Shown as an
+    /// alert; the previous, consistent conversation stays open.
+    var sessionErrorMessage: String?
 
     /// All saved chats, newest first. The open transcript itself lives in
     /// `messages`; a launch always begins with a fresh, unsaved chat.
@@ -124,6 +127,10 @@ final class ChatModel {
 
     func dismissDownloadResumeOffer() {
         offersDownloadResume = false
+    }
+
+    func dismissSessionError() {
+        sessionErrorMessage = nil
     }
 
     /// Adds a picked image to the composer. Exactly one model in the catalog

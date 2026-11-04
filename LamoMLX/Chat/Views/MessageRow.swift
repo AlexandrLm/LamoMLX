@@ -99,6 +99,10 @@ struct MessageRow: View {
                 .padding(.vertical, 1)
             }
 
+            if let errorMessage = message.errorMessage {
+                errorNotice(errorMessage)
+            }
+
             if message.endedWithoutAnswer {
                 truncationNotice
             }
@@ -124,6 +128,35 @@ struct MessageRow: View {
                 }
             }
         }
+    }
+
+    private func errorNotice(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Ответ не завершён", systemImage: "exclamationmark.triangle")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let onRetry {
+                Button("Повторить") {
+                    onRetry()
+                }
+                .font(.footnote.weight(.medium))
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color.secondary.opacity(0.08),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
     }
 
     private var truncationNotice: some View {

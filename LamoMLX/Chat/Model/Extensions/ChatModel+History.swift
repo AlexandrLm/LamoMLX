@@ -15,14 +15,30 @@ extension ChatModel {
         }
 
         persistConversation()
+
+        // A prompt queued for a checkpoint that never loaded must survive the
+        // reset: put it and its attachments back into the composer instead of
+        // silently dropping what the user typed.
+        if let queuedPrompt = pendingPrompt {
+            draft = Self.mergeDraft(draft, with: queuedPrompt)
+            if variant.supportsImages {
+                pendingImages.append(contentsOf: pendingPromptImages)
+            }
+        }
+        pendingPrompt = nil
+        pendingPromptImages = []
+
         currentConversationID = nil
         messages.removeAll()
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
-        pendingPrompt = nil
-        pendingPromptImages = []
-        pendingImages = []
-        draft = ""
+
+        // A fresh chat must not inherit the previous download failure screen.
+        if case .failed = phase {
+            phase = .idle
+            offersDownloadResume = false
+        }
+
         await engine.clear()
     }
 
@@ -39,12 +55,9 @@ extension ChatModel {
             await generationTask?.value
         }
 
-        persistConversation()
-
         guard let stored = conversations.first(where: { $0.id == id }) else { return }
 
-        currentConversationID = id
-        messages = stored.messages.map { message in
+        let restored = stored.messages.map { message in
             ChatMessage(
                 role: message.role == "user" ? .user : .assistant,
                 text: message.text,
@@ -52,26 +65,41 @@ extension ChatModel {
                 images: (message.images ?? []).map { ChatImage(data: $0) }
             )
         }
+
+        // Rebuild the live session before swapping the screen. If the rebuild
+        // fails, the user keeps the previous, still-consistent conversation
+        // instead of sending the next prompt into another chat's context.
+        if isReady {
+            do {
+                try await engine.apply(
+                    settings: settings,
+                    history: Self.conversationTurns(from: restored)
+                )
+            } catch {
+                sessionErrorMessage = error.localizedDescription
+                return
+            }
+        }
+
+        persistConversation()
+
+        currentConversationID = id
+        messages = restored
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
         pendingPrompt = nil
         pendingPromptImages = []
         pendingImages = []
         draft = ""
+    }
 
-        guard isReady else { return }
-        do {
-            try await engine.apply(
-                settings: settings,
-                history: Self.conversationTurns(from: messages)
-            )
-        } catch {
-            // The transcript stays usable; the next load or settings change
-            // rebuilds the session from the same messages.
-            #if DEBUG
-                print("HISTORY: failed to restore session context: \(error)")
-            #endif
+    /// Keeps both the draft and a queued prompt when the composer already has
+    /// text: losing either one is worse than sending them as one message.
+    static func mergeDraft(_ draft: String, with prompt: String) -> String {
+        guard !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return prompt
         }
+        return draft + "\n\n" + prompt
     }
 
     /// Deletes the chat from history. Deleting the open chat leaves the user on

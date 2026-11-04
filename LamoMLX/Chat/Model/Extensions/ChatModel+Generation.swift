@@ -131,7 +131,9 @@ extension ChatModel {
                 // The user pressed stop; the partial answer stays in the transcript.
                 wasCancelled = true
             } catch {
-                self.append("\n\n⚠️ \(error.localizedDescription)", to: assistantID)
+                // Keep the failure out of the answer text: it must not be
+                // persisted or replayed as part of the model's reply.
+                self.setErrorMessage(error.localizedDescription, for: assistantID)
             }
 
             if Task.isCancelled { wasCancelled = true }
@@ -160,6 +162,12 @@ extension ChatModel {
     func append(_ chunk: String, to id: UUID) {
         guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
         messages[index].text += chunk
+        scrollTick += 1
+    }
+
+    func setErrorMessage(_ message: String, for id: UUID) {
+        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        messages[index].errorMessage = message
         scrollTick += 1
     }
 
@@ -208,11 +216,14 @@ extension ChatModel {
             }
 
             if messages[index].text.isEmpty, messages[index].reasoning.isEmpty,
-                messages[index].toolActivities.isEmpty
+                messages[index].toolActivities.isEmpty,
+                messages[index].errorMessage == nil
             {
                 expandedReasoningIDs.remove(assistantID)
                 messages.remove(at: index)
-            } else if !cancelled, messages[index].text.isEmpty {
+            } else if !cancelled, messages[index].errorMessage == nil,
+                messages[index].text.isEmpty
+            {
                 // The stream ended on its own while still thinking: either the
                 // max-token budget ran out or the model stopped without answering.
                 messages[index].endedWithoutAnswer = true

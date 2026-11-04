@@ -45,9 +45,7 @@ extension ChatModel {
         // Switching from a failed first load should not leave a prompt queued
         // for the old checkpoint. Put it back into the composer instead.
         if let pendingPrompt {
-            if draft.isEmpty {
-                draft = pendingPrompt
-            }
+            draft = Self.mergeDraft(draft, with: pendingPrompt)
             if newVariant.supportsImages {
                 pendingImages.append(contentsOf: pendingPromptImages)
             }
