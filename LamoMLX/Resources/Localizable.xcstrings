@@ -1168,6 +1168,9 @@
         }
       }
     },
+    "LamoMLX" : {
+
+    },
     "MLX" : {
       "localizations" : {
         "en" : {
@@ -1981,6 +1984,9 @@
         }
       }
     },
+    "выбрана, но не скачана" : {
+
+    },
     "Выбрать все" : {
       "localizations" : {
         "en" : {
@@ -1990,6 +1996,9 @@
           }
         }
       }
+    },
+    "Выбрать другую модель" : {
+
     },
     "Выбрать эту модель" : {
       "localizations" : {
@@ -2237,6 +2246,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume download"
+          }
+        }
+      }
+    },
+    "Доступ к камере запрещён. Разрешите его в Настройках." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera access is denied. Allow it in Settings."
           }
         }
       }
@@ -2871,6 +2890,16 @@
         }
       }
     },
+    "Камера" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
     "Карточка на Hugging Face" : {
       "localizations" : {
         "en" : {
@@ -3147,6 +3176,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Models on device"
+          }
+        }
+      }
+    },
+    "Модель" : {
+
+    },
+    "Модель %@, %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Модель %1$@, %2$@"
           }
         }
       }
@@ -3851,6 +3893,9 @@
         }
       }
     },
+    "отвечает" : {
+
+    },
     "Отвечает" : {
       "localizations" : {
         "en" : {
@@ -4270,6 +4315,9 @@
           }
         }
       }
+    },
+    "Переключение сохраняет диалог. Модели скачиваются с Hugging Face и работают офлайн." : {
+
     },
     "пик" : {
       "localizations" : {
@@ -5362,6 +5410,9 @@
         }
       }
     },
+    "скачана частично" : {
+
+    },
     "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится." : {
       "localizations" : {
         "en" : {
@@ -5452,6 +5503,9 @@
         }
       }
     },
+    "Скачать чекпойнт с Hugging Face" : {
+
+    },
     "скачивается" : {
       "localizations" : {
         "en" : {
@@ -5481,6 +5535,9 @@
           }
         }
       }
+    },
+    "скачивается, %lld%%" : {
+
     },
     "Скачивание" : {
       "localizations" : {
@@ -5651,6 +5708,9 @@
           }
         }
       }
+    },
+    "Сменить модель" : {
+
     },
     "Смешанная точность" : {
       "localizations" : {
@@ -6285,6 +6345,9 @@
         }
       }
     },
+    "Уже выбрана" : {
+
+    },
     "Уже загружена другая модель. Выгрузите её перед загрузкой новой." : {
       "localizations" : {
         "en" : {
@@ -6721,26 +6784,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Language"
-          }
-        }
-      }
-    },
-    "Камера" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera"
-          }
-        }
-      }
-    },
-    "Доступ к камере запрещён. Разрешите его в Настройках." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera access is denied. Allow it in Settings."
           }
         }
       }

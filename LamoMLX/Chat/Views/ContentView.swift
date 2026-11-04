@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var isPinnedToBottom = true
     @State private var showsMetrics = false
     @State private var showsSettings = false
+    @State private var showsModelPicker = false
     @State private var showsSidebar: Bool = {
         #if os(macOS)
             true
@@ -44,11 +45,15 @@ struct ContentView: View {
     var body: some View {
         rootLayout
             .sensoryFeedback(.impact(weight: .light), trigger: showsSidebar)
+            .sensoryFeedback(.selection, trigger: model.variant.id)
             .sheet(isPresented: $showsMetrics) {
                 MetricsView(model: model)
             }
             .sheet(isPresented: $showsSettings) {
                 SettingsView(model: model, library: library)
+            }
+            .sheet(isPresented: $showsModelPicker) {
+                ModelPickerView(model: model, library: library)
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
@@ -301,6 +306,7 @@ struct ContentView: View {
                         progress: progress,
                         approximateSize: model.variant.approximateSize
                     )
+                    .transition(.opacity)
                 case .failed(let message):
                     ModelErrorView(
                         message: message,
@@ -310,15 +316,18 @@ struct ContentView: View {
                     ) {
                         model.retry()
                     }
+                    .transition(.opacity)
                 default:
                     // Loading into memory happens behind the chat: the composer,
                     // transcript and scroll position stay exactly where they are.
                     conversationView
+                        .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LAMColor.background)
-            .navigationTitle(model.variant.title)
+            .animation(.easeInOut(duration: 0.22), value: containerScreen)
+            .navigationTitle("LamoMLX")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -336,27 +345,7 @@ struct ContentView: View {
                     }
 
                     ToolbarItem(placement: .principal) {
-                        VStack(spacing: 3) {
-                            Text(model.variant.title)
-                                .font(LAMFont.label(12))
-                                .foregroundStyle(LAMColor.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-
-                            HStack(spacing: 5) {
-                                StatusDot(color: status.tint, isActive: status.isActive)
-
-                                Text(status.label)
-                                    .font(LAMFont.micro(8.5))
-                                    .tracking(1.2)
-                                    .textCase(.uppercase)
-                                    .foregroundStyle(LAMColor.textTertiary)
-                                    .lineLimit(1)
-                                    .contentTransition(.opacity)
-                            }
-                            .animation(.easeOut(duration: 0.2), value: status.label)
-                        }
-                        .accessibilityElement(children: .combine)
+                        modelSwitcher
                     }
 
                     ToolbarItemGroup(placement: .primaryAction) {
@@ -636,27 +625,94 @@ struct ContentView: View {
         .accessibilityLabel(String(localized: "Прокрутить вниз"))
     }
 
-    // MARK: - Status
+    // MARK: - Model switcher
 
-    private struct Status {
-        let label: String
-        let tint: Color
-        let isActive: Bool
+    /// Single press target for changing checkpoints: the short family name
+    /// and the live phase while the model works.
+    private var modelSwitcher: some View {
+        Button {
+            isInputFocused = false
+            library.refresh()
+            showsModelPicker = true
+        } label: {
+            HStack(spacing: 6) {
+                StatusDot(color: phaseDotColor, isActive: phaseStyle.isActive)
+
+                Text(modelTitle)
+                    .font(LAMFont.label(12))
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .layoutPriority(1)
+                    .contentTransition(.opacity)
+
+                if let phaseCaption {
+                    Text(phaseCaption)
+                        .font(LAMFont.body(10.5))
+                        .foregroundStyle(
+                            model.phase.isFailure ? LAMColor.danger : LAMColor.textTertiary
+                        )
+                        .lineLimit(1)
+                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                }
+
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundStyle(LAMColor.textTertiary)
+            }
+            .animation(.easeOut(duration: 0.22), value: phaseCaption)
+            .animation(.easeOut(duration: 0.22), value: phaseDotColor)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(ModelSwitcherButtonStyle())
+        .animation(.smooth(duration: 0.28), value: model.variant.id)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Модель \(model.variant.title), \(phaseStyle.label)"))
+        .accessibilityHint(String(localized: "Выбрать другую модель"))
+        .help(String(localized: "Сменить модель"))
     }
 
-    private var status: Status {
+    private var modelTitle: String {
+        ModelCatalog.family(for: model.variant)?.title ?? model.variant.title
+    }
+
+    /// At rest the family name says enough; the phase appears only while the
+    /// model is busy or failed.
+    private var phaseCaption: String? {
         if model.isGenerating {
-            return Status(label: String(localized: "думает"), tint: LAMColor.signal, isActive: true)
+            return String(localized: "отвечает")
         }
+
         switch model.phase {
-        case .idle:
-            return Status(label: String(localized: "ожидание"), tint: LAMColor.textTertiary, isActive: false)
-        case .downloading, .loading:
-            return Status(label: String(localized: "загрузка"), tint: LAMColor.signal, isActive: true)
+        case .downloading(let progress):
+            return "\(Int(progress * 100))%"
+        case .loading:
+            return String(localized: "загрузка")
         case .failed:
-            return Status(label: String(localized: "ошибка"), tint: LAMColor.warning, isActive: false)
-        case .ready:
-            return Status(label: String(localized: "готова"), tint: LAMColor.signal.opacity(0.85), isActive: false)
+            return String(localized: "ошибка")
+        case .idle, .ready:
+            return nil
+        }
+    }
+
+    private var phaseStyle: ModelPhaseStyle {
+        ModelPhaseStyle(phase: model.phase, isGenerating: model.isGenerating)
+    }
+
+    private var phaseDotColor: Color {
+        model.isGenerating ? LAMColor.signal : phaseStyle.dot
+    }
+
+    /// Which full-screen state the shell shows. Progress ticks keep their own
+    /// animation; only swapping between setup and chat fades.
+    private var containerScreen: String {
+        switch model.phase {
+        case .downloading(let progress) where progress > 0 && progress < 1:
+            "download"
+        case .failed:
+            "failure"
+        default:
+            "chat"
         }
     }
 
@@ -741,6 +797,23 @@ struct ContentView: View {
         } else {
             proxy.scrollTo(bottomID, anchor: .bottom)
         }
+    }
+}
+
+// MARK: - Toolbar chrome
+
+/// Quiet press feedback for the title control: no chrome until touched.
+private struct ModelSwitcherButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background {
+                Capsule()
+                    .fill(LAMColor.surfaceMuted.opacity(configuration.isPressed ? 1 : 0))
+            }
+            .contentShape(Capsule())
+            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
     }
 }
 
