@@ -8,6 +8,7 @@ struct ModelRow: View {
     let isSelectionEnabled: Bool
     let canDelete: Bool
     let canDownload: Bool
+    let accent: Color
     let onSelect: () -> Void
     let onDownload: () -> Void
     let onDelete: () -> Void
@@ -27,7 +28,7 @@ struct ModelRow: View {
                         HStack(spacing: 6) {
                             Text(variant.shortTitle)
                                 .font(.callout.weight(.semibold))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(variant.isOptiQ ? accent : Color.primary)
 
                             if variant.isRecommended {
                                 Text("Рекомендуем")
@@ -35,9 +36,9 @@ struct ModelRow: View {
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
                                     .background(
-                                        Color.accentColor.opacity(0.12), in: Capsule()
+                                        accent.opacity(0.12), in: Capsule()
                                     )
-                                    .foregroundStyle(.tint)
+                                    .foregroundStyle(accent)
                             }
 
                             if variant.isHeavy {
@@ -49,14 +50,22 @@ struct ModelRow: View {
                             }
                         }
 
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(variant.note)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+
+                            Text("\(variant.approximateSize) · \(stateLabel)")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                        }
 
                         if case .downloading(let progress) = state {
                             ProgressView(value: progress)
-                                .tint(.accentColor)
+                                .tint(accent)
                                 .frame(maxWidth: 210)
                                 .padding(.top, 2)
                         }
@@ -78,14 +87,33 @@ struct ModelRow: View {
         .padding(.vertical, 9)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.08) : Color.clear)
+                .fill(isSelected ? accent.opacity(0.08) : Color.clear)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    isSelected ? Color.accentColor.opacity(0.22) : Color.clear,
+                    isSelected ? accent.opacity(0.22) : Color.clear,
                     lineWidth: 0.5)
         )
+        .contextMenu {
+            Link(destination: variant.hfURL) {
+                Label("Открыть на Hugging Face", systemImage: "arrow.up.right")
+            }
+
+            if isDownloaded {
+                if !isSelected {
+                    Button("Выбрать") {
+                        onSelect()
+                    }
+                    .disabled(!isSelectionEnabled)
+                }
+
+                Button("Удалить", role: .destructive) {
+                    onDelete()
+                }
+                .disabled(!canDelete)
+            }
+        }
     }
 
     @ViewBuilder
@@ -93,7 +121,7 @@ struct ModelRow: View {
         if isSelected {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(accent)
         } else if isDownloaded {
             Image(systemName: "circle")
                 .font(.title3)
@@ -147,7 +175,7 @@ struct ModelRow: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-        .tint(.accentColor)
+        .tint(accent)
         .disabled(!canDownload)
         .accessibilityLabel("Скачать \(variant.title)")
     }
@@ -175,10 +203,6 @@ struct ModelRow: View {
             return true
         }
         return false
-    }
-
-    private var detail: String {
-        "\(variant.note) · \(variant.approximateSize) · \(stateLabel)"
     }
 
     private var stateLabel: String {

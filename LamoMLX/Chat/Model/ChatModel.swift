@@ -35,6 +35,9 @@ final class ChatModel {
     var isStopping = false
     /// True once a download was attempted, so a failure can offer "Continue".
     var hasStartedDownload = false
+    /// All weight files arrived; a later failure is a load/OOM error rather
+    /// than an interrupted download.
+    var downloadCompleted = false
     /// Bumped whenever streamed text is published. The conversation view uses
     /// this as the single auto-scroll trigger for streaming updates.
     var scrollTick = 0
@@ -74,6 +77,9 @@ final class ChatModel {
     /// stopped or failed. The next prompt rebuilds it before generating.
     var sessionDirty = false
     var settingsApplyTask: Task<Void, Never>?
+    /// Debounced write of the settings draft; typing must not hit UserDefaults
+    /// on every character.
+    var settingsSaveTask: Task<Void, Never>?
     /// A saved chat could not be restored into the live session. Shown as an
     /// alert; the previous, consistent conversation stays open.
     var sessionErrorMessage: String?

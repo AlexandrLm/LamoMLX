@@ -26,10 +26,11 @@ struct ModelCatalogTests {
     }
 
     @Test func precisionsCoverThePublishedCheckpoints() {
-        let expected = ["4-bit", "OptiQ 4-bit", "5-bit", "6-bit", "8-bit", "BF16"]
-        for family in ModelCatalog.families {
-            #expect(family.variants.map(\.shortTitle) == expected)
-        }
+        let text = ["4-bit", "OptiQ 4-bit", "5-bit", "6-bit", "8-bit", "BF16"]
+        let vision = ["OptiQ 4-bit", "4-bit", "5-bit", "6-bit", "8-bit", "BF16"]
+
+        #expect(ModelCatalog.families[0].variants.map(\.shortTitle) == text)
+        #expect(ModelCatalog.families[1].variants.map(\.shortTitle) == vision)
     }
 
     @Test func everyVariantLinksBackToHuggingFace() {

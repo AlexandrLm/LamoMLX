@@ -7,8 +7,27 @@ extension ChatModel {
         let sanitized = newSettings.sanitized()
         guard sanitized != settings else { return }
         settings = sanitized
-        sanitized.save()
         settingsNeedApply = true
+        scheduleSettingsSave()
+    }
+
+    /// Coalesces keystrokes and slider ticks into one write.
+    private func scheduleSettingsSave() {
+        settingsSaveTask?.cancel()
+        settingsSaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let self else { return }
+            self.settings.save()
+            self.settingsSaveTask = nil
+        }
+    }
+
+    /// Writes the latest draft before the screen closes so a quick dismissal
+    /// cannot lose the last edit.
+    func flushSettingsSave() {
+        settingsSaveTask?.cancel()
+        settingsSaveTask = nil
+        settings.save()
     }
 
     /// Applies pending generation parameters without reloading model weights.

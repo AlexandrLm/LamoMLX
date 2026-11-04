@@ -139,16 +139,23 @@ nonisolated enum WeatherTool {
         value.formatted(.number.precision(.fractionLength(0...1)))
     }
 
-    private static func shortDate(_ iso: String) -> String {
+    private static let dateParser: DateFormatter = {
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.dateFormat = "yyyy-MM-dd"
-        guard let date = parser.date(from: iso) else { return iso }
+        return parser
+    }()
 
+    private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ru_RU")
         formatter.dateFormat = "d MMM"
-        return formatter.string(from: date)
+        return formatter
+    }()
+
+    private static func shortDate(_ iso: String) -> String {
+        guard let date = dateParser.date(from: iso) else { return iso }
+        return dateFormatter.string(from: date)
     }
 
     nonisolated private struct GeocodeResponse: Decodable {

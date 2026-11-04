@@ -4,42 +4,22 @@ import Foundation
 nonisolated enum WebText {
     static func clean(_ text: String) -> String {
         var result = text
-        result = result.replacingOccurrences(
-            of: "(?is)<(script|style|noscript|svg|head)[^>]*>.*?</\\1>",
-            with: " ",
-            options: .regularExpression
+        result = replacing(
+            result,
+            pattern: #"(?is)<(script|style|noscript|svg|head)[^>]*>.*?</\1>"#,
+            with: " "
         )
-        result = result.replacingOccurrences(
-            of: "(?i)<br\\s*/?>",
-            with: "\n",
-            options: .regularExpression
+        result = replacing(result, pattern: #"(?i)<br\s*/?>"#, with: "\n")
+        result = replacing(
+            result,
+            pattern: #"(?i)</(p|div|li|h[1-6]|tr|section|article|blockquote)>"#,
+            with: "\n"
         )
-        result = result.replacingOccurrences(
-            of: "(?i)</(p|div|li|h[1-6]|tr|section|article|blockquote)>",
-            with: "\n",
-            options: .regularExpression
-        )
-        result = result.replacingOccurrences(
-            of: "(?s)<[^>]+>",
-            with: " ",
-            options: .regularExpression
-        )
+        result = replacing(result, pattern: #"(?s)<[^>]+>"#, with: " ")
         result = decodeEntities(result)
-        result = result.replacingOccurrences(
-            of: "[\\t\\u00A0 ]+",
-            with: " ",
-            options: .regularExpression
-        )
-        result = result.replacingOccurrences(
-            of: "\\n[ \\t]*\\n+",
-            with: "\n\n",
-            options: .regularExpression
-        )
-        result = result.replacingOccurrences(
-            of: "[ \\t]+\\n",
-            with: "\n",
-            options: .regularExpression
-        )
+        result = replacing(result, pattern: #"[\t\u00A0 ]+"#, with: " ")
+        result = replacing(result, pattern: #"\n[ \t]*\n+"#, with: "\n\n")
+        result = replacing(result, pattern: #"[ \t]+\n"#, with: "\n")
         return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -49,12 +29,7 @@ nonisolated enum WebText {
     }
 
     static func captures(in text: String, pattern: String) -> [[String]] {
-        guard
-            let regex = try? NSRegularExpression(
-                pattern: pattern,
-                options: [.caseInsensitive, .dotMatchesLineSeparators]
-            )
-        else { return [] }
+        guard let regex = regexes.regex(pattern) else { return [] }
 
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         return regex.matches(in: text, range: range).map { match in
@@ -65,6 +40,16 @@ nonisolated enum WebText {
                 return String(text[range])
             }
         }
+    }
+
+    private static let regexes = RegexCache()
+
+    private static func replacing(
+        _ text: String, pattern: String, with template: String
+    ) -> String {
+        guard let regex = regexes.regex(pattern) else { return text }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
     }
 
     private static func decodeEntities(_ text: String) -> String {
@@ -83,11 +68,9 @@ nonisolated enum WebText {
             result = result.replacingOccurrences(of: entity, with: replacement)
         }
 
-        guard
-            let regex = try? NSRegularExpression(
-                pattern: "&#(x[0-9A-Fa-f]+|[0-9]+);"
-            )
-        else { return result }
+        guard let regex = regexes.regex("&#(x[0-9A-Fa-f]+|[0-9]+);") else {
+            return result
+        }
 
         let source = result as NSString
         let matches = regex.matches(
@@ -108,5 +91,34 @@ nonisolated enum WebText {
             result.replaceSubrange(range, with: String(Character(scalar)))
         }
         return result
+    }
+}
+
+/// The same handful of patterns is compiled for every page; keep them once.
+/// Tool calls run one at a time, but the lock also covers concurrent previews
+/// and smoke tests.
+private final class RegexCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: NSRegularExpression] = [:]
+
+    func regex(_ pattern: String) -> NSRegularExpression? {
+        lock.lock()
+        if let cached = values[pattern] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        guard
+            let regex = try? NSRegularExpression(
+                pattern: pattern,
+                options: [.caseInsensitive, .dotMatchesLineSeparators]
+            )
+        else { return nil }
+
+        lock.lock()
+        values[pattern] = regex
+        lock.unlock()
+        return regex
     }
 }

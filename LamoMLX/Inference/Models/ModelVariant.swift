@@ -158,7 +158,7 @@ nonisolated extension ModelVariant {
         shortTitle: "OptiQ 4-bit",
         note: "Смешанная точность",
         approximateSize: "≈ 1,7 ГБ",
-        weightsBytes: 1_707_066_432,
+        weightsBytes: 1_689_158_174,
         supportsImages: true,
         isRecommended: true,
         isOptiQ: true,
@@ -239,9 +239,10 @@ nonisolated enum ModelCatalog {
             title: "LFM3-1.7B",
             tagline: "Текстовая модель для локальных агентов",
             summary:
-                "1,73B параметров и три-гибридная архитектура: 13 свёрточных слоёв, "
-                + "5 скользящих и 6 глобальных attention. Контекст 256K, вызовы "
-                + "инструментов и структурированный вывод. В 4-bit занимает около 1 ГБ.",
+                "1,73B параметров и гибридная архитектура из трёх типов слоёв: "
+                + "13 свёрточных, 5 скользящих и 6 глобальных attention. Контекст "
+                + "256K, вызовы инструментов и структурированный вывод. В 4-bit "
+                + "занимает около 1 ГБ.",
             parameters: "1,73B",
             context: "256K",
             capability: "Текст",

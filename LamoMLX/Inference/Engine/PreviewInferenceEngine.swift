@@ -30,7 +30,16 @@
                     try? await Task.sleep(for: .milliseconds(400))
                     continuation.yield(
                         .text("Это ответ фейкового движка. MLX в превью не загружается."))
-                    continuation.yield(.info(tokensPerSecond: 42))
+                    continuation.yield(
+                        .info(
+                            InferenceInfo(
+                                tokensPerSecond: 42,
+                                promptTokens: 0,
+                                generatedTokens: 12,
+                                stopReason: .stop
+                            )
+                        )
+                    )
                     continuation.finish()
                 }
                 continuation.onTermination = { @Sendable _ in

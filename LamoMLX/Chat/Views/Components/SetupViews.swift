@@ -36,7 +36,7 @@ struct ModelPreparingRow: View {
         HStack(spacing: 8) {
             ProgressView()
                 .controlSize(.mini)
-            Text("Думает…")
+            Text("Загружаю модель…")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }

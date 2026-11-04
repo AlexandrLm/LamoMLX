@@ -69,7 +69,7 @@ final class MarkdownParseCache {
     private static func stableEnd(in text: String, from start: String.Index) -> String.Index {
         var index = start
         var lineStart = start
-        var inFence = false
+        var openFence: String?
         var candidate = start
 
         while index < text.endIndex {
@@ -79,9 +79,14 @@ final class MarkdownParseCache {
             }
 
             let line = text[lineStart..<index].trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("```") || line.hasPrefix("~~~") {
-                inFence.toggle()
-            } else if line.isEmpty, !inFence {
+            if let fence = openFence {
+                // Only the same marker, at least as long, closes the block.
+                if MarkdownParser.isFenceClosing(line, fence: fence) {
+                    openFence = nil
+                }
+            } else if let fence = MarkdownParser.fenceOpening(line) {
+                openFence = fence
+            } else if line.isEmpty {
                 candidate = text.index(after: index)
             }
 

@@ -15,6 +15,9 @@ import MLXVLM
 actor InferenceEngine: InferenceEngineProtocol {
     private var container: ModelContainer?
     private(set) var session: ChatSession?
+    /// The checkpoint the live session was built from, so a second `load`
+    /// cannot silently keep an older model.
+    private var loadedModelID: String?
     private var isGenerating = false
     /// Benchmark sessions opt out of network tools and automatic link reading.
     private var toolsEnabled = true
@@ -31,7 +34,16 @@ actor InferenceEngine: InferenceEngineProtocol {
         toolsEnabled: Bool,
         progress: @Sendable @escaping (Double) -> Void
     ) async throws {
-        guard session == nil else { return }
+        if let loadedModelID {
+            guard loadedModelID == model.id else {
+                throw InferenceError.alreadyLoaded
+            }
+            // Same weights: rebuild the session with the new parameters and
+            // history instead of returning as if they had been applied.
+            self.toolsEnabled = toolsEnabled
+            try await apply(settings: settings, history: history)
+            return
+        }
         self.toolsEnabled = toolsEnabled
 
         // The default buffer pool is sized for a desktop GPU. Phones have far
@@ -53,6 +65,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                 self.container = container
                 self.session = makeSession(
                     container: container, settings: settings, history: history)
+                self.loadedModelID = model.id
                 return
             }
         #endif
@@ -83,6 +96,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         }
         self.container = container
         self.session = makeSession(container: container, settings: settings, history: history)
+        self.loadedModelID = model.id
     }
 
     /// Rebuilds the session with new sampling parameters. The model weights
@@ -130,6 +144,23 @@ actor InferenceEngine: InferenceEngineProtocol {
             data: data, options: [.applyOrientationProperty: true])
         else { return nil }
         return .ciImage(image)
+    }
+
+    /// Maps the MLX completion report into the app's own value type so the
+    /// protocol and UI stay independent of MLX.
+    private static func inferenceInfo(from info: GenerateCompletionInfo) -> InferenceInfo {
+        InferenceInfo(
+            tokensPerSecond: info.tokensPerSecond,
+            promptTokens: info.promptTokenCount,
+            generatedTokens: info.generationTokenCount,
+            stopReason: {
+                switch info.stopReason {
+                case .stop: return .stop
+                case .length: return .length
+                case .cancelled: return .cancelled
+                }
+            }()
+        )
     }
 
     private func makeParameters(_ settings: GenerationSettings) -> GenerateParameters {
@@ -299,7 +330,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                 case .chunk(let chunk):
                     continuation.yield(.text(chunk))
                 case .info(let info):
-                    continuation.yield(.info(tokensPerSecond: info.tokensPerSecond))
+                    continuation.yield(.info(Self.inferenceInfo(from: info)))
                 default:
                     break
                 }
@@ -347,6 +378,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         await waitUntilIdle()
         session = nil
         container = nil
+        loadedModelID = nil
         // MLX keeps a pool of GPU buffers outside Swift's object graph; dropping
         // the session and container is not enough to return that memory.
         Memory.clearCache()

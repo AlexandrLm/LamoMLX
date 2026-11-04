@@ -15,10 +15,13 @@ struct ChatSidebarView: View {
     @State private var showsDeleteConfirmation = false
 
     var body: some View {
+        // Compute the filtered groups once per body instead of in both the
+        // empty-state check and the ForEach.
+        let groups = groups
         VStack(spacing: 0) {
             header
             searchRow
-            chatList
+            chatList(groups)
             footer
         }
         .background(Color.sidebarBackground.ignoresSafeArea())
@@ -128,7 +131,7 @@ struct ChatSidebarView: View {
 
     // MARK: - List
 
-    private var chatList: some View {
+    private func chatList(_ groups: [ConversationGroup]) -> some View {
         List {
             if groups.isEmpty {
                 emptyState

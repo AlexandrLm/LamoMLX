@@ -22,6 +22,11 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var endedWithoutAnswer: Bool
     /// Generation speed reported by the engine at the end of the turn.
     var tokensPerSecond: Double?
+    /// Why the engine stopped, when it reported a reason. `.length` marks an
+    /// answer that hit the token budget even if it already contains text.
+    var stopReason: InferenceInfo.StopReason?
+    /// Tokens generated in this turn, when the engine reported them.
+    var generatedTokens: Int?
     /// Tool calls made while producing this answer.
     var toolActivities: [ToolActivity]
     /// Images attached to a user message, in the order they were added.
@@ -36,6 +41,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         isStreaming: Bool = false,
         endedWithoutAnswer: Bool = false,
         tokensPerSecond: Double? = nil,
+        stopReason: InferenceInfo.StopReason? = nil,
+        generatedTokens: Int? = nil,
         toolActivities: [ToolActivity] = [],
         images: [ChatImage] = []
     ) {
@@ -47,6 +54,8 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         self.isStreaming = isStreaming
         self.endedWithoutAnswer = endedWithoutAnswer
         self.tokensPerSecond = tokensPerSecond
+        self.stopReason = stopReason
+        self.generatedTokens = generatedTokens
         self.toolActivities = toolActivities
         self.images = images
     }

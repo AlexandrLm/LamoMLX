@@ -175,7 +175,9 @@ struct ContentView: View {
                 case .failed(let message):
                     ModelErrorView(
                         message: message,
-                        canResume: model.hasStartedDownload
+                        // Resume only an interrupted download; after the files
+                        // arrived the failure came from loading them.
+                        canResume: model.hasStartedDownload && !model.downloadCompleted
                     ) {
                         model.retry()
                     }

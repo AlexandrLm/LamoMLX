@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## О проекте
 
-LamoMLX — нативное SwiftUI-приложение для iOS 27 и macOS 27, которое запускает LFM3 1.7B и LFM3-VL 2B локально через MLX Swift. Серверного бэкенда нет: веса скачиваются с Hugging Face в кэш, inference и история чатов остаются на устройстве. Пользовательские строки и README — на русском, комментарии в коде — на английском.
+LamoMLX — нативное SwiftUI-приложение для iOS 27, которое запускает LFM3 1.7B и LFM3-VL 2B локально через MLX Swift. Серверного бэкенда нет: веса скачиваются с Hugging Face в кэш, inference и история чатов остаются на устройстве. Пользовательские строки и README — на русском, комментарии в коде — на английском.
 
 Главное ограничение: **iOS Simulator не поддерживает Metal-функции, нужные MLX.** Приложение можно собрать и запустить под симулятор для проверки UI, но загрузка модели завершится ошибкой. Реальная проверка inference — только macOS или физическое iOS-устройство.
 
@@ -77,7 +77,7 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 ### Ключевые инварианты
 
 - **MLX-состояние живёт только внутри actor `InferenceEngine`.** UI не трогает MLX-типы. Протокол, события и `ConversationTurn` не зависят от MLX — это позволяет подменять движок в preview, тестах и бенчмарке.
-- `stream` отдаёт `AsyncThrowingStream<InferenceEvent>`; события: `.reasoning`, `.text`, `.info(tokensPerSecond:)`, `.tool(ToolActivity)`. `ChatModel.startGeneration` коалесцирует чанки раз в 40 мс, инкрементит `scrollTick` для автоскролла и защищает состояние через `currentRunID`, чтобы завершившаяся старая задача не сбросила состояние новой.
+- `stream` отдаёт `AsyncThrowingStream<InferenceEvent>`; события: `.reasoning`, `.text`, `.info(InferenceInfo)` (скорость, prompt/generated токены и `stopReason`), `.tool(ToolActivity)`. `ChatModel.startGeneration` коалесцирует чанки раз в 40 мс, инкрементит `scrollTick` для автоскролла и защищает состояние через `currentRunID`, чтобы завершившаяся старая задача не сбросила состояние новой.
 - `InferenceEngine.load` идемпотентен: уже открытая сессия не перезагружается. `apply(settings:history:)` пересобирает `ChatSession` на тех же весах (новые параметры, KV-кэш и история) и бросает `.busy`, если идёт генерация. `unload()` обнуляет сессию и контейнер и обязательно вызывает `Memory.clearCache()` — без этого MLX не возвращает память GPU.
 - **Stop кооперативный.** `ChatModel.stop()` только отменяет task; `isGenerating`/`isStopping` сбрасывает сама задача в `finishStreaming`. Не сбрасывайте эти флаги вручную из UI.
 - **История** — JSON в `Application Support/LamoMLX/conversations.json`, запись после каждого хода. Открытый чат реплеится в новую `ChatSession` через `ConversationTurn`; reasoning в контекст не попадает (модельные шаблоны всё равно вырезают старые мысли). Старый одиночный `conversation.json` мигрируется один раз.

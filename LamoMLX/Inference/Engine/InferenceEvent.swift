@@ -47,17 +47,32 @@ extension ToolActivity {
     }
 }
 
+/// End-of-turn statistics reported by the engine, detached from MLX types.
+nonisolated struct InferenceInfo: Equatable, Sendable {
+    nonisolated enum StopReason: String, Sendable, Equatable {
+        case stop
+        case length
+        case cancelled
+    }
+
+    let tokensPerSecond: Double
+    let promptTokens: Int
+    let generatedTokens: Int
+    let stopReason: StopReason
+}
+
 /// Events a generation stream can produce, independent of MLX types.
 nonisolated enum InferenceEvent: Sendable, Equatable {
     case reasoning(String)
     case text(String)
-    case info(tokensPerSecond: Double)
+    case info(InferenceInfo)
     case tool(ToolActivity)
 }
 
 nonisolated enum InferenceError: LocalizedError, Sendable {
     case notLoaded
     case busy
+    case alreadyLoaded
 
     var errorDescription: String? {
         switch self {
@@ -65,6 +80,8 @@ nonisolated enum InferenceError: LocalizedError, Sendable {
             "Модель ещё не загружена."
         case .busy:
             "Модель уже отвечает."
+        case .alreadyLoaded:
+            "Уже загружена другая модель. Выгрузите её перед загрузкой новой."
         }
     }
 }

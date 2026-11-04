@@ -90,6 +90,7 @@ extension ChatModel {
             guard let self else { return }
 
             var tokensPerSecond: Double?
+            var latestInfo: InferenceInfo?
             var wasCancelled = false
 
             // A stopped, failed or superseded turn left the engine session out
@@ -168,8 +169,9 @@ extension ChatModel {
                     case .text(let chunk):
                         pendingText += chunk
                         flushIfNeeded()
-                    case .info(let speed):
-                        tokensPerSecond = speed
+                    case .info(let info):
+                        latestInfo = info
+                        tokensPerSecond = info.tokensPerSecond
                     case .tool(let activity):
                         self.updateToolActivity(activity, in: assistantID)
                     }
@@ -193,7 +195,8 @@ extension ChatModel {
                 assistantID: assistantID,
                 cancelled: wasCancelled,
                 tokensPerSecond: tokensPerSecond,
-                energyStart: energyStart
+                energyStart: energyStart,
+                info: latestInfo
             )
         }
     }
@@ -241,7 +244,8 @@ extension ChatModel {
         assistantID: UUID,
         cancelled: Bool,
         tokensPerSecond: Double?,
-        energyStart: EnergySnapshot
+        energyStart: EnergySnapshot,
+        info: InferenceInfo? = nil
     ) {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
@@ -256,7 +260,9 @@ extension ChatModel {
 
         if let index = messages.firstIndex(where: { $0.id == assistantID }) {
             messages[index].isStreaming = false
-            messages[index].tokensPerSecond = tokensPerSecond
+            messages[index].tokensPerSecond = info?.tokensPerSecond ?? tokensPerSecond
+            messages[index].stopReason = info?.stopReason
+            messages[index].generatedTokens = info?.generatedTokens
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
             // that only reasoned or ran tools still has something to show.

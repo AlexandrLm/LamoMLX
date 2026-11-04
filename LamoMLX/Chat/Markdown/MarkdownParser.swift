@@ -55,11 +55,10 @@ enum MarkdownParser {
 
             // Fenced code. Everything after the opening fence belongs to it
             // until a matching fence appears.
-            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+            if let fence = fenceOpening(trimmed) {
                 flushParagraph()
 
-                let fence = String(trimmed.prefix(3))
-                let info = String(trimmed.dropFirst(3))
+                let info = String(trimmed.dropFirst(fence.count))
                     .trimmingCharacters(in: .whitespaces)
                 let language = info
                     .split(whereSeparator: { $0.isWhitespace })
@@ -70,7 +69,7 @@ enum MarkdownParser {
                 var code: [String] = []
                 while index < lines.count {
                     let candidate = lines[index].trimmingCharacters(in: .whitespaces)
-                    if candidate.hasPrefix(fence) {
+                    if isFenceClosing(candidate, fence: fence) {
                         index += 1
                         break
                     }
@@ -234,6 +233,22 @@ enum MarkdownParser {
         return (hashes, text)
     }
 
+    /// The full run of backticks or tildes that opens a fence. The closing
+    /// line has to use the same marker and be at least as long.
+    static func fenceOpening(_ line: String) -> String? {
+        guard let marker = line.first, marker == "`" || marker == "~" else { return nil }
+        let run = line.prefix { $0 == marker }
+        guard run.count >= 3 else { return nil }
+        return String(run)
+    }
+
+    static func isFenceClosing(_ line: String, fence: String) -> Bool {
+        guard let marker = fence.first else { return false }
+        let run = line.prefix { $0 == marker }
+        guard run.count >= fence.count else { return false }
+        return line.dropFirst(run.count).trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     private static func listItem(_ line: String) -> ParsedListItem? {
         for marker in ["- ", "* ", "+ ", "• "] {
             guard line.hasPrefix(marker) else { continue }
@@ -263,10 +278,33 @@ enum MarkdownParser {
     private static func tableCells(_ line: String) -> [String] {
         var content = line.trimmingCharacters(in: .whitespaces)
         if content.hasPrefix("|") { content.removeFirst() }
-        if content.hasSuffix("|") { content.removeLast() }
-        return content
-            .split(separator: "|", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+        if content.hasSuffix("|"), !content.hasSuffix("\\|") { content.removeLast() }
+
+        // Split on unescaped pipes only: `\|` is a literal pipe inside a cell.
+        var cells: [String] = []
+        var current = ""
+        var escaped = false
+        for character in content {
+            if escaped {
+                if character == "|" {
+                    current.append("|")
+                } else {
+                    current.append("\\")
+                    current.append(character)
+                }
+                escaped = false
+            } else if character == "\\" {
+                escaped = true
+            } else if character == "|" {
+                cells.append(current.trimmingCharacters(in: .whitespaces))
+                current = ""
+            } else {
+                current.append(character)
+            }
+        }
+        if escaped { current.append("\\") }
+        cells.append(current.trimmingCharacters(in: .whitespaces))
+        return cells
     }
 
     private static func tableAlignments(_ line: String) -> [MarkdownTableAlignment]? {

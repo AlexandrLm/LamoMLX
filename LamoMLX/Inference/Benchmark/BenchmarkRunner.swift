@@ -24,6 +24,10 @@ final class BenchmarkRunner {
     private(set) var currentCaseTitle = ""
     private(set) var completedSteps = 0
     private(set) var totalSteps = 0
+    /// The checkpoint is being loaded for the current model. A multi-gigabyte
+    /// load otherwise looks like a frozen run.
+    private(set) var isLoadingModel = false
+    private(set) var modelLoadProgress: Double = 0
 
     private let engine: any InferenceEngineProtocol
     private var runTask: Task<Void, Never>?
@@ -51,6 +55,8 @@ final class BenchmarkRunner {
         results = []
         completedSteps = 0
         totalSteps = models.count * Self.cases.count
+        isLoadingModel = false
+        modelLoadProgress = 0
         phase = .running
 
         runTask = Task { [weak self] in
@@ -63,6 +69,15 @@ final class BenchmarkRunner {
         guard isRunning else { return }
         phase = .stopping
         runTask?.cancel()
+    }
+
+    /// Cancels and waits until the engine has unloaded the checkpoint. Leaving
+    /// the screen must not let a benchmark load race the chat model.
+    func stopAndWait() async {
+        guard let task = runTask else { return }
+        phase = .stopping
+        task.cancel()
+        await task.value
     }
 
     private func run(models: [ModelVariant]) async {
@@ -83,6 +98,8 @@ final class BenchmarkRunner {
 
     private func runOne(_ model: ModelVariant) async {
         currentCaseTitle = ""
+        isLoadingModel = true
+        modelLoadProgress = 0
         let clock = ContinuousClock()
         let loadStart = clock.now
 
@@ -94,9 +111,17 @@ final class BenchmarkRunner {
                 settings: Self.settings,
                 history: [],
                 toolsEnabled: false,
-                progress: { _ in }
+                progress: { [weak self] fraction in
+                    Task { @MainActor [weak self] in
+                        self?.modelLoadProgress = fraction
+                    }
+                }
             )
         } catch {
+            isLoadingModel = false
+            // A failed load skips every case for this model, so advance the
+            // progress by the whole model block instead of leaving it behind.
+            completedSteps += Self.cases.count
             let loadSeconds = Self.seconds(loadStart.duration(to: clock.now))
             if !Task.isCancelled {
                 results.append(
@@ -117,6 +142,7 @@ final class BenchmarkRunner {
             return
         }
 
+        isLoadingModel = false
         let loadSeconds = Self.seconds(loadStart.duration(to: clock.now))
         if Task.isCancelled {
             await engine.unload()
@@ -148,8 +174,8 @@ final class BenchmarkRunner {
                     case .text(let chunk):
                         if firstEvent == nil { firstEvent = clock.now }
                         answer += chunk
-                    case .info(let tokensPerSecond):
-                        speed = tokensPerSecond
+                    case .info(let info):
+                        speed = info.tokensPerSecond
                     case .tool:
                         break
                     }

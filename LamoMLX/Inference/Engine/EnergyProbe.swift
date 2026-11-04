@@ -91,7 +91,9 @@ enum EnergyProbe {
     private static func batteryLevel() -> Double? {
         #if os(iOS)
             let device = UIDevice.current
+            let wasEnabled = device.isBatteryMonitoringEnabled
             device.isBatteryMonitoringEnabled = true
+            defer { device.isBatteryMonitoringEnabled = wasEnabled }
             let level = Double(device.batteryLevel)
             return level >= 0 ? level : nil
         #else

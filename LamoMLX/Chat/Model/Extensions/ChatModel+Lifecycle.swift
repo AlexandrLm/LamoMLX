@@ -85,6 +85,7 @@ extension ChatModel {
 
         offersDownloadResume = false
         settingsNeedApply = false
+        downloadCompleted = false
         phase = .downloading(0)
 
         #if targetEnvironment(simulator)
@@ -167,7 +168,12 @@ extension ChatModel {
     func updateDownloadProgress(_ fraction: Double) {
         switch phase {
         case .downloading:
-            phase = fraction >= 1 ? .loading : .downloading(fraction)
+            if fraction >= 1 {
+                downloadCompleted = true
+                phase = .loading
+            } else {
+                phase = .downloading(fraction)
+            }
         default:
             break
         }

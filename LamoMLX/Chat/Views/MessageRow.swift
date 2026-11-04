@@ -103,12 +103,12 @@ struct MessageRow: View {
                 errorNotice(errorMessage)
             }
 
-            if message.endedWithoutAnswer {
+            if message.endedWithoutAnswer || message.stopReason == .length {
                 truncationNotice
             }
 
             if !message.text.isEmpty, let tokensPerSecond = message.tokensPerSecond {
-                Text("\(tokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с")
+                Text(speedCaption(tokensPerSecond))
                     .font(.caption2)
                     .monospacedDigit()
                     .foregroundStyle(.tertiary)
@@ -159,9 +159,22 @@ struct MessageRow: View {
         )
     }
 
+    private func speedCaption(_ tokensPerSecond: Double) -> String {
+        let speed = tokensPerSecond.formatted(.number.precision(.fractionLength(1)))
+        if let generated = message.generatedTokens, generated > 0 {
+            return "\(speed) ток/с · \(generated) токенов"
+        }
+        return "\(speed) ток/с"
+    }
+
     private var truncationNotice: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Модель не успела дописать ответ", systemImage: "hourglass")
+            Label(
+                message.stopReason == .length
+                    ? "Ответ оборван по лимиту токенов"
+                    : "Модель не успела дописать ответ",
+                systemImage: message.stopReason == .length ? "scissors" : "hourglass"
+            )
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 

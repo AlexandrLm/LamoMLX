@@ -272,6 +272,9 @@ struct MetricsView: View {
             MetricRow(label: "Сообщений", value: model.messages.count.formatted())
             MetricRow(label: "Символов", value: textCharacterCount.formatted())
             MetricRow(label: "Токенов ≈", value: estimatedTokens.formatted())
+            if generatedTokenCount > 0 {
+                MetricRow(label: "Сгенерировано", value: generatedTokenCount.formatted())
+            }
             MetricRow(
                 label: "Системный промт",
                 value: "\(promptCharacterCount.formatted()) символов"
@@ -281,6 +284,11 @@ struct MetricsView: View {
 
     private var textCharacterCount: Int {
         model.messages.reduce(0) { $0 + $1.text.count }
+    }
+
+    /// Actual generated tokens summed over the turns that reported them.
+    private var generatedTokenCount: Int {
+        model.messages.compactMap(\.generatedTokens).reduce(0, +)
     }
 
     private var promptCharacterCount: Int {

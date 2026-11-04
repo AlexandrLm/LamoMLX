@@ -363,7 +363,7 @@ persistConversation()
 
 ## 4. P2 — надёжность, производительность, UX
 
-### [ ] P2-1. `InferenceEngine.load` молча игнорирует новые параметры
+### [x] P2-1. `InferenceEngine.load` молча игнорирует новые параметры
 
 **Где:** `LamoMLX/Inference/Engine/InferenceEngine.swift:20-26`.
 
@@ -372,7 +372,7 @@ persistConversation()
 фактически работает старая сессия. Нужно либо проверять совпадение конфигурации и пересоздавать
 сессию, либо бросать явную ошибку `alreadyLoaded`. Добавить тест на повторный `load` с другим ID.
 
-### [ ] P2-2. Потеря `stopReason` и token usage
+### [x] P2-2. Потеря `stopReason` и token usage
 
 **Где:** `LamoMLX/Inference/Engine/InferenceEngine.swift:229-238`, `LamoMLX/Inference/Engine/InferenceEvent.swift:51-55`,
 `ChatModel+Generation.swift:117-118,208-212`.
@@ -508,7 +508,7 @@ benchmark-движок не освободил память; добавить э
 - Для append использовать `messages.lastIndex`/словарь `id → index`; обновлять `scrollTick` только
   когда лента действительно привязана к низу (или перенести автопрокрутку в отдельный слой).
 
-### [ ] P2-8. Сайдбар пересчитывает поиск и группы несколько раз
+### [x] P2-8. Сайдбар пересчитывает поиск и группы несколько раз
 
 **Где:** `ChatSidebarView.swift:131-162,260-284`.
 
@@ -548,7 +548,7 @@ benchmark-движок не освободил память; добавить э
 отображения; решить, считать ли reasoning-only turn полноценным (если да — сохранять его, если нет —
 не показывать как отдельный ответ). Не хранить текст ошибок (см. P1-4).
 
-### [ ] P2-11. Мелкие дефекты Markdown-парсера
+### [x] P2-11. Мелкие дефекты Markdown-парсера
 
 **Где:** `MarkdownParser.swift:56-82,263-270`; `MarkdownParseCache.swift:69-93`.
 

@@ -31,7 +31,9 @@ struct BenchmarkView: View {
                 }
             }
             .onDisappear {
-                runner.stop()
+                // Wait for the benchmark engine to unload before the chat can
+                // load another checkpoint into the same memory.
+                Task { await runner.stopAndWait() }
             }
             .confirmationDialog(
                 "Выгрузить активную модель?",
@@ -174,9 +176,16 @@ struct BenchmarkView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    ProgressView(value: runner.progress)
+                    ProgressView(
+                        value: runner.isLoadingModel
+                            ? runner.modelLoadProgress : runner.progress
+                    )
 
-                    if !runner.currentCaseTitle.isEmpty {
+                    if runner.isLoadingModel {
+                        Text("Загрузка модели… \(Int(runner.modelLoadProgress * 100))%")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if !runner.currentCaseTitle.isEmpty {
                         Text(runner.currentCaseTitle)
                             .font(.caption)
                             .foregroundStyle(.secondary)

@@ -63,6 +63,7 @@ struct SettingsView: View {
                     model.updateSettings(newSettings)
                 }
                 .onDisappear {
+                    model.flushSettingsSave()
                     model.applySettingsIfNeeded()
                 }
                 .onChange(of: model.phase) { _, phase in
@@ -173,10 +174,22 @@ struct SettingsView: View {
     }
 
     private var busyLabel: String {
+        if model.isSwitchingVariant {
+            return "Переключаю модель…"
+        }
+        if model.isLoadingConversation {
+            return "Открываю чат…"
+        }
+        if model.settingsApplyTask != nil {
+            return "Применяю настройки…"
+        }
         if case .downloading = model.phase {
             return "Скачивание модели…"
         }
-        return "Загрузка модели в память…"
+        if case .loading = model.phase {
+            return "Загрузка модели в память…"
+        }
+        return "Подготовка модели…"
     }
 
     private var modelsFooter: String {
@@ -217,6 +230,13 @@ struct SettingsView: View {
             // first so deleting the cache cannot pull files out from under it.
             if variant.id == model.variant.id, model.isReady {
                 await model.releaseModel()
+                // The weights are memory-mapped from these files; deleting them
+                // while the model is still loaded can crash the app.
+                guard !model.isReady else {
+                    library.errorMessage =
+                        "Не удалось выгрузить модель из памяти — файлы не удалены."
+                    return
+                }
             }
 
             do {
@@ -388,9 +408,9 @@ struct SettingsView: View {
                 .font(.caption.weight(.medium))
             }
 
-            if draft.contextTokens > 32_768 {
+            if draft.estimatedKVCacheBytes > 1_500_000_000 {
                 Label(
-                    "Большой контекст может не поместиться в память телефона.",
+                    "KV-кэш займёт примерно \(size(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.",
                     systemImage: "exclamationmark.triangle"
                 )
                 .font(.caption)

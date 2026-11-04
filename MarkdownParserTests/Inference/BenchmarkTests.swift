@@ -125,7 +125,16 @@ private final class FakeBenchmarkEngine: InferenceEngineProtocol {
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             continuation.yield(.text(Self.answer(for: prompt)))
-            continuation.yield(.info(tokensPerSecond: 42))
+            continuation.yield(
+                .info(
+                    InferenceInfo(
+                        tokensPerSecond: 42,
+                        promptTokens: 0,
+                        generatedTokens: 8,
+                        stopReason: .stop
+                    )
+                )
+            )
             continuation.finish()
         }
     }

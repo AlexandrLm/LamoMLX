@@ -67,6 +67,7 @@ struct ModelFamilyCard: View {
                             canDelete: interactionEnabled
                                 && library.hasCachedData(variant),
                             canDownload: canStartDownload,
+                            accent: accent,
                             onSelect: { onSelect(variant) },
                             onDownload: { onDownload(variant) },
                             onDelete: { onDelete(variant) }

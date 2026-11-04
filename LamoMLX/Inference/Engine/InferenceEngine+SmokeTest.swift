@@ -45,8 +45,8 @@ extension InferenceEngine {
                             reasoning += chunk
                         case .text(let chunk):
                             answer += chunk
-                        case .info(let speed):
-                            tokensPerSecond = speed
+                        case .info(let info):
+                            tokensPerSecond = info.tokensPerSecond
                         case .tool:
                             break
                         }
