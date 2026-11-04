@@ -25,6 +25,9 @@ struct ContentView: View {
     /// The newest user turn, used to tell a sent prompt apart from a streamed
     /// answer: both change the message count, only one should scroll.
     @State private var lastUserMessageID: UUID?
+    /// The answer whose top edge should stay visible while it streams. Cleared
+    /// as soon as the reader scrolls, so they can move through the text.
+    @State private var answerAnchorID: UUID?
     @State private var showsMetrics = false
     @State private var showsSettings = false
     @State private var showsModelPicker = false
@@ -528,6 +531,7 @@ struct ContentView: View {
                     ModelPreparingRow()
                 }
             }
+            .scrollTargetLayout()
             .frame(maxWidth: columnWidth)
             .padding(.horizontal, 20)
             .padding(.top, 24)
@@ -541,8 +545,11 @@ struct ContentView: View {
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.contentSize.height
         } action: { _, _ in
-            guard followsOutput else { return }
-            scrollPosition.scrollTo(edge: .bottom)
+            if let answerAnchorID {
+                scrollPosition.scrollTo(id: answerAnchorID, anchor: .top)
+            } else if followsOutput {
+                scrollPosition.scrollTo(edge: .bottom)
+            }
         }
         .onScrollPhaseChange { _, phase, context in
             updateScrollFollow(phase, geometry: context.geometry)
@@ -564,6 +571,9 @@ struct ContentView: View {
             let newestUserID = model.messages.last(where: { $0.role == .user })?.id
             guard newestUserID != lastUserMessageID else { return }
             lastUserMessageID = newestUserID
+            // Generation appends the answer in the same update; its anchor
+            // already chooses the reading position.
+            guard !model.isGenerating else { return }
             followOutput()
         }
         .onChange(of: model.pendingPrompt) { _, prompt in
@@ -574,8 +584,14 @@ struct ContentView: View {
             followOutput(animated: false)
         }
         .onChange(of: model.isGenerating) { _, generating in
-            guard !generating, followsOutput else { return }
-            followOutput()
+            if generating {
+                anchorAtAnswerStart()
+            } else {
+                answerAnchorID = nil
+                if followsOutput {
+                    followOutput()
+                }
+            }
         }
         .onChange(of: isInputFocused) { _, focused in
             guard focused else { return }
@@ -599,7 +615,11 @@ struct ContentView: View {
                 onAddFiles: { model.attachFiles($0) },
                 onRemoveAttachment: { model.removePendingAttachment($0) },
                 onImportFailed: { model.reportAttachmentImportError($0) },
-                onSend: { model.send() },
+                onSend: {
+                    // The answer should get the full screen, not a keyboard.
+                    isInputFocused = false
+                    model.send()
+                },
                 onStop: { model.stop() }
             )
         }
@@ -795,12 +815,28 @@ struct ContentView: View {
                 || !model.pendingAttachments.isEmpty)
     }
 
+    /// Reading starts at the top of a new answer, not at its growing tail.
+    /// The anchor is re-applied as the row grows, so its first line stays at
+    /// the top of the viewport. Scrolling clears it and hands control back to
+    /// the reader.
+    private func anchorAtAnswerStart() {
+        guard let answerID = model.messages.last(where: { $0.role == .assistant })?.id
+        else { return }
+
+        followsOutput = false
+        showsJumpButton = false
+        userScrolled = false
+        answerAnchorID = answerID
+        scrollPosition.scrollTo(id: answerID, anchor: .top)
+    }
+
     /// Returns the transcript to the bottom for an explicit user action:
     /// sending, focusing the composer, opening a chat, or the jump button.
     /// Content growth stays pinned through the geometry watcher.
     private func followOutput(animated: Bool = true) {
         followsOutput = true
         showsJumpButton = false
+        answerAnchorID = nil
 
         if animated {
             withAnimation(.easeOut(duration: 0.2)) {
@@ -819,8 +855,10 @@ struct ContentView: View {
         case .interacting:
             userScrolled = true
             followsOutput = false
+            answerAnchorID = nil
         case .decelerating:
             userScrolled = true
+            answerAnchorID = nil
             if distanceFromBottom(geometry) > 24 {
                 followsOutput = false
                 showsJumpButton = true
@@ -828,6 +866,7 @@ struct ContentView: View {
         case .idle:
             guard userScrolled else { break }
             userScrolled = false
+            answerAnchorID = nil
             if distanceFromBottom(geometry) <= 24 {
                 followsOutput = true
                 showsJumpButton = false
