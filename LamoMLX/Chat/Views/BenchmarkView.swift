@@ -271,6 +271,23 @@ struct BenchmarkView: View {
         }
     }
 
+    private var resultsText: String {
+        var lines = ["LamoMLX benchmark · suite \(BenchmarkSuite.version)"]
+        for result in runner.results {
+            let speed = result.tokensPerSecond.formatted(
+                .number.precision(.fractionLength(1)))
+            let ttft = result.timeToFirstToken.formatted(
+                .number.precision(.fractionLength(2)))
+            lines.append(
+                "\(result.model.title): \(result.score)/\(result.caseCount), \(speed) ток/с, TTFT \(ttft) с"
+            )
+            if let error = result.error {
+                lines.append("  ошибка: \(error)")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     private func startBenchmark() {
         guard !selectedModels.isEmpty else { return }
         if model.isReady {
@@ -298,6 +315,16 @@ struct BenchmarkView: View {
                     }
 
                     BenchmarkResultRow(result: result)
+                }
+
+                if !runner.results.isEmpty {
+                    LAMDivider()
+                        .padding(.vertical, 12)
+
+                    ShareLink(item: resultsText) {
+                        Label("Поделиться результатами", systemImage: "square.and.arrow.up")
+                            .font(LAMFont.label(12))
+                    }
                 }
             }
         }

@@ -212,10 +212,11 @@ struct ContentView: View {
 
                     ToolbarItem(placement: .principal) {
                         VStack(spacing: 3) {
-                            Text(model.variant.shortTitle)
+                            Text(model.variant.title)
                                 .font(LAMFont.label(12))
                                 .foregroundStyle(LAMColor.textPrimary)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
 
                             Text(statusLabel)
                                 .font(LAMFont.micro(8.5))
@@ -265,6 +266,8 @@ struct ContentView: View {
                 }
                 #if os(iOS)
                     .toolbarBackground(LAMColor.background, for: .navigationBar)
+                #elseif os(macOS)
+                    .toolbarBackground(LAMColor.background, for: .windowToolbar)
                 #endif
         }
     }
@@ -476,19 +479,19 @@ struct ContentView: View {
 
     private var statusLabel: String {
         if model.isGenerating {
-            return "генерация"
+            return "thinking"
         }
         switch model.phase {
         case .idle:
-            return "ожидание"
+            return "idle"
         case .downloading:
-            return "загрузка"
+            return "loading"
         case .loading:
-            return "инициализация"
+            return "loading"
         case .failed:
-            return "ошибка"
+            return "error"
         case .ready:
-            return "готово"
+            return "ready"
         }
     }
 

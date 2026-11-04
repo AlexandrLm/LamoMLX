@@ -180,7 +180,8 @@ xcodebuild test \
   -only-testing:MarkdownParserTests
 ```
 
-В Xcode это `Product → Test` (⌘U).
+В Xcode это `Product → Test` (⌘U). CI в `.github/workflows/ci.yml` собирает и
+тестирует проект на self-hosted macOS-раннере с Xcode 27.
 
 Debug-проверки приложения:
 

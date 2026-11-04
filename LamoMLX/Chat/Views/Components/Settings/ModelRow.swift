@@ -8,7 +8,6 @@ struct ModelRow: View {
     let isSelectionEnabled: Bool
     let canDelete: Bool
     let canDownload: Bool
-    let accent: Color
     let onSelect: () -> Void
     let onDownload: () -> Void
     let onDelete: () -> Void
@@ -187,7 +186,7 @@ struct ModelRow: View {
             onDelete()
         } label: {
             Image(systemName: "trash")
-                .font(.body)
+                .font(.system(size: 12, weight: .regular))
                 .foregroundStyle(
                     canDelete ? LAMColor.danger : LAMColor.textTertiary.opacity(0.4)
                 )

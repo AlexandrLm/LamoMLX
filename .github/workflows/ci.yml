@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    # The project targets iOS/macOS 27 and needs Xcode 27. GitHub-hosted images
+    # do not guarantee that toolchain yet, so the job uses a dedicated runner.
+    runs-on: [self-hosted, macOS, xcode-27]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: xcodebuild -version
+
+      - name: Build (macOS)
+        run: |
+          xcodebuild build \
+            -project LamoMLX.xcodeproj \
+            -scheme LamoMLX \
+            -destination 'platform=macOS'
+
+      - name: Test (macOS)
+        run: |
+          xcodebuild test \
+            -project LamoMLX.xcodeproj \
+            -scheme LamoMLX \
+            -destination 'platform=macOS' \
+            -only-testing:MarkdownParserTests

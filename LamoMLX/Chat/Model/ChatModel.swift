@@ -61,7 +61,7 @@ final class ChatModel {
     var pendingImages: [ChatImage] = []
 
     let engine: any InferenceEngineProtocol
-    let historyStore = ChatHistoryStore()
+    let historyStore: ChatHistoryStore
     var generationTask: Task<Void, Never>?
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
@@ -89,8 +89,12 @@ final class ChatModel {
     var conversations: [StoredConversation] = []
     var currentConversationID: UUID?
 
-    init(engine: (any InferenceEngineProtocol)? = nil) {
+    init(
+        engine: (any InferenceEngineProtocol)? = nil,
+        historyStore: ChatHistoryStore = ChatHistoryStore()
+    ) {
         self.engine = engine ?? InferenceEngine()
+        self.historyStore = historyStore
         variant = Self.storedVariant()
         settings = GenerationSettings.load()
         conversations = historyStore.load()

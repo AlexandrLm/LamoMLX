@@ -29,6 +29,10 @@ final class BenchmarkRunner {
     private(set) var isLoadingModel = false
     private(set) var modelLoadProgress: Double = 0
 
+    /// The benchmark owns a second engine; the chat must not load weights while
+    /// it holds a checkpoint in memory.
+    static private(set) var isHoldingMemory = false
+
     private let engine: any InferenceEngineProtocol
     private let resultStore: BenchmarkResultStore?
     private var runTask: Task<Void, Never>?
@@ -90,6 +94,8 @@ final class BenchmarkRunner {
     }
 
     private func run(models: [ModelVariant]) async {
+        Self.isHoldingMemory = true
+        defer { Self.isHoldingMemory = false }
         await engine.unload()
 
         for model in models {

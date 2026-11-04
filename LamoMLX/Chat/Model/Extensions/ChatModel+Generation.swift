@@ -151,7 +151,12 @@ extension ChatModel {
 
             @MainActor func flushIfNeeded() {
                 let now = clock.now
-                guard lastFlush.duration(to: now) >= .milliseconds(40) else { return }
+                // Long answers make Markdown parsing more expensive; backing
+                // off to 80 ms keeps the tail from dominating the frame.
+                let interval: Duration =
+                    (self.messages.last?.text.count ?? 0) > 4_000
+                    ? .milliseconds(80) : .milliseconds(40)
+                guard lastFlush.duration(to: now) >= interval else { return }
                 flush()
                 lastFlush = now
             }

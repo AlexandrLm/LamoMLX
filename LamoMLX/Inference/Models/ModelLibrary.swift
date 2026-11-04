@@ -83,6 +83,14 @@ final class ModelLibrary {
 
     func download(_ model: ModelVariant) {
         guard activeDownloadID == nil, !isDownloaded(model) else { return }
+        guard !ModelActivity.isEngineLoading else {
+            errorMessage = "Сначала дождитесь загрузки модели в чат."
+            return
+        }
+        guard !BenchmarkRunner.isHoldingMemory else {
+            errorMessage = "Идёт бенчмарк. Дождитесь его окончания."
+            return
+        }
         guard let repoID = Repo.ID(rawValue: model.id) else {
             errorMessage = "Некорректный идентификатор модели."
             return
@@ -90,6 +98,7 @@ final class ModelLibrary {
 
         errorMessage = nil
         activeDownloadID = model.id
+        ModelActivity.libraryDownloadID = model.id
         states[model.id] = .downloading(0)
         lastProgress[model.id] = 0
 
@@ -109,6 +118,9 @@ final class ModelLibrary {
 
                 guard activeDownloadID == model.id else { return }
                 activeDownloadID = nil
+                if ModelActivity.libraryDownloadID == model.id {
+                    ModelActivity.libraryDownloadID = nil
+                }
                 downloadTask = nil
                 lastProgress[model.id] = nil
                 let state = Self.cacheStatus(for: model)
@@ -119,6 +131,9 @@ final class ModelLibrary {
             } catch {
                 guard activeDownloadID == model.id else { return }
                 activeDownloadID = nil
+                if ModelActivity.libraryDownloadID == model.id {
+                    ModelActivity.libraryDownloadID = nil
+                }
                 downloadTask = nil
                 lastProgress[model.id] = nil
                 states[model.id] = Self.cacheStatus(for: model)
@@ -136,6 +151,9 @@ final class ModelLibrary {
         downloadTask?.cancel()
         downloadTask = nil
         activeDownloadID = nil
+        if ModelActivity.libraryDownloadID == id {
+            ModelActivity.libraryDownloadID = nil
+        }
         lastProgress[id] = nil
         if let model = models.first(where: { $0.id == id }) {
             states[id] = Self.cacheStatus(for: model)

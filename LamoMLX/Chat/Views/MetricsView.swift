@@ -289,8 +289,8 @@ struct MetricsView: View {
             #endif
 
             Text("Включает время сетевых инструментов и ожидание страниц.")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -246,7 +246,9 @@ struct MarkdownBlockView: View {
                     }
                 }
 
-                Divider()
+                Rectangle()
+                    .fill(LAMColor.border)
+                    .frame(height: 0.75)
                     .gridCellColumns(max(header.count, 1))
 
                 ForEach(rows.indices, id: \.self) { row in

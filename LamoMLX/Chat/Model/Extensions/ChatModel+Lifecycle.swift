@@ -83,6 +83,15 @@ extension ChatModel {
             return
         }
 
+        guard ModelActivity.libraryDownloadID == nil else {
+            phase = .failed("Сейчас скачивается модель из настроек. Дождитесь окончания.")
+            return
+        }
+        guard !BenchmarkRunner.isHoldingMemory else {
+            phase = .failed("Идёт бенчмарк. Дождитесь его окончания.")
+            return
+        }
+
         offersDownloadResume = false
         settingsNeedApply = false
         downloadCompleted = false
@@ -100,6 +109,9 @@ extension ChatModel {
                 UIApplication.shared.isIdleTimerDisabled = true
                 defer { UIApplication.shared.isIdleTimerDisabled = false }
             #endif
+
+            ModelActivity.isEngineLoading = true
+            defer { ModelActivity.isEngineLoading = false }
 
             do {
                 try await engine.load(
@@ -128,28 +140,6 @@ extension ChatModel {
             isPreparingModel = true
         }
         Task { await loadAndSendPending() }
-    }
-
-    func unload() async {
-        stop()
-        await generationTask?.value
-        settingsApplyTask?.cancel()
-        await settingsApplyTask?.value
-        settingsApplyTask = nil
-        settingsNeedApply = false
-        pendingPrompt = nil
-        pendingPromptImages = []
-        pendingImages = []
-        isPreparingModel = false
-        await engine.unload()
-        sessionDirty = false
-        persistConversation()
-        currentConversationID = nil
-        messages.removeAll()
-        expandedReasoningIDs.removeAll()
-        lastTurnEnergy = nil
-        offersDownloadResume = false
-        phase = .idle
     }
 
     /// Rebuilds the session context from visible text only. Recorded reasoning

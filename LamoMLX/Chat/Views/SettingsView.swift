@@ -30,8 +30,8 @@ struct SettingsView: View {
                     Text(
                         "Изменения сохраняются автоматически и применяются к следующему ответу."
                     )
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
@@ -337,7 +337,7 @@ struct SettingsView: View {
                 Button("Вернуть стандартный") {
                     draft.systemPrompt = ModelCatalog.systemPrompt
                 }
-                .font(.caption.weight(.medium))
+                .font(LAMFont.label(11))
                 .disabled(draft.systemPrompt == ModelCatalog.systemPrompt)
                 .help("Вернуть стандартный системный промт")
             }
@@ -413,7 +413,7 @@ struct SettingsView: View {
                         }
                     )
                 ) {
-                    ForEach(GenerationSettings.contextOptions, id: \.self) { tokens in
+                    ForEach(contextOptions, id: \.self) { tokens in
                         Text(contextLabel(tokens)).tag(tokens)
                     }
                 }
@@ -429,8 +429,8 @@ struct SettingsView: View {
                     "KV-кэш ≈ \(size(draft.estimatedKVCacheBytes))",
                     systemImage: "memorychip"
                 )
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.textSecondary)
 
                 Spacer(minLength: 8)
 
@@ -439,16 +439,13 @@ struct SettingsView: View {
                     reset.systemPrompt = draft.systemPrompt
                     draft = reset
                 }
-                .font(.caption.weight(.medium))
+                .font(LAMFont.label(11))
             }
 
-            if draft.estimatedKVCacheBytes > 1_500_000_000 {
-                Label(
-                    "KV-кэш займёт примерно \(size(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.",
-                    systemImage: "exclamationmark"
-                )
-                .font(LAMFont.mono(10))
-                .foregroundStyle(LAMColor.warning)
+            if let memoryWarning {
+                Label(memoryWarning, systemImage: "exclamationmark")
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.warning)
             }
         }
     }
@@ -458,7 +455,7 @@ struct SettingsView: View {
             Text(title)
             Spacer(minLength: 8)
             Text(value)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
@@ -488,6 +485,29 @@ struct SettingsView: View {
 
     private func decimal(_ value: Float) -> String {
         Double(value).formatted(.number.precision(.fractionLength(1)))
+    }
+
+    private var contextOptions: [Int] {
+        #if os(iOS)
+            // 131K/262K KV-cache does not fit phones or most iPads.
+            return GenerationSettings.contextOptions.filter { $0 <= 65_536 }
+        #else
+            return GenerationSettings.contextOptions
+        #endif
+    }
+
+    private var memoryWarning: String? {
+        let total = draft.estimatedKVCacheBytes + model.variant.weightsBytes
+        let physical = Int(ProcessInfo.processInfo.physicalMemory)
+        if physical > 0, total > physical / 2 {
+            return
+                "Веса и KV-кэш ≈ \(size(total)) — больше половины памяти устройства (\(size(physical))). Приложение может быть остановлено системой."
+        }
+        if draft.estimatedKVCacheBytes > 1_500_000_000 {
+            return
+                "KV-кэш займёт примерно \(size(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти."
+        }
+        return nil
     }
 
     private func contextLabel(_ tokens: Int) -> String {

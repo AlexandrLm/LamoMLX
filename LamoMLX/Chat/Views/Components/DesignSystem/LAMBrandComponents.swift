@@ -249,15 +249,23 @@ struct LAMTag: View {
 struct LAMPrimaryButtonStyle: ButtonStyle {
     var compact = false
 
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(LAMFont.label(compact ? 12 : 13))
-            .foregroundStyle(LAMColor.onSignal)
             .padding(.horizontal, compact ? 12 : 16)
             .padding(.vertical, compact ? 7 : 10)
             .background(
                 Capsule()
-                    .fill(LAMColor.signal.opacity(configuration.isPressed ? 0.72 : 1))
+                    .fill(
+                        LAMColor.signal.opacity(
+                            isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.35
+                        )
+                    )
+            )
+            .foregroundStyle(
+                isEnabled ? LAMColor.onSignal : LAMColor.textTertiary
             )
             .contentShape(Capsule())
     }
@@ -265,6 +273,8 @@ struct LAMPrimaryButtonStyle: ButtonStyle {
 
 struct LAMSecondaryButtonStyle: ButtonStyle {
     var compact = false
+
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -284,6 +294,7 @@ struct LAMSecondaryButtonStyle: ButtonStyle {
                 Capsule()
                     .strokeBorder(LAMColor.border, lineWidth: 0.75)
             )
+            .opacity(isEnabled ? 1 : 0.45)
             .contentShape(Capsule())
     }
 }

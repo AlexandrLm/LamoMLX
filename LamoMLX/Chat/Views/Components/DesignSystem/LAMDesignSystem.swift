@@ -117,10 +117,6 @@ enum LAMFont {
         .system(size: size, weight: .semibold, design: .default)
     }
 
-    static func heading(_ size: CGFloat = 22) -> Font {
-        .system(size: size, weight: .semibold, design: .default)
-    }
-
     static func body(_ size: CGFloat = 16) -> Font {
         .system(size: size, weight: .regular, design: .default)
     }
@@ -144,50 +140,11 @@ enum LAMFont {
 
 // MARK: - Metrics
 
-enum LAMSpace {
-    static let x1: CGFloat = 4
-    static let x2: CGFloat = 8
-    static let x3: CGFloat = 12
-    static let x4: CGFloat = 16
-    static let x5: CGFloat = 20
-    static let x6: CGFloat = 24
-    static let x8: CGFloat = 32
-    static let x12: CGFloat = 48
-    static let x16: CGFloat = 64
-}
-
 enum LAMRadius {
     static let chip: CGFloat = 8
     static let control: CGFloat = 12
     static let card: CGFloat = 16
     static let composer: CGFloat = 20
-}
-
-// MARK: - Text helpers
-
-extension View {
-    /// Small technical caption: monospaced, uppercase and tracked out.
-    func lamMicroLabel(_ color: Color = LAMColor.textSecondary) -> some View {
-        self.font(LAMFont.micro())
-            .tracking(1.1)
-            .textCase(.uppercase)
-            .foregroundStyle(color)
-    }
-
-    func lamCardSurface(
-        cornerRadius: CGFloat = LAMRadius.card,
-        fill: Color = LAMColor.surface
-    ) -> some View {
-        self
-            .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(fill)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
-            }
-    }
 }
 
 /// A 1 px rule that matches the brand's quiet separators.

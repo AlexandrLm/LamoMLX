@@ -16,8 +16,6 @@ struct ModelFamilyCard: View {
         family.variants.count { library.isDownloaded($0) }
     }
 
-    private var accent: Color { LAMColor.signal }
-
     var body: some View {
         CardSurface {
             VStack(alignment: .leading, spacing: 14) {
@@ -63,7 +61,6 @@ struct ModelFamilyCard: View {
                             canDelete: interactionEnabled
                                 && library.hasCachedData(variant),
                             canDownload: canStartDownload,
-                            accent: accent,
                             onSelect: { onSelect(variant) },
                             onDownload: { onDownload(variant) },
                             onDelete: { onDelete(variant) }

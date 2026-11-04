@@ -62,13 +62,13 @@ nonisolated enum WebSearchTool {
         return lines.joined(separator: "\n\n")
     }
 
-    private struct SearchHit {
+    struct SearchHit {
         let title: String
         let url: String
         let snippet: String
     }
 
-    private static func parseResults(_ html: String) -> [SearchHit] {
+    static func parseResults(_ html: String) -> [SearchHit] {
         let titleMatches = WebText.captures(
             in: html,
             pattern: #"<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>"#
@@ -78,7 +78,8 @@ nonisolated enum WebSearchTool {
             pattern: #"<a[^>]*class="result__snippet"[^>]*>(.*?)</a>"#
         )
 
-        return titleMatches.prefix(5).enumerated().compactMap { index, match in
+        let hits: [SearchHit] = titleMatches.prefix(5).enumerated().compactMap {
+            (index: Int, match: [String]) -> SearchHit? in
             guard match.count >= 2 else { return nil }
             let title = ToolSupport.shortened(WebText.clean(match[1]), limit: 180)
             let url = decodeDuckDuckGoURL(match[0])
@@ -89,6 +90,32 @@ nonisolated enum WebSearchTool {
                 : ""
             return SearchHit(title: title, url: url, snippet: snippet)
         }
+        // DuckDuckGo changes its markup from time to time; a plain link scan
+        // keeps search useful instead of silently returning "nothing found".
+        return hits.isEmpty ? genericHits(html) : hits
+    }
+
+    private static func genericHits(_ html: String) -> [SearchHit] {
+        let matches = WebText.captures(
+            in: html,
+            pattern: #"<a[^>]+href="(https?://[^"]+)"[^>]*>(.*?)</a>"#
+        )
+        var seen = Set<String>()
+        var hits: [SearchHit] = []
+        for match in matches {
+            guard match.count >= 2,
+                let url = URL(string: match[0]),
+                let host = url.host,
+                !NetworkSafety.isLocalHostname(host),
+                seen.insert(match[0]).inserted
+            else { continue }
+
+            let title = ToolSupport.shortened(WebText.clean(match[1]), limit: 180)
+            guard !title.isEmpty else { continue }
+            hits.append(SearchHit(title: title, url: match[0], snippet: ""))
+            if hits.count == 4 { break }
+        }
+        return hits
     }
 
     private static func decodeDuckDuckGoURL(_ href: String) -> String {

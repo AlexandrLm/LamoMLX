@@ -11,17 +11,18 @@ struct SliderRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
-                    .font(.callout)
+                    .font(LAMFont.body(13))
+                    .foregroundStyle(LAMColor.textPrimary)
 
                 Spacer(minLength: 8)
 
                 Text(valueText)
-                    .font(.callout)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .font(LAMFont.data(11.5))
+                    .foregroundStyle(LAMColor.textSecondary)
             }
 
             Slider(value: $value, in: range, step: step)
+                .tint(LAMColor.signal)
         }
         .padding(.vertical, 1)
     }
