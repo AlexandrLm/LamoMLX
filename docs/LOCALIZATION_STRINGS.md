@@ -126,7 +126,7 @@ placeholder'ы, алерты, подписи accessibility, сообщения �
 | Прикрепить изображение | :185 | Accessibility кнопки `plus`. |
 | Остановить / Отправить | :221 | Accessibility кнопки действия; две строки. |
 
-### `LamoMLX/Chat/Views/MessageRow.swift`
+### `LamoMLX/Chat/Views/Components/Chat/MessageRow.swift`
 
 | Строка | Где | Что учесть |
 |---|---|---|
@@ -376,7 +376,7 @@ placeholder'ы, алерты, подписи accessibility, сообщения �
 | Скачивание можно прервать кнопкой «Отменить»; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них. | :161 | Footer. |
 | Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится. | :165 | Footer. |
 
-### `LamoMLX/Chat/Views/ModelFamilyDetailView.swift`
+### `LamoMLX/Chat/Views/Settings/ModelFamilyDetailView.swift`
 
 | Строка | Где | Что учесть |
 |---|---|---|
@@ -611,7 +611,7 @@ placeholder'ы, алерты, подписи accessibility, сообщения �
 
 ## Показатели
 
-### `LamoMLX/Chat/Views/MetricsView.swift`
+### `LamoMLX/Chat/Views/Metrics/MetricsView.swift`
 
 | Строка | Где | Что учесть |
 |---|---|---|
@@ -688,7 +688,7 @@ placeholder'ы, алерты, подписи accessibility, сообщения �
 
 ## Бенчмарк
 
-### `LamoMLX/Chat/Views/BenchmarkView.swift`
+### `LamoMLX/Chat/Views/Benchmark/BenchmarkView.swift`
 
 | Строка | Где | Что учесть |
 |---|---|---|

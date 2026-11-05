@@ -307,13 +307,15 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 - `LamoMLX/App` — точка входа.
 - `LamoMLX/Chat/Model` — состояние чата и расширения:
   `ChatModel+Settings`, `+Lifecycle`, `+Generation`, `+History`, `+Preview`.
-- `LamoMLX/Chat/Views` — экраны чата, метрик и бенчмарка.
+- `LamoMLX/Chat/Views` — экраны чата и корневой shell; `Views/Benchmark` и
+  `Views/Metrics` — экраны бенчмарка и показателей.
 - `LamoMLX/Chat/Views/Settings` — экраны настроек (генерация, модели,
   системный промпт, инструменты, память).
 - `LamoMLX/Chat/Views/Memory` — список, карточка и приватность памяти.
 - `LamoMLX/Chat/Views/Components` — общие компоненты, разложенные по `Chat`,
-  `Metrics`, `Settings`, `Benchmark` и `Common`; каркасы карточек и пилюли
-  состояния модели лежат в `Common`.
+  `Metrics`, `Settings`, `Benchmark`, `Memory`, `Sidebar` и `Common`; панель
+  инструментов, переключатель модели и строка сообщения лежат в `Chat`, а
+  каркасы карточек и пилюли состояния модели — в `Common`.
 - `LamoMLX/Chat/Markdown` — парсер блоков, inline-разметка, кэш стриминга и
   рендер Markdown.
 - `LamoMLX/Memory` — доменные модели, GRDB-хранилище, FTS5, эмбеддинги,
@@ -328,8 +330,7 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 - `LamoMLX/Inference/Tools` — поиск, ссылки, погода, HTML-парсинг и лимит вызовов.
 - `LamoMLX/Diagnostics` — DEBUG smoke-тесты текста, инструментов, VL и памяти.
 - `MarkdownParserTests` — тесты Markdown, бенчмарка и истории чатов.
-- `docs/brand` — гайдлайн и исходники айдентики; `Tools/` — служебные
-  утилиты вне таргета.
+- `docs/brand` — гайдлайн и исходники айдентики.
 
 ## Генерация по умолчанию
 

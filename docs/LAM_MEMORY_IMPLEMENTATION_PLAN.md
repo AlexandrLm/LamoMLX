@@ -1455,7 +1455,7 @@ flowchart LR
 | `LamoMLX/Inference/Engine/InferenceEngine.swift` | Реализовать временную `ChatSession` на том же контейнере | Средний: сериализация с основной сессией |
 | `LamoMLX/Inference/Engine/PreviewInferenceEngine.swift` | Заглушка `complete` | Низкий |
 | `MarkdownParserTests/Chat/ChatModelTests.swift` | `FakeChatEngine` должен реализовать `complete` | Низкий |
-| `LamoMLX/Chat/Views/MetricsView.swift` | Опциональная карточка «Память»: count, DB size, embedding status | Низкий |
+| `LamoMLX/Chat/Views/Metrics/MetricsView.swift` | Опциональная карточка «Память»: count, DB size, embedding status | Низкий |
 | `README.md`, `CLAUDE.md`, `todo.md` | Документация после реализации | Низкий |
 | `Config/LamoMLX.entitlements` | Не менять для MVP; `BGTaskScheduler` не используется | — |
 
