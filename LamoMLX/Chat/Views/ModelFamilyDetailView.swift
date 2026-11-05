@@ -217,7 +217,7 @@ struct ModelFamilyDetailView: View {
             ForEach(family.highlights, id: \.self) { highlight in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Circle()
-                        .fill(LAMColor.signal)
+                        .fill(LAMColor.accent)
                         .frame(width: 4, height: 4)
                         .accessibilityHidden(true)
 

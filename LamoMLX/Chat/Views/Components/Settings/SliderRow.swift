@@ -55,7 +55,7 @@ struct SliderRow: View {
             }
 
             Slider(value: $value, in: range, step: step)
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
 
             if let hint {
                 Text(hint)

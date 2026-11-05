@@ -93,7 +93,7 @@ struct SettingsHeroCard<Chips: View>: View {
                 Circle()
                     .fill(
                         status?.isActive == true
-                            ? LAMColor.signal : LAMColor.textTertiary
+                            ? LAMColor.accent : LAMColor.textTertiary
                     )
                     .frame(width: 5, height: 5)
 
@@ -117,7 +117,7 @@ struct SettingsHeroCard<Chips: View>: View {
     private func statusPill(_ status: SettingsHeroStatus) -> some View {
         HStack(spacing: 5) {
             Circle()
-                .fill(status.isActive ? LAMColor.signal : LAMColor.textTertiary)
+                .fill(status.isActive ? LAMColor.accent : LAMColor.textTertiary)
                 .frame(width: 4, height: 4)
 
             Text(status.label)

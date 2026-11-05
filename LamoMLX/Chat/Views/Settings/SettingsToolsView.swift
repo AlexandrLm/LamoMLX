@@ -49,7 +49,7 @@ struct SettingsToolsView: View {
         ) {
             Toggle(String(localized: "Разрешить сетевые инструменты"), isOn: toolsBinding)
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
 
             Text(
                 String(localized: "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн.")
@@ -62,7 +62,7 @@ struct SettingsToolsView: View {
 
             Toggle(String(localized: "Автоматически читать ссылки"), isOn: autoReadBinding)
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!model.networkToolsEnabled)
 
             Text(
@@ -128,7 +128,7 @@ struct SettingsToolsView: View {
 
             Toggle(String(localized: "Строгая фильтрация выдачи"), isOn: safeSearchBinding)
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!model.networkToolsEnabled)
         }
     }

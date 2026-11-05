@@ -29,7 +29,7 @@ struct ModelFamilyTile: View {
         .overlay(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
                 .strokeBorder(
-                    isActive ? LAMColor.signal.opacity(0.5) : Color.clear,
+                    isActive ? LAMColor.accent.opacity(0.5) : Color.clear,
                     lineWidth: 1
                 )
         )
@@ -131,7 +131,7 @@ struct ModelFamilyTile: View {
         let downloaded = library.isDownloaded(variant)
         let fill =
             current
-            ? LAMColor.signal
+            ? LAMColor.accent
             : (downloaded ? LAMColor.textTertiary : Color.clear)
 
         return Circle()

@@ -174,7 +174,7 @@ struct ChatSidebarView: View {
             .contentShape(chipShape)
         }
         .buttonStyle(.plain)
-        .sidebarGlass(in: chipShape, tint: LAMColor.signal.opacity(0.28), interactive: true)
+        .sidebarGlass(in: chipShape, tint: LAMColor.accent.opacity(0.28), interactive: true)
         .disabled(model.isBusy)
         .opacity(model.isBusy ? 0.4 : 1)
         .animation(.easeOut(duration: 0.2), value: model.isBusy)
@@ -185,7 +185,7 @@ struct ChatSidebarView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(isSearchFocused ? LAMColor.signal : LAMColor.textTertiary)
+                .foregroundStyle(isSearchFocused ? LAMColor.accent : LAMColor.textTertiary)
 
             TextField(
                 "",
@@ -195,7 +195,7 @@ struct ChatSidebarView: View {
             .textFieldStyle(.plain)
             .font(LAMFont.body(13.5))
             .foregroundStyle(LAMColor.textPrimary)
-            .tint(LAMColor.signal)
+            .tint(LAMColor.accent)
             .focused($isSearchFocused)
             .autocorrectionDisabled()
             .submitLabel(.search)
@@ -220,7 +220,7 @@ struct ChatSidebarView: View {
         .sidebarGlass(in: chipShape)
         .overlay(
             chipShape.strokeBorder(
-                LAMColor.signal.opacity(isSearchFocused ? 0.55 : 0),
+                LAMColor.accent.opacity(isSearchFocused ? 0.55 : 0),
                 lineWidth: 1
             )
         )

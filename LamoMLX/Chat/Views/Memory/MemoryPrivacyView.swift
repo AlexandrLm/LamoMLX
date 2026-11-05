@@ -73,7 +73,7 @@ struct MemoryPrivacyView: View {
                     )
                 )
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.settings.isEnabled)
             }
 

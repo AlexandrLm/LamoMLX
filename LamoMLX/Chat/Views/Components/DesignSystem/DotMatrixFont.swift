@@ -53,7 +53,9 @@ enum DotMatrixFont {
         let height = max(0, CGFloat(glyphHeight) * cell - spacing)
 
         // Left-to-right assembly: each dot waits for its column to light up.
-        let denominator = max(CGFloat(widestColumn - glyphWidth), 1)
+        // The last column is `widestColumn - 1`; measuring from the glyph width
+        // clamped every column of a wide glyph to the same maximum delay.
+        let denominator = max(CGFloat(widestColumn - 1), 1)
         for index in dots.indices {
             dots[index].delay = 0.6 * Double(
                 min(1, max(0, dots[index].xPosition / (denominator * cell)))

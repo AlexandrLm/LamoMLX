@@ -80,7 +80,7 @@ struct MemoryDetailView: View {
             sliderRow(
                 title: String(localized: "Важность"),
                 value: $draft.importance,
-                tint: LAMColor.signal)
+                tint: LAMColor.accent)
             sliderRow(
                 title: String(localized: "Уверенность"),
                 value: $draft.confidence,
@@ -88,7 +88,7 @@ struct MemoryDetailView: View {
 
             Toggle(String(localized: "Закрепить"), isOn: $draft.userPinned)
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
 
             if draft.needsReview {
                 Label(

@@ -111,7 +111,7 @@ struct SettingsGenerationView: View {
 
                     if isSelected {
                         Circle()
-                            .fill(LAMColor.signal)
+                            .fill(LAMColor.accent)
                             .frame(width: 4, height: 4)
                     }
                 }
@@ -132,7 +132,7 @@ struct SettingsGenerationView: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(
                         isSelected
-                            ? LAMColor.signal.opacity(0.12)
+                            ? LAMColor.accent.opacity(0.12)
                             : LAMColor.surfaceMuted
                     )
             )
@@ -140,7 +140,7 @@ struct SettingsGenerationView: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(
                         isSelected
-                            ? LAMColor.signal.opacity(0.55)
+                            ? LAMColor.accent.opacity(0.55)
                             : LAMColor.border,
                         lineWidth: isSelected ? 1 : 0.75
                     )
@@ -504,11 +504,11 @@ struct SettingsGenerationView: View {
                 segments: [
                     LAMDotMeter.Segment(
                         fraction: weightsShare,
-                        color: LAMColor.signal
+                        color: LAMColor.accent
                     ),
                     LAMDotMeter.Segment(
                         fraction: kvShare,
-                        color: LAMColor.signal.opacity(0.35)
+                        color: LAMColor.accent.opacity(0.35)
                     ),
                 ],
                 dotDiameter: 3.4,
@@ -520,12 +520,12 @@ struct SettingsGenerationView: View {
                 legend(
                     title: String(localized: "Веса"),
                     value: weightsBytes,
-                    color: LAMColor.signal
+                    color: LAMColor.accent
                 )
                 legend(
                     title: String(localized: "KV-кэш ≈"),
                     value: draft.estimatedKVCacheBytes,
-                    color: LAMColor.signal.opacity(0.35)
+                    color: LAMColor.accent.opacity(0.35)
                 )
             }
         }
@@ -836,7 +836,7 @@ private struct SamplingShapeView: View {
                     Capsule()
                         .fill(
                             bar.isRetained
-                                ? LAMColor.signal
+                                ? LAMColor.accent
                                 : LAMColor.textTertiary.opacity(0.45)
                         )
                         .frame(maxWidth: .infinity)
@@ -847,7 +847,7 @@ private struct SamplingShapeView: View {
             .animation(.easeOut(duration: 0.22), value: signature)
 
             HStack(spacing: 12) {
-                legendItem(color: LAMColor.signal, text: String(localized: "в выборке"))
+                legendItem(color: LAMColor.accent, text: String(localized: "в выборке"))
                 legendItem(
                     color: LAMColor.textTertiary.opacity(0.45),
                     text: String(localized: "отсечено")

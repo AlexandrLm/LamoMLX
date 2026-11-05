@@ -81,7 +81,7 @@ struct ChatInputBar: View {
     // MARK: - Body
 
     var body: some View {
-        GlassGroup(spacing: 12) {
+        GlassGroup(spacing: 6) {
             HStack(alignment: .bottom, spacing: 8) {
                 attachButton
                     .glassID("attach", in: glassNamespace)
@@ -197,7 +197,7 @@ struct ChatInputBar: View {
             .textFieldStyle(.plain)
             .font(LAMFont.body(16))
             .foregroundStyle(LAMColor.textPrimary)
-            .tint(LAMColor.signal)
+            .tint(LAMColor.accent)
             .lineLimit(1 ... 6)
             .focused($isFocused)
             .submitLabel(.send)
@@ -208,7 +208,7 @@ struct ChatInputBar: View {
         .glassSurface(in: fieldShape)
 
         .shadow(
-            color: LAMColor.signal.opacity(isGenerating ? 0.24 : 0),
+            color: LAMColor.accent.opacity(isGenerating ? 0.24 : 0),
             radius: 16
         )
         .contentShape(fieldShape)

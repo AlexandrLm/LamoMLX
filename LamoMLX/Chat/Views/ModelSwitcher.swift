@@ -11,7 +11,7 @@ struct ModelSwitcher: View {
 
     var body: some View {
         let style = ModelPhaseStyle(phase: model.phase, isGenerating: model.isGenerating)
-        let dotColor = model.isGenerating ? LAMColor.signal : style.dot
+        let dotColor = model.isGenerating ? LAMColor.accent : style.dot
         let caption = phaseCaption
 
         Button(action: onTap) {

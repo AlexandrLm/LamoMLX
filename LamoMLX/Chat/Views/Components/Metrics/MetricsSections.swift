@@ -13,7 +13,7 @@ enum MetricsLayout {
 extension MetricsFormatter.Pressure {
     var tint: Color {
         switch self {
-        case .normal: LAMColor.signal
+        case .normal: LAMColor.accent
         case .elevated: LAMColor.warning
         case .critical: LAMColor.danger
         }
@@ -366,11 +366,11 @@ private struct MetricsMemoryBudget: View {
                 segments: [
                     LAMDotMeter.Segment(
                         fraction: activeFraction,
-                        color: LAMColor.signal
+                        color: LAMColor.accent
                     ),
                     LAMDotMeter.Segment(
                         fraction: cacheFraction,
-                        color: LAMColor.signal.opacity(0.38)
+                        color: LAMColor.accent.opacity(0.38)
                     ),
                 ],
                 dotDiameter: 4,
@@ -383,11 +383,11 @@ private struct MetricsMemoryBudget: View {
             .accessibilityHidden(true)
 
             HStack(spacing: 14) {
-                legend(title: String(localized: "Активные"), value: active, color: LAMColor.signal)
+                legend(title: String(localized: "Активные"), value: active, color: LAMColor.accent)
                 legend(
                     title: String(localized: "Кэш"),
                     value: cache,
-                    color: LAMColor.signal.opacity(0.38)
+                    color: LAMColor.accent.opacity(0.38)
                 )
             }
         }
@@ -528,7 +528,7 @@ private struct MetricsBatteryGlyph: View {
             guard level != nil else { return LAMColor.textTertiary }
             if fraction <= 0.2 { return LAMColor.danger }
             if fraction <= 0.35 { return LAMColor.warning }
-            return LAMColor.signal
+            return LAMColor.accent
         }()
 
         HStack(spacing: 1.5) {

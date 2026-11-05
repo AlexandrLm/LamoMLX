@@ -108,7 +108,7 @@ struct SettingsSystemPromptView: View {
         )
         .overlay(alignment: .leading) {
             Capsule()
-                .fill(LAMColor.signal)
+                .fill(LAMColor.accent)
                 .frame(width: 2)
                 .padding(.vertical, 12)
                 .padding(.leading, 5)
@@ -121,7 +121,7 @@ struct SettingsSystemPromptView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 5) {
                 Circle()
-                    .fill(isActive ? LAMColor.signal : LAMColor.textTertiary)
+                    .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
                     .frame(width: 4, height: 4)
 
                 Text(isActive ? String(localized: "Инструкция включена") : String(localized: "Инструкция выключена"))

@@ -17,10 +17,6 @@ struct ReasoningBlock: View {
 
     private let maxContentHeight: CGFloat = 240
 
-    /// Цвет «думания». Если фирменный `signal` у тебя зелёный, можно
-    /// заменить на `LAMColor.signal`.
-    private static let thinkingTint = LAMColor.signal
-
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
     }
@@ -44,7 +40,7 @@ struct ReasoningBlock: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .background(shape.fill(LAMColor.surfaceMuted.opacity(0.45)))
+        .background(shape.fill(LAMColor.surfaceMuted))
         .overlay {
             ZStack {
                 shape.strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5)
@@ -65,7 +61,7 @@ struct ReasoningBlock: View {
     /// Зелёная обводка; во время мысли мягко «дышит».
     @ViewBuilder
     private var thinkingBorder: some View {
-        let ring = shape.strokeBorder(Self.thinkingTint, lineWidth: 1)
+        let ring = shape.strokeBorder(LAMColor.accent, lineWidth: 1)
 
         if reduceMotion {
             ring.opacity(0.8)
@@ -89,7 +85,7 @@ struct ReasoningBlock: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isThinking ? Self.thinkingTint : LAMColor.textTertiary)
+                    .foregroundStyle(isThinking ? LAMColor.accent : LAMColor.textTertiary)
                     .symbolEffect(
                         .variableColor.iterative.reversing,
                         isActive: isThinking && !reduceMotion
@@ -100,7 +96,7 @@ struct ReasoningBlock: View {
                     .tracking(1.1)
                     .textCase(.uppercase)
                     .foregroundStyle(LAMColor.textSecondary)
-                    .shimmering(active: isThinking && !reduceMotion)
+                    .shimmering(active: isThinking)
 
                 if isThinking {
                     LAMActivityDots(
@@ -137,7 +133,7 @@ struct ReasoningBlock: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            (isThinking ? Self.thinkingTint : LAMColor.signal).opacity(0.55),
+                            LAMColor.accent.opacity(0.55),
                             LAMColor.border.opacity(0.4),
                         ],
                         startPoint: .top,

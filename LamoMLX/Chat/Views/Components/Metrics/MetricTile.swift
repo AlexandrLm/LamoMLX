@@ -9,7 +9,7 @@ struct MetricTile: View {
     let icon: String
     var unit: String?
     var detail: String?
-    var tint: Color = LAMColor.signal
+    var tint: Color = LAMColor.accent
     var progress: Double?
     /// A non-color signal for a critical value, such as a warning triangle.
     var valueAccessoryIcon: String?

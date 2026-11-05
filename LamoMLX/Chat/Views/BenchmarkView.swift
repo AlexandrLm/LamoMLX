@@ -219,14 +219,14 @@ struct BenchmarkView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(
                         isSelected
-                            ? LAMColor.signal.opacity(0.06) : Color.clear
+                            ? LAMColor.accent.opacity(0.06) : Color.clear
                     )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(
                         isSelected
-                            ? LAMColor.signal.opacity(0.3) : LAMColor.border,
+                            ? LAMColor.accent.opacity(0.3) : LAMColor.border,
                         lineWidth: 0.75
                     )
             )
@@ -275,10 +275,10 @@ struct BenchmarkView: View {
             .font(.system(size: 8, weight: .medium, design: .monospaced))
             .tracking(0.6)
             .textCase(.uppercase)
-            .foregroundStyle(LAMColor.signal)
+            .foregroundStyle(LAMColor.accent)
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
-            .overlay(Capsule().strokeBorder(LAMColor.signal.opacity(0.4), lineWidth: 0.75))
+            .overlay(Capsule().strokeBorder(LAMColor.accent.opacity(0.4), lineWidth: 0.75))
             .fixedSize()
     }
 
@@ -406,7 +406,7 @@ struct BenchmarkView: View {
                         .foregroundStyle(LAMColor.textTertiary)
                 }
             }
-            .tint(LAMColor.signal)
+            .tint(LAMColor.accent)
             .disabled(runner.isRunning)
 
             Button {

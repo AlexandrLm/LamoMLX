@@ -197,7 +197,7 @@ struct ConversationView: View {
         .floatingGlass(in: Circle(), interactive: true)
         .overlay(alignment: .topTrailing) {
             if model.isGenerating {
-                StatusDot(color: LAMColor.signal, isActive: true)
+                StatusDot(color: LAMColor.accent, isActive: true)
                     .scaleEffect(1.5)
                     .offset(x: -2, y: 2)
                     .transition(.scale.combined(with: .opacity))

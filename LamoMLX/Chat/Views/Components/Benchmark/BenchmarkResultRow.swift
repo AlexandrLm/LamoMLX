@@ -305,7 +305,7 @@ private struct BenchmarkScoreMeter: View {
             ForEach(Array(0..<segments), id: \.self) { index in
                 Circle()
                     .fill(
-                        index < passed ? LAMColor.signal : LAMColor.border
+                        index < passed ? LAMColor.accent : LAMColor.border
                     )
                     .frame(width: 5, height: 5)
 

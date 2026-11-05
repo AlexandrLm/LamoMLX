@@ -3,7 +3,7 @@ import SwiftUI
 /// Компактный след инструмента, который решила использовать модель.
 ///
 /// Визуально продолжает `ReasoningBlock`: та же мягкая карточка, но с иконкой
-/// в плитке и цветом состояния — идёт работа (signal), готово, ошибка (warning).
+/// в плитке и цветом состояния — идёт работа (accent), готово, ошибка (warning).
 struct ToolActivityRow: View {
     let activity: ToolActivity
 
@@ -34,7 +34,7 @@ struct ToolActivityRow: View {
                     .font(LAMFont.mono(10.5))
                     .foregroundStyle(isFailed ? LAMColor.textPrimary : LAMColor.textSecondary)
                     .lineLimit(1)
-                    .shimmering(active: isRunning && !reduceMotion)
+                    .shimmering(active: isRunning)
 
                 if !activity.detail.isEmpty {
                     Text(activity.detail)
@@ -51,7 +51,7 @@ struct ToolActivityRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(shape.fill(LAMColor.surfaceMuted.opacity(0.45)))
+        .background(shape.fill(LAMColor.surfaceMuted))
         .overlay(shape.strokeBorder(borderColor, lineWidth: 0.75))
         .animation(.snappy(duration: 0.25), value: isRunning)
         .animation(.snappy(duration: 0.25), value: isFailed)
@@ -107,19 +107,19 @@ struct ToolActivityRow: View {
     // MARK: - Colors
 
     private var tileColor: Color {
-        if isRunning { return LAMColor.signal.opacity(0.14) }
+        if isRunning { return LAMColor.accent.opacity(0.14) }
         if isFailed { return LAMColor.warning.opacity(0.14) }
         return LAMColor.border.opacity(0.45)
     }
 
     private var iconColor: Color {
-        if isRunning { return LAMColor.signal }
+        if isRunning { return LAMColor.accent }
         if isFailed { return LAMColor.warning }
         return LAMColor.textSecondary
     }
 
     private var borderColor: Color {
-        if isRunning { return LAMColor.signal.opacity(0.3) }
+        if isRunning { return LAMColor.accent.opacity(0.3) }
         if isFailed { return LAMColor.warning.opacity(0.4) }
         return LAMColor.border.opacity(0.7)
     }

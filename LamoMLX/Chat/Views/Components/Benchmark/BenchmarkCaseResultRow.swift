@@ -75,7 +75,7 @@ struct BenchmarkCaseResultRow: View {
     private var statusBadge: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(result.passed ? LAMColor.signal : LAMColor.danger)
+                .fill(result.passed ? LAMColor.accent : LAMColor.danger)
 
             Image(systemName: result.passed ? "checkmark" : "xmark")
                 .font(.system(size: 7, weight: .bold))

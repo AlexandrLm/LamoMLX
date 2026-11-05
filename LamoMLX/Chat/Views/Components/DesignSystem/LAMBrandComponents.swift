@@ -51,7 +51,7 @@ struct LAMSignalDot: View {
                 : 1
 
             Circle()
-                .fill(LAMColor.signal)
+                .fill(LAMColor.accent)
                 .frame(width: diameter, height: diameter)
                 .opacity(0.45 + 0.55 * phase)
                 .scaleEffect(0.82 + 0.18 * phase)
@@ -85,7 +85,7 @@ struct LAMActivityDots: View {
                         ? max(0, sin(time * 3.4 - Double(index) * 0.6))
                         : 0
                     Circle()
-                        .fill(active ? LAMColor.signal : LAMColor.textTertiary)
+                        .fill(active ? LAMColor.accent : LAMColor.textTertiary)
                         .frame(width: diameter, height: diameter)
                         .opacity(0.28 + 0.72 * wave)
                         .scaleEffect(0.82 + 0.28 * wave)
@@ -102,7 +102,7 @@ struct LAMActivityDots: View {
 /// continuous track. Segments share the row, so memory, cache and single
 /// values all use the same vocabulary.
 struct LAMDotMeter: View {
-    struct Segment {
+    struct Segment: Equatable {
         var fraction: Double
         var color: Color
     }
@@ -110,27 +110,32 @@ struct LAMDotMeter: View {
     let segments: [Segment]
     var dotDiameter: CGFloat = 3.4
     var dotSpacing: CGFloat = 3.2
+    var label: String?
 
     init(
         segments: [Segment],
         dotDiameter: CGFloat = 3.4,
-        dotSpacing: CGFloat = 3.2
+        dotSpacing: CGFloat = 3.2,
+        label: String? = nil
     ) {
         self.segments = segments
         self.dotDiameter = dotDiameter
         self.dotSpacing = dotSpacing
+        self.label = label
     }
 
     init(
         value: Double,
-        tint: Color = LAMColor.signal,
+        tint: Color = LAMColor.accent,
         dotDiameter: CGFloat = 3.4,
-        dotSpacing: CGFloat = 3.2
+        dotSpacing: CGFloat = 3.2,
+        label: String? = nil
     ) {
         self.init(
             segments: [Segment(fraction: value, color: tint)],
             dotDiameter: dotDiameter,
-            dotSpacing: dotSpacing
+            dotSpacing: dotSpacing,
+            label: label
         )
     }
 
@@ -158,6 +163,14 @@ struct LAMDotMeter: View {
             .frame(maxHeight: .infinity, alignment: .center)
         }
         .frame(height: dotDiameter + 4)
+        .animation(.easeOut(duration: 0.3), value: segments)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label ?? String(localized: "Заполнение")))
+        .accessibilityValue(Text("\(Int((filledFraction * 100).rounded()))%"))
+    }
+
+    private var filledFraction: Double {
+        min(1, normalizedSegments.reduce(0) { $0 + $1.fraction })
     }
 
     private var normalizedSegments: [Segment] {
@@ -183,14 +196,13 @@ struct LAMDotMeter: View {
 /// Single-value gauge built from `LAMDotMeter`.
 struct LAMProgressBar: View {
     let value: Double
-    var tint: Color = LAMColor.signal
+    var tint: Color = LAMColor.accent
+    var label: String?
 
     var body: some View {
         let fraction = min(max(value.isFinite ? value : 0, 0), 1)
 
-        LAMDotMeter(value: fraction, tint: tint)
-            .accessibilityElement(children: .ignore)
-            .accessibilityValue(Text("\(Int((fraction * 100).rounded()))%"))
+        LAMDotMeter(value: fraction, tint: tint, label: label)
     }
 }
 
@@ -264,7 +276,7 @@ struct LAMStatusCaption: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle()
-                .fill(isActive ? LAMColor.signal : LAMColor.textTertiary)
+                .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
                 .frame(width: 4, height: 4)
 
             Text(text)
@@ -355,20 +367,35 @@ extension View {
     @ViewBuilder
     func shimmering(active: Bool) -> some View {
         if active {
-            mask {
-                TimelineView(.animation) { context in
-                    let t = context.date.timeIntervalSinceReferenceDate
-                    let p = (t.truncatingRemainder(dividingBy: 1.6) / 1.6) * 2.0 - 0.5
+            modifier(ShimmerModifier())
+        } else {
+            self
+        }
+    }
+}
+
+private struct ShimmerModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            content.mask {
+                // 30 fps is enough for a slow highlight; 60–120 Hz only burns
+                // energy without a visible difference.
+                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                    let time = context.date.timeIntervalSinceReferenceDate
+                    let phase = (time.truncatingRemainder(dividingBy: 1.6) / 1.6) * 2.0 - 0.5
 
                     LinearGradient(
                         colors: [.black.opacity(0.4), .black, .black.opacity(0.4)],
-                        startPoint: UnitPoint(x: p - 0.35, y: 0.5),
-                        endPoint: UnitPoint(x: p + 0.35, y: 0.5)
+                        startPoint: UnitPoint(x: phase - 0.35, y: 0.5),
+                        endPoint: UnitPoint(x: phase + 0.35, y: 0.5)
                     )
                 }
             }
-        } else {
-            self
         }
     }
 }

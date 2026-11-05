@@ -10,10 +10,17 @@ import SwiftUI
 
 /// LAM brand palette and the semantic surfaces built from it.
 ///
-/// Black and near-white carry the interface; signal green is reserved for
-/// active state, selection and the single brand accent.
+/// Black and near-white carry the interface; signal green fills active
+/// controls, and its darkened light-theme twin draws lines and icons.
 enum LAMColor {
+    /// Brand green as a fill. It only carries content through `onSignal`, so it
+    /// stays a solid block in both appearances.
     static let signal = Color(hex: 0xC7FF00)
+
+    /// Brand green as a line, icon or small dot. Signal itself is 1.1:1 on
+    /// paper, so the light appearance darkens it to 5.7:1; on black it is the
+    /// signal itself.
+    static let accent = Color(light: 0x3E6B00, dark: 0xC7FF00)
 
     /// Transcript and sheet canvas.
     static let background = Color(light: 0xF2F2F2, dark: 0x000000)
@@ -21,14 +28,17 @@ enum LAMColor {
     static let sidebar = Color(light: 0xEAEAEA, dark: 0x0A0A0A)
     /// Cards, composer and raised controls.
     static let surface = Color(light: 0xFFFFFF, dark: 0x171717)
-    /// Quiet fills for code, chips and nested rows.
-    static let surfaceMuted = Color(light: 0xF2F2F2, dark: 0x0A0A0A)
+    /// Quiet fills for code, chips and nested rows. Slightly darker than the
+    /// canvas, otherwise filled cards disappear in the light appearance.
+    static let surfaceMuted = Color(light: 0xECECEC, dark: 0x0A0A0A)
     /// Slightly recessed surface for code blocks.
     static let codeSurface = Color(light: 0xE6E6E6, dark: 0x1E1E1E)
 
     static let textPrimary = Color(light: 0x000000, dark: 0xF2F2F2)
-    static let textSecondary = Color(light: 0x777777, dark: 0xA6A6A6)
-    static let textTertiary = Color(light: 0x777777, dark: 0x777777)
+    /// 6.7:1 on the light canvas, 7.4:1 on the dark surface.
+    static let textSecondary = Color(light: 0x555555, dark: 0xA6A6A6)
+    /// 4.6:1 on the light canvas and on the dark surface.
+    static let textTertiary = Color(light: 0x6E6E6E, dark: 0x808080)
 
     static let border = Color(light: 0x000000, dark: 0xFFFFFF).opacity(0.10)
     static let borderStrong = Color(light: 0x000000, dark: 0xFFFFFF).opacity(0.18)
@@ -105,27 +115,45 @@ extension Color {
 
 enum LAMFont {
     static func display(_ size: CGFloat = 34) -> Font {
-        .system(size: size, weight: .semibold, design: .default)
+        scaled(size, weight: .semibold)
     }
 
     static func body(_ size: CGFloat = 16) -> Font {
-        .system(size: size, weight: .regular, design: .default)
+        scaled(size)
     }
 
     static func label(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
+        scaled(size, weight: .medium)
     }
 
     static func mono(_ size: CGFloat = 11) -> Font {
-        .system(size: size, weight: .regular, design: .monospaced)
+        scaled(size, design: .monospaced)
     }
 
     static func data(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .monospaced)
+        scaled(size, weight: .medium, design: .monospaced)
     }
 
     static func micro(_ size: CGFloat = 10) -> Font {
-        .system(size: size, weight: .medium, design: .monospaced)
+        scaled(size, weight: .medium, design: .monospaced)
+    }
+
+    /// Explicit point sizes ignore Dynamic Type on their own, so every face is
+    /// scaled through the body text style. Nothing drops below the 10 pt floor:
+    /// micro labels are already the smallest legible size in the brand.
+    private static func scaled(
+        _ size: CGFloat,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default
+    ) -> Font {
+        let clamped = max(size, 10)
+
+        #if os(iOS)
+            let scaledSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: clamped)
+            return .system(size: scaledSize, weight: weight, design: design)
+        #else
+            return .system(size: clamped, weight: weight, design: design)
+        #endif
     }
 }
 

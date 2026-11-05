@@ -46,7 +46,7 @@ struct MemoryItemRow: View {
                     if item.userPinned {
                         Image(systemName: "pin.fill")
                             .font(.system(size: 8, weight: .semibold))
-                            .foregroundStyle(LAMColor.signal)
+                            .foregroundStyle(LAMColor.accent)
                     }
                     if item.needsReview {
                         Image(systemName: "exclamationmark.triangle.fill")

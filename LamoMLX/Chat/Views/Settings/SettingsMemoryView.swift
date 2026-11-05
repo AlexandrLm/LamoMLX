@@ -36,7 +36,7 @@ struct SettingsMemoryView: View {
                 : String(localized: "Память выключена. Чаты работают как раньше, а база не создаёт новых воспоминаний."),
             status: SettingsHeroStatus(
                 label: memory.settings.isEnabled ? String(localized: "включена") : String(localized: "выключена"),
-                tint: memory.settings.isEnabled ? LAMColor.signal : LAMColor.textTertiary,
+                tint: memory.settings.isEnabled ? LAMColor.accent : LAMColor.textTertiary,
                 isActive: memory.settings.isEnabled)
         ) {
             LAMTag(text: String(localized: "\(memory.stats.active) активных"))
@@ -52,7 +52,7 @@ struct SettingsMemoryView: View {
         ) {
             Toggle(String(localized: "Включить память"), isOn: bool(\.isEnabled))
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.isAvailable)
 
             Text(
@@ -66,7 +66,7 @@ struct SettingsMemoryView: View {
 
             Toggle(String(localized: "Автоматически извлекать факты"), isOn: bool(\.autoExtraction))
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.settings.isEnabled)
 
             Text(
@@ -80,7 +80,7 @@ struct SettingsMemoryView: View {
 
             Toggle(String(localized: "Семантический поиск"), isOn: bool(\.semanticRetrieval))
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.settings.isEnabled)
 
             Text(
@@ -92,14 +92,14 @@ struct SettingsMemoryView: View {
 
             Toggle(String(localized: "Резервный NaturalLanguage"), isOn: bool(\.naturalLanguageFallback))
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.settings.isEnabled)
 
             LAMDivider()
 
             Toggle(String(localized: "Индексировать прошлые диалоги"), isOn: bool(\.indexHistory))
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.settings.isEnabled)
 
             Text(
@@ -113,7 +113,7 @@ struct SettingsMemoryView: View {
 
             Toggle(String(localized: "Искать в прошлых диалогах"), isOn: bool(\.historyRetrieval))
                 .font(LAMFont.body(14))
-                .tint(LAMColor.signal)
+                .tint(LAMColor.accent)
                 .disabled(!memory.settings.isEnabled || !memory.settings.indexHistory)
         }
     }

@@ -225,7 +225,7 @@ struct MarkdownBlockView: View {
             Capsule()
                 .fill(
                     LinearGradient(
-                        colors: [LAMColor.signal.opacity(0.85), LAMColor.signal.opacity(0.3)],
+                        colors: [LAMColor.accent.opacity(0.85), LAMColor.accent.opacity(0.3)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -244,7 +244,7 @@ struct MarkdownBlockView: View {
         .padding(.vertical, compact ? 8 : 10)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.signal.opacity(0.06))
+                .fill(LAMColor.accent.opacity(0.06))
         )
     }
 
@@ -490,7 +490,7 @@ private struct CopyButton: View {
                     .tracking(0.4)
                     .contentTransition(.opacity)
             }
-            .foregroundStyle(copied ? LAMColor.signal : LAMColor.textSecondary)
+            .foregroundStyle(copied ? LAMColor.accent : LAMColor.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .contentShape(Rectangle())

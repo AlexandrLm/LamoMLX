@@ -21,13 +21,13 @@ struct ModelPhaseStyle {
             label = String(localized: "\(String(localized: "Скачивание")) \(Int(progress * 100))%")
             fill = LAMColor.surfaceMuted
             text = LAMColor.textSecondary
-            dot = LAMColor.signal
+            dot = LAMColor.accent
             isActive = true
         case .loading:
             label = String(localized: "Загрузка")
             fill = LAMColor.surfaceMuted
             text = LAMColor.textSecondary
-            dot = LAMColor.signal
+            dot = LAMColor.accent
             isActive = true
         case .failed:
             label = String(localized: "Ошибка")
@@ -41,7 +41,7 @@ struct ModelPhaseStyle {
                 : String(localized: "Готова")
             fill = isGenerating ? LAMColor.signal : LAMColor.surfaceMuted
             text = isGenerating ? LAMColor.onSignal : LAMColor.textSecondary
-            dot = isGenerating ? LAMColor.onSignal : LAMColor.signal
+            dot = isGenerating ? LAMColor.onSignal : LAMColor.accent
             isActive = isGenerating
         }
     }

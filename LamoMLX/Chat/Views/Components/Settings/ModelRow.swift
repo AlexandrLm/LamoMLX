@@ -30,12 +30,12 @@ struct ModelRow: View {
         .padding(11)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isSelected ? LAMColor.signal.opacity(0.06) : Color.clear)
+                .fill(isSelected ? LAMColor.accent.opacity(0.06) : Color.clear)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    isSelected ? LAMColor.signal.opacity(0.34) : LAMColor.border,
+                    isSelected ? LAMColor.accent.opacity(0.34) : LAMColor.border,
                     lineWidth: 0.75
                 )
         )
@@ -144,7 +144,7 @@ struct ModelRow: View {
     private var recommendedBadge: some View {
         HStack(spacing: 4) {
             Circle()
-                .fill(LAMColor.signal)
+                .fill(LAMColor.accent)
                 .frame(width: 4, height: 4)
 
             Text(String(localized: "Рекомендуем"))
