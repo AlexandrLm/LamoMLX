@@ -378,7 +378,9 @@ actor InferenceEngine: InferenceEngineProtocol {
             session.toolDispatch = nil
         }
 
-        var effectivePrompt = prompt
+        // The model has no clock, and the session instructions are built once,
+        // so today's date and time travel with every prompt.
+        var effectivePrompt = PromptClock.context() + "\n\n" + prompt
         if toolsEnabled, autoReadLinksEnabled,
             let link = AgentTools.firstURL(in: prompt)
         {

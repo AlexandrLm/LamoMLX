@@ -48,10 +48,15 @@ nonisolated enum AgentTools {
                 detailSuffix: nil
             )
         case AgentToolName.weather.rawValue:
+            let report = try await WeatherTool.execute(call)
+            // An explicit city is already visible in the running row; only the
+            // resolved position is worth appending when the user named no place.
+            let requested = ToolSupport.stringArgument(for: call, key: "location")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             return ToolExecutionResult(
-                text: try await WeatherTool.execute(call),
+                text: report.text,
                 sources: [],
-                detailSuffix: nil
+                detailSuffix: requested.isEmpty ? report.place : nil
             )
         default:
             throw ToolFailure.unknownTool(call.function.name)

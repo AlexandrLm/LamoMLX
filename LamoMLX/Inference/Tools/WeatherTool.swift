@@ -1,44 +1,103 @@
 import Foundation
 import MLXLMCommon
 
-/// Current weather and a three-day forecast from Open-Meteo. No API key is needed.
+/// Current weather and a three-day forecast from Open-Meteo. No API key is
+/// needed. When the user does not name a place, the device's own position is
+/// used instead of asking for a city.
 nonisolated enum WeatherTool {
     struct Input: Codable, Sendable {
-        let location: String
+        let location: String?
+    }
+
+    /// The formatted text goes back to the model; the place label becomes the
+    /// suffix of the finished activity row.
+    struct Report: Codable, Sendable, Equatable {
+        let text: String
+        let place: String
     }
 
     static let definition = Tool<Input, String>(
         name: AgentToolName.weather.rawValue,
         description:
-            "Узнать текущую погоду и прогноз на три дня для города или места. Используй, когда пользователь спрашивает про погоду.",
+            "Узнать текущую погоду и прогноз на три дня для города или места. "
+            + "Используй, когда пользователь спрашивает про погоду. "
+            + "Если место не названо («здесь», «у меня», «сейчас»), не указывай "
+            + "location — инструмент возьмёт текущее местоположение устройства.",
         parameters: [
-            .required(
+            .optional(
                 "location", type: .string,
-                description: "Город, район или другое название места.")
+                description:
+                    "Город, район или другое название места. Не передавай, если пользователь не назвал место."
+            )
         ],
         handler: { input in
-            try await weather(location: input.location)
+            try await report(location: input.location).text
         }
     )
 
-    static func execute(_ call: ToolCall) async throws -> String {
-        try await call.execute(with: definition)
+    static func execute(_ call: ToolCall) async throws -> Report {
+        let tool = Tool<Input, Report>(
+            schema: definition.schema,
+            handler: { input in
+                try await report(location: input.location)
+            }
+        )
+        return try await call.execute(with: tool)
     }
 
     static func detail(for call: ToolCall) -> String {
-        ToolSupport.shortened(
-            ToolSupport.stringArgument(for: call, key: "location"),
-            limit: 110
-        )
+        let location = ToolSupport.stringArgument(for: call, key: "location")
+        guard !location.isEmpty else {
+            return String(localized: "Текущее местоположение")
+        }
+        return ToolSupport.shortened(location, limit: 110)
     }
 
     static func weather(location: String) async throws -> String {
-        let cleaned = location.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return "Не указано место." }
+        try await report(location: location).text
+    }
 
+    /// Resolves the place first: an explicit name through Open-Meteo's
+    /// geocoder, otherwise the device's own coarse position.
+    static func report(location rawLocation: String?) async throws -> Report {
+        let cleaned = (rawLocation ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if cleaned.isEmpty {
+            let fix = try await DeviceLocation.shared.fix()
+            let name = await DeviceLocation.shared.placeName(for: fix)
+            return try await forecast(
+                latitude: fix.latitude,
+                longitude: fix.longitude,
+                placeParts: [name ?? String(localized: "Текущее местоположение")]
+            )
+        }
+
+        guard let place = try await geocode(cleaned) else {
+            return Report(
+                text: "Не нашёл место «\(cleaned)». Уточни название города.",
+                place: cleaned
+            )
+        }
+
+        var placeParts = [place.name]
+        if let admin = place.admin1, admin != place.name {
+            placeParts.append(admin)
+        }
+        if let country = place.country, country != place.name {
+            placeParts.append(country)
+        }
+        return try await forecast(
+            latitude: place.latitude,
+            longitude: place.longitude,
+            placeParts: placeParts
+        )
+    }
+
+    private static func geocode(_ name: String) async throws -> Place? {
         var geocode = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")
         geocode?.queryItems = [
-            URLQueryItem(name: "name", value: cleaned),
+            URLQueryItem(name: "name", value: name),
             URLQueryItem(name: "count", value: "1"),
             URLQueryItem(name: "language", value: "ru"),
             URLQueryItem(name: "format", value: "json"),
@@ -47,14 +106,18 @@ nonisolated enum WeatherTool {
 
         let (placeData, _) = try await ToolSupport.fetch(geocodeURL)
         let places = try JSONDecoder().decode(GeocodeResponse.self, from: placeData)
-        guard let place = places.results?.first else {
-            return "Не нашёл место «\(cleaned)». Уточни название города."
-        }
+        return places.results?.first
+    }
 
+    private static func forecast(
+        latitude: Double,
+        longitude: Double,
+        placeParts: [String]
+    ) async throws -> Report {
         var forecast = URLComponents(string: "https://api.open-meteo.com/v1/forecast")
         forecast?.queryItems = [
-            URLQueryItem(name: "latitude", value: String(place.latitude)),
-            URLQueryItem(name: "longitude", value: String(place.longitude)),
+            URLQueryItem(name: "latitude", value: String(latitude)),
+            URLQueryItem(name: "longitude", value: String(longitude)),
             URLQueryItem(
                 name: "current",
                 value:
@@ -73,18 +136,11 @@ nonisolated enum WeatherTool {
         let (forecastData, _) = try await ToolSupport.fetch(forecastURL)
         let report = try JSONDecoder().decode(ForecastResponse.self, from: forecastData)
 
-        var placeParts = [place.name]
-        if let admin = place.admin1, admin != place.name {
-            placeParts.append(admin)
-        }
-        if let country = place.country, country != place.name {
-            placeParts.append(country)
-        }
-
+        let place = placeParts.joined(separator: ", ")
         let current = report.current
         var lines = [
-            "\(placeParts.joined(separator: ", "))"
-                + (place.timezone.map { " · \($0)" } ?? ""),
+            place
+                + (report.timezone.map { " · \($0)" } ?? ""),
             "Сейчас: \(temperature(current.temperature_2m)), ощущается \(temperature(current.apparent_temperature)), \(weatherDescription(current.weather_code)), влажность \(current.relative_humidity_2m)%, ветер \(oneDecimal(current.wind_speed_10m)) км/ч, осадки \(oneDecimal(current.precipitation)) мм.",
             "Прогноз:",
         ]
@@ -107,7 +163,7 @@ nonisolated enum WeatherTool {
         if let abbreviation = report.timezone_abbreviation {
             lines.append("Время: \(abbreviation).")
         }
-        return lines.joined(separator: "\n")
+        return Report(text: lines.joined(separator: "\n"), place: place)
     }
 
     private static func weatherDescription(_ code: Int) -> String {
@@ -168,7 +224,6 @@ nonisolated enum WeatherTool {
         let longitude: Double
         let country: String?
         let admin1: String?
-        let timezone: String?
     }
 
     nonisolated private struct ForecastResponse: Decodable {
@@ -191,6 +246,7 @@ nonisolated enum WeatherTool {
 
         let current: Current
         let daily: Daily
+        let timezone: String?
         let timezone_abbreviation: String?
     }
 }
