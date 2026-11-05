@@ -178,6 +178,26 @@ struct MarkdownFormattingTests {
         #expect(attributed.runs.contains { $0.strikethroughStyle != nil })
     }
 
+    @Test func longBareURLLinksShowOnlyTheirHost() {
+        let url = "https://www.aerotime.aero/articles/florida-learjet-crash-nine-killed-icing-turbulence"
+        let attributed = MarkdownInline.attributed("Источник: \(url)")
+        let text = String(attributed.characters)
+
+        #expect(text == "Источник: aerotime.aero", "Actual text: \(text.debugDescription)")
+        #expect(
+            attributed.runs.contains { $0.link?.absoluteString == url },
+            "Actual links: \(attributed.runs.compactMap(\.link).map(\.absoluteString))"
+        )
+    }
+
+    @Test func namedMarkdownLinksKeepTheirLabel() {
+        let attributed = MarkdownInline.attributed(
+            "[CNN](https://www.cnn.com/2026/11/03/us/florida-plane-crash-learjet)"
+        )
+
+        #expect(String(attributed.characters) == "CNN")
+    }
+
     @Test func strikethroughDoesNotTouchInlineCode() {
         let attributed = MarkdownInline.attributed("`~~code~~` и ~~текст~~")
         #expect(String(attributed.characters) == "~~code~~ и текст")

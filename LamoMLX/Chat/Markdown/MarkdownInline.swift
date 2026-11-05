@@ -15,6 +15,10 @@ enum MarkdownInline {
             return AttributedString(source)
         }
 
+        // Long bare URLs dominate a phone screen and wrap at arbitrary
+        // hyphens. Keep the destination, but show the host instead.
+        compactBareURLLinks(in: &attributed)
+
         // Newer Foundation versions understand `~~` and leave the delimiters
         // out. Older ones keep them as literal text; remove them here so the
         // answer looks the same either way.
@@ -51,6 +55,46 @@ enum MarkdownInline {
         }
 
         return attributed
+    }
+
+    /// Bare URLs arrive from the model as one long link. Replacing the visible
+    /// text with the host keeps source lists readable on an iPhone while the
+    /// link attribute still points at the full address.
+    private static func compactBareURLLinks(in attributed: inout AttributedString) {
+        struct LinkRun {
+            let range: Range<AttributedString.Index>
+            let url: URL
+            let displayedText: String
+        }
+
+        let links: [LinkRun] = attributed.runs.compactMap { run in
+            guard let url = run.link else { return nil }
+            let text = String(attributed.characters[run.range])
+            return LinkRun(range: run.range, url: url, displayedText: text)
+        }
+
+        // Replace from the end so earlier ranges stay valid.
+        for link in links.reversed() {
+            let lowered = link.displayedText.lowercased()
+            guard link.displayedText.count > 36,
+                lowered.hasPrefix("http://")
+                    || lowered.hasPrefix("https://")
+                    || lowered.hasPrefix("www.")
+            else {
+                continue
+            }
+
+            guard let host = link.url.host, !host.isEmpty else { continue }
+            var label = host.lowercased()
+            if label.hasPrefix("www.") {
+                label.removeFirst(4)
+            }
+            guard !label.isEmpty else { continue }
+
+            var replacement = AttributedString(label)
+            replacement.link = link.url
+            attributed.replaceSubrange(link.range, with: replacement)
+        }
     }
 
     private static func applyStrikethrough(to attributed: inout AttributedString) {
