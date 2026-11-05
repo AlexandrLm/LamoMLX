@@ -2,8 +2,8 @@ import Foundation
 import MLXLMCommon
 
 /// Searches the locally indexed excerpts of past conversations. The result is
-/// data for the model: it is explicitly framed as untrusted content and never
-/// carries the current chat.
+/// data for the model and never carries the current chat; the dispatcher wraps
+/// it in a fresh `ToolDataBoundary` before it reaches the prompt.
 nonisolated enum ConversationHistoryTool {
     struct Input: Codable, Sendable {
         let query: String
@@ -78,7 +78,6 @@ nonisolated enum ConversationHistoryTool {
         query: String
     ) -> String {
         var lines = [
-            ConversationContextBuilder.header,
             "Найдено по запросу «\(ToolSupport.shortened(query, limit: 120))»:",
         ]
 
@@ -94,7 +93,6 @@ nonisolated enum ConversationHistoryTool {
             if !body.isEmpty { lines.append(body) }
         }
 
-        lines.append(ConversationContextBuilder.footer)
         return lines.joined(separator: "\n")
     }
 

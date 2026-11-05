@@ -5,11 +5,37 @@ import MLXLMCommon
 /// per-tool client files so this registry stays easy to scan.
 nonisolated enum AgentTools {
     struct ToolExecutionResult: Sendable {
+        enum ContentTrust: Sendable, Equatable {
+            case trusted
+            case externalData
+        }
+
         let text: String
         let sources: [ToolSource]
         /// Extra context for the finished activity row, such as the search
         /// provider that actually answered.
         let detailSuffix: String?
+        let trust: ContentTrust
+
+        init(
+            text: String,
+            sources: [ToolSource],
+            detailSuffix: String?,
+            trust: ContentTrust = .trusted
+        ) {
+            self.text = text
+            self.sources = sources
+            self.detailSuffix = detailSuffix
+            self.trust = trust
+        }
+
+        /// What the model sees. External text gets a fresh boundary token so
+        /// a hostile page cannot close the data block itself.
+        var promptText: String {
+            trust == .externalData
+                ? ToolDataBoundary.wrap(text)
+                : text
+        }
     }
 
     static var schemas: [ToolSpec] {
@@ -38,7 +64,8 @@ nonisolated enum AgentTools {
                 sources: outcome.hits.map {
                     ToolSource(title: $0.title, url: $0.url)
                 },
-                detailSuffix: outcome.provider
+                detailSuffix: outcome.provider,
+                trust: .externalData
             )
         case AgentToolName.openLink.rawValue:
             let page = try await LinkReaderTool.execute(call)
@@ -50,7 +77,8 @@ nonisolated enum AgentTools {
                         url: page.url
                     )
                 ],
-                detailSuffix: nil
+                detailSuffix: nil,
+                trust: .externalData
             )
         case AgentToolName.weather.rawValue:
             let report = try await WeatherTool.execute(call)
@@ -61,7 +89,8 @@ nonisolated enum AgentTools {
             return ToolExecutionResult(
                 text: report.text,
                 sources: [],
-                detailSuffix: requested.isEmpty ? report.place : nil
+                detailSuffix: requested.isEmpty ? report.place : nil,
+                trust: .externalData
             )
         case AgentToolName.queryOwnHistory.rawValue:
             let outcome = try await ConversationHistoryTool.execute(
@@ -69,7 +98,8 @@ nonisolated enum AgentTools {
             return ToolExecutionResult(
                 text: outcome.text,
                 sources: [],
-                detailSuffix: outcome.hitCount > 0 ? "\(outcome.hitCount) фрагм." : nil
+                detailSuffix: outcome.hitCount > 0 ? "\(outcome.hitCount) фрагм." : nil,
+                trust: .externalData
             )
         case AgentToolName.memoryWrite.rawValue:
             let text = try await MemoryWriteTool.execute(

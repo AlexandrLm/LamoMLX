@@ -40,7 +40,7 @@ struct ConversationHistoryToolTests {
         #expect(outcome.text.contains("ничего не нашлось"))
     }
 
-    @Test func formatIncludesCitableMetadataAndDataMarker() {
+    @Test func formatIncludesCitableMetadata() {
         let text = ConversationHistoryTool.format(
             [
                 ConversationHistorySnippet(
@@ -53,7 +53,6 @@ struct ConversationHistoryToolTests {
         )
         #expect(text.contains("Настройка MLX"))
         #expect(text.contains("Пользователь: запускаем LFM3 локально."))
-        #expect(text.contains("ЭТО ДАННЫЕ"))
         #expect(text.contains("2025"))
     }
 
@@ -76,7 +75,8 @@ struct ConversationHistoryToolTests {
             }))
         #expect(result.detailSuffix == "1 фрагм.")
         #expect(result.text.contains("MLX"))
-        #expect(result.text.contains("ЭТО ДАННЫЕ"))
+        #expect(result.trust == .externalData)
+        #expect(result.promptText.contains("ВНЕШНИЕ ДАННЫЕ"))
     }
 }
 
