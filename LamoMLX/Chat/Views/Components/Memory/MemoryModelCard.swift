@@ -4,6 +4,7 @@ import SwiftUI
 struct MemoryModelCard: View {
     let model: ChatModel
     @State private var showsDelete = false
+    @State private var showsRecreate = false
 
     private var memory: MemoryController { model.memory }
 
@@ -40,6 +41,18 @@ struct MemoryModelCard: View {
             Button(String(localized: "Отмена"), role: .cancel) {}
         } message: {
             Text(String(localized: "Воспоминания и фрагменты останутся и продолжат искаться через FTS5. Эмбеддинги не будут создаваться до повторного скачивания."))
+        }
+        .confirmationDialog(
+            String(localized: "Пересоздать индекс памяти?"),
+            isPresented: $showsRecreate,
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "Пересоздать"), role: .destructive) {
+                Task { await memory.recreateEmbeddingIndex() }
+            }
+            Button(String(localized: "Отмена"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "Векторы будут удалены и созданы заново на этом устройстве. Воспоминания, история чатов и поиск по ключевым словам останутся."))
         }
     }
 
@@ -119,6 +132,9 @@ struct MemoryModelCard: View {
         case .downloaded, .loading, .ready:
             actionButton(String(localized: "Переиндексировать память"), icon: "arrow.triangle.2.circlepath") {
                 await memory.rebuildEmbeddingIndex()
+            }
+            actionButton(String(localized: "Пересоздать индекс"), icon: "arrow.clockwise") {
+                showsRecreate = true
             }
             actionButton(String(localized: "Выгрузить из памяти"), icon: "eject") {
                 await memory.unloadEmbeddingModel()

@@ -862,6 +862,30 @@ final class MemoryController {
         await refreshStats()
     }
 
+    /// Deletes every stored vector — including spaces retired by an older
+    /// model or dimension — and builds the index from scratch. This is the
+    /// recovery path for a corrupt or outdated index; `rebuildEmbeddingIndex`
+    /// would only fill gaps in the current space.
+    func recreateEmbeddingIndex() async {
+        guard let store, !isWorking else { return }
+        guard MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+        else { return }
+        isWorking = true
+        defer { isWorking = false }
+
+        do {
+            try await store.deleteEmbeddings(provider: .embeddingGemma)
+            cache.removeAll()
+        } catch {
+            log(error)
+            return
+        }
+
+        await indexIfNeeded(store: store, allowLoad: true)
+        await indexChunksIfNeeded(store: store, allowPrimaryLoad: true)
+        await refreshStats()
+    }
+
     private func embed(
         memoryIDs: [UUID], into space: MemoryEmbeddingSpace, store: MemoryStore
     ) async throws {

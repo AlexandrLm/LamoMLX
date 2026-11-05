@@ -4750,6 +4750,46 @@
         }
       }
     },
+    "Пересоздать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate"
+          }
+        }
+      }
+    },
+    "Пересоздать индекс" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate index"
+          }
+        }
+      }
+    },
+    "Пересоздать индекс памяти?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate the memory index?"
+          }
+        }
+      }
+    },
+    "Векторы будут удалены и созданы заново на этом устройстве. Воспоминания, история чатов и поиск по ключевым словам останутся." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vectors will be deleted and rebuilt on this device. Memories, chat history and keyword search stay."
+          }
+        }
+      }
+    },
     "Повторный запуск не создаёт дубликаты: фрагменты дедуплицируются по сообщениям." : {
       "localizations" : {
         "en" : {
