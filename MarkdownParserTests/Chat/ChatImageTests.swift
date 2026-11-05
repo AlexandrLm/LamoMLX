@@ -25,6 +25,18 @@ struct ChatImageTests {
 
         #expect(width == 128)
         #expect(height == 64)
+        #expect(prepared.pixelWidth == 128)
+        #expect(prepared.pixelHeight == 64)
+        #expect(prepared.aspectRatio == 2)
+    }
+
+    @Test func olderImagesDecodeWithoutPixelSize() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-000000000000","data":"AQID"}"#
+        let image = try JSONDecoder().decode(ChatImage.self, from: Data(json.utf8))
+
+        #expect(image.pixelWidth == nil)
+        #expect(image.pixelHeight == nil)
+        #expect(image.aspectRatio == nil)
     }
 
     @Test func oldMessagesDecodeWithoutImages() throws {

@@ -11,6 +11,9 @@ struct MessageRow: View {
     let isReasoningExpanded: Bool
     var onToggleReasoning: () -> Void = {}
     var onRetry: (() -> Void)? = nil
+    /// Width of the transcript column. Media previews use it to stay inside
+    /// the reading column on an iPhone without a hard-coded screen width.
+    var availableWidth: CGFloat = 360
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -42,7 +45,9 @@ struct MessageRow: View {
 
             VStack(alignment: .trailing, spacing: 6) {
                 if !message.attachments.isEmpty {
-                    attachmentStrip
+                    MessageAttachmentGallery(
+                        attachments: message.attachments,
+                        maxWidth: attachmentMaxWidth)
                 }
 
                 if !message.text.isEmpty {
@@ -62,16 +67,11 @@ struct MessageRow: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
-    private var attachmentStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(message.attachments) { attachment in
-                    ChatAttachmentTile(attachment: attachment, size: .large)
-                }
-            }
-        }
-        .frame(maxWidth: 320, alignment: .trailing)
-        .scrollBounceBehavior(.basedOnSize)
+    /// Keep the 52 pt leading breathing room of user messages, then cap the
+    /// media column so it never turns into a full-width background.
+    private var attachmentMaxWidth: CGFloat {
+        let width = availableWidth > 0 ? availableWidth : 360
+        return min(320, max(160, width - 52))
     }
 
     // MARK: - Assistant
@@ -294,6 +294,7 @@ extension MessageRow: Equatable {
     static func == (lhs: MessageRow, rhs: MessageRow) -> Bool {
         lhs.message == rhs.message
             && lhs.isReasoningExpanded == rhs.isReasoningExpanded
+            && lhs.availableWidth == rhs.availableWidth
             && (lhs.onRetry == nil) == (rhs.onRetry == nil)
     }
 }

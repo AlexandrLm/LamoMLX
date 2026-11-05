@@ -9,10 +9,28 @@ import UniformTypeIdentifiers
 nonisolated struct ChatImage: Identifiable, Equatable, Sendable, Codable {
     let id: UUID
     let data: Data
+    /// Pixel dimensions of the encoded image. Optional so conversations saved
+    /// before this metadata was added continue to decode.
+    var pixelWidth: Int?
+    var pixelHeight: Int?
 
-    init(id: UUID = UUID(), data: Data) {
+    init(
+        id: UUID = UUID(),
+        data: Data,
+        pixelWidth: Int? = nil,
+        pixelHeight: Int? = nil
+    ) {
         self.id = id
         self.data = data
+        self.pixelWidth = pixelWidth
+        self.pixelHeight = pixelHeight
+    }
+
+    var aspectRatio: CGFloat? {
+        guard let pixelWidth, let pixelHeight,
+            pixelWidth > 0, pixelHeight > 0
+        else { return nil }
+        return CGFloat(pixelWidth) / CGFloat(pixelHeight)
     }
 
     /// Re-encodes image data to an upright, reasonably sized JPEG.
@@ -42,7 +60,10 @@ nonisolated struct ChatImage: Identifiable, Equatable, Sendable, Codable {
             [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
 
-        return ChatImage(data: output as Data)
+        return ChatImage(
+            data: output as Data,
+            pixelWidth: image.width,
+            pixelHeight: image.height)
     }
 
     /// Encodes an already-rendered page or photo. The image is scaled down
@@ -81,6 +102,9 @@ nonisolated struct ChatImage: Identifiable, Equatable, Sendable, Codable {
             destination, scaled,
             [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
-        return ChatImage(data: output as Data)
+        return ChatImage(
+            data: output as Data,
+            pixelWidth: width,
+            pixelHeight: height)
     }
 }

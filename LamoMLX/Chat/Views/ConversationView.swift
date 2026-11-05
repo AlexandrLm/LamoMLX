@@ -29,6 +29,9 @@ struct ConversationView: View {
     /// The answer whose top edge should stay visible while it streams. Cleared
     /// as soon as the reader scrolls, so they can move through the text.
     @State private var answerAnchorID: UUID?
+    /// Measured content width of the transcript, excluding the outer screen
+    /// padding. Message media uses it instead of guessing the device width.
+    @State private var transcriptWidth: CGFloat = 0
 
     var body: some View {
         ScrollView {
@@ -42,7 +45,8 @@ struct ConversationView: View {
                         message: message,
                         isReasoningExpanded: model.isReasoningExpanded(message.id),
                         onToggleReasoning: { model.toggleReasoning(message.id) },
-                        onRetry: retryAction(for: message)
+                        onRetry: retryAction(for: message),
+                        availableWidth: transcriptWidth
                     )
                     .equatable()
                     .id(message.id)
@@ -58,7 +62,8 @@ struct ConversationView: View {
                             text: pendingPrompt,
                             attachments: model.pendingPromptAttachments
                         ),
-                        isReasoningExpanded: false
+                        isReasoningExpanded: false,
+                        availableWidth: transcriptWidth
                     )
 
                     ModelPreparingRow()
@@ -66,6 +71,11 @@ struct ConversationView: View {
             }
             .scrollTargetLayout()
             .frame(maxWidth: columnWidth)
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                geometry.size.width
+            } action: { width in
+                transcriptWidth = width
+            }
             .padding(.horizontal, 20)
             .padding(.top, 24)
             .padding(.bottom, 12)
