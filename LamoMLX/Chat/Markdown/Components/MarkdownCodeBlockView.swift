@@ -15,6 +15,8 @@ struct MarkdownCodeBlockView: View {
     let compact: Bool
     let isSelectable: Bool
 
+    @State private var showsMiniApp = false
+
     private let lineNumberThreshold = 6
 
     private var shape: RoundedRectangle {
@@ -61,6 +63,15 @@ struct MarkdownCodeBlockView: View {
         .system(size: compact ? 12.5 : 13.5, design: .monospaced)
     }
 
+    /// An HTML page can be launched as a small app, but only after the fence
+    /// is complete and the answer has stopped streaming.
+    private var isMiniApp: Bool {
+        isSelectable
+            && MiniAppDocument.isRunnable(
+                language: normalizedLanguage,
+                code: code)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -101,6 +112,7 @@ struct MarkdownCodeBlockView: View {
         .background(LAMColor.codeSurface)
         .clipShape(shape)
         .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .miniAppPreview(isPresented: $showsMiniApp, html: code)
     }
 
     private var header: some View {
@@ -113,6 +125,11 @@ struct MarkdownCodeBlockView: View {
                 .tracking(0.9)
 
             Spacer(minLength: 8)
+
+            if isMiniApp {
+                runButton
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
 
             // While an answer streams, copying is premature: code is still
             // being appended.
@@ -128,6 +145,29 @@ struct MarkdownCodeBlockView: View {
         .frame(minHeight: 32)
         .background(LAMColor.surfaceMuted.opacity(0.5))
         .animation(.easeOut(duration: 0.2), value: isSelectable)
+        .animation(.easeOut(duration: 0.2), value: isMiniApp)
+    }
+
+    private var runButton: some View {
+        Button {
+            showsMiniApp = true
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 8, weight: .bold))
+
+                Text(String(localized: "Запустить"))
+                    .font(LAMFont.micro(9.5))
+            }
+            .foregroundStyle(LAMColor.onSignal)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(LAMColor.signal))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(String(localized: "Запустить мини-приложение"))
+        .accessibilityLabel(String(localized: "Запустить мини-приложение"))
     }
 
     private var symbol: String {
