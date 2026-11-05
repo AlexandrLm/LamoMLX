@@ -23,13 +23,14 @@ extension ChatModel {
             memory.handleEngineReady()
         } else {
             memory.cancelPendingMemory()
+            memory.cancelToolProposal()
             memory.cancelForget()
             Task { await memory.removeConversationChunks(conversationID: id) }
         }
     }
 
-    /// Explicit commands are deterministic. The model never decides to save or
-    /// delete memory on its own.
+    /// Explicit commands are deterministic. A model-initiated memory tool is
+    /// only a proposal; the user confirms it before anything changes.
     func handleMemoryCommand(
         _ command: MemoryCommand,
         messageID: UUID,

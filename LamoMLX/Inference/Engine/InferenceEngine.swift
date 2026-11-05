@@ -218,20 +218,20 @@ actor InferenceEngine: InferenceEngineProtocol {
     nonisolated func stream(
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(prompt: prompt, images: images, historySearch: nil)
+        stream(prompt: prompt, images: images, toolContext: nil)
     }
 
     nonisolated func stream(
         prompt: String,
         images: [Data],
-        historySearch: ConversationHistorySearch?
+        toolContext: AgentToolContext?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
                     prompt: prompt,
                     images: images,
-                    historySearch: historySearch,
+                    toolContext: toolContext,
                     into: continuation)
             }
             continuation.onTermination = { @Sendable _ in
@@ -243,7 +243,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     private func generate(
         prompt: String,
         images: [Data],
-        historySearch: ConversationHistorySearch?,
+        toolContext: AgentToolContext?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
         // Wait for a previous stream that is still unwinding instead of racing
@@ -267,6 +267,9 @@ actor InferenceEngine: InferenceEngineProtocol {
                 AgentToolName.openLink.rawValue: 4,
                 AgentToolName.weather.rawValue: 2,
                 AgentToolName.queryOwnHistory.rawValue: 4,
+                AgentToolName.memoryWrite.rawValue: 2,
+                AgentToolName.discoverSkills.rawValue: 2,
+                AgentToolName.loadSkill.rawValue: 2,
             ]
         )
         let loopGuard = AgentToolLoopGuard()
@@ -369,7 +372,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                     let result = try await AgentTools.execute(
                         call,
                         configuration: searchConfig,
-                        historySearch: historySearch)
+                        context: toolContext)
                     AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
                     await loopGuard.record(signature, result: result)
                     let finishedDetail = result.detailSuffix.map {

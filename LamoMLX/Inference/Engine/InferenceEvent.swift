@@ -67,6 +67,12 @@ extension ToolActivity {
             return String(localized: "Смотрю погоду")
         case AgentToolName.queryOwnHistory.rawValue:
             return String(localized: "Ищу в прошлых чатах")
+        case AgentToolName.memoryWrite.rawValue:
+            return String(localized: "Предлагаю изменить память")
+        case AgentToolName.discoverSkills.rawValue:
+            return String(localized: "Ищу навык")
+        case AgentToolName.loadSkill.rawValue:
+            return String(localized: "Загружаю навык")
         default:
             return String(localized: "Инструмент")
         }
@@ -82,6 +88,12 @@ extension ToolActivity {
             return "cloud.sun"
         case AgentToolName.queryOwnHistory.rawValue:
             return "clock.arrow.circlepath"
+        case AgentToolName.memoryWrite.rawValue:
+            return "brain"
+        case AgentToolName.discoverSkills.rawValue:
+            return "sparkles"
+        case AgentToolName.loadSkill.rawValue:
+            return "book.closed"
         default:
             return "wrench.and.screwdriver"
         }

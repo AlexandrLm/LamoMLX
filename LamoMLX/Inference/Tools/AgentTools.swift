@@ -18,13 +18,16 @@ nonisolated enum AgentTools {
             LinkReaderTool.definition.schema,
             WeatherTool.definition.schema,
             ConversationHistoryTool.definition.schema,
+            MemoryWriteTool.definition.schema,
+            DiscoverSkillsTool.definition.schema,
+            LoadSkillTool.definition.schema,
         ]
     }
 
     static func execute(
         _ call: ToolCall,
         configuration: SearchConfiguration,
-        historySearch: ConversationHistorySearch? = nil
+        context: AgentToolContext? = nil
     ) async throws -> ToolExecutionResult {
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
@@ -62,12 +65,24 @@ nonisolated enum AgentTools {
             )
         case AgentToolName.queryOwnHistory.rawValue:
             let outcome = try await ConversationHistoryTool.execute(
-                call, search: historySearch)
+                call, search: context?.historySearch)
             return ToolExecutionResult(
                 text: outcome.text,
                 sources: [],
                 detailSuffix: outcome.hitCount > 0 ? "\(outcome.hitCount) фрагм." : nil
             )
+        case AgentToolName.memoryWrite.rawValue:
+            let text = try await MemoryWriteTool.execute(
+                call, provider: context?.memoryWrite)
+            return ToolExecutionResult(text: text, sources: [], detailSuffix: nil)
+        case AgentToolName.discoverSkills.rawValue:
+            let text = try await DiscoverSkillsTool.execute(
+                call, discovery: context?.skillDiscovery)
+            return ToolExecutionResult(text: text, sources: [], detailSuffix: nil)
+        case AgentToolName.loadSkill.rawValue:
+            let text = try await LoadSkillTool.execute(
+                call, discovery: context?.skillDiscovery)
+            return ToolExecutionResult(text: text, sources: [], detailSuffix: nil)
         default:
             throw ToolFailure.unknownTool(call.function.name)
         }
@@ -84,6 +99,12 @@ nonisolated enum AgentTools {
             return WeatherTool.detail(for: call)
         case AgentToolName.queryOwnHistory.rawValue:
             return ToolSupport.detailForHistoryQuery(call)
+        case AgentToolName.memoryWrite.rawValue:
+            return MemoryWriteTool.detail(for: call)
+        case AgentToolName.discoverSkills.rawValue:
+            return DiscoverSkillsTool.detail(for: call)
+        case AgentToolName.loadSkill.rawValue:
+            return LoadSkillTool.detail(for: call)
         default:
             return ToolSupport.shortened(call.function.name, limit: 110)
         }
@@ -103,6 +124,14 @@ nonisolated enum AgentTools {
             keys = ["location"]
         case AgentToolName.queryOwnHistory.rawValue:
             keys = ["query"]
+        case AgentToolName.memoryWrite.rawValue:
+            // The fact and the forget query are user data; only the action is
+            // safe to keep in a debug log.
+            keys = ["action"]
+        case AgentToolName.discoverSkills.rawValue:
+            keys = ["query"]
+        case AgentToolName.loadSkill.rawValue:
+            keys = ["id"]
         default:
             keys = []
         }
@@ -139,6 +168,19 @@ nonisolated enum AgentTools {
         case AgentToolName.queryOwnHistory.rawValue:
             return "\(call.function.name)|"
                 + normalizedText(ToolSupport.stringArgument(for: call, key: "query"))
+        case AgentToolName.memoryWrite.rawValue:
+            let action = normalizedText(
+                ToolSupport.stringArgument(for: call, key: "action"))
+            let value = normalizedText(
+                ToolSupport.stringArgument(
+                    for: call, key: action == "forget" ? "query" : "text"))
+            return "\(call.function.name)|\(action)|\(value)"
+        case AgentToolName.discoverSkills.rawValue:
+            return "\(call.function.name)|"
+                + normalizedText(ToolSupport.stringArgument(for: call, key: "query"))
+        case AgentToolName.loadSkill.rawValue:
+            return "\(call.function.name)|"
+                + normalizedText(ToolSupport.stringArgument(for: call, key: "id"))
         default:
             let arguments = call.function.arguments
                 .map { "\($0.key)=\($0.value)" }

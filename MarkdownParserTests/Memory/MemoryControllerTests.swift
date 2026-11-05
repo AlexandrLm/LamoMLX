@@ -162,6 +162,43 @@ struct MemoryControllerTests {
         #expect(snippets.first?.title == "MLX")
         #expect(snippets.first?.text.contains("инференс") == true)
     }
+
+    @Test func toolMemoryProposalRequiresConfirmation() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let outcome = await controller.proposeToolMemory(
+            .remember(text: "Люблю зелёный чай"),
+            conversationID: nil,
+            messageID: nil)
+        #expect(outcome == .proposalPending)
+        #expect(controller.pendingToolProposal?.text == "Люблю зелёный чай")
+        #expect(await controller.stats.active == 0)
+
+        await controller.confirmToolProposal()
+        #expect(controller.pendingToolProposal == nil)
+        #expect(await controller.stats.active == 1)
+    }
+
+    @Test func toolForgetProposalUsesTheExistingConfirmation() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = await controller.rememberExplicit(
+            "Люблю зелёный чай",
+            conversationID: nil,
+            messageID: nil,
+            confirmed: true)
+
+        let outcome = await controller.proposeToolMemory(
+            .forget(query: "зелёный"),
+            conversationID: nil,
+            messageID: nil)
+        #expect(outcome == .forgetPending(count: 1))
+        #expect(controller.pendingForget.count == 1)
+
+        controller.cancelForget()
+        #expect(controller.pendingForget.isEmpty)
+    }
 }
 
 /// The controller must work without MLX in unit tests; extraction is not

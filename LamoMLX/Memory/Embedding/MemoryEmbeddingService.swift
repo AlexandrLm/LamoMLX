@@ -11,6 +11,10 @@ import MLXLMCommon
 /// Owns the EmbeddingGemma container. Loading is explicit and lazy; retrieval
 /// never downloads weights behind the user's back.
 actor MemoryEmbeddingService {
+    /// One container is shared by memory retrieval and skill discovery. It is
+    /// still loaded lazily; sharing only avoids loading the same weights twice.
+    static let shared = MemoryEmbeddingService()
+
     private var container: EmbedderModelContainer?
     private var loadTask: Task<Void, Error>?
     private var isUnloading = false

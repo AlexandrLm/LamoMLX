@@ -60,14 +60,16 @@ private struct ModelAlerts: ViewModifier {
 private struct MemoryDialogs: ViewModifier {
     let model: ChatModel
 
-    private enum DestructivePrompt: Identifiable {
+    private enum MemoryPrompt: Identifiable {
         case forget([MemoryItem])
         case clearAll
+        case toolProposal(MemoryController.PendingToolProposal)
 
         var id: String {
             switch self {
             case .forget(let items): "forget-\(items.count)-\(items.first?.id.uuidString ?? "")"
             case .clearAll: "clear-all"
+            case .toolProposal(let proposal): "tool-proposal-\(proposal.id)"
             }
         }
     }
@@ -109,6 +111,13 @@ private struct MemoryDialogs: ViewModifier {
                     Button(String(localized: "Отмена"), role: .cancel) {
                         model.memory.cancelClearAll()
                     }
+                case .toolProposal:
+                    Button(String(localized: "Сохранить на устройстве")) {
+                        Task { await model.memory.confirmToolProposal() }
+                    }
+                    Button(String(localized: "Отмена"), role: .cancel) {
+                        model.memory.cancelToolProposal()
+                    }
                 }
             } message: { prompt in
                 switch prompt {
@@ -120,6 +129,16 @@ private struct MemoryDialogs: ViewModifier {
                     )
                 case .clearAll:
                     Text(String(localized: "История чатов останется. Это действие нельзя отменить."))
+                case .toolProposal(let proposal):
+                    Text(
+                        String(
+                            localized: "Будет сохранено: «\(String(proposal.text.prefix(160)))». Это останется только на этом устройстве."
+                        )
+                        + (proposal.isSensitive
+                            ? " "
+                                + String(localized: "Текст похож на чувствительные данные.")
+                            : "")
+                    )
                 }
             }
     }
@@ -133,12 +152,15 @@ private struct MemoryDialogs: ViewModifier {
         )
     }
 
-    private var destructivePrompt: DestructivePrompt? {
+    private var destructivePrompt: MemoryPrompt? {
         if !model.memory.pendingForget.isEmpty {
             return .forget(model.memory.pendingForget)
         }
         if model.memory.pendingClearAll {
             return .clearAll
+        }
+        if let proposal = model.memory.pendingToolProposal {
+            return .toolProposal(proposal)
         }
         return nil
     }
@@ -150,6 +172,7 @@ private struct MemoryDialogs: ViewModifier {
                 if !isPresented {
                     model.memory.cancelForget()
                     model.memory.cancelClearAll()
+                    model.memory.cancelToolProposal()
                 }
             }
         )
@@ -159,7 +182,10 @@ private struct MemoryDialogs: ViewModifier {
         if !model.memory.pendingForget.isEmpty {
             return String(localized: "Забыть воспоминания?")
         }
-        return String(localized: "Очистить всю память?")
+        if model.memory.pendingClearAll {
+            return String(localized: "Очистить всю память?")
+        }
+        return String(localized: "Сохранить в память?")
     }
 }
 

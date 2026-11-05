@@ -65,7 +65,7 @@ struct ConversationHistoryToolTests {
         let result = try await AgentTools.execute(
             call,
             configuration: .defaults,
-            historySearch: { _ in
+            context: AgentToolContext(historySearch: { _ in
                 [
                     ConversationHistorySnippet(
                         conversationID: UUID(),
@@ -73,7 +73,7 @@ struct ConversationHistoryToolTests {
                         date: Date(timeIntervalSince1970: 1_760_000_000),
                         text: "Пользователь: локальный inference.")
                 ]
-            })
+            }))
         #expect(result.detailSuffix == "1 фрагм.")
         #expect(result.text.contains("MLX"))
         #expect(result.text.contains("ЭТО ДАННЫЕ"))

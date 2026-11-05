@@ -97,6 +97,9 @@ extension ChatModel {
         syncing history: [ChatMessage]? = nil
     ) {
         let images = attachments.flatMap(\.images).map(\.data)
+        // The memory tool's provenance points at the user's message, not at
+        // the assistant bubble that is created below.
+        let userMessageID = messages.last?.id
 
         let runID = UUID()
         currentRunID = runID
@@ -200,18 +203,31 @@ extension ChatModel {
                 conversationID: memoryConversationID,
                 enabled: memoryEnabled,
                 contextTokenLimit: self.settings.contextTokens)
-            // The tool receives a closure bound to this chat, so the engine
+            // The tools receive closures bound to this chat, so the engine
             // never learns about conversation IDs or the memory database.
-            let historyController = self.memory
+            let toolMemory = self.memory
             let historySearch: ConversationHistorySearch? =
-                memoryEnabled && historyController.settings.indexHistory
+                memoryEnabled && toolMemory.settings.indexHistory
                 ? { query in
-                    await historyController.searchHistory(
+                    await toolMemory.searchHistory(
                         query: query,
                         excluding: memoryConversationID,
                         limit: 4)
                   }
                 : nil
+            let memoryWrite: MemoryWriteProvider? =
+                memoryEnabled
+                ? { request in
+                    await toolMemory.proposeToolMemory(
+                        request,
+                        conversationID: memoryConversationID,
+                        messageID: userMessageID)
+                  }
+                : nil
+            let toolContext = AgentToolContext(
+                historySearch: historySearch,
+                memoryWrite: memoryWrite,
+                skillDiscovery: self.skills)
 
             let promptWithAttachments = ChatAttachmentPrompt.compose(
                 prompt, with: attachments)
@@ -234,7 +250,7 @@ extension ChatModel {
                 for try await event in engine.stream(
                     prompt: effectivePrompt,
                     images: images,
-                    historySearch: historySearch
+                    toolContext: toolContext
                 ) {
                     if Task.isCancelled {
                         wasCancelled = true

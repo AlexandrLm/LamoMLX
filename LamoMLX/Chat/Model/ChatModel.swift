@@ -98,6 +98,9 @@ final class ChatModel {
     /// Long-term memory facade. Injected in tests/previews so a chat never
     /// touches the real database by accident.
     let memory: MemoryController
+    /// Local skill catalog. Discovery is independent of the memory switch and
+    /// uses Gemma2 only when its checkpoint is already downloaded.
+    let skills: SkillDiscovery
     // Bookkeeping that no view reads: keeping it out of observation avoids
     // pointless invalidation work on every change.
     @ObservationIgnored var generationTask: Task<Void, Never>?
@@ -139,7 +142,8 @@ final class ChatModel {
     init(
         engine: (any InferenceEngineProtocol)? = nil,
         historyStore: ChatHistoryStore = ChatHistoryStore(),
-        memory: MemoryController? = nil
+        memory: MemoryController? = nil,
+        skills: SkillDiscovery = SkillDiscovery()
     ) {
         let resolvedEngine = engine ?? InferenceEngine()
         self.engine = resolvedEngine
@@ -149,6 +153,7 @@ final class ChatModel {
             ?? MemoryController(
                 engine: resolvedEngine,
                 historyStore: historyStore)
+        self.skills = skills
         variant = Self.storedVariant()
         settings = GenerationSettings.load()
         networkToolsEnabled =

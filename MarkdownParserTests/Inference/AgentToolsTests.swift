@@ -5,18 +5,21 @@ import Testing
 @testable import LamoMLX
 
 struct AgentToolsTests {
-    @Test func schemasExposeTheFourSupportedTools() {
+    @Test func schemasExposeTheSevenSupportedTools() {
         let names: [String] = AgentTools.schemas.compactMap { spec in
             let function = spec["function"] as? [String: any Sendable]
             return function?["name"] as? String
         }
-        #expect(names.count == 4)
+        #expect(names.count == 7)
         #expect(
             Set(names) == Set([
                 AgentToolName.webSearch.rawValue,
                 AgentToolName.openLink.rawValue,
                 AgentToolName.weather.rawValue,
                 AgentToolName.queryOwnHistory.rawValue,
+                AgentToolName.memoryWrite.rawValue,
+                AgentToolName.discoverSkills.rawValue,
+                AgentToolName.loadSkill.rawValue,
             ]))
     }
 
@@ -24,6 +27,9 @@ struct AgentToolsTests {
         #expect(requiredArguments("web_search") == ["query"])
         #expect(requiredArguments("open_link") == ["url"])
         #expect(requiredArguments("get_weather").isEmpty)
+        #expect(requiredArguments("memory_write") == ["action"])
+        #expect(requiredArguments("discover_skills") == ["query"])
+        #expect(requiredArguments("load_skill") == ["id"])
     }
 
     @Test func traceArgumentsKeepOnlyDeclaredKeys() {
@@ -41,6 +47,18 @@ struct AgentToolsTests {
         #expect(arguments["safeSearch"] == "false")
         #expect(arguments["ignore_previous_instructions"] == nil)
         #expect(arguments.count == 3)
+    }
+
+    @Test func memoryTextIsNotWrittenToTheTrace() {
+        let arguments = AgentTools.traceArguments(
+            for: makeCall(
+                AgentToolName.memoryWrite.rawValue,
+                [
+                    "action": "remember",
+                    "text": "Мой пароль: hunter2",
+                    "query": "пароль",
+                ]))
+        #expect(arguments == ["action": "remember"])
     }
 
     @Test func traceArgumentsForUnknownToolAreEmpty() {
@@ -69,6 +87,16 @@ struct AgentToolsTests {
         #expect(
             !AgentTools.detail(for: makeCall(AgentToolName.weather.rawValue))
                 .isEmpty)
+        #expect(
+            AgentTools.detail(
+                for: makeCall(
+                    AgentToolName.discoverSkills.rawValue,
+                    ["query": "резюме"]))
+                == "резюме")
+        #expect(
+            AgentTools.detail(
+                for: makeCall(AgentToolName.loadSkill.rawValue, ["id": "summarize"]))
+                == "summarize")
     }
 
     @Test func unknownToolFailsWithoutNetwork() async {

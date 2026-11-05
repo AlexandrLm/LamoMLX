@@ -28,12 +28,12 @@ protocol InferenceEngineProtocol: Sendable {
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
-    /// The same stream with a local history provider for `query_own_history`.
-    /// Engines that do not support it fall back to the provider-less overload.
+    /// The same stream with local providers for history and memory tools.
+    /// Engines that do not support them fall back to the provider-less overload.
     nonisolated func stream(
         prompt: String,
         images: [Data],
-        historySearch: ConversationHistorySearch?
+        toolContext: AgentToolContext?
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
     /// Runs a single utility completion on the loaded weights, outside the
@@ -70,7 +70,7 @@ extension InferenceEngineProtocol {
     nonisolated func stream(
         prompt: String,
         images: [Data],
-        historySearch: ConversationHistorySearch?
+        toolContext: AgentToolContext?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(prompt: prompt, images: images)
     }

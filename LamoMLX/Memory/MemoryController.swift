@@ -25,6 +25,14 @@ final class MemoryController {
         var reason: String
     }
 
+    struct PendingToolProposal: Identifiable, Equatable, Sendable {
+        let id = UUID()
+        var text: String
+        var conversationID: UUID?
+        var messageID: UUID?
+        var isSensitive: Bool
+    }
+
     var settings: MemorySettings {
         didSet { settings.save() }
     }
@@ -32,6 +40,7 @@ final class MemoryController {
     var embeddingState: EmbeddingState = .unavailable
     var embeddingDownloadProgress: Double?
     var pendingConfirmation: PendingConfirmation?
+    var pendingToolProposal: PendingToolProposal?
     var pendingForget: [MemoryItem] = []
     var pendingClearAll = false
     var lastError: String?
@@ -40,7 +49,7 @@ final class MemoryController {
     @ObservationIgnored private let engine: any InferenceEngineProtocol
     @ObservationIgnored private let historyStore: ChatHistoryStore
     @ObservationIgnored private let store: MemoryStore?
-    @ObservationIgnored private let embedding = MemoryEmbeddingService()
+    @ObservationIgnored private let embedding: MemoryEmbeddingService
     @ObservationIgnored private let cache = MemoryEmbeddingCache()
     @ObservationIgnored private var jobTask: Task<Void, Never>?
     @ObservationIgnored private var idleUnloadTask: Task<Void, Never>?
@@ -67,11 +76,13 @@ final class MemoryController {
     init(
         engine: any InferenceEngineProtocol,
         historyStore: ChatHistoryStore,
-        settings: MemorySettings = .load()
+        settings: MemorySettings = .load(),
+        embedding: MemoryEmbeddingService = .shared
     ) {
         self.engine = engine
         self.historyStore = historyStore
         self.settings = settings.sanitized()
+        self.embedding = embedding
         self.store = try? MemoryStore(directory: historyStore.directory)
 
         if store == nil {
@@ -121,6 +132,7 @@ final class MemoryController {
         let previous = settings
         settings = newValue.sanitized()
         if !settings.isEnabled {
+            pendingToolProposal = nil
             generation &+= 1
             cache.removeAll()
             idleUnloadTask?.cancel()
@@ -712,6 +724,57 @@ final class MemoryController {
         return true
     }
 
+    /// A model-initiated memory change is only a proposal. The user confirms
+    /// it in the memory dialog before anything is saved or deleted.
+    func proposeToolMemory(
+        _ request: MemoryWriteRequest,
+        conversationID: UUID?,
+        messageID: UUID?
+    ) async -> MemoryWriteOutcome {
+        guard isEnabled, store != nil else { return .unavailable }
+
+        switch request {
+        case .remember(let text):
+            guard pendingToolProposal == nil else {
+                return .rejected(
+                    "Уже есть неподтверждённое предложение памяти. Дождись решения пользователя.")
+            }
+            guard let sanitized = MemoryPrivacyFilter.sanitize(text),
+                !sanitized.isEmpty
+            else {
+                return .rejected("Текст не подходит для сохранения в памяти.")
+            }
+            pendingToolProposal = PendingToolProposal(
+                text: sanitized,
+                conversationID: conversationID,
+                messageID: messageID,
+                isSensitive: MemoryPrivacyFilter.isSensitive(sanitized))
+            return .proposalPending
+
+        case .forget(let query):
+            let cleaned = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard cleaned.count >= 2 else {
+                return .rejected("Уточни, что именно забыть.")
+            }
+            let hits = await requestForget(query: cleaned)
+            return hits.isEmpty ? .notFound : .forgetPending(count: hits.count)
+        }
+    }
+
+    func confirmToolProposal() async {
+        guard let proposal = pendingToolProposal else { return }
+        pendingToolProposal = nil
+        _ = await rememberExplicit(
+            proposal.text,
+            conversationID: proposal.conversationID,
+            messageID: proposal.messageID,
+            confirmed: true)
+    }
+
+    func cancelToolProposal() {
+        pendingToolProposal = nil
+    }
+
     func confirmPendingMemory() async {
         guard let pending = pendingConfirmation else { return }
         pendingConfirmation = nil
@@ -778,6 +841,7 @@ final class MemoryController {
 
     func clearAll() async {
         guard let store else { return }
+        pendingToolProposal = nil
         isClearing = true
         defer { isClearing = false }
         generation &+= 1
