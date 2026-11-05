@@ -5,6 +5,15 @@ import Testing
 @testable import LamoMLX
 
 struct AgentFileToolsTests {
+    @Test func schemasExposeTheFiveFileTools() {
+        let names: [String] = AgentFileToolSet().schemas.compactMap { spec in
+            let function = spec["function"] as? [String: any Sendable]
+            return function?["name"] as? String
+        }
+        #expect(
+            Set(names) == Set(AgentFileToolName.allCases.map(\.rawValue)))
+    }
+
     @Test func listFilesDescribesAnEmptyFolder() async {
         let outcome = await run(.listFiles, context: context(nil))
         #expect(!outcome.isError)

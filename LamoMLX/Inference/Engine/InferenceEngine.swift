@@ -211,12 +211,22 @@ actor InferenceEngine: InferenceEngineProtocol {
         images: [Data],
         memorySearch: MemorySearchProvider?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(turn: turn, images: images, memorySearch: memorySearch, runtime: nil)
+    }
+
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        memorySearch: MemorySearchProvider?,
+        runtime: AgentRuntimeSession?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
                     turn: turn,
                     images: images,
                     memorySearch: memorySearch,
+                    runtime: runtime,
                     into: continuation)
             }
             continuation.onTermination = { @Sendable _ in
@@ -229,6 +239,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         turn: PromptComposition.Turn,
         images: [Data],
         memorySearch: MemorySearchProvider?,
+        runtime: AgentRuntimeSession?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
         // A user request has priority over memory extraction. Set the flag
@@ -251,8 +262,16 @@ actor InferenceEngine: InferenceEngineProtocol {
         let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
         let searchConfig = searchConfiguration
-        session.tools = PromptComposition.toolSchemas(enabled: toolsEnabled)
-        if toolsEnabled {
+        let isCodeTurn = runtime != nil
+        session.tools =
+            runtime?.profile.toolSet.schemas
+            ?? PromptComposition.toolSchemas(enabled: toolsEnabled)
+        if let runtime {
+            // File tools own their budget and must not be cached by the network
+            // loop guard: local reads are cheap and a patch invalidates a read.
+            session.toolDispatch = Self.runtimeToolDispatch(
+                runtime: runtime, continuation: continuation)
+        } else if toolsEnabled {
             session.toolDispatch = { call in
                 let activityID = UUID()
                 let detail = AgentTools.detail(for: call)
@@ -393,7 +412,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         // it never lands after the request. Scan only the typed text, not the
         // attachment or memory blocks, so their URLs are not auto-read.
         var externalLink: PromptComposition.LinkContent?
-        if toolsEnabled, autoReadLinksEnabled,
+        if !isCodeTurn, toolsEnabled, autoReadLinksEnabled,
             let link = AgentTools.firstURL(in: turn.text)
         {
             let activityID = UUID()
@@ -474,7 +493,7 @@ actor InferenceEngine: InferenceEngineProtocol {
 
         let effectivePrompt = turn.prompt(
             externalLink: externalLink,
-            memoryToolAvailable: toolsEnabled && memorySearch != nil)
+            memoryToolAvailable: !isCodeTurn && toolsEnabled && memorySearch != nil)
         let userImages = PromptComposition.images(from: images)
 
         do {
@@ -501,6 +520,67 @@ actor InferenceEngine: InferenceEngineProtocol {
         } catch {
             finishGeneration()
             continuation.finish(throwing: error)
+        }
+    }
+
+    /// Dispatches file tools for a code turn. There is no network loop guard
+    /// here: `AgentRunContext` enforces the per-turn budget, and every call is
+    /// executed against the staging copy.
+    nonisolated private static func runtimeToolDispatch(
+        runtime: AgentRuntimeSession,
+        continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
+    ) -> @concurrent @Sendable (ToolCall) async throws -> String {
+        { call in
+            let activityID = UUID()
+            let detail = AgentFileToolSet.detail(for: call)
+            let trace = AgentToolTrace.begin(
+                name: call.function.name,
+                arguments: AgentFileToolSet.traceArguments(for: call))
+
+            _ = continuation.yield(
+                .tool(
+                    ToolActivity(
+                        id: activityID,
+                        name: call.function.name,
+                        detail: detail,
+                        state: .running
+                    )
+                )
+            )
+
+            let outcome = await runtime.profile.toolSet.execute(
+                call, context: runtime.context)
+
+            let finishedDetail: String
+            if let suffix = outcome.detailSuffix, !suffix.isEmpty,
+                suffix != detail
+            {
+                finishedDetail = ToolSupport.shortened(
+                    "\(detail) · \(suffix)", limit: 110)
+            } else {
+                finishedDetail = detail
+            }
+
+            _ = continuation.yield(
+                .tool(
+                    ToolActivity(
+                        id: activityID,
+                        name: call.function.name,
+                        detail: finishedDetail,
+                        state: outcome.isError ? .failed : .finished,
+                        sources: outcome.sources.isEmpty ? nil : outcome.sources
+                    )
+                )
+            )
+
+            if outcome.isError {
+                AgentToolTrace.finish(
+                    trace, outcome: .error, error: outcome.text)
+            } else {
+                AgentToolTrace.finish(
+                    trace, outcome: .ok, result: outcome.text)
+            }
+            return outcome.text
         }
     }
 

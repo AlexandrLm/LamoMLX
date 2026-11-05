@@ -44,4 +44,50 @@ nonisolated struct AgentFileToolSet: AgentToolSet {
                 isError: true)
         }
     }
+
+    /// Short label for the running activity row. Content and patch bodies are
+    /// deliberately excluded.
+    static func detail(for call: ToolCall) -> String {
+        guard let name = AgentFileToolName(rawValue: call.function.name) else {
+            return ToolSupport.shortened(call.function.name, limit: 110)
+        }
+        switch name {
+        case .listFiles:
+            let glob = ToolSupport.stringArgument(for: call, key: "glob")
+            return glob.isEmpty
+                ? "project" : ToolSupport.shortened(glob, limit: 110)
+        case .readFile, .writeFile, .patchFile:
+            let path = ToolSupport.stringArgument(for: call, key: "path")
+            return path.isEmpty
+                ? call.function.name : ToolSupport.shortened(path, limit: 110)
+        case .searchFiles:
+            let query = ToolSupport.stringArgument(for: call, key: "query")
+            return query.isEmpty
+                ? call.function.name : ToolSupport.shortened(query, limit: 110)
+        }
+    }
+
+    /// Declared keys only, so a malformed call cannot smuggle arbitrary text
+    /// into the debug trace. File contents are never logged.
+    static func traceArguments(for call: ToolCall) -> [String: String] {
+        guard let name = AgentFileToolName(rawValue: call.function.name) else {
+            return [:]
+        }
+        let keys: [String]
+        switch name {
+        case .listFiles:
+            keys = ["glob"]
+        case .readFile, .writeFile, .patchFile:
+            keys = ["path"]
+        case .searchFiles:
+            keys = ["query", "prefix"]
+        }
+
+        var values: [String: String] = [:]
+        for key in keys {
+            let value = ToolSupport.stringArgument(for: call, key: key)
+            if !value.isEmpty { values[key] = value }
+        }
+        return values
+    }
 }

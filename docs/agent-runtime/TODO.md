@@ -2,7 +2,7 @@
 
 **Документ:** `docs/agent-runtime/TODO.md`  
 **Дата:** 6 ноября 2026  
-**Статус:** этап 1 завершён; этапы 2–4 не начаты  
+**Статус:** этапы 1–2 завершены; этапы 3–4 не начаты  
 **Область:** `LamoMLX/AgentRuntime`, `ChatModel`, `InferenceEngine`, `MarkdownParserTests/AgentRuntime`  
 **Связанные документы:** `CLAUDE.md`, `docs/LAM_MEMORY_IMPLEMENTATION_PLAN.md`
 
@@ -552,19 +552,19 @@ data.json · 12 lines
 
 ### Этап 2 — интеграция за флагом
 
-- [ ] `LamoMLX/AgentRuntime/AgentRuntimeSettings.swift`: `isEnabled` из UserDefaults `agentRuntime.v1`, default `false`. До этапа 4 поведение прежнее.
-- [ ] Перегрузка `stream(..., runtime:)` в `InferenceEngineProtocol` с default-реализацией.
-- [ ] `InferenceEngine.generate(..., runtime:)`: выбор `session.tools` и диспетчера.
-- [ ] `AgentFileToolSet` использует общий `AgentToolTrace`; loop guard применяется только к сетевым инструментам, бюджет ведёт `AgentRunContext`.
-- [ ] В code mode не добавляется `memoryToolHint`.
-- [ ] В code mode отключается авто-чтение ссылки из сообщения.
-- [ ] `ChatModel.startGeneration` создаёт `AgentRuntimeSession` (`AgentRunContext` + профиль) и передаёт runtime.
-- [ ] `ChatModel.finishStreaming` строит `AgentCommitResult` из `AgentRunResult` и коммитит по правилам 3.4.
-- [ ] `ChatModel` хранит `agentMode`, по умолчанию `.chat`.
-- [ ] После успешного создания проекта режим переключается на `.code` для следующего хода.
-- [ ] `ChatModel.agentRunNotice` — короткое сообщение о конфликте или отмене.
-- [ ] Фейковый движок в тестах фиксирует runtime и `projectContext`.
-- [ ] Golden-тест: при `runtime == nil` промпт и набор инструментов совпадают с текущими.
+- [x] `LamoMLX/AgentRuntime/AgentRuntimeSettings.swift`: `isEnabled` из UserDefaults `agentRuntime.v1`, default `false`. До этапа 4 поведение прежнее.
+- [x] Перегрузка `stream(..., runtime:)` в `InferenceEngineProtocol` с default-реализацией.
+- [x] `InferenceEngine.generate(..., runtime:)`: выбор `session.tools` и диспетчера.
+- [x] `AgentFileToolSet` использует общий `AgentToolTrace`; loop guard применяется только к сетевым инструментам, бюджет ведёт `AgentRunContext`.
+- [x] В code mode не добавляется `memoryToolHint`.
+- [x] В code mode отключается авто-чтение ссылки из сообщения.
+- [x] `ChatModel.startGeneration` создаёт `AgentRuntimeSession` (`AgentRunContext` + профиль) и передаёт runtime.
+- [x] `ChatModel.finishStreaming` строит `AgentCommitResult` из `AgentRunResult` и коммитит по правилам 3.4.
+- [x] `ChatModel` хранит `agentMode`, по умолчанию `.chat`.
+- [x] После успешного создания проекта режим переключается на `.code` для следующего хода.
+- [x] `ChatModel.agentRunNotice` — короткое сообщение о конфликте или отмене.
+- [x] Фейковый движок в тестах фиксирует runtime и `projectContext`.
+- [x] Golden-тест: при `runtime == nil` промпт и набор инструментов совпадают с текущими.
 
 **Критерий приёмки:**
 

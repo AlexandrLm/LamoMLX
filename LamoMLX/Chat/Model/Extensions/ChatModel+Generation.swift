@@ -91,13 +91,23 @@ extension ChatModel {
         syncing history: [ChatMessage]? = nil
     ) {
         let images = attachments.flatMap(\.images).map(\.data)
-        // The model sees the current folder before the new request. Changes
-        // from the answer are merged only after the turn succeeds.
-        let projectContext = miniAppProject?.promptContext()
+        // The model sees the current folder before the new request. In code
+        // mode the runtime shows a manifest; the old path still shows file
+        // contents. Changes are committed only after the turn succeeds.
+        let runtime =
+            agentRuntimeEnabled && agentMode == .code
+            ? AgentRuntimeSession.code(
+                project: miniAppProject,
+                contextTokens: settings.contextTokens)
+            : nil
+        let projectContext =
+            runtime?.profile.promptBuilder.context(for: miniAppProject)
+            ?? miniAppProject?.promptContext()
 
         let runID = UUID()
         currentRunID = runID
         isStopping = false
+        agentRunNotice = nil
         lastTurnEnergy = nil
         let energyStart = EnergyProbe.snapshot()
 
@@ -140,7 +150,8 @@ extension ChatModel {
                         assistantID: assistantID,
                         cancelled: false,
                         tokensPerSecond: nil,
-                        energyStart: energyStart
+                        energyStart: energyStart,
+                        runtime: runtime
                     )
                     return
                 }
@@ -152,7 +163,8 @@ extension ChatModel {
                     assistantID: assistantID,
                     cancelled: true,
                     tokensPerSecond: nil,
-                    energyStart: energyStart
+                    energyStart: energyStart,
+                    runtime: runtime
                 )
                 return
             }
@@ -207,7 +219,8 @@ extension ChatModel {
                     assistantID: assistantID,
                     cancelled: true,
                     tokensPerSecond: nil,
-                    energyStart: energyStart
+                    energyStart: energyStart,
+                    runtime: runtime
                 )
                 return
             }
@@ -216,7 +229,8 @@ extension ChatModel {
                 for try await event in engine.stream(
                     turn: turn,
                     images: images,
-                    memorySearch: memorySearch
+                    memorySearch: memorySearch,
+                    runtime: runtime
                 ) {
                     if Task.isCancelled {
                         wasCancelled = true
@@ -256,7 +270,8 @@ extension ChatModel {
                 cancelled: wasCancelled,
                 tokensPerSecond: tokensPerSecond,
                 energyStart: energyStart,
-                info: latestInfo
+                info: latestInfo,
+                runtime: runtime
             )
         }
     }
@@ -308,7 +323,8 @@ extension ChatModel {
         cancelled: Bool,
         tokensPerSecond: Double?,
         energyStart: EnergySnapshot,
-        info: InferenceInfo? = nil
+        info: InferenceInfo? = nil,
+        runtime: AgentRuntimeSession? = nil
     ) {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
@@ -353,19 +369,42 @@ extension ChatModel {
         }
 
         // A cancelled or truncated answer may contain half a file. Only a
-        // complete successful answer can change the project folder, and it
-        // changes only paths the model explicitly tagged.
-        if !cancelled,
-            let finishedMessage = messages.first(where: { $0.id == assistantID }),
-            finishedMessage.errorMessage == nil,
-            finishedMessage.stopReason != .length,
-            !finishedMessage.text.isEmpty,
+        // complete successful answer can change the project folder. The legacy
+        // path merges fenced files; the code runtime commits its staging copy.
+        let finishedMessage = messages.first(where: { $0.id == assistantID })
+        let succeeded =
+            !cancelled && finishedMessage?.errorMessage == nil
+            && finishedMessage?.stopReason != .length
+            && finishedMessage?.text.isEmpty == false
+
+        if let runtime {
+            let runResult = runtime.context.result()
+            if succeeded {
+                let commit = runResult.committing(into: miniAppProject)
+                if !runResult.isEmpty {
+                    if let project = commit.project {
+                        miniAppProject = project
+                    } else {
+                        agentRunNotice = .changesDiscarded
+                    }
+                }
+                if !commit.conflicts.isEmpty {
+                    agentRunNotice = .conflicts(commit.conflicts)
+                }
+            } else if !runResult.isEmpty {
+                agentRunNotice = .changesDiscarded
+            }
+        } else if succeeded, let finishedMessage,
             let updated = MiniAppProject.updated(
                 from: finishedMessage.text,
                 existing: miniAppProject),
             updated != miniAppProject
         {
             miniAppProject = updated
+            if agentRuntimeEnabled, updated.isRunnable {
+                // The next turn can edit the new project with file tools.
+                agentMode = .code
+            }
         }
 
         persistConversation()

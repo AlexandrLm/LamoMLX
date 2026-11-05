@@ -33,6 +33,8 @@ extension ChatModel {
         currentConversationID = nil
         messages.removeAll()
         miniAppProject = nil
+        agentMode = .chat
+        agentRunNotice = nil
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
 
@@ -100,6 +102,8 @@ extension ChatModel {
         currentConversationID = id
         messages = restored
         miniAppProject = stored.miniApp
+        agentMode = .chat
+        agentRunNotice = nil
         sessionDirty = false
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
@@ -136,6 +140,8 @@ extension ChatModel {
             currentConversationID = nil
             messages.removeAll()
             miniAppProject = nil
+            agentMode = .chat
+            agentRunNotice = nil
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil
             pendingPrompt = nil

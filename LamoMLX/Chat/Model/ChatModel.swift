@@ -9,6 +9,13 @@ import Observation
 @MainActor
 @Observable
 final class ChatModel {
+    /// Short, localizable reason the code runtime did not apply its staging.
+    /// Stage 3 turns this into text next to the project bar.
+    enum AgentRunNotice: Equatable, Sendable {
+        case changesDiscarded
+        case conflicts([String])
+    }
+
     enum Phase: Equatable {
         case idle
         case downloading(Double)
@@ -139,11 +146,19 @@ final class ChatModel {
     /// saved with the conversation, while individual files can be replaced
     /// without touching the rest of the project.
     var miniAppProject: MiniAppProject?
+    /// Sticky per-chat mode. Stage 2 only switches to `.code` after the first
+    /// successful project turn; the composer toggle arrives in stage 4.
+    var agentMode: AgentMode = .chat
+    /// Set when a code turn was stopped or partly conflicted.
+    var agentRunNotice: AgentRunNotice?
+    /// Feature flag, off by default. Injected in tests; stage 4 owns the UI.
+    let agentRuntimeEnabled: Bool
 
     init(
         engine: (any InferenceEngineProtocol)? = nil,
         historyStore: ChatHistoryStore = ChatHistoryStore(),
-        memory: MemoryController? = nil
+        memory: MemoryController? = nil,
+        agentRuntimeEnabled: Bool = AgentRuntimeSettings.isEnabled
     ) {
         let resolvedEngine = engine ?? InferenceEngine()
         self.engine = resolvedEngine
@@ -153,6 +168,7 @@ final class ChatModel {
             ?? MemoryController(
                 engine: resolvedEngine,
                 historyStore: historyStore)
+        self.agentRuntimeEnabled = agentRuntimeEnabled
         variant = Self.storedVariant()
         settings = GenerationSettings.load()
         networkToolsEnabled =

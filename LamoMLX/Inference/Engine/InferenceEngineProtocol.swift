@@ -44,6 +44,16 @@ protocol InferenceEngineProtocol: Sendable {
         memorySearch: MemorySearchProvider?
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
+    /// The same turn with a code-mode runtime. Legacy engines ignore it through
+    /// the default implementation below, so previews and test doubles do not
+    /// have to know about the agent runtime.
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        memorySearch: MemorySearchProvider?,
+        runtime: AgentRuntimeSession?
+    ) -> AsyncThrowingStream<InferenceEvent, Error>
+
     /// Runs a single utility completion on the loaded weights, outside the
     /// primary chat session. Used by memory extraction; it must not pollute the
     /// user's transcript or KV cache.
@@ -88,6 +98,15 @@ extension InferenceEngineProtocol {
         memorySearch: MemorySearchProvider?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(turn: turn, images: images)
+    }
+
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        memorySearch: MemorySearchProvider?,
+        runtime: AgentRuntimeSession?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(turn: turn, images: images, memorySearch: memorySearch)
     }
 
     /// Text-only convenience used by benchmarks and smoke tests.
