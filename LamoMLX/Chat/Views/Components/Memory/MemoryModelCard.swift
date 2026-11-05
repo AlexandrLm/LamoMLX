@@ -20,10 +20,7 @@ struct MemoryModelCard: View {
                 downloadProgress(progress)
             }
 
-            Text(note)
-                .font(LAMFont.mono(10))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            noteStrip
 
             if memory.isAvailable {
                 LAMDivider()
@@ -59,42 +56,54 @@ struct MemoryModelCard: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 12) {
-            LAMIconTile(systemName: "brain.head.profile", side: 38)
+        HStack(alignment: .top, spacing: 12) {
+            LAMIconTile(systemName: "brain.head.profile", side: 42)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 7) {
                 Text(MemoryEmbeddingModel.displayName)
-                    .font(LAMFont.label(14))
+                    .font(.system(.headline))
                     .foregroundStyle(LAMColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
-                // The active space follows the dimension chosen in settings,
-                // so the caption must not pin it to the checkpoint's 768.
-                HStack(spacing: 6) {
-                    LAMTag(
-                        text: "≈ \(MetricsFormatter.bytes(Int(MemoryEmbeddingModel.approximateBytes)))"
-                    )
-                    LAMTag(
-                        text: String(
-                            localized: "\(MemorySettings.embeddingDimension) измерений")
-                    )
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { tags }
+                    VStack(alignment: .leading, spacing: 4) { tags }
                 }
             }
 
             Spacer(minLength: 8)
 
-            if memory.embeddingState == .loading {
+            if memory.isWorking || memory.embeddingState == .loading {
                 LAMActivityDots()
+                    .padding(.top, 5)
             }
         }
+    }
+
+    @ViewBuilder
+    private var tags: some View {
+        LAMTag(
+            text: "≈ \(MetricsFormatter.bytes(Int(MemoryEmbeddingModel.approximateBytes)))"
+        )
+        LAMTag(
+            text: String(
+                localized: "\(MemorySettings.embeddingDimension) измерений"
+            )
+        )
     }
 
     /// Mirrors the download footer in `ModelFamilyTile`, so both screens read
     /// their progress the same way.
     private func downloadProgress(_ progress: Double) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
+                LAMActivityDots()
+
                 Text(String(localized: "Скачивается"))
                     .font(LAMFont.micro(9.5))
+                    .tracking(0.6)
+                    .textCase(.uppercase)
                     .foregroundStyle(LAMColor.textSecondary)
 
                 Spacer(minLength: 8)
@@ -103,12 +112,57 @@ struct MemoryModelCard: View {
                     progress,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(LAMFont.data(10))
+                .font(LAMFont.data(11))
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
             }
 
-            LAMProgressBar(value: progress, label: String(localized: "Модель эмбеддингов"))
+            LAMProgressBar(
+                value: progress,
+                label: String(localized: "Модель эмбеддингов")
+            )
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(LAMColor.surfaceMuted.opacity(0.55))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(LAMColor.border, lineWidth: 0.75)
+        )
+    }
+
+    private var noteStrip: some View {
+        HStack(alignment: .top, spacing: 7) {
+            Image(systemName: noteStyle.icon)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(noteStyle.tint)
+                .frame(width: 13, alignment: .center)
+                .padding(.top, 1)
+
+            Text(note)
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(LAMColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var noteStyle: (icon: String, tint: Color) {
+        switch memory.embeddingState {
+        case .unavailable:
+            ("exclamationmark.triangle", LAMColor.warning)
+        case .notDownloaded:
+            ("arrow.down.circle", LAMColor.accent)
+        case .downloaded:
+            ("info.circle", LAMColor.textTertiary)
+        case .loading:
+            ("hourglass", LAMColor.accent)
+        case .ready:
+            ("checkmark.circle", LAMColor.accent)
+        case .failed:
+            ("exclamationmark.triangle", LAMColor.danger)
         }
     }
 
@@ -124,62 +178,85 @@ struct MemoryModelCard: View {
             // While the download runs the progress block carries the state;
             // a second tappable button would only be disabled noise.
             if !memory.isWorking {
-                actionButton(String(localized: "Скачать модель"), icon: "arrow.down.circle") {
-                    await memory.downloadEmbeddingModel()
+                MemoryActionRow(
+                    title: String(localized: "Скачать модель"),
+                    icon: "arrow.down.circle",
+                    role: .accent
+                ) {
+                    Task { await memory.downloadEmbeddingModel() }
                 }
             }
 
         case .downloaded, .loading, .ready:
-            actionButton(String(localized: "Переиндексировать память"), icon: "arrow.triangle.2.circlepath") {
-                await memory.rebuildEmbeddingIndex()
+            VStack(spacing: 0) {
+                MemoryActionRow(
+                    title: String(localized: "Переиндексировать память"),
+                    icon: "arrow.triangle.2.circlepath",
+                    isEnabled: !memory.isWorking
+                ) {
+                    Task { await memory.rebuildEmbeddingIndex() }
+                }
+
+                actionDivider
+
+                MemoryActionRow(
+                    title: String(localized: "Пересоздать индекс"),
+                    icon: "arrow.clockwise",
+                    isEnabled: !memory.isWorking
+                ) {
+                    showsRecreate = true
+                }
+
+                actionDivider
+
+                MemoryActionRow(
+                    title: String(localized: "Выгрузить из памяти"),
+                    icon: "eject",
+                    isEnabled: !memory.isWorking
+                ) {
+                    Task { await memory.unloadEmbeddingModel() }
+                }
+
+                actionDivider
+
+                deleteRow
             }
-            actionButton(String(localized: "Пересоздать индекс"), icon: "arrow.clockwise") {
-                showsRecreate = true
-            }
-            actionButton(String(localized: "Выгрузить из памяти"), icon: "eject") {
-                await memory.unloadEmbeddingModel()
-            }
-            deleteButton
 
         case .failed:
             // `downloadEmbeddingModel` loads the checkpoint when it is already
             // on disk and downloads it otherwise, so one action covers both
             // kinds of failure.
-            actionButton(String(localized: "Повторить загрузку"), icon: "arrow.clockwise") {
-                await memory.downloadEmbeddingModel()
+            VStack(spacing: 0) {
+                MemoryActionRow(
+                    title: String(localized: "Повторить загрузку"),
+                    icon: "arrow.clockwise",
+                    role: .accent,
+                    isEnabled: !memory.isWorking
+                ) {
+                    Task { await memory.downloadEmbeddingModel() }
+                }
+
+                actionDivider
+
+                deleteRow
             }
-            deleteButton
         }
     }
 
-    private var deleteButton: some View {
-        Button(role: .destructive) {
+    private var deleteRow: some View {
+        MemoryActionRow(
+            title: String(localized: "Удалить скачанную модель"),
+            icon: "trash",
+            role: .destructive,
+            isEnabled: !memory.isWorking
+        ) {
             showsDelete = true
-        } label: {
-            Label(String(localized: "Удалить скачанную модель"), systemImage: "trash")
-                .font(LAMFont.micro(10))
-                .foregroundStyle(LAMColor.danger)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .disabled(memory.isWorking)
     }
 
-    private func actionButton(
-        _ title: String, icon: String, action: @escaping () async -> Void
-    ) -> some View {
-        Button {
-            Task { await action() }
-        } label: {
-            Label(title, systemImage: icon)
-                .font(LAMFont.label(13))
-                .foregroundStyle(LAMColor.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(memory.isWorking)
+    private var actionDivider: some View {
+        LAMDivider()
+            .padding(.leading, 46)
     }
 
     // MARK: - Copy
@@ -218,6 +295,97 @@ struct MemoryModelCard: View {
             String(localized: "Модель загружена. После 75 секунд простоя выгружается, чтобы освободить RAM.")
         case .failed(let reason):
             reason
+        }
+    }
+}
+
+/// One service action inside the embedding card: icon plate, label and a hover
+/// fill on desktop. Kept flat until hovered so the card stays quiet.
+private struct MemoryActionRow: View {
+    enum Role {
+        case standard
+        case accent
+        case destructive
+    }
+
+    let title: String
+    let icon: String
+    var role: Role = .standard
+    var isEnabled = true
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(tint)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(tileFill)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(tileBorder, lineWidth: 0.75)
+                    )
+
+                Text(title)
+                    .font(LAMFont.label(13))
+                    .foregroundStyle(labelColor)
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(
+                        isHovered && isEnabled
+                            ? LAMColor.surfaceMuted.opacity(0.7)
+                            : Color.clear
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+    }
+
+    private var tint: Color {
+        switch role {
+        case .standard: LAMColor.textSecondary
+        case .accent: LAMColor.accent
+        case .destructive: LAMColor.danger
+        }
+    }
+
+    private var labelColor: Color {
+        switch role {
+        case .standard, .accent: LAMColor.textPrimary
+        case .destructive: LAMColor.danger
+        }
+    }
+
+    private var tileFill: Color {
+        switch role {
+        case .standard: LAMColor.surfaceMuted
+        case .accent: LAMColor.accent.opacity(0.10)
+        case .destructive: LAMColor.danger.opacity(0.08)
+        }
+    }
+
+    private var tileBorder: Color {
+        switch role {
+        case .standard: LAMColor.border
+        case .accent: LAMColor.accent.opacity(0.28)
+        case .destructive: LAMColor.danger.opacity(0.22)
         }
     }
 }

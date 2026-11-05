@@ -35,6 +35,7 @@
       }
     },
     " · 768 измерений · 8-bit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1794,6 +1795,16 @@
         }
       }
     },
+    "Векторы будут удалены и созданы заново на этом устройстве. Воспоминания, история чатов и поиск по ключевым словам останутся." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vectors will be deleted and rebuilt on this device. Memories, chat history and keyword search stay."
+          }
+        }
+      }
+    },
     "Вернуть значение по умолчанию" : {
       "localizations" : {
         "en" : {
@@ -3100,6 +3111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "final number %lld"
+          }
+        }
+      }
+    },
+    "Ищу в памяти" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching memory"
           }
         }
       }
@@ -4670,6 +4691,36 @@
         }
       }
     },
+    "Пересоздать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate"
+          }
+        }
+      }
+    },
+    "Пересоздать индекс" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate index"
+          }
+        }
+      }
+    },
+    "Пересоздать индекс памяти?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate the memory index?"
+          }
+        }
+      }
+    },
     "пик" : {
       "localizations" : {
         "en" : {
@@ -4746,46 +4797,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry response"
-          }
-        }
-      }
-    },
-    "Пересоздать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recreate"
-          }
-        }
-      }
-    },
-    "Пересоздать индекс" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recreate index"
-          }
-        }
-      }
-    },
-    "Пересоздать индекс памяти?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recreate the memory index?"
-          }
-        }
-      }
-    },
-    "Векторы будут удалены и созданы заново на этом устройстве. Воспоминания, история чатов и поиск по ключевым словам останутся." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vectors will be deleted and rebuilt on this device. Memories, chat history and keyword search stay."
           }
         }
       }
@@ -5455,6 +5466,7 @@
       }
     },
     "Размерность" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6156,26 +6168,6 @@
         }
       }
     },
-    "Ищу в памяти" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching memory"
-          }
-        }
-      }
-    },
-    "Сохранённые разговоры" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved conversations"
-          }
-        }
-      }
-    },
     "Смотрю погоду" : {
       "localizations" : {
         "en" : {
@@ -6302,6 +6294,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Composite task"
+          }
+        }
+      }
+    },
+    "Сохранённые разговоры" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved conversations"
           }
         }
       }
