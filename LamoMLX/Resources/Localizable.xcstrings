@@ -2974,12 +2974,32 @@
         }
       }
     },
+    "Агент" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
     "Мини-приложение" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mini app"
+          }
+        }
+      }
+    },
+    "Файлы проекта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project files"
           }
         }
       }

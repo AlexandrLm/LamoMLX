@@ -82,6 +82,14 @@ struct ChatModelTests {
         #expect(project.files.map(\.path) == ["index.html", "app.js"])
         #expect(project.entryHTML?.path == "index.html")
         #expect(store.load().first?.miniApp == project)
+
+        let html = try #require(project.file(named: "index.html"))
+        model.updateMiniAppFile(path: "app.js", content: "console.log('manual')")
+        #expect(model.miniAppProject?.file(named: "app.js")?.content == "console.log('manual')")
+        #expect(model.miniAppProject?.file(named: "index.html") == html)
+        #expect(
+            store.load().first?.miniApp?.file(named: "app.js")?.content
+                == "console.log('manual')")
     }
 
     @Test func conversationTurnsCarryAssistantSources() {

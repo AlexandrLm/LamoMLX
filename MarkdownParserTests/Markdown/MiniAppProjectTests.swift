@@ -94,7 +94,9 @@ struct MiniAppProjectTests {
         let project = MiniAppProject(files: [html, js])
 
         let context = project.promptContext()
+        #expect(context.contains("AGENT MODE"))
         #expect(context.contains("MINI-APP PROJECT"))
+        #expect(context.contains("work autonomously"))
         #expect(context.contains("index.html"))
         #expect(context.contains("app.js"))
         #expect(context.contains("js path=\"app.js\""))

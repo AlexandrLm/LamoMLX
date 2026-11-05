@@ -35,6 +35,8 @@ struct ConversationView: View {
     /// Links tapped inside the answer stay in the app, so sources remain easy
     /// to check without losing the conversation.
     @State private var browserDestination: BrowserDestination?
+    /// Direct file inspection and editing for the open mini-app project.
+    @State private var showsMiniAppProject = false
 
     var body: some View {
         ScrollView {
@@ -147,14 +149,28 @@ struct ConversationView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if let project = model.miniAppProject, project.isRunnable {
-                    MiniAppProjectBar(project: project)
-                        .frame(maxWidth: columnWidth)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
+                    MiniAppProjectBar(
+                        project: project,
+                        onOpenProject: {
+                            isInputFocused.wrappedValue = false
+                            showsMiniAppProject = true
+                        }
+                    )
+                    .frame(maxWidth: columnWidth)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
                 }
 
                 composer
             }
+        }
+        .sheet(isPresented: $showsMiniAppProject) {
+            MiniAppProjectFilesView(model: model)
+                #if os(iOS)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(LAMColor.background)
+                #endif
         }
         .environment(
             \.openURL,
