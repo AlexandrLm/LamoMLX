@@ -106,7 +106,7 @@ struct ChatSidebarView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .sidebarGlass(in: Circle(), interactive: true)
+            .floatingGlass(in: Circle(), interactive: true)
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel(String(localized: "Закрыть меню"))
         }
@@ -145,7 +145,7 @@ struct ChatSidebarView: View {
 
     /// Слева настройки, справа зелёная кнопка нового чата.
     private var actions: some View {
-        SidebarGlassGroup(spacing: 10) {
+        GlassGroup(spacing: 10) {
             HStack(spacing: 10) {
                 settingsButton
                 newChatButton
@@ -164,7 +164,7 @@ struct ChatSidebarView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .sidebarGlass(in: Circle(), interactive: true)
+        .floatingGlass(in: Circle(), interactive: true)
         .accessibilityLabel(String(localized: "Настройки"))
     }
 
@@ -183,7 +183,7 @@ struct ChatSidebarView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .sidebarGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
+        .floatingGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
         .disabled(model.isBusy)
         .opacity(model.isBusy ? 0.4 : 1)
         .animation(.easeOut(duration: 0.2), value: model.isBusy)
@@ -197,7 +197,7 @@ struct ChatSidebarView: View {
     /// Лежит в нижнем `safeAreaInset`, поэтому поднимается над клавиатурой, а
     /// последние чаты можно прокрутить выше неё.
     private var floatingSearch: some View {
-        SidebarGlassGroup(spacing: 8) {
+        GlassGroup(spacing: 8) {
             Group {
                 if isSearching {
                     searchField
@@ -219,8 +219,7 @@ struct ChatSidebarView: View {
             }
             .frame(height: 50)
             .frame(maxWidth: isSearching ? .infinity : 50)
-            .sidebarGlass(in: Capsule(), interactive: !isSearching)
-            .shadow(color: .black.opacity(0.18), radius: 14, x: 0, y: 6)
+            .floatingGlass(in: Capsule(), interactive: !isSearching)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.horizontal, 16)
@@ -312,7 +311,7 @@ struct ChatSidebarView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .softBottomScrollEdge()
+        .softScrollEdges(.bottom)
         // Прокрутка не выходит за рамки списка: без этого строки уезжали под
         // home-индикатор и в скруглённый угол панели.
         .clipped()
@@ -457,64 +456,5 @@ struct ChatSidebarView: View {
         #else
             "sidebar.left"
         #endif
-    }
-}
-
-// MARK: - Liquid Glass helpers
-
-@available(iOS 26.0, macOS 26.0, *)
-private func makeSidebarGlass(tint: Color?, interactive: Bool) -> Glass {
-    var glass = Glass.regular
-    if let tint { glass = glass.tint(tint) }
-    if interactive { glass = glass.interactive() }
-    return glass
-}
-
-private extension View {
-    /// Liquid Glass на iOS 26 / macOS 26, материал со своей кромкой на старых.
-    @ViewBuilder
-    func sidebarGlass<S: Shape>(
-        in shape: S,
-        tint: Color? = nil,
-        interactive: Bool = false
-    ) -> some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            glassEffect(makeSidebarGlass(tint: tint, interactive: interactive), in: shape)
-        } else {
-            background {
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(tint ?? LAMColor.surface.opacity(0.7))
-                    shape.stroke(LAMColor.border, lineWidth: 0.75)
-                }
-            }
-        }
-    }
-}
-
-/// `GlassEffectContainer` на новых системах: соседние стеклянные элементы
-/// рендерятся вместе и не накладываются друг на друга.
-private struct SidebarGlassGroup<Content: View>: View {
-    let spacing: CGFloat
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content() }
-        } else {
-            content()
-        }
-    }
-}
-
-private extension View {
-    /// Мягкое затухание списка у нижнего края под плавающим поиском (iOS 26+).
-    @ViewBuilder
-    func softBottomScrollEdge() -> some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            scrollEdgeEffectStyle(.soft, for: .bottom)
-        } else {
-            self
-        }
     }
 }

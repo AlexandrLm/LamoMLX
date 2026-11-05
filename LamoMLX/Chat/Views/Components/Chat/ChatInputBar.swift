@@ -205,7 +205,7 @@ struct ChatInputBar: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
         }
-        .glassSurface(in: fieldShape)
+        .floatingGlass(in: fieldShape)
 
         .shadow(
             color: LAMColor.accent.opacity(isGenerating ? 0.24 : 0),
@@ -282,7 +282,7 @@ struct ChatInputBar: View {
             }
         }
         .buttonStyle(.plain)
-        .glassSurface(in: Circle(), interactive: true)
+        .floatingGlass(in: Circle(), interactive: true)
         .disabled(
             isGenerating || isProcessingAttachments || !canAttachMoreAttachments)
         .accessibilityLabel(
@@ -334,7 +334,7 @@ struct ChatInputBar: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassSurface(
+        .floatingGlass(
             in: Circle(),
             tint: LAMColor.signal,
             interactive: true
@@ -359,76 +359,5 @@ struct ChatInputBar: View {
     private func send() {
         sendTick += 1
         onSend()
-    }
-}
-
-
-// MARK: - Liquid Glass helpers
-
-@available(iOS 26.0, *)
-private func makeGlass(tint: Color?, interactive: Bool) -> Glass {
-    var glass = Glass.regular
-    if let tint { glass = glass.tint(tint) }
-    if interactive { glass = glass.interactive() }
-    return glass
-}
-
-private extension View {
-    /// Liquid Glass на iOS 26+, материал на старых системах.
-    @ViewBuilder
-    func glassSurface<S: Shape>(
-        in shape: S,
-        tint: Color? = nil,
-        interactive: Bool = false
-    ) -> some View {
-        if #available(iOS 26.0, *) {
-            glassEffect(makeGlass(tint: tint, interactive: interactive), in: shape)
-        } else {
-            background {
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(tint ?? LAMColor.surface.opacity(0.88))
-                    shape.stroke(LAMColor.border, lineWidth: 0.75)
-                }
-            }
-            .shadow(color: .black.opacity(0.14), radius: 12, x: 0, y: 4)
-        }
-    }
-
-    /// Стекло, которое появляется и исчезает, перетекая из соседнего стекла
-    /// внутри `GlassEffectContainer` (эффект капли). На старых системах это
-    /// обычное масштабирование с проявлением.
-    @ViewBuilder
-    func glassMorph(_ id: String, in namespace: Namespace.ID) -> some View {
-        if #available(iOS 26.0, *) {
-            glassEffectID(id, in: namespace)
-                .glassEffectTransition(.matchedGeometry)
-        } else {
-            transition(.scale(scale: 0.4, anchor: .trailing).combined(with: .opacity))
-        }
-    }
-
-    /// Идентификатор для морфинга стекла внутри `GlassEffectContainer`.
-    @ViewBuilder
-    func glassID(_ id: String, in namespace: Namespace.ID) -> some View {
-        if #available(iOS 26.0, *) {
-            glassEffectID(id, in: namespace)
-        } else {
-            self
-        }
-    }
-}
-
-/// `GlassEffectContainer` на iOS 26+, обычный контейнер на старых системах.
-private struct GlassGroup<Content: View>: View {
-    let spacing: CGFloat
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content() }
-        } else {
-            content()
-        }
     }
 }

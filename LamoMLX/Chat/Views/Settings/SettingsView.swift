@@ -44,7 +44,7 @@ struct SettingsView: View {
             .navigationTitle(String(localized: "Настройки"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(LAMColor.background, for: .navigationBar)
+                .navigationChromeBackground()
             #endif
                 .task {
                     if opensModels {

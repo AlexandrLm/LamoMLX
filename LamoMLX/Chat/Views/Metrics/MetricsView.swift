@@ -123,7 +123,7 @@ private struct MetricsNavigationChrome: ViewModifier {
         #if os(iOS)
             content
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(LAMColor.background, for: .navigationBar)
+                .navigationChromeBackground()
         #else
             content
         #endif

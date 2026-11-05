@@ -64,7 +64,7 @@ struct SettingsScreen<Content: View>: View {
         .navigationTitle(title)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(LAMColor.background, for: .navigationBar)
+            .navigationChromeBackground()
         #endif
     }
 }

@@ -256,7 +256,7 @@ struct ContentView: View {
                     onOpenMetrics: { present(.metrics) }
                 )
             }
-            .chatChromeBackground()
+            .navigationChromeBackground()
         }
     }
 
