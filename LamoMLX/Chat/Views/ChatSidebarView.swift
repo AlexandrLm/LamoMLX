@@ -381,15 +381,6 @@ struct ChatSidebarView: View {
                 Label("Удалить", systemImage: "trash")
             }
         }
-        #if os(iOS)
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                Button(role: .destructive) {
-                    askToDelete(conversation)
-                } label: {
-                    Label("Удалить", systemImage: "trash")
-                }
-            }
-        #endif
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
