@@ -13,6 +13,7 @@ struct MarkdownTableView: View {
     let isSelectable: Bool
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var tableWidth: CGFloat = 0
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -29,10 +30,18 @@ struct MarkdownTableView: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// A compact phone and a very wide table both read better as records.
+    /// A compact phone, a very wide table and prose-heavy cells all read
+    /// better as records. A grid is only used when it can breathe.
     private var prefersCards: Bool {
         guard !table.isEmpty else { return false }
-        return horizontalSizeClass == .compact || table.columnCount > 5
+        return horizontalSizeClass == .compact
+            || table.columnCount > 5
+            || hasLongContent
+    }
+
+    private var hasLongContent: Bool {
+        table.header.contains { $0.count > 60 }
+            || table.rows.contains { row in row.contains { $0.count > 90 } }
     }
 
     // MARK: - Wide grid
@@ -71,6 +80,11 @@ struct MarkdownTableView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            tableWidth = width
+        }
         .background(shape.fill(LAMColor.surface))
         .clipShape(shape)
         .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
@@ -86,12 +100,13 @@ struct MarkdownTableView: View {
             .font(font)
             .foregroundStyle(LAMColor.textPrimary)
             .multilineTextAlignment(alignment.textAlignment)
+            .monospacedDigit()
             .lineSpacing(compact ? 2 : 3)
             .selectableText(isSelectable)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(minWidth: 84, maxWidth: 320, alignment: alignment.frameAlignment)
             .padding(.horizontal, 10)
             .padding(.vertical, compact ? 6 : 8)
+            .frame(width: columnWidth, alignment: alignment.frameAlignment)
             .frame(maxHeight: .infinity, alignment: .center)
             .background(background)
     }
@@ -113,7 +128,7 @@ struct MarkdownTableView: View {
         return VStack(alignment: .leading, spacing: 6) {
             if !firstTitle.isEmpty {
                 cardLabel(firstTitle)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
 
             cardValue(
@@ -124,6 +139,9 @@ struct MarkdownTableView: View {
             .frame(maxWidth: .infinity, alignment: firstAlignment.frameAlignment)
 
             if table.columnCount > 1 {
+                LAMDivider()
+                    .padding(.vertical, 1)
+
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
                     ForEach(1..<table.columnCount, id: \.self) { column in
                         GridRow(alignment: .firstTextBaseline) {
@@ -177,6 +195,7 @@ struct MarkdownTableView: View {
         .font(font)
         .foregroundStyle(LAMColor.textPrimary)
         .multilineTextAlignment(alignment.textAlignment)
+        .monospacedDigit()
         .lineSpacing(compact ? 2 : 3)
         .selectableText(isSelectable)
         .fixedSize(horizontal: false, vertical: true)
@@ -194,6 +213,13 @@ struct MarkdownTableView: View {
 
     private var codeSize: CGFloat {
         compact ? 12 : 13
+    }
+
+    /// Equal columns make the wide table fill its container instead of
+    /// huddling on the left. Zero until the first measurement.
+    private var columnWidth: CGFloat? {
+        guard table.columnCount > 0, tableWidth > 0 else { return nil }
+        return tableWidth / CGFloat(table.columnCount)
     }
 }
 
