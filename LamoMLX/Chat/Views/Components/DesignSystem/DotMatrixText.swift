@@ -21,7 +21,7 @@ struct DotMatrixText: View {
     /// Computed once per view value instead of on every animation frame.
     private let layout: DotMatrixLayout
 
-    private static let assembleDuration: TimeInterval = 0.9
+    private static let assembleDuration: TimeInterval = 3
 
     init(
         text: String,

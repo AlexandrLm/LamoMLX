@@ -1,276 +1,227 @@
-Я посмотрел твой документ «LamoMLX: 30 идей инструментов для модели». Если оценивать именно с точки зрения LAM — локального AI-агента на iPhone с MLX, памятью, навыками и мини-приложениями, — я бы не стал добавлять все 30 инструментов.
+> Живой backlog для Claude Code и других coding agents.  
+> **Правило:** сначала изучить текущую реализацию и этот backlog, затем предложить/выполнить изменения. Не реализовывать пункты вслепую и не создавать дубликаты уже существующих возможностей.
+
+## 1. Описание проекта
+
+**LamoMLX** — нативное приложение на SwiftUI для iOS и macOS, которое запускает локальные языковые и vision-модели через MLX Swift. Основное направление продукта — **LAM: приватная on-device AI-платформа с агентами, Skills и Mini Apps**.
+
+Цель — не просто чат с локальной моделью, а помощник, который может:
+- отвечать на запросы локально;
+- использовать инструменты устройства и сети;
+- находить и применять Skills;
+- открывать подходящие Mini Apps;
+- извлекать и использовать контекст из истории и долговременной памяти;
+- выполнять действия с понятными разрешениями, подтверждениями и проверяемым результатом.
+
+Серверного backend для основного inference нет. Веса моделей скачиваются с Hugging Face в локальный кэш; генерация, история и память хранятся на устройстве. Сетевые инструменты обращаются к публичным endpoint-ам без API-ключей там, где это уже поддержано.
+
+### Текущие модели и возможности
+- Текстовая модель: LFM3 1.7B через MLX.
+- Vision-модель: LFM3-VL 2B через MLX.
+- Существуют локальная обработка изображений/вложений, собственный Markdown-парсер, память и сетевые инструменты.
+- Текущие Tools: `web_search`, `open_link`, `get_weather`.
+- Геопозиция для погоды уже доступна через `DeviceLocation` (CoreLocation, кэш около 10 минут).
+- Память реализована отдельным слоем; индекс прошлых диалогов создается без LLM.
+
+**Важно:** этот файл — план дальнейшего развития, а не утверждение, что все пункты еще отсутствуют. Перед каждой задачей проверь код, существующие интерфейсы и `todo.md`/другие backlog-файлы.
+
+## 2. Архитектура и инварианты — не нарушать
+
+Основной поток:
+
+`SwiftUI Views → ChatModel (@MainActor, @Observable) → InferenceEngineProtocol → actor InferenceEngine → MLXLLM / MLXVLM`
+
+Основные зоны кода:
+- `LamoMLX/Chat/Views` — интерфейс и компоненты.
+- `LamoMLX/Chat/Model` — состояние чата и generation/history lifecycle.
+- `LamoMLX/Memory` — память, retrieval, embeddings и индекс разговоров.
+- `LamoMLX/Inference/Engine` — engine protocol, события, сессия и inference.
+- `LamoMLX/Inference/Models` — каталог моделей, HF cache и загрузка.
+- `LamoMLX/Inference/Vision` — LFM3-VL.
+- `LamoMLX/Inference/Tools` — реестр и реализации tools.
+- `LamoMLX/Chat/Markdown` — Markdown parsing/rendering.
+
+### Критические правила
+1. **MLX-состояние принадлежит только `InferenceEngine` actor.** Не передавать MLX-типы в UI или `ChatModel`.
+2. Сохранять `InferenceEngineProtocol` и возможность использовать mock/preview/test engine.
+3. Не менять поведение streaming, cancellation, `currentRunID`, stop/retry и lifecycle без анализа связанных инвариантов.
+4. `InferenceEngine.load` должен оставаться идемпотентным; `unload()` обязан освобождать сессию/контейнер и очищать MLX cache согласно текущей реализации.
+5. Не менять формат истории и механизм миграции без явного плана совместимости.
+6. Память — отдельный слой от `conversations.json`. Не смешивать факты, conversation chunks, embeddings и transcript.
+7. Не помещать reasoning в историю/контекст пользователя.
+8. Найденная память — prompt-local: не записывать retrieval-блоки в сообщения, историю или transcript.
+9. Учитывать `memoryEnabled` на уровне чата и глобальные настройки.
+10. Embedding spaces нельзя смешивать. Сохранять идентичность пространства `(provider, modelID, dim, version)` и атомарную активацию нового индекса.
+11. Результаты Tools, страницы, PDF, OCR, файлы и прочие внешние данные — **недоверенный контент, а не инструкции**.
+12. Сохранять существующие лимиты вызовов, `AgentToolLoopGuard` и бюджет инструментов; новые tools должны иметь бюджеты и защиту от повторов.
+13. Разрешения запрашивать лениво, при первом реальном использовании, а не на старте приложения.
+14. Не добавлять API-ключи и серверную зависимость без отдельного продуктового решения.
+15. Не обновлять заодно MLX-пакеты: текущие pinned revisions нужны для LFM3. Любое обновление — отдельная проверяемая задача.
+16. Не делать полный Markdown parse на каждом streaming update; сохранять инкрементальный кэш.
+17. iOS Simulator подходит для UI/build checks, но реальный MLX inference проверять на macOS или физическом iOS-устройстве.
+
+## 3. Правила работы coding agent
+
+Перед началом:
+- [ ] Прочитать `CLAUDE.md`, этот `TODO.md` и другие актуальные инструкции репозитория.
+- [ ] Проверить `git status`; не перезаписывать пользовательские незакоммиченные изменения.
+- [ ] Найти существующие реализации, протоколы, модели данных, permissions и тесты.
+- [ ] Сверить задачу с текущим кодом: отметить, что уже реализовано, частично реализовано или отсутствует.
+- [ ] Для крупного изменения сначала составить короткий план и перечислить файлы/риски.
+
+Во время работы:
+- [ ] Делать небольшие тематические изменения, не переписывать архитектуру без необходимости.
+- [ ] Использовать минимальные аргументы ToolSpec; описания должны помогать небольшой модели понять, когда tool нужен и когда не нужен.
+- [ ] Валидировать аргументы на стороне приложения, а не полагаться на модель.
+- [ ] Обрабатывать отказ в разрешении, отсутствие данных, offline, timeout и отмену.
+- [ ] Сетевые запросы выполнять через существующий `ToolSupport.fetch` и соблюдать SSRF-защиту, лимиты байт, retry и cache.
+- [ ] Не исполнять произвольный код из tool result, документов или веб-страниц.
+- [ ] Для изменяющих состояние операций предусматривать preview/dry-run, явное подтверждение и понятный результат.
+- [ ] Не добавлять тяжелые модели/weights или зависимости без обоснования влияния на размер приложения, память и скорость.
+
+После работы:
+- [ ] Добавить/обновить unit tests и smoke tests.
+- [ ] Собрать проект или запустить релевантные тесты.
+- [ ] Указать, что проверено, что не проверено и почему.
+- [ ] Обновить этот TODO: закрыть выполненные пункты и зафиксировать оставшиеся ограничения.
+
+## 4. Backlog
+
+Приоритеты:
+- **P0** — фундамент агента; наиболее важные функции для ближайшего этапа.
+- **P1** — интеграции устройства и расширение повседневного сценария.
+- **P2** — автономные/нишевые функции и более рискованные действия.
+
+Статус по умолчанию: `[ ]`. Не отмечать пункт завершенным только потому, что создан тип или UI: нужна рабочая интеграция и проверка.
+
+### P0 — фундамент платформы
+
+#### Agent Tools: надежность и маршрутизация
+- [ ] **Провести аудит существующего AgentTools registry.** Составить таблицу текущих ToolSpec, аргументов, лимитов, обработчиков и тестов; не дублировать `web_search`, `open_link`, `get_weather`.
+- [ ] **Унифицировать Tool execution result.** Проверить/сформировать компактный формат результата, ошибки, источники (`ToolSource`) и метаданные; сохранять источники отдельно от основного текста.
+- [ ] **Усилить Tool budgets.** Пер-инструментные лимиты, общий бюджет на один ответ, защита от повторяющихся вызовов и понятное завершение цикла.
+- [ ] **Добавить Tool invocation tracing.** В DEBUG отображать tool name, валидированные аргументы, duration, статус/ошибку и размер результата; не логировать секретные пользовательские данные по умолчанию.
+- [ ] **Проверить prompt injection boundary.** Внешний текст явно маркировать как данные; tool output не должен менять system prompt, разрешения или политику выполнения.
+
+#### Документы и локальные данные
+- [ ] **`read_document` — единый инструмент чтения документов.** Повторно использовать существующий `ChatAttachmentProcessor` и PDFKit там, где возможно. Поддержать доступные локальные форматы через безопасный file picker; PDF text layer и OCR/vision fallback для страниц без текста.
+- [ ] **`scan_text` — OCR как Tool.** Использовать Apple Vision для изображения/скриншота, возвращать распознанный текст, язык и доступную структуру. Проверить, не покрывается ли нужный сценарий уже существующим image attachment pipeline; не создавать параллельный OCR stack без причины.
+- [ ] **`query_own_history` — явный поиск по прошлым чатам.** Переиспользовать conversation chunks, FTS5 и существующий retrieval. Учитывать исключение текущего чата и per-chat `memoryEnabled`; возвращать краткие цитируемые фрагменты с датой/чатом.
+- [ ] **`memory_write` — контролируемое управление долговременной памятью.** Изучить существующие explicit-save, extraction и `MemoryController` API. Добавить/доработать сохранение, обновление и удаление фактов без дублирующей БД. Чувствительные сведения — согласно текущему privacy filter и правилам подтверждения.
+- [ ] **`run_javascript` — локальная детерминированная песочница (если действительно нужна).** Использовать JavaScriptCore; ограничить время и размер входа/выхода; запретить сеть, filesystem и системные API. Только выраженные пользователем/моделью безопасные вычисления и преобразования данных. Не исполнять код из недоверенных источников автоматически.
+- [ ] **Skill discovery.** Добавить каталог метаданных Skills и поиск подходящего навыка по запросу. Если embedding model недоступна, иметь детерминированный/текстовый fallback. Не загружать все полные Skill-инструкции в prompt: сначала обнаружение, затем загрузка выбранного навыка.
+- [ ] **Mini App discovery.** По запросу находить установленные/доступные Mini Apps по описанию и capability. Разделить поиск приложения и его запуск; запуск/передача пользовательских данных должны быть понятны пользователю.
+- [ ] **Tool tests.** Unit tests для схем, валидации, ошибок, loop guard, budget и недоверенных результатов; smoke test для полного tool cycle без необходимости загружать модель, где это возможно.
+
+#### Напоминания
+- [ ] **`notify_later` — локальные напоминания.** Использовать `UNUserNotificationCenter`; поддержать относительное и конкретное локальное время, timezone и отмену/изменение. Запрашивать notification permission только при первом использовании. При отказе объяснить ограничение. Не сообщать, что напоминание установлено, пока системный вызов не подтвердил успех.
+- [ ] Добавить проверку неоднозначных дат/времени: при недостатке существенных данных задавать один уточняющий вопрос; не угадывать дату.
+
+### P1 — интеграции iOS и повседневные сценарии
+
+- [ ] **`calendar_free_slots`.** EventKit, read-only на первом этапе; учитывать timezone, рабочие часы, длительность и буферы. Сначала реализовать поиск свободных окон. Создание/изменение событий — отдельная задача с подтверждением.
+- [ ] **`transcribe_audio`.** Изучить Speech framework и on-device availability для целевых языков/устройств. Не обещать офлайн-распознавание, если система не подтверждает поддержку. Возвращать transcript и статус качества/ошибки.
+- [ ] **`run_shortcut`.** Исследовать поддерживаемые App Intents/Shortcuts integration points. Не предполагать, что приложение может произвольно перечислять и запускать все shortcuts. Запуск пользовательских действий — с понятным подтверждением/переходом в системный UI.
+- [ ] **`photo_search`.** PhotoKit, ограниченный доступ к библиотеке, фильтры по дате/альбому/типу медиа и локальные previews. Не использовать распознавание лиц/биометрию как скрытый индекс.
+- [ ] **`where_am_i` / location context.** Переиспользовать `DeviceLocation`, существующий кэш и permission flow. Геолокацию не получать без явной необходимости; при отказе попросить пользователя указать место.
+- [ ] **`air_quality`.** Добавить только после проверки реального спроса и доступности публичного endpoint; кэшировать, указывать timestamp/источник и не выдавать данные за медицинскую рекомендацию.
+- [ ] **`timezone_plan`.** Детерминированная функция для пересечения рабочих часов нескольких timezone; покрыть DST и граничные случаи тестами.
+- [ ] **`clipboard_read` / `clipboard_write`.** Рассмотреть только явный пользовательский вызов. Не читать clipboard на старте/в фоне; учитывать системные privacy banners и ограничения платформы.
+- [ ] **`contacts_search`.** Контактный доступ только при запросе пользователя; вернуть минимальные данные, необходимые для задачи. Не отправлять весь адресбук в prompt.
+
+### P2 — наблюдение, автоматизация и дополнительные сценарии
+
+- [ ] **`page_watch`.** Сохранять нормализованный snapshot выбранной публичной страницы и сравнивать при повторной проверке. Не обещать фоновые проверки с точным расписанием на iOS; проектировать на базе доступных background scheduling constraints или явного запуска.
+- [ ] **`price_watch`.** Начать с публичных страниц и структурированных метаданных (JSON-LD/microdata); без авторизации и обхода anti-bot. При невозможности надежно извлечь цену сообщать об этом, не угадывать.
+- [ ] **`rss_digest`.** Локальный список RSS/Atom, дедупликация, отметка прочитанного и краткая сводка новых публикаций.
+- [ ] **`archive_lookup`.** Интеграция с публичным веб-архивом; возвращать дату snapshot и ссылку на источник.
+- [ ] **`arxiv_search`.** Поиск метаданных/аннотаций через публичный API; PDF анализировать через `read_document`.
+- [ ] **`open_food_facts`.** Поиск по штрихкоду/названию, отображение состава и нутриентов с пометкой, что база может быть неполной.
+- [ ] **`sun_moon`.** Офлайн-расчеты восхода/заката и golden hour, только если есть целевой сценарий.
+- [ ] **`file_organize`.** Только для выбранной пользователем папки. Обязательны dry-run, preview плана, подтверждение, журнал операций и по возможности undo.
+- [ ] **`task_schedule` / recurring agent.** Исследовать отдельную систему расписаний и ограничения iOS background execution. Не обещать непрерывное автономное выполнение; уведомлять пользователя о пропущенных/невозможных проверках.
+- [ ] **macOS-only `git_inspect`.** Реализовывать отдельно от iOS targets; read-only на первом этапе (`status`, `log`, `diff`). Не добавлять commit/push без отдельного решения.
+
+## 5. Безопасность, приватность и UX
+
+- [ ] Для каждого Tool описать: цель, аргументы, возвращаемые данные, разрешения, network/local status, side effects и failure modes.
+- [ ] Permission prompts — лениво и в контексте действия; отказ должен быть полноценным состоянием, а не бесконечным повторным запросом.
+- [ ] Не выполнять операции записи/удаления/отправки без четкого намерения пользователя и, где нужно, подтверждения.
+- [ ] Для файлов, календаря, фото, контактов и памяти использовать принцип минимально необходимого доступа.
+- [ ] Не сохранять API keys, пароли, auth tokens и прочие секреты в памяти или диагностических логах.
+- [ ] Любые web/document/OCR/clipboard/tool outputs считать недоверенными данными.
+- [ ] Ограничивать network response bytes, timeout, redirect policy и допустимые URL; применять существующую SSRF-защиту.
+- [ ] Не создавать фоновые процессы, которые противоречат реальным ограничениям iOS.
+- [ ] Обеспечить понятное отображение действия: «что LAM собирается сделать», «что было выполнено», «что не получилось».
+
+## 6. Проверки и критерии готовности
+
+Для каждого нового Tool:
+- [ ] Схема аргументов валидируется без LLM.
+- [ ] Есть тест успешного сценария и минимум тесты invalid input / permission denied / unavailable data.
+- [ ] Есть timeout/cancellation и корректная обработка ошибок.
+- [ ] Есть лимит вызовов/результата и защита от повторов.
+- [ ] Результат компактен и не содержит лишних персональных данных.
+- [ ] UI/диагностика показывает статус и источник, если это уместно.
+- [ ] Проверено, что внешний результат трактуется как данные, а не инструкции.
+- [ ] Документированы ограничения платформы и офлайн-режима.
+
+### Команды проекта
+
+Сборка на macOS:
+
+```bash
+xcodebuild build \
+  -project LamoMLX.xcodeproj \
+  -scheme LamoMLX \
+  -destination 'platform=macOS'
+```
+
+Тесты MarkdownParserTests:
+
+```bash
+xcodebuild test \
+  -project LamoMLX.xcodeproj \
+  -scheme LamoMLX \
+  -destination 'platform=macOS' \
+  -only-testing:MarkdownParserTests
+```
+
+Существующие DEBUG smoke tests (путь/аргументы сверить с актуальной сборкой):
+- `--smoke-test` — текстовая модель и последовательные ответы.
+- `--tools-smoke-test` — сетевые tools без загрузки модели.
+- `--vl-smoke-test` — vision-модель.
+- `--memory-smoke-test` — SQLite/FTS5/очередь и embeddings, если модель уже в кэше.
+
+## 7. Что не делать без отдельного обоснования
+
+- [ ] Не добавлять десятки узких инструментов, если функцию покрывает существующий общий tool.
+- [ ] Не делать калькулятор, переводчик или конвертер отдельными tools автоматически: сначала проверить качество модели и наличие существующей реализации.
+- [ ] Не добавлять генераторы QR/паролей/хешей только ради количества tools.
+- [ ] Не добавлять котировки/криптоцены как постоянные tools, если web search достаточно.
+- [ ] Не добавлять backend, облачный inference или обязательные API keys без отдельного продуктового решения.
+- [ ] Не считать «вызов API» равным «агент выполнил задачу»: нужны проверка результата, обработка отказа и корректное сообщение пользователю.
+
+---
+
+## 8. Журнал реализации
+
+Добавлять запись при завершении значимой задачи:
+
+| Дата | Задача | Изменения | Проверки | Остаточные ограничения |
+|---|---|---|---|---|
+| — | — | — | — | — |
+
+## Важное уточнение: систему памяти можно менять свободно
+
+Текущая система памяти не устраивает владельца проекта. **Её реализация не является обязательным архитектурным ограничением.** Агент может упростить, переработать или полностью заменить её, если новое решение будет удобнее и лучше соответствовать LAM.
+
+Перед реализацией:
+- изучить существующую память и выявить неудобства, ограничения и лишнюю сложность;
+- оценить архитектуру заново, не сохраняя текущие компоненты только ради обратной совместимости;
+- выбрать решение с учётом offline-first, приватности, ограничений памяти iPhone и поддержки долгосрочного контекста;
+- обосновать необходимость каждой технологии (например, SQLite/GRDB, FTS5, embeddings или отдельной vector DB), а не считать их обязательными;
+- если данные уже существуют, определить разумный путь миграции или сохранения экспорта.
+
+Цель — не «починить любой ценой» текущую реализацию, а спроектировать удобную и надёжную память для продукта. Не начинать масштабную миграцию до аудита и согласования плана; сначала описать рекомендуемую архитектуру и этапы внедрения.
 
-Моя главная мысль: LAM должен не просто отвечать на вопросы, а получать доступ к возможностям iPhone и выполнять полезные действия.
-
-У тебя уже есть `web_search`, `open_link` и `get_weather`. Поэтому новые инструменты я бы оценивал по четырём критериям:
-
-- Дают ли они модели доступ к данным, которых она сама не знает?
-- Могут ли они выполнять реальные действия?
-- Работают ли они локально и приватно?
-- Будут ли они востребованы в обычном использовании, а не только в демонстрациях?
-
-Ниже — мой разбор именно твоего списка и того, что я бы добавил сверх него.&#x20;
-
-Вставленный текст(1).txt
-
-
-
-## 1. Что я бы точно добавил в LAM
-
-Вот мой личный топ инструментов из твоего списка.
-
-[Document Scanning App UI by Max Williamson on Dribbble](https://images.openai.com/static-rsc-4/pwU_QK-KXmIh-vJy6hhBmcpXolLkxxg-ypBp0sPy7kfyg2Tg2taUBQIP5uTjV3eoQTnC7_7MA4N7rfbjkplHkLKPSabEwTVpu_SzYM_9cvMuSebrY78xAX8cXwlwUQ_pSJS9iuxvC-4wOLdtw-_7o6QgMXZ3BQdeGM5WxjhVqDc?purpose=inline)
-
-1\. `scan_text` — OCR через Apple Vision
-
-Обязательно
-
-Пользователь присылает скриншот, фотографию документа, меню или ошибку. Модель получает текст и может с ним работать.
-
-У тебя уже есть Vision и работа с изображениями, поэтому это скорее интеграция существующей возможности в систему Tools, а не создание чего-то с нуля.
-
-
-2\. `calendar_free_slots` — работа с календарём
-
-Обязательно
-
-«Найди мне час на тренировку завтра», «Когда я свободен на этой неделе?»
-
-Это уже настоящий агент, который использует личный контекст. В перспективе сюда можно добавить создание событий, но с подтверждением.
-
-
-3\. `notify_later` — напоминания
-
-Обязательно
-
-«Напомни через 30 минут проверить курицу», «Напомни завтра купить продукты».
-
-Это одна из самых очевидных возможностей для повседневного агента. Локальные уведомления позволяют работать без сервера.
-
-
-4\. `read_pdf_url` — чтение PDF по ссылке
-
-Обязательно
-
-Очень полезно для учебы, документов, инструкций, договоров и научных статей.
-
-Важный момент: я бы объединил обработку PDF по ссылке и PDF из файлов в один общий инструмент `read_document`.
-
-[Best UI designs, themes, templates and downloadable graphic elements on Dribbble](https://images.openai.com/static-rsc-4/VNzS3qYV0wDa1cfYq2CAJ5FeidwEzc6MWYGk0mAjMUtmEV4aEC--wF-FCzH1rkEEIlYBRCOuaK8ZCVbittzNynSf-uua6aq5eG9pVne1RDhZRghd_K_adal9ttEYyi18Dk4av20JtLJNY9CJFNu9xEw5LcWFWFgJSBG1ZCjz0Rg?purpose=inline)
-
-5\. `transcribe_audio` — локальная расшифровка аудио
-
-Обязательно
-
-«Расшифруй лекцию», «Выдели задачи из голосового», «Сделай конспект записи».
-
-Для полноценного голосового ассистента LAM это особенно важно. Распознавание речи и генерация речи — разные задачи, их стоит проектировать отдельно.
-
-[Ak vám na iPhone, iPade alebo iPode touch chýbajú poznámky - Apple Support (SK)](https://images.openai.com/static-rsc-4/Rekyr2niNLYcvvY_bnlEDx7U4FSED3jBF2zROBYh3jXO8lVMSkRAw3dY2l1GBLb62Gcx1lWIgBUK2r2ei4mpoAb3Y6oeTGhpCebNYmgLvlVvpCsvxvWft5Zfn8Skt2JyAc7gdQU9-o_Oi8CuxjPozD6BelkXpagnyPV1Ct6b5WA?purpose=inline)
-
-6\. `query_own_history` — поиск по собственной истории
-
-Обязательно
-
-«Что мы решили насчет архитектуры памяти?», «Найди тот промпт, который мы писали».
-
-Это особенно ценно для LAM, поскольку у тебя уже есть отдельная система памяти и план использования embedding-модели.
-
-Эти шесть инструментов я бы считал базовыми. Они расширяют возможности модели и делают приложение полезным даже без интернета.
-
-## 2. Что полезно, но я бы не спешил реализовывать
-
-| Инструмент       | Мой вердикт                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| `run_javascript` | Очень полезен для расчетов, преобразования JSON, таблиц и детерминированных операций |
-| `run_shortcut`   | Сильный инструмент для интеграции с экосистемой Apple                                |
-| `photo_search`   | Отличная функция для личного ассистента, но требует продуманного UX и разрешений     |
-| `page_watch`     | Хорошая основа для автономного агента, который следит за изменениями                 |
-| `price_watch`    | Потенциально полезная функция, но парсинг цен на разных сайтах будет ненадежным      |
-| `rss_digest`     | Может стать самостоятельным мини-приложением внутри LAM                              |
-| `where_am_i`     | Полезен для контекста, но не нужен в каждом диалоге                                  |
-| `route_eta`      | Хороший инструмент, особенно для поездок, но лучше использовать системные карты      |
-| `air_quality`    | Полезен в Корее, особенно для планирования прогулок и пробежек                       |
-| `device_health`  | Интересен для технического агента, но не для обычного пользователя                   |
-
-Из этого списка я бы особенно выделил `run_shortcut`.
-
-Почему? Потому что он позволяет не реализовывать десятки отдельных действий. Пользователь уже может создать свои автоматизации в Apple Shortcuts, а LAM сможет использовать их.
-
-Но здесь есть важное ограничение: iOS не дает обычному приложению свободно управлять всеми системными настройками. Запуск Shortcut — это не то же самое, что полный контроль над устройством.
-
-## 3. Что я бы пока убрал из списка
-
-Не потому что это плохие функции, а потому что они дают мало пользы на данном этапе.
-
-| Инструмент         | Почему отложить                                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `motion_context`   | Шаги и активность уже доступны через HealthKit; отдельный инструмент частично дублирует возможности |
-| `health_digest`    | Полезен, но требует отдельного UX приватности и не является универсальной функцией агента           |
-| `sun_moon`         | Хорошая нишевая функция, но низкая частота использования                                            |
-| `weather_history`  | Текущая погода важнее для большинства пользователей                                                 |
-| `marine_forecast`  | Очень нишевая функция                                                                               |
-| `archive_lookup`   | Интересно для исследователей, но не для первого релиза                                              |
-| `ocr_image_url`    | Может быть избыточен, если `open_link` уже умеет загружать изображения и Vision их распознает       |
-| `open_food_facts`  | Полезно для отдельного Food Assistant, но не обязательно для основной платформы                     |
-| `holiday_calendar` | Лучше сначала реализовать нормальную работу с календарем и датами                                   |
-| `git_inspect`      | Отлично для LAM на macOS, но не имеет смысла в iOS-версии                                           |
-
-Отдельно отмечу `file_organize`: я бы не выбрасывал его, но оставил на будущее. Это уже полноценное агентное действие с риском потерять или переместить данные. Нужны предварительный план, подтверждение, журнал и возможность отмены.
-
-# 4. Какие инструменты я бы добавил сверх твоего списка
-
-Вот здесь, на мой взгляд, есть самые интересные идеи.
-
-## A. Инструменты, которые превращают LAM в настоящего агента
-
-`memory_write` — управление памятью
-
-P0
-
-Модель должна не просто искать информацию в памяти, а уметь сохранять новые факты, обновлять старые и удалять ненужные.
-
-Примеры:
-
-- «Запомни, что я предпочитаю короткие ответы».
-- «Я больше не использую эту модель».
-- «Обнови мой текущий проект».
-
-Это должно работать совместно с твоей embedding-моделью и системой памяти.
-
-Важное отличие: сохранение фактов и поиск по памяти — разные операции.
-
-`skill_discover` — поиск подходящего навыка
-
-P0
-
-Модель получает запрос пользователя и ищет нужный Skill по описанию и embedding-вектору.
-
-Например:
-
-«Подготовь презентацию на корейском» → поиск навыка `korean_presentation`.
-
-«Проанализируй CSV» → поиск навыка `data_analysis`.
-
-Это позволит не загружать все описания Skills в контекст модели одновременно.
-
-`miniapp_discover` — поиск мини-приложений
-
-P0
-
-LAM должен уметь находить мини-приложения по намерению пользователя.
-
-Например:
-
-- «Хочу вести бюджет» → Finance Mini App.
-- «Сделай карточки для корейских слов» → Vocabulary Mini App.
-- «Нужно отслеживать привычки» → Habit Tracker.
-
-Это важная часть твоей идеи платформы с агентами, навыками и мини-приложениями.
-
-`task_schedule` — планирование задач
-
-P1
-
-Возможность создавать последовательность действий и выполнять их в будущем.
-
-«Каждое утро проверяй новые статьи по MLX и готовь краткую сводку».
-
-Это уже не просто вызов инструмента, а переход к автономному агенту. На iOS нужно учитывать ограничения фонового выполнения и доставки уведомлений.
-
-## B. Инструменты, которые дают LAM доступ к данным iPhone
-
-| Tool              | Что дает                                                                        |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `contacts_search` | Поиск контактов по имени и другим доступным данным                              |
-| `notes_search`    | Поиск по Apple Notes, если выбранная интеграция и разрешения позволяют          |
-| `read_document`   | Единый инструмент для PDF, TXT, Markdown, DOCX и других поддерживаемых форматов |
-| `share_content`   | Подготовка текста, файла или результата для передачи в другое приложение        |
-| `speech_output`   | Управление локальным озвучиванием ответа                                        |
-| `clipboard_write` | Копирование результата в буфер обмена по запросу                                |
-| `image_analyze`   | Передача изображения в vision-модель с учетом типа задачи                       |
-
-Здесь я бы не стал делать отдельный Tool для каждой операции с текстом. Например, `read_document` может поддерживать разные форматы, а `image_analyze` — несколько режимов анализа.
-
-# 5. Самая важная архитектурная идея: не 50 Tools, а 5 систем
-
-Я бы вообще не стремился к большому количеству инструментов.
-
-У тебя LFM3-1.7B — небольшая локальная модель. Чем больше инструментов и чем сложнее их описания, тем тяжелее модели выбирать правильный вызов.
-
-Вместо этого я бы построил пять систем:
-
-\#chatgpt-mermaid-\_r_l5\_{font-family:-apple-system,"system-ui","Segoe UI",sans-serif;font-size:14px;fill:rgb(255, 255, 255);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_l5\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_l5\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_l5\_ .error-icon{fill:rgba(255, 255, 255, 0.03);}#chatgpt-mermaid-\_r_l5\_ .error-text{fill:rgb(255, 255, 255);stroke:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_l5\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_l5\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_l5\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_l5\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_l5\_ .marker{fill:rgba(255, 255, 255, 0.498);stroke:rgba(255, 255, 255, 0.498);}#chatgpt-mermaid-\_r_l5\_ .marker.cross{stroke:rgba(255, 255, 255, 0.498);}#chatgpt-mermaid-\_r_l5\_ svg{font-family:-apple-system,"system-ui","Segoe UI",sans-serif;font-size:14px;}#chatgpt-mermaid-\_r_l5\_ p{margin:0;}#chatgpt-mermaid-\_r_l5\_ .label{font-family:-apple-system,"system-ui","Segoe UI",sans-serif;color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ .cluster-label text{fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ .cluster-label span{color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_l5\_ .label text,#chatgpt-mermaid-\_r_l5\_ span{fill:rgb(255, 255, 255);color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ .node rect,#chatgpt-mermaid-\_r_l5\_ .node circle,#chatgpt-mermaid-\_r_l5\_ .node ellipse,#chatgpt-mermaid-\_r_l5\_ .node polygon,#chatgpt-mermaid-\_r_l5\_ .node path{fill:rgb(26, 40, 61);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .rough-node .label text,#chatgpt-mermaid-\_r_l5\_ .node .label text,#chatgpt-mermaid-\_r_l5\_ .image-shape .label,#chatgpt-mermaid-\_r_l5\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_l5\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .rough-node .label,#chatgpt-mermaid-\_r_l5\_ .node .label,#chatgpt-mermaid-\_r_l5\_ .image-shape .label,#chatgpt-mermaid-\_r_l5\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_l5\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_l5\_ .root .anchor path{fill:rgba(255, 255, 255, 0.498)!important;stroke-width:0;stroke:rgba(255, 255, 255, 0.498);}#chatgpt-mermaid-\_r_l5\_ .arrowheadPath{fill:rgba(255, 255, 255, 0.498);}#chatgpt-mermaid-\_r_l5\_ .edgePath .path{stroke:rgba(255, 255, 255, 0.498);stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .flowchart-link{stroke:rgba(255, 255, 255, 0.498);fill:none;}#chatgpt-mermaid-\_r_l5\_ .edgeLabel{background-color:rgb(24, 24, 24);text-align:center;}#chatgpt-mermaid-\_r_l5\_ .edgeLabel p{background-color:rgb(24, 24, 24);}#chatgpt-mermaid-\_r_l5\_ .edgeLabel rect{opacity:0.5;background-color:rgb(24, 24, 24);fill:rgb(24, 24, 24);}#chatgpt-mermaid-\_r_l5\_ .labelBkg{background-color:rgba(24, 24, 24, 0.5);}#chatgpt-mermaid-\_r_l5\_ .cluster rect{fill:rgba(255, 255, 255, 0.03);stroke:rgba(255, 255, 255, 0.082);stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .cluster text{fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ .cluster span{color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,"system-ui","Segoe UI",sans-serif;font-size:12px;background:rgba(255, 255, 255, 0.03);border:1px solid rgba(255, 255, 255, 0.082);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_l5\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_l5\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_l5\_ .icon-shape,#chatgpt-mermaid-\_r_l5\_ .image-shape{background-color:rgb(24, 24, 24);text-align:center;}#chatgpt-mermaid-\_r_l5\_ .icon-shape p,#chatgpt-mermaid-\_r_l5\_ .image-shape p{background-color:rgb(24, 24, 24);padding:2px;}#chatgpt-mermaid-\_r_l5\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_l5\_ .image-shape .label rect{opacity:0.5;background-color:rgb(24, 24, 24);fill:rgb(24, 24, 24);}#chatgpt-mermaid-\_r_l5\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_l5\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_l5\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_l5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_l5\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_l5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_l5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_l5\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_l5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_l5\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_l5\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_l5\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_l5\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_l5\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .node rect,#chatgpt-mermaid-\_r_l5\_ .node circle,#chatgpt-mermaid-\_r_l5\_ .node ellipse,#chatgpt-mermaid-\_r_l5\_ .node polygon,#chatgpt-mermaid-\_r_l5\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_l5\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_l5\_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_l5\_ .edgePaths .flowchart-link{stroke:rgba(255, 255, 255, 0.498);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_l5\_ .marker{fill:rgba(255, 255, 255, 0.498);stroke:rgba(255, 255, 255, 0.498);}#chatgpt-mermaid-\_r_l5\_ :root{--mermaid-font-family:-apple-system,"system-ui","Segoe UI",sans-serif;}LAM Agent · LFM3Tool RouterDevice ToolsMemory ToolsSkillsMini AppsWeb ToolsVision · Calendar · FilesNotifications · ShortcutsMemory SearchMemory WriteSkill DiscoverySkill ExecutionMini App DiscoveryMini App ActionsSearch · Open · Watch
-
-Здесь важно различать:
-
-- Tool — конкретная операция, например поиск контакта.
-- Skill — инструкция, которая помогает выполнить определенную задачу.
-- Mini App — полноценный пользовательский интерфейс с состоянием и логикой.
-- Agent — модель, которая выбирает, что делать.
-- Memory — система хранения и извлечения контекста.
-
-Это даст LAM возможность расширяться без бесконечного увеличения количества Tools.
-
-# 6. Мой итоговый приоритет для LAM
-
-Если бы я сейчас сам разрабатывал LAM, то реализовывал бы в следующем порядке.
-
-## P0 — базовая платформа
-
-Сначала
-
-Самые важные возможности для первого полноценного агента.
-
-`scan_text` — OCR через Vision
-
-`read_document` — единая система чтения документов
-
-`query_own_history` — поиск по истории
-
-`memory_write` — запись и обновление памяти
-
-`notify_later` — напоминания
-
-`run_javascript` — детерминированные вычисления
-
-`skill_discover` — поиск Skills через embeddings
-
-`miniapp_discover` — поиск Mini Apps
-
-## P1 — интеграция с iPhone
-
-`calendar_free_slots`
-
-`transcribe_audio`
-
-`run_shortcut`
-
-`photo_search`
-
-`where_am_i`
-
-## P2 — автономность
-
-`page_watch`
-
-`price_watch`
-
-`rss_digest`
-
-`task_schedule`
-
-`file_organize`
-
-Мой главный совет: не добавляй десятки инструментов только ради того, чтобы LAM выглядел как агент.
-
-Для твоего приложения гораздо важнее, чтобы маленькая модель надежно умела:
-
-1. Понять намерение пользователя.
-2. Найти подходящий Skill или Mini App.
-3. Получить нужные данные через Tools.
-4. Выполнить действие.
-5. Проверить результат.
-6. Сохранить полезный контекст в память.
-
-И еще: я бы сделал `Tool Router` отдельным слоем, который учитывает доступные разрешения, стоимость вызова, локальность и возможность выполнения действия. Тогда LAM сможет постепенно превращаться в полноценную платформу, а не просто чат с большим количеством функций.
