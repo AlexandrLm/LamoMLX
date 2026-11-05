@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Settings index: the current model gets a hero card, and each category opens
-/// a focused screen. Stacking every control on one page made the sheet hard to
-/// scan; the hero makes the current state visible before any control.
+/// Settings index: the current model in a compact hero, then one list of
+/// focused screens. Every control lives one level deep, so this page only has
+/// to answer "what can I change" and "what is the state right now".
 struct SettingsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -24,12 +24,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 12) {
                     modelHero
-                    generationMenu
-                    memoryMenu
-                    toolsMenu
-                    checkingMenu
+                    actionsCard
                     footer
                 }
                 .padding(.horizontal, 16)
@@ -104,53 +101,86 @@ struct SettingsView: View {
         .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
     }
 
-    // MARK: - Menu
+    // MARK: - Actions
 
-    private var generationMenu: some View {
-        menuSection(title: String(localized: "Генерация")) {
-            NavigationLink {
-                SettingsSystemPromptView(draft: $draft)
-            } label: {
-                SettingsMenuRow(
-                    icon: "text.bubble",
-                    title: String(localized: "Системный промпт"),
-                    subtitle: promptSubtitle
-                )
+    /// One card instead of four labelled sections: rows are cheap to scan and
+    /// each subtitle already carries the live state.
+    private var actionsCard: some View {
+        CardSurface {
+            VStack(spacing: 0) {
+                NavigationLink {
+                    SettingsSystemPromptView(draft: $draft)
+                } label: {
+                    SettingsMenuRow(
+                        icon: "text.bubble",
+                        title: String(localized: "Системный промпт"),
+                        subtitle: promptSubtitle
+                    )
+                }
+                .buttonStyle(.plain)
+
+                rowDivider
+
+                NavigationLink {
+                    SettingsGenerationView(
+                        draft: $draft,
+                        weightsBytes: model.variant.weightsBytes
+                    )
+                } label: {
+                    SettingsMenuRow(
+                        icon: "slider.horizontal.3",
+                        title: String(localized: "Параметры генерации"),
+                        subtitle: generationSubtitle
+                    )
+                }
+                .buttonStyle(.plain)
+
+                rowDivider
+
+                NavigationLink {
+                    SettingsMemoryView(model: model)
+                } label: {
+                    SettingsMenuRow(
+                        icon: "brain",
+                        title: String(localized: "Память"),
+                        subtitle: memorySubtitle
+                    )
+                }
+                .buttonStyle(.plain)
+
+                rowDivider
+
+                NavigationLink {
+                    SettingsToolsView(model: model)
+                } label: {
+                    SettingsMenuRow(
+                        icon: "network",
+                        title: String(localized: "Инструменты"),
+                        subtitle: toolsSubtitle
+                    )
+                }
+                .buttonStyle(.plain)
+
+                rowDivider
+
+                NavigationLink {
+                    BenchmarkView(model: model, library: library)
+                } label: {
+                    SettingsMenuRow(
+                        icon: "chart.bar.xaxis",
+                        title: String(localized: "Бенчмарк"),
+                        subtitle: String(localized: "Скорость, память и качество")
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(model.isBusy || model.isGenerating)
             }
-            .buttonStyle(.plain)
-
-            LAMDivider()
-                .padding(.leading, 64)
-
-            NavigationLink {
-                SettingsGenerationView(
-                    draft: $draft,
-                    weightsBytes: model.variant.weightsBytes
-                )
-            } label: {
-                SettingsMenuRow(
-                    icon: "slider.horizontal.3",
-                    title: String(localized: "Параметры генерации"),
-                    subtitle: generationSubtitle
-                )
-            }
-            .buttonStyle(.plain)
         }
     }
 
-    private var memoryMenu: some View {
-        menuSection(title: String(localized: "Память")) {
-            NavigationLink {
-                SettingsMemoryView(model: model)
-            } label: {
-                SettingsMenuRow(
-                    icon: "brain",
-                    title: String(localized: "Память"),
-                    subtitle: memorySubtitle
-                )
-            }
-            .buttonStyle(.plain)
-        }
+    private var rowDivider: some View {
+        LAMDivider()
+            .padding(.leading, 58)
     }
 
     private var memorySubtitle: String {
@@ -160,53 +190,6 @@ struct SettingsView: View {
             localized:
                 "Фактов: \(memory.stats.active) · фрагментов: \(memory.stats.chunks)"
         )
-    }
-
-    private var toolsMenu: some View {
-        menuSection(title: String(localized: "Сеть")) {
-            NavigationLink {
-                SettingsToolsView(model: model)
-            } label: {
-                SettingsMenuRow(
-                    icon: "network",
-                    title: String(localized: "Инструменты"),
-                    subtitle: toolsSubtitle
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private var checkingMenu: some View {
-        menuSection(title: String(localized: "Проверка")) {
-            NavigationLink {
-                BenchmarkView(model: model, library: library)
-            } label: {
-                SettingsMenuRow(
-                    icon: "chart.bar.xaxis",
-                    title: String(localized: "Бенчмарк"),
-                    subtitle: String(localized: "Скорость, память и качество")
-                )
-            }
-            .buttonStyle(.plain)
-            .disabled(model.isBusy || model.isGenerating)
-        }
-    }
-
-    private func menuSection<Rows: View>(
-        title: String,
-        @ViewBuilder rows: () -> Rows
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            CardSectionLabel(title: title)
-                .padding(.horizontal, 4)
-
-            CardSurface {
-                VStack(spacing: 0) {
-                    rows()
-                }
-            }
-        }
     }
 
     private var promptSubtitle: String {
@@ -234,9 +217,7 @@ struct SettingsView: View {
         VStack(spacing: 10) {
             LAMDivider()
 
-            HStack(spacing: 8) {
-                LAMWordmark(dotSize: 2.4, spacing: 2.2)     
-            }
+            LAMWordmark(dotSize: 2.4, spacing: 2.2)
 
             Text(String(localized: "Изменения сохраняются автоматически и применяются к следующему ответу."))
                 .font(.system(.caption2, design: .monospaced))
@@ -245,7 +226,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 4)
-        .padding(.top, 4)
+        .padding(.top, 2)
     }
 
     private var errorBinding: Binding<Bool> {

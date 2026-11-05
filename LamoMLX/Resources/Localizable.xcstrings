@@ -965,6 +965,9 @@
         }
       }
     },
+    "≈ %@" : {
+
+    },
     "≈ %@ ток." : {
       "localizations" : {
         "en" : {
@@ -1471,12 +1474,32 @@
         }
       }
     },
+    "Автоматическое чтение ссылок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic link reading"
+          }
+        }
+      }
+    },
     "Агентский посттренинг для Hermes Agent, Pi и OpenClaw: вызов инструментов и структурированный вывод." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent post-training for Hermes Agent, Pi and OpenClaw: calling tools and structured output."
+          }
+        }
+      }
+    },
+    "Адрес инстанса" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instance address"
           }
         }
       }
@@ -2928,6 +2951,7 @@
       }
     },
     "Зафиксируйте язык ответа, если он может отличаться от вопроса." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3073,6 +3097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Index"
+          }
+        }
+      }
+    },
+    "Индекс диалогов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation index"
           }
         }
       }
@@ -3403,6 +3437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hugging Face page"
+          }
+        }
+      }
+    },
+    "Квантование" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantization"
           }
         }
       }
@@ -4402,6 +4446,7 @@
       }
     },
     "Опишите длину и структуру: списки, таблицы, без вступлений." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4422,6 +4467,7 @@
       }
     },
     "Остальное окно делят системный промпт и история. Лимит вывода не больше окна минус %@ токенов." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5430,6 +5476,16 @@
         }
       }
     },
+    "Пояснение к настройке" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setting details"
+          }
+        }
+      }
+    },
     "Правила для каждого ответа" : {
       "localizations" : {
         "en" : {
@@ -5472,6 +5528,7 @@
       }
     },
     "При окне %lldK доступно от 128 до %@ токенов." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5874,11 +5931,22 @@
       }
     },
     "Роль" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Role"
+          }
+        }
+      }
+    },
+    "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Role: say who is answering. Language: lock the answer language. Format: describe length and structure — lists, tables, no introductions."
           }
         }
       }
@@ -6074,6 +6142,16 @@
         }
       }
     },
+    "Сетевые инструменты" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network tools"
+          }
+        }
+      }
+    },
     "Сеть" : {
       "localizations" : {
         "en" : {
@@ -6145,6 +6223,7 @@
       }
     },
     "Скажите, кто отвечает: ассистент, редактор, наставник." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6400,6 +6479,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speed, memory, and quality"
+          }
+        }
+      }
+    },
+    "Скрывает взрослые результаты в выдаче поисковика." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hides adult results from search."
           }
         }
       }
@@ -7380,6 +7469,7 @@
       }
     },
     "Формат" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7654,6 +7744,7 @@
       }
     },
     "Язык" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

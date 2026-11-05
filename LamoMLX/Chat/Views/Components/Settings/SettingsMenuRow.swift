@@ -8,10 +8,10 @@ struct SettingsMenuRow: View {
     let subtitle: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            LAMIconTile(systemName: icon, side: 38)
+        HStack(spacing: 10) {
+            LAMIconTile(systemName: icon, side: 34)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(.subheadline, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
@@ -28,11 +28,11 @@ struct SettingsMenuRow: View {
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 26, height: 26)
+                .frame(width: 24, height: 24)
                 .background(LAMColor.surfaceMuted, in: Circle())
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
     }
 }

@@ -12,7 +12,7 @@ struct ModelFamilyDetailView: View {
 
     var body: some View {
         SettingsScreen(title: family.title) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 hero
 
                 if model.isBusy {
@@ -141,15 +141,14 @@ struct ModelFamilyDetailView: View {
         SettingsCard(
             title: String(localized: "Варианты модели"),
             icon: "square.stack.3d.up",
-            subtitle: String(localized: "\(downloadedCount) из \(family.variants.count)")
-        ) {
-            Text(
-                String(localized: "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit.")
+            subtitle: String(localized: "\(downloadedCount) из \(family.variants.count)"),
+            info: SettingsHelp(
+                title: String(localized: "Квантование"),
+                text: String(
+                    localized: "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
+                )
             )
-            .font(LAMFont.mono(10))
-            .foregroundStyle(LAMColor.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
-
+        ) {
             VStack(spacing: 8) {
                 ForEach(family.variants) { variant in
                     ModelRow(

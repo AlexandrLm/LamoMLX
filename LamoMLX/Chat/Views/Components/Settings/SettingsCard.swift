@@ -6,27 +6,58 @@ struct SettingsCard<Content: View>: View {
     let title: String
     let icon: String
     let subtitle: String?
+    let info: SettingsHelp?
     let content: Content
 
     init(
         title: String,
         icon: String,
         subtitle: String? = nil,
+        info: SettingsHelp? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.icon = icon
         self.subtitle = subtitle
+        self.info = info
         self.content = content()
     }
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 16) {
-                CardHeader(title: title, icon: icon, subtitle: subtitle)
+            VStack(alignment: .leading, spacing: 14) {
+                header
                 content
             }
-            .padding(18)
+            .padding(16)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 7) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(LAMColor.textSecondary)
+                .frame(width: 15)
+
+            Text(title)
+                .font(.system(.subheadline, weight: .medium))
+                .foregroundStyle(LAMColor.textPrimary)
+
+            if let info {
+                SettingsInfoButton(help: info, side: 16)
+            }
+
+            Spacer(minLength: 8)
+
+            if let subtitle {
+                Text(subtitle)
+                    .font(.system(.caption2, design: .monospaced))
+                    .tracking(0.4)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
         }
     }
 }
@@ -63,7 +94,7 @@ struct SettingsHeroCard<Chips: View>: View {
 
     var body: some View {
         CardSurface(cornerRadius: 20) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 eyebrowRow
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -83,7 +114,7 @@ struct SettingsHeroCard<Chips: View>: View {
                     VStack(alignment: .leading, spacing: 6) { chips }
                 }
             }
-            .padding(18)
+            .padding(16)
         }
     }
 

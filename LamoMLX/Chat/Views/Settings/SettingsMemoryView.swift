@@ -8,7 +8,7 @@ struct SettingsMemoryView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Память")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 heroCard
                 storageCard
                 statsCard
@@ -49,17 +49,16 @@ struct SettingsMemoryView: View {
         SettingsCard(
             title: String(localized: "Индекс"),
             icon: "internaldrive",
-            subtitle: String(localized: "\(memory.stats.chunks) фрагментов")
-        ) {
-            Text(
-                String(
+            subtitle: String(localized: "\(memory.stats.chunks) фрагментов"),
+            info: SettingsHelp(
+                title: String(localized: "Индекс диалогов"),
+                text: String(
                     localized: "Индекс содержит \(memory.stats.indexedConversations) чатов. Новые ответы сохраняются автоматически; кнопка ниже добирает то, что уже есть в истории."
                 )
+                    + " "
+                    + String(localized: "Повторный запуск не создаёт дубликаты: фрагменты дедуплицируются по сообщениям.")
             )
-            .font(LAMFont.mono(10.5))
-            .foregroundStyle(LAMColor.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-
+        ) {
             Button {
                 Task { _ = await memory.backfillHistory(force: true) }
             } label: {
@@ -72,12 +71,6 @@ struct SettingsMemoryView: View {
             }
             .buttonStyle(.plain)
             .disabled(memory.isWorking || !memory.isAvailable)
-
-            Text(
-                String(localized: "Повторный запуск не создаёт дубликаты: фрагменты дедуплицируются по сообщениям.")
-            )
-            .font(LAMFont.micro(9))
-            .foregroundStyle(LAMColor.textTertiary)
         }
     }
 

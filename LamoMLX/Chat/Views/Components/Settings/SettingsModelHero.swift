@@ -14,14 +14,14 @@ struct SettingsModelHero: View {
 
     var body: some View {
         CardSurface(cornerRadius: 20) {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
                 eyebrow
                 identity
                 tags
                 LAMDivider()
                 footer
             }
-            .padding(18)
+            .padding(16)
         }
         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -51,12 +51,12 @@ struct SettingsModelHero: View {
         HStack(alignment: .top, spacing: 12) {
             LAMIconTile(
                 systemName: variant.supportsImages ? "photo.on.rectangle.angled" : "cpu",
-                side: 50
+                side: 44
             )
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(variant.title)
-                    .font(.system(.title2, weight: .semibold))
+                    .font(.system(.title3, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)

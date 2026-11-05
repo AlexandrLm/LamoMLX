@@ -10,11 +10,10 @@ struct SettingsGenerationView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Генерация")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 hero
                 samplingCard
                 outputCard
-                memoryCard
             }
         }
     }
@@ -60,8 +59,16 @@ struct SettingsGenerationView: View {
 
     private var profilePicker: some View {
         VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 CardSectionLabel(title: String(localized: "Профиль ответа"))
+
+                SettingsInfoButton(
+                    help: SettingsHelp(
+                        title: String(localized: "Профиль ответа"),
+                        text: String(localized: "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже.")
+                    ),
+                    side: 16
+                )
 
                 Spacer(minLength: 8)
 
@@ -80,10 +87,6 @@ struct SettingsGenerationView: View {
                 }
             }
 
-            Text(String(localized: "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже."))
-                .font(LAMFont.mono(9))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -179,8 +182,12 @@ struct SettingsGenerationView: View {
                 range: 0...2,
                 step: 0.05,
                 icon: "thermometer.medium",
-                hint:
-                    String(localized: "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(temperatureTone)."),
+                help: SettingsHelp(
+                    title: String(localized: "Температура"),
+                    text: String(
+                        localized: "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(temperatureTone)."
+                    )
+                ),
                 isDefault: isSame(draft.temperature, defaults.temperature),
                 onReset: { draft.temperature = defaults.temperature }
             )
@@ -194,8 +201,10 @@ struct SettingsGenerationView: View {
                 range: 0.1...1,
                 step: 0.05,
                 icon: "chart.line.downtrend.xyaxis",
-                hint:
-                    String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения."),
+                help: SettingsHelp(
+                    title: "Top-p",
+                    text: String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.")
+                ),
                 isDefault: isSame(draft.topP, defaults.topP),
                 onReset: { draft.topP = defaults.topP }
             )
@@ -204,8 +213,10 @@ struct SettingsGenerationView: View {
 
             GenerationStepRow(
                 title: "Top-k",
-                hint:
-                    String(localized: "Сколько наиболее вероятных токенов рассматривать. 0 отключает ограничение."),
+                help: SettingsHelp(
+                    title: "Top-k",
+                    text: String(localized: "Сколько наиболее вероятных токенов рассматривать. 0 отключает ограничение.")
+                ),
                 valueText: "\(draft.topK)",
                 value: $draft.topK,
                 range: 0...100,
@@ -224,8 +235,10 @@ struct SettingsGenerationView: View {
                 range: 1...1.5,
                 step: 0.05,
                 icon: "arrow.triangle.2.circlepath",
-                hint:
-                    String(localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво."),
+                help: SettingsHelp(
+                    title: String(localized: "Штраф за повторы"),
+                    text: String(localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво.")
+                ),
                 isDefault: isSame(
                     draft.repetitionPenalty,
                     defaults.repetitionPenalty
@@ -247,8 +260,18 @@ struct SettingsGenerationView: View {
 
             LAMDivider()
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 CardSectionLabel(title: String(localized: "Окно контекста"))
+
+                SettingsInfoButton(
+                    help: SettingsHelp(
+                        title: String(localized: "Окно контекста"),
+                        text: String(
+                            localized: "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш."
+                        )
+                    ),
+                    side: 16
+                )
 
                 Spacer(minLength: 8)
 
@@ -258,16 +281,51 @@ struct SettingsGenerationView: View {
                     .monospacedDigit()
             }
 
-            Text(
-                String(localized: "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш.")
-            )
-            .font(LAMFont.mono(10))
-            .foregroundStyle(LAMColor.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
-
             contextChips
 
             budgetSummary
+
+            LAMDivider()
+
+            HStack(alignment: .center, spacing: 8) {
+                CardSectionLabel(title: String(localized: "Память"))
+
+                Spacer(minLength: 8)
+
+                Text("≈ \(size(estimatedTotalBytes))")
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+
+            memoryBar
+
+            if let memoryWarning {
+                Label(memoryWarning, systemImage: "exclamationmark.triangle")
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            LAMDivider()
+
+            HStack(alignment: .center, spacing: 8) {
+                Text(String(localized: "Применяется к следующему ответу"))
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 8)
+
+                Button(String(localized: "Сбросить")) {
+                    resetSettings()
+                }
+                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .disabled(!isCustomized)
+                .help(String(localized: "Вернуть параметры по умолчанию, сохранив системный промпт"))
+            }
         }
     }
 
@@ -282,17 +340,18 @@ struct SettingsGenerationView: View {
     private var maxTokensControl: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
                     Text(String(localized: "Максимум ответа"))
                         .font(.system(.footnote, weight: .medium))
                         .foregroundStyle(LAMColor.textPrimary)
 
-                    Text(
-                        String(localized: "Введите число или выберите пресет. Ответ может закончиться раньше.")
+                    SettingsInfoButton(
+                        help: SettingsHelp(
+                            title: String(localized: "Максимум ответа"),
+                            text: String(localized: "Введите число или выберите пресет. Ответ может закончиться раньше.")
+                        ),
+                        side: 16
                     )
-                    .font(LAMFont.mono(9.5))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 8)
@@ -312,11 +371,6 @@ struct SettingsGenerationView: View {
                 Spacer(minLength: 0)
             }
 
-            Text(
-                String(localized: "При окне \(draft.contextTokens / 1024)K доступно от 128 до \(maxTokenLimit.formatted()) токенов.")
-            )
-            .font(LAMFont.mono(9))
-            .foregroundStyle(LAMColor.textTertiary)
         }
     }
 
@@ -420,13 +474,6 @@ struct SettingsGenerationView: View {
             }
 
             LAMProgressBar(value: outputShare)
-
-            Text(
-                String(localized: "Остальное окно делят системный промпт и история. Лимит вывода не больше окна минус \(GenerationSettings.promptReserveTokens.formatted()) токенов.")
-            )
-            .font(LAMFont.mono(9.5))
-            .foregroundStyle(LAMColor.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -435,41 +482,6 @@ struct SettingsGenerationView: View {
     }
 
     // MARK: - Memory
-
-    private var memoryCard: some View {
-        SettingsCard(
-            title: String(localized: "Память"),
-            icon: "memorychip",
-            subtitle: "≈ \(size(estimatedTotalBytes))"
-        ) {
-            memoryBar
-
-            if let memoryWarning {
-                Label(memoryWarning, systemImage: "exclamationmark.triangle")
-                    .font(LAMFont.mono(9.5))
-                    .foregroundStyle(LAMColor.warning)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            LAMDivider()
-
-            HStack(alignment: .center, spacing: 8) {
-                Text(String(localized: "Применяется к следующему ответу"))
-                    .font(LAMFont.mono(9.5))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 8)
-
-                Button(String(localized: "Сбросить")) {
-                    resetSettings()
-                }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-                .disabled(!isCustomized)
-                .help(String(localized: "Вернуть параметры по умолчанию, сохранив системный промпт"))
-            }
-        }
-    }
 
     private var memoryBar: some View {
         let weightsShare = min(
@@ -843,10 +855,10 @@ private struct SamplingShapeView: View {
                                 : LAMColor.textTertiary.opacity(0.45)
                         )
                         .frame(maxWidth: .infinity)
-                        .frame(height: max(4, 54 * bar.fraction))
+                        .frame(height: max(3, 30 * bar.fraction))
                 }
             }
-            .frame(height: 58, alignment: .bottom)
+            .frame(height: 32, alignment: .bottom)
             .animation(.easeOut(duration: 0.22), value: signature)
 
             HStack(spacing: 12) {
@@ -863,7 +875,7 @@ private struct SamplingShapeView: View {
                     .foregroundStyle(LAMColor.textTertiary)
             }
         }
-        .padding(12)
+        .padding(10)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(LAMColor.surfaceMuted.opacity(0.55))
@@ -899,7 +911,7 @@ private struct SamplingShapeView: View {
 /// on one column, a compact minus/value/plus capsule on the other.
 private struct GenerationStepRow: View {
     let title: String
-    let hint: String
+    let help: SettingsHelp?
     let valueText: String
     @Binding var value: Int
     let range: ClosedRange<Int>
@@ -922,6 +934,10 @@ private struct GenerationStepRow: View {
                     .font(.system(.footnote, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
 
+                if let help {
+                    SettingsInfoButton(help: help, side: 16)
+                }
+
                 Spacer(minLength: 8)
 
                 if !isDefault, let onReset {
@@ -939,11 +955,6 @@ private struct GenerationStepRow: View {
 
                 stepper
             }
-
-            Text(hint)
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 1)
     }

@@ -14,7 +14,7 @@ struct SettingsModelsView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Модели")) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 hero
 
                 if model.isBusy {

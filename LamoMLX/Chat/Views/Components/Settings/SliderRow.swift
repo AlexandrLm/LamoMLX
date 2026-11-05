@@ -10,6 +10,7 @@ struct SliderRow: View {
     let step: Double
     var icon: String?
     var hint: String?
+    var help: SettingsHelp?
     var isDefault = true
     var onReset: (() -> Void)?
 
@@ -26,6 +27,10 @@ struct SliderRow: View {
                 Text(title)
                     .font(.system(.footnote, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
+
+                if let help {
+                    SettingsInfoButton(help: help, side: 16)
+                }
 
                 Spacer(minLength: 8)
 

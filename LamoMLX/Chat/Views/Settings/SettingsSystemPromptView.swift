@@ -16,10 +16,9 @@ struct SettingsSystemPromptView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Системный промпт")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 hero
                 editorCard
-                tipsCard
             }
         }
         #if os(iOS)
@@ -67,7 +66,13 @@ struct SettingsSystemPromptView: View {
         SettingsCard(
             title: String(localized: "Текст инструкции"),
             icon: "text.cursor",
-            subtitle: isActive ? String(localized: "\(characterCount) симв.") : String(localized: "пусто")
+            subtitle: isActive ? String(localized: "\(characterCount) симв.") : String(localized: "пусто"),
+            info: SettingsHelp(
+                title: String(localized: "Как писать"),
+                text: String(
+                    localized: "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений."
+                )
+            )
         ) {
             editor
             editorFooter
@@ -152,65 +157,4 @@ struct SettingsSystemPromptView: View {
         }
     }
 
-    // MARK: - Tips
-
-    private var tipsCard: some View {
-        SettingsCard(
-            title: String(localized: "Как писать"),
-            icon: "lightbulb",
-            subtitle: nil
-        ) {
-            tipRow(
-                icon: "person",
-                title: String(localized: "Роль"),
-                text: String(localized: "Скажите, кто отвечает: ассистент, редактор, наставник.")
-            )
-
-            LAMDivider()
-
-            tipRow(
-                icon: "globe",
-                title: String(localized: "Язык"),
-                text: String(localized: "Зафиксируйте язык ответа, если он может отличаться от вопроса.")
-            )
-
-            LAMDivider()
-
-            tipRow(
-                icon: "text.alignleft",
-                title: String(localized: "Формат"),
-                text: String(localized: "Опишите длину и структуру: списки, таблицы, без вступлений.")
-            )
-        }
-    }
-
-    private func tipRow(icon: String, title: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 26, height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(LAMColor.surfaceMuted)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(text)
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-    }
 }
