@@ -25,7 +25,6 @@ struct PromptCompositionTests {
             attachments: [attachment]
         ).prompt()
 
-        #expect(text.hasPrefix("[Now:"))
         #expect(text.hasSuffix("[USER REQUEST]\nЧто не так?"))
 
         let file = text.range(of: "main.swift")
@@ -36,12 +35,11 @@ struct PromptCompositionTests {
         }
     }
 
-    @Test func everyPromptStartsWithTheClockAndEndsWithTheQuestion() {
+    @Test func aTextOnlyPromptContainsJustTheQuestion() {
         let prompt = PromptComposition.Turn(
             text: "Сколько времени?"
         ).prompt()
-        #expect(prompt.hasPrefix("[Now:"))
-        #expect(prompt.hasSuffix("[USER REQUEST]\nСколько времени?"))
+        #expect(prompt == "[USER REQUEST]\nСколько времени?")
     }
 
     @Test func externalPageGoesBeforeTheQuestion() {

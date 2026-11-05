@@ -13,8 +13,8 @@ import MLXLMCommon
 /// 1. **Session prompt** — built once by `ChatSession` from `instructions`,
 ///    `toolSchemas` and `history`. It starts the KV cache, so it is the first
 ///    thing lost when the context window fills up.
-/// 2. **Per-turn prompt** — clock → attachments → external page → the
-///    question. The clock opens the turn; the question closes it.
+/// 2. **Per-turn prompt** — attachments → external page → the question.
+///    The question closes the turn.
 ///
 /// The whole prompt must fit `contextTokens`. With `maxKVSize` set to that
 /// value MLX keeps only the newest tokens; once the window is full the oldest
@@ -35,8 +35,6 @@ nonisolated enum PromptComposition {
         case toolSchemas
         /// Replayed conversation turns, including attached files and sources.
         case history
-        /// `PromptClock`: date, time and time zone, opening every turn.
-        case clock
         /// Extracted text of attached files and PDFs.
         case attachments
         /// Automatically read first link from the user message.
@@ -51,7 +49,6 @@ nonisolated enum PromptComposition {
             switch self {
             case .systemInstructions: String(localized: "Системная инструкция")
             case .toolSchemas: String(localized: "Схемы инструментов")
-            case .clock: String(localized: "Дата и время")
             case .history: String(localized: "История диалога")
             case .userMessage: String(localized: "Сообщение")
             case .attachments: String(localized: "Вложения")
@@ -184,16 +181,6 @@ nonisolated enum PromptComposition {
 
     // MARK: - Per-turn prompt
 
-    /// The clock line is not baked into the system message: session
-    /// instructions are built once and would go stale during a long chat.
-    static func clockContext() -> String {
-        PromptClock.context()
-    }
-
-    static func withClock(_ prompt: String) -> String {
-        clockContext() + "\n\n" + prompt
-    }
-
     /// Header that separates injected data from the request the model must
     /// answer. Kept short: it is a boundary marker, not an instruction.
     static let questionHeader = "[USER REQUEST]"
@@ -212,9 +199,9 @@ nonisolated enum PromptComposition {
             self.attachments = attachments
         }
 
-        /// Clock first, then attachments and the automatically read page, then
-        /// the question. The last tokens before decoding are the actual
-        /// request, not a wall of injected text.
+        /// Attachments and the automatically read page come first, then the
+        /// question. The last tokens before decoding are the actual request,
+        /// not a wall of injected text.
         func prompt(externalLink: LinkContent? = nil) -> String {
             var blocks: [String] = []
 
@@ -233,7 +220,7 @@ nonisolated enum PromptComposition {
                 blocks.append(questionHeader + "\n" + text)
             }
 
-            return PromptComposition.withClock(blocks.joined(separator: "\n\n"))
+            return blocks.joined(separator: "\n\n")
         }
     }
 
@@ -301,7 +288,6 @@ nonisolated enum PromptComposition {
             part(
                 .history,
                 turns.map(historyContent(for:)).joined(separator: "\n\n")),
-            part(.clock, clockContext()),
             part(
                 .attachments,
                 attachments.compactMap(ChatAttachmentPrompt.block(for:))

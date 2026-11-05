@@ -2321,16 +2321,6 @@
         }
       }
     },
-    "Дата и время" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date and time"
-          }
-        }
-      }
-    },
     "Действие сейчас недоступно" : {
       "localizations" : {
         "en" : {
