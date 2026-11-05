@@ -33,9 +33,9 @@ nonisolated enum MemoryContextBuilder {
     }
 
     static func estimatedTokens(_ text: String) -> Int {
-        // Mixed Russian/English text averages around three characters per token;
-        // 15% headroom absorbs the difference without loading a tokenizer.
-        Int(ceil(Double(text.count) / 3.0 * 1.15))
+        // One scale for every prompt layer, so the memory budget and the
+        // prompt audit never disagree about the cost of the same text.
+        PromptComposition.estimatedTokens(text)
     }
 
     /// Removes control characters, link targets, Markdown emphasis and obvious

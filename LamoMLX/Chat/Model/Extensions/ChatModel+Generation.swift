@@ -229,11 +229,10 @@ extension ChatModel {
                 memoryWrite: memoryWrite,
                 skillDiscovery: self.skills)
 
-            let promptWithAttachments = ChatAttachmentPrompt.compose(
-                prompt, with: attachments)
-            let effectivePrompt =
-                memoryBlock.map { promptWithAttachments + "\n\n" + $0 }
-                ?? promptWithAttachments
+            let effectivePrompt = PromptComposition.message(
+                prompt,
+                attachments: attachments,
+                memoryBlock: memoryBlock)
 
             if Task.isCancelled {
                 self.finishStreaming(
