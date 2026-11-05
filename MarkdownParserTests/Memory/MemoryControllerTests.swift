@@ -13,8 +13,7 @@ struct MemoryControllerTests {
         let settings = MemorySettings(
             maxActiveMemories: 2_000,
             retentionDays: 180,
-            embeddingModelID: MemoryEmbeddingModel.repositoryID,
-            embeddingDimensions: 768)
+            embeddingModelID: MemoryEmbeddingModel.repositoryID)
         let controller = MemoryController(
             engine: SilentEngine(),
             historyStore: ChatHistoryStore(directory: directory),

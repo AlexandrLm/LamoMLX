@@ -38,20 +38,24 @@ struct MemoryItemRow: View {
                     )
                     .font(LAMFont.micro(9))
                     .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
 
-                    Text(item.updatedAt.formatted(.dateTime.day().month(.twoDigits)))
+                    Text(dateLabel)
                         .font(LAMFont.micro(9))
                         .foregroundStyle(LAMColor.textTertiary)
+                        .lineLimit(1)
 
                     if item.userPinned {
                         Image(systemName: "pin.fill")
                             .font(.system(size: 8, weight: .semibold))
                             .foregroundStyle(LAMColor.accent)
+                            .accessibilityLabel(String(localized: "Закреплено"))
                     }
                     if item.needsReview {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 8, weight: .semibold))
                             .foregroundStyle(LAMColor.warning)
+                            .accessibilityLabel(String(localized: "Проверить"))
                     }
                 }
             }
@@ -61,6 +65,16 @@ struct MemoryItemRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The year only matters once the memory is no longer from the current one;
+    /// printing it always would crowd the metadata line.
+    private var dateLabel: String {
+        if Calendar.current.isDate(item.updatedAt, equalTo: .now, toGranularity: .year) {
+            return item.updatedAt.formatted(.dateTime.day().month(.abbreviated))
+        }
+        return item.updatedAt.formatted(.dateTime.day().month(.abbreviated).year())
     }
 }
 
@@ -71,6 +85,7 @@ struct MemoryEmptyState: View {
     var body: some View {
         VStack(spacing: 12) {
             LAMIconTile(systemName: "brain", side: 44)
+                .accessibilityHidden(true)
             Text(title)
                 .font(LAMFont.label(15))
                 .foregroundStyle(LAMColor.textPrimary)

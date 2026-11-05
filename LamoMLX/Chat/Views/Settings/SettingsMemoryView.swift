@@ -152,12 +152,6 @@ struct SettingsMemoryView: View {
             }
             .font(LAMFont.body(14))
 
-            Picker(String(localized: "Размерность"), selection: int(\.embeddingDimensions)) {
-                ForEach(MemorySettings.dimensionOptions, id: \.self) { value in
-                    Text("\(value)").tag(value)
-                }
-            }
-            .font(LAMFont.body(14))
         }
     }
 

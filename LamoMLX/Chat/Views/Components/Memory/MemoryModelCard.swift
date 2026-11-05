@@ -13,34 +13,10 @@ struct MemoryModelCard: View {
             icon: "square.stack.3d.up",
             subtitle: stateLabel
         ) {
-            HStack(spacing: 12) {
-                LAMIconTile(systemName: "brain.head.profile", side: 38)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(MemoryEmbeddingModel.displayName)
-                        .font(LAMFont.label(14))
-                        .foregroundStyle(LAMColor.textPrimary)
-                    Text(
-                        "≈ \(MetricsFormatter.bytes(Int(MemoryEmbeddingModel.approximateBytes)))"
-                            + String(localized: " · 768 измерений · 8-bit"))
-                        .font(LAMFont.mono(10))
-                        .foregroundStyle(LAMColor.textTertiary)
-                }
-
-                Spacer(minLength: 8)
-
-                if memory.embeddingState == .loading {
-                    LAMActivityDots()
-                }
-            }
+            header
 
             if let progress = memory.embeddingDownloadProgress {
-                LAMDotMeter(value: progress)
-                Text(
-                    progress,
-                    format: .percent.precision(.fractionLength(0)))
-                    .font(LAMFont.micro(9))
-                    .foregroundStyle(LAMColor.textTertiary)
+                downloadProgress(progress)
             }
 
             Text(note)
@@ -48,30 +24,9 @@ struct MemoryModelCard: View {
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            LAMDivider()
-
-            if memory.embeddingState == .notDownloaded {
-                actionButton(String(localized: "Скачать модель"), icon: "arrow.down.circle") {
-                    await memory.downloadEmbeddingModel()
-                }
-            } else {
-                actionButton(String(localized: "Переиндексировать память"), icon: "arrow.triangle.2.circlepath") {
-                    await memory.rebuildEmbeddingIndex()
-                }
-                .disabled(memory.embeddingState != .ready && memory.embeddingState != .downloaded)
-
-                actionButton(String(localized: "Выгрузить из памяти"), icon: "eject") {
-                    await memory.unloadEmbeddingModel()
-                }
-
-                Button(role: .destructive) {
-                    showsDelete = true
-                } label: {
-                    Label(String(localized: "Удалить скачанную модель"), systemImage: "trash")
-                        .font(LAMFont.micro(10))
-                        .foregroundStyle(LAMColor.danger)
-                }
-                .buttonStyle(.plain)
+            if memory.isAvailable {
+                LAMDivider()
+                actions
             }
         }
         .confirmationDialog(
@@ -88,15 +43,149 @@ struct MemoryModelCard: View {
         }
     }
 
-    private var stateLabel: String {
-        switch memory.embeddingState {
-        case .unavailable: String(localized: "недоступна")
-        case .notDownloaded: String(localized: "не скачана")
-        case .downloaded: String(localized: "скачана")
-        case .loading: String(localized: "загрузка")
-        case .ready: String(localized: "готова")
-        case .failed: String(localized: "ошибка")
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            LAMIconTile(systemName: "brain.head.profile", side: 38)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(MemoryEmbeddingModel.displayName)
+                    .font(LAMFont.label(14))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                // The active space follows the dimension chosen in settings,
+                // so the caption must not pin it to the checkpoint's 768.
+                HStack(spacing: 6) {
+                    LAMTag(
+                        text: "≈ \(MetricsFormatter.bytes(Int(MemoryEmbeddingModel.approximateBytes)))"
+                    )
+                    LAMTag(
+                        text: String(
+                            localized: "\(MemorySettings.embeddingDimension) измерений")
+                    )
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            if memory.embeddingState == .loading {
+                LAMActivityDots()
+            }
         }
+    }
+
+    /// Mirrors the download footer in `ModelFamilyTile`, so both screens read
+    /// their progress the same way.
+    private func downloadProgress(_ progress: Double) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                Text(String(localized: "Скачивается"))
+                    .font(LAMFont.micro(9.5))
+                    .foregroundStyle(LAMColor.textSecondary)
+
+                Spacer(minLength: 8)
+
+                Text(
+                    progress,
+                    format: .percent.precision(.fractionLength(0))
+                )
+                .font(LAMFont.data(10))
+                .foregroundStyle(LAMColor.textSecondary)
+                .monospacedDigit()
+            }
+
+            LAMProgressBar(value: progress, label: String(localized: "Модель эмбеддингов"))
+        }
+    }
+
+    // MARK: - Actions
+
+    @ViewBuilder
+    private var actions: some View {
+        switch memory.embeddingState {
+        case .unavailable:
+            EmptyView()
+
+        case .notDownloaded:
+            // While the download runs the progress block carries the state;
+            // a second tappable button would only be disabled noise.
+            if !memory.isWorking {
+                actionButton(String(localized: "Скачать модель"), icon: "arrow.down.circle") {
+                    await memory.downloadEmbeddingModel()
+                }
+            }
+
+        case .downloaded, .loading, .ready:
+            actionButton(String(localized: "Переиндексировать память"), icon: "arrow.triangle.2.circlepath") {
+                await memory.rebuildEmbeddingIndex()
+            }
+            actionButton(String(localized: "Выгрузить из памяти"), icon: "eject") {
+                await memory.unloadEmbeddingModel()
+            }
+            deleteButton
+
+        case .failed:
+            // `downloadEmbeddingModel` loads the checkpoint when it is already
+            // on disk and downloads it otherwise, so one action covers both
+            // kinds of failure.
+            actionButton(String(localized: "Повторить загрузку"), icon: "arrow.clockwise") {
+                await memory.downloadEmbeddingModel()
+            }
+            deleteButton
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            showsDelete = true
+        } label: {
+            Label(String(localized: "Удалить скачанную модель"), systemImage: "trash")
+                .font(LAMFont.micro(10))
+                .foregroundStyle(LAMColor.danger)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(memory.isWorking)
+    }
+
+    private func actionButton(
+        _ title: String, icon: String, action: @escaping () async -> Void
+    ) -> some View {
+        Button {
+            Task { await action() }
+        } label: {
+            Label(title, systemImage: icon)
+                .font(LAMFont.label(13))
+                .foregroundStyle(LAMColor.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(memory.isWorking)
+    }
+
+    // MARK: - Copy
+
+    private var stateLabel: String {
+        if let percent = downloadPercent {
+            return String(localized: "Скачивание \(percent)")
+        }
+
+        switch memory.embeddingState {
+        case .unavailable: return String(localized: "недоступна")
+        case .notDownloaded: return String(localized: "не скачана")
+        case .downloaded: return String(localized: "скачана")
+        case .loading: return String(localized: "загрузка")
+        case .ready: return String(localized: "готова")
+        case .failed: return String(localized: "ошибка")
+        }
+    }
+
+    private var downloadPercent: String? {
+        guard let progress = memory.embeddingDownloadProgress else { return nil }
+        return progress.formatted(.percent.precision(.fractionLength(0)))
     }
 
     private var note: String {
@@ -114,20 +203,5 @@ struct MemoryModelCard: View {
         case .failed(let reason):
             reason
         }
-    }
-
-    private func actionButton(
-        _ title: String, icon: String, action: @escaping () async -> Void
-    ) -> some View {
-        Button {
-            Task { await action() }
-        } label: {
-            Label(title, systemImage: icon)
-                .font(LAMFont.label(13))
-                .foregroundStyle(LAMColor.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(.plain)
-        .disabled(memory.isWorking)
     }
 }

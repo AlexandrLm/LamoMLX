@@ -119,9 +119,7 @@ final class MemoryController {
     func updateSettings(_ newValue: MemorySettings) {
         let previous = settings
         settings = newValue.sanitized()
-        if previous.embeddingModelID != settings.embeddingModelID
-            || previous.embeddingDimensions != settings.embeddingDimensions
-        {
+        if previous.embeddingModelID != settings.embeddingModelID {
             cache.removeAll()
             scheduleEmbeddingBuild()
         }
@@ -303,7 +301,7 @@ final class MemoryController {
                 let space = try await store.activeSpace(
                     for: .embeddingGemma,
                     modelID: settings.embeddingModelID,
-                    dim: settings.embeddingDimensions)
+                    dim: MemorySettings.embeddingDimension)
             {
                 queryVector = try? await cachedQueryVector(
                     cleaned, space: space, kind: .embeddingGemma)
@@ -681,7 +679,7 @@ final class MemoryController {
         let primarySpace = try? await store.activeSpace(
             for: .embeddingGemma,
             modelID: settings.embeddingModelID,
-            dim: settings.embeddingDimensions)
+            dim: MemorySettings.embeddingDimension)
         if primarySpace != nil, embeddingState != .ready {
             await loadEmbedderIfPossible()
         }
@@ -832,7 +830,7 @@ final class MemoryController {
             if let active = try await store.activeSpace(
                 for: .embeddingGemma,
                 modelID: settings.embeddingModelID,
-                dim: settings.embeddingDimensions)
+                dim: MemorySettings.embeddingDimension)
             {
                 let missing = try await store.missingActiveMemoryIDs(space: active)
                 guard !missing.isEmpty else { return }
@@ -841,7 +839,7 @@ final class MemoryController {
                 let space = try await store.beginSpace(
                     provider: .embeddingGemma,
                     modelID: settings.embeddingModelID,
-                    dim: settings.embeddingDimensions)
+                    dim: MemorySettings.embeddingDimension)
                 let memories = try await store.activeMemories(limit: 5_000)
                 try await embed(
                     memoryIDs: memories.map(\.id), into: space, store: store)
@@ -904,14 +902,14 @@ final class MemoryController {
             var space = try await store.activeSpace(
                 for: .embeddingGemma,
                 modelID: settings.embeddingModelID,
-                dim: settings.embeddingDimensions)
+                dim: MemorySettings.embeddingDimension)
             if space == nil {
                 await indexIfNeeded(
                     store: store, allowLoad: allowPrimaryLoad)
                 space = try await store.activeSpace(
                     for: .embeddingGemma,
                     modelID: settings.embeddingModelID,
-                    dim: settings.embeddingDimensions)
+                    dim: MemorySettings.embeddingDimension)
             }
             guard let space else { return }
             let ids: [UUID]

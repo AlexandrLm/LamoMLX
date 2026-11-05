@@ -540,6 +540,16 @@
         }
       }
     },
+    "%lld измерений" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dimensions"
+          }
+        }
+      }
+    },
     "%lld моделей" : {
       "localizations" : {
         "en" : {
@@ -4716,6 +4726,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry"
+          }
+        }
+      }
+    },
+    "Повторить загрузку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry download"
           }
         }
       }

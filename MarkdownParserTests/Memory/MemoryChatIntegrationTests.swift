@@ -18,8 +18,7 @@ struct MemoryChatIntegrationTests {
         let settings = MemorySettings(
             maxActiveMemories: 2_000,
             retentionDays: 180,
-            embeddingModelID: MemoryEmbeddingModel.repositoryID,
-            embeddingDimensions: 768)
+            embeddingModelID: MemoryEmbeddingModel.repositoryID)
         let memory = MemoryController(
             engine: engine, historyStore: history, settings: settings)
         let model = ChatModel(engine: engine, historyStore: history, memory: memory)

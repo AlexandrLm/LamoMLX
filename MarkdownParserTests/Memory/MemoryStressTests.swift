@@ -16,8 +16,7 @@ struct MemoryStressTests {
         let settings = MemorySettings(
             maxActiveMemories: 5_000,
             retentionDays: 180,
-            embeddingModelID: MemoryEmbeddingModel.repositoryID,
-            embeddingDimensions: 768)
+            embeddingModelID: MemoryEmbeddingModel.repositoryID)
         let controller = MemoryController(
             engine: StressEngine(),
             historyStore: ChatHistoryStore(directory: directory),
