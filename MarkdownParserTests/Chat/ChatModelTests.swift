@@ -81,6 +81,38 @@ struct ChatModelTests {
         #expect(turns.last?.sources.first?.title == "Один")
     }
 
+    @Test func theTurnAfterAToolAnswerReplaysVisibleHistory() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let engine = FakeChatEngine()
+        let model = ChatModel(
+            engine: engine,
+            historyStore: ChatHistoryStore(directory: directory)
+        )
+        model.phase = .ready
+        let activity = ToolActivity(
+            id: UUID(),
+            name: "web_search",
+            detail: "новости",
+            state: .finished
+        )
+        model.messages = [
+            ChatMessage(role: .user, text: "Что нового?"),
+            ChatMessage(
+                role: .assistant,
+                text: "Вот главные новости.",
+                toolActivities: [activity]
+            ),
+        ]
+
+        model.draft = "Жестко"
+        model.send()
+        await model.generationTask?.value
+
+        #expect(engine.appliedHistory.map(\.text) == ["Что нового?", "Вот главные новости."])
+    }
+
     private func makeDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXChatTests-\(UUID().uuidString)", isDirectory: true)
@@ -92,6 +124,7 @@ struct ChatModelTests {
 @MainActor
 private final class FakeChatEngine: InferenceEngineProtocol {
     var applyError: Error?
+    var appliedHistory: [ConversationTurn] = []
 
     func load(
         model: ModelVariant,
@@ -104,6 +137,7 @@ private final class FakeChatEngine: InferenceEngineProtocol {
     }
 
     func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {
+        appliedHistory = history
         if let applyError { throw applyError }
     }
 

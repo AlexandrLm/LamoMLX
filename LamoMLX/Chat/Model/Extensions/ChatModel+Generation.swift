@@ -25,8 +25,16 @@ extension ChatModel {
         switch phase {
         case .ready:
             // Rebuild the live session first when the previous turn was stopped
-            // or failed, or when changed settings have not reached the engine.
-            let syncHistory = sessionDirty || settingsNeedApply ? messages : nil
+            // or failed, when changed settings have not reached the engine, or
+            // when the previous answer used tools. ChatSession keeps tool calls
+            // in its internal transcript; replaying only the visible text keeps
+            // the next chat template clean and preserves the dialogue.
+            let lastAssistantUsedTools =
+                messages.last(where: { $0.role == .assistant })
+                .map { !$0.toolActivities.isEmpty } ?? false
+            let syncHistory =
+                sessionDirty || settingsNeedApply || lastAssistantUsedTools
+                ? messages : nil
             draft = ""
             pendingAttachments = []
             messages.append(
