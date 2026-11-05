@@ -45,6 +45,18 @@ final class MemoryController {
     @ObservationIgnored private var jobTask: Task<Void, Never>?
     @ObservationIgnored private var idleUnloadTask: Task<Void, Never>?
     @ObservationIgnored private var backfillInFlight = false
+    /// Fire-and-forget indexing. `clearAll` cancels and awaits these before
+    /// wiping, so a queued write cannot land after the deletion.
+    @ObservationIgnored private var backgroundTasks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var statsRefreshTask: Task<Void, Never>?
+    @ObservationIgnored private var isClearing = false
+    /// Serializes consolidation so two saves cannot both miss an existing
+    /// memory and insert the same fact twice.
+    @ObservationIgnored private var isSaving = false
+    @ObservationIgnored private var saveWaiters: [CheckedContinuation<Void, Never>] = []
+    /// Bumped by destructive operations. Work that started earlier checks the
+    /// value before writing and drops its result instead of resurrecting rows.
+    @ObservationIgnored private var generation = 0
     #if os(macOS)
         @ObservationIgnored private var memoryPressureSource: DispatchSourceMemoryPressure?
     #endif
@@ -109,10 +121,12 @@ final class MemoryController {
         let previous = settings
         settings = newValue.sanitized()
         if !settings.isEnabled {
+            generation &+= 1
             cache.removeAll()
             idleUnloadTask?.cancel()
             idleUnloadTask = nil
             Task { await embedding.unload() }
+            Task { [weak self] in await self?.stopBackgroundWork() }
         }
         if settings.isEnabled,
             !previous.isEnabled
@@ -138,8 +152,8 @@ final class MemoryController {
     private func scheduleEmbeddingBuild() {
         guard let store else { return }
         let job = MemoryJob(kind: .embeddingBuild, payload: #"{"reason":"settings"}"#)
-        Task { [weak self] in
-            guard let self else { return }
+        runBackground { [weak self] in
+            guard let self, !Task.isCancelled else { return }
             _ = try? await store.enqueue(job)
             self.drainJobs()
         }
@@ -204,10 +218,11 @@ final class MemoryController {
 
     private func scheduleIdleUnload() {
         idleUnloadTask?.cancel()
-        idleUnloadTask = Task { [weak self] in
-            guard let self else { return }
-            try? await Task.sleep(for: self.idleUnloadDelay)
-            guard !Task.isCancelled else { return }
+        // Capture the delay up front so the pending task does not keep the
+        // controller alive through the whole idle window.
+        idleUnloadTask = Task { [weak self, delay = idleUnloadDelay] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self else { return }
             await self.embedding.unload()
             self.embeddingState =
                 MemoryEmbeddingService.isDownloaded(modelID: self.settings.embeddingModelID)
@@ -527,8 +542,8 @@ final class MemoryController {
         else { return }
         let job = MemoryJob(
             conversationID: conversationID, kind: .extraction, payload: json)
-        Task { [weak self] in
-            guard let self, let store = self.store else { return }
+        runBackground { [weak self] in
+            guard let self, let store = self.store, !Task.isCancelled else { return }
             _ = try? await store.enqueue(job)
             self.drainJobs()
         }
@@ -540,17 +555,21 @@ final class MemoryController {
     /// a one-message chat recallable; fact extraction is a separate channel.
     func indexTurn(conversationID: UUID, messages: [ChatMessage]) {
         guard isEnabled, settings.indexHistory else { return }
-        guard let chunk = ConversationChunkBuilder.liveChunk(
+        let chunk = ConversationChunkBuilder.liveChunk(
             conversationID: conversationID, messages: messages)
-        else { return }
-        Task { [weak self] in
-            guard let self, let store = self.store else { return }
-            _ = try? await store.insertChunk(chunk)
-            await self.indexChunksIfNeeded(
-                store: store,
-                chunkIDs: [chunk.id],
-                allowPrimaryLoad: false)
-            await self.refreshStats()
+        guard let chunk else { return }
+        runBackground { [weak self] in
+            guard let self, let store = self.store, !Task.isCancelled else { return }
+            let inserted = (try? await store.insertChunk(chunk)) ?? false
+            // A replayed turn keeps the row from the first call, so searching
+            // for the replayed id would only find a chunk that does not exist.
+            if inserted {
+                await self.indexChunksIfNeeded(
+                    store: store,
+                    chunkIDs: [chunk.id],
+                    allowPrimaryLoad: false)
+            }
+            self.scheduleStatsRefresh()
         }
     }
 
@@ -565,11 +584,12 @@ final class MemoryController {
     /// A retry replaces the assistant answer, so the old excerpt must not stay
     /// searchable.
     func removeTurnChunk(conversationID: UUID, messageIndex: Int) {
-        guard let store else { return }
-        Task { [weak self] in
+        guard let store, !isClearing else { return }
+        runBackground { [weak self] in
+            guard !Task.isCancelled else { return }
             try? await store.deleteChunks(
                 conversationID: conversationID, containingMessageIndex: messageIndex)
-            await self?.refreshStats()
+            self?.scheduleStatsRefresh()
         }
     }
 
@@ -589,8 +609,10 @@ final class MemoryController {
         }
 
         let conversations = historyStore.load()
+        let generation = self.generation
         var inserted: [UUID] = []
         for conversation in conversations {
+            guard generation == self.generation, !Task.isCancelled else { break }
             guard settings.isEnabled(for: conversation) else { continue }
             let start =
                 force
@@ -600,6 +622,7 @@ final class MemoryController {
             let result = ConversationChunkBuilder.storedChunks(
                 for: conversation, startingAt: start, limit: 5_000)
             do {
+                guard generation == self.generation else { break }
                 let ids = try await store.insertChunks(result.chunks)
                 inserted.append(contentsOf: ids)
                 if result.processedCount > start {
@@ -611,7 +634,7 @@ final class MemoryController {
                 log(error)
             }
         }
-        if !inserted.isEmpty {
+        if !inserted.isEmpty, generation == self.generation {
             await indexChunksIfNeeded(
                 store: store, chunkIDs: inserted, allowPrimaryLoad: force)
         }
@@ -724,9 +747,15 @@ final class MemoryController {
 
     func clearAll() async {
         guard let store else { return }
+        isClearing = true
+        defer { isClearing = false }
+        generation &+= 1
         jobTask?.cancel()
-        await jobTask?.value
         jobTask = nil
+        // Wait for indexing that already started, then wipe. Without this
+        // barrier a suspended insert would run after `deleteAll` and bring
+        // back a piece of the history the user just deleted.
+        await stopBackgroundWork()
         do {
             try await store.deleteAll()
             cache.removeAll()
@@ -793,14 +822,18 @@ final class MemoryController {
     private func runJobs() async {
         guard let store else { return }
         while !Task.isCancelled {
+            let generation = self.generation
             guard let job = try? await store.nextJob() else { break }
+            guard generation == self.generation else { return }
             do {
                 switch job.kind {
                 case .extraction:
-                    try await runExtraction(job, store: store)
+                    try await runExtraction(
+                        job, store: store, expectedGeneration: generation)
                 case .embeddingBuild:
                     await indexIfNeeded(store: store)
                 }
+                guard generation == self.generation else { return }
                 try await store.finishJob(job.id)
             } catch is CancellationError {
                 _ = try? await store.requeueJob(job.id)
@@ -817,7 +850,10 @@ final class MemoryController {
         await refreshStats()
     }
 
-    private func runExtraction(_ job: MemoryJob, store: MemoryStore) async throws {
+    private func runExtraction(
+        _ job: MemoryJob, store: MemoryStore, expectedGeneration: Int
+    ) async throws {
+        guard isCurrent(expectedGeneration) else { return }
         guard settings.isEnabled, settings.autoExtraction,
             let data = job.payload.data(using: .utf8),
             let payload = try? JSONDecoder().decode(
@@ -852,7 +888,8 @@ final class MemoryController {
             candidates,
             conversationID: payload.conversationID,
             explicitMessageID: nil,
-            messageIDsByQuote: messageIDsByQuote)
+            messageIDsByQuote: messageIDsByQuote,
+            expectedGeneration: expectedGeneration)
     }
 
     // MARK: - Saving candidates
@@ -863,9 +900,15 @@ final class MemoryController {
         explicitMessageID: UUID?,
         allowSensitive: Bool = false,
         messageIDsByQuote: [String: UUID] = [:],
-        indexAfter: Bool = true
+        indexAfter: Bool = true,
+        expectedGeneration: Int? = nil
     ) async {
         guard !Task.isCancelled, let store, !candidates.isEmpty else { return }
+        let generation = expectedGeneration ?? self.generation
+        guard isCurrent(generation) else { return }
+        await acquireSaveLock()
+        defer { releaseSaveLock() }
+        guard isCurrent(generation) else { return }
         let accepted = candidates.filter { candidate in
             allowSensitive || !MemoryPrivacyFilter.isSensitive(candidate.text)
         }
@@ -894,6 +937,7 @@ final class MemoryController {
         }
 
         for (index, candidate) in accepted.enumerated() {
+            guard isCurrent(generation) else { return }
             var item = MemoryItem(
                 kind: candidate.kind,
                 text: candidate.text,
@@ -929,6 +973,7 @@ final class MemoryController {
                     ?? messageIDsByQuote[MemoryTextNormalizer.normalize(candidate.quote)],
                 quote: candidate.quote)
 
+            guard isCurrent(generation) else { return }
             switch decision {
             case .insert, .insertNeedsReview:
                 if case .insertNeedsReview = decision { item.needsReview = true }
@@ -940,6 +985,7 @@ final class MemoryController {
                 }
             case .merge(let existingID):
                 guard var existing = try? await store.memory(id: existingID) else { continue }
+                guard isCurrent(generation) else { return }
                 existing.text = MemoryConsolidator.mergedText(existing, item)
                 existing.normalizedText = MemoryTextNormalizer.normalize(existing.text)
                 existing.tags = MemoryConsolidator.mergedTags(existing, item)
@@ -956,6 +1002,7 @@ final class MemoryController {
                     existingVectors[existingID] = vector
                 }
             case .supersede(let existingID):
+                guard isCurrent(generation) else { return }
                 _ = try? await store.setStatus(
                     .superseded, id: existingID, supersededBy: item.id)
                 _ = try? await store.insert(item, sources: [source])
@@ -967,6 +1014,7 @@ final class MemoryController {
             }
         }
 
+        guard isCurrent(generation) else { return }
         if indexAfter {
             await indexIfNeeded(store: store)
             await indexNaturalLanguage(store: store)
@@ -1022,6 +1070,7 @@ final class MemoryController {
     private func indexIfNeeded(
         store: MemoryStore, allowLoad: Bool = false
     ) async {
+        guard !Task.isCancelled else { return }
         guard settings.semanticRetrieval,
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
         else { return }
@@ -1077,6 +1126,7 @@ final class MemoryController {
         }
         let ordered = memoryIDs.compactMap { byID[$0] }
         for start in stride(from: 0, to: ordered.count, by: MemoryEmbeddingRecipe.maxBatchSize) {
+            try Task.checkCancellation()
             let end = min(start + MemoryEmbeddingRecipe.maxBatchSize, ordered.count)
             let batch = Array(ordered[start..<end])
             let vectors = try await embedding.embed(
@@ -1093,6 +1143,7 @@ final class MemoryController {
         chunkIDs: [UUID]? = nil,
         allowPrimaryLoad: Bool = false
     ) async {
+        guard !Task.isCancelled else { return }
         var primaryWorked = false
         if settings.semanticRetrieval,
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID),
@@ -1145,6 +1196,7 @@ final class MemoryController {
         for start in stride(
             from: 0, to: chunks.count, by: MemoryEmbeddingRecipe.maxBatchSize)
         {
+            try Task.checkCancellation()
             let end = min(start + MemoryEmbeddingRecipe.maxBatchSize, chunks.count)
             let batch = Array(chunks[start..<end])
             let vectors = try await embedding.embed(
@@ -1324,6 +1376,59 @@ final class MemoryController {
 
     // MARK: - Helpers
 
+    /// Runs fire-and-forget indexing that `clearAll` can stop. Untracked tasks
+    /// used to outlive a wipe and write deleted rows back into the database.
+    private func runBackground(_ operation: @escaping @MainActor () async -> Void) {
+        guard !isClearing else { return }
+        let id = UUID()
+        backgroundTasks[id] = Task { @MainActor [weak self] in
+            await operation()
+            self?.backgroundTasks[id] = nil
+        }
+    }
+
+    private func stopBackgroundWork() async {
+        let tasks = Array(backgroundTasks.values)
+        for task in tasks { task.cancel() }
+        for task in tasks { await task.value }
+        backgroundTasks.removeAll()
+        statsRefreshTask?.cancel()
+        statsRefreshTask = nil
+        jobTask?.cancel()
+        jobTask = nil
+    }
+
+    /// Coalesces refresh bursts: one turn used to run nine COUNT queries, so a
+    /// fast conversation serialized dozens of identical stats reads.
+    private func scheduleStatsRefresh() {
+        statsRefreshTask?.cancel()
+        statsRefreshTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled, let self else { return }
+            await self.refreshStats()
+        }
+    }
+
+    private func isCurrent(_ expected: Int) -> Bool {
+        expected == generation && !isClearing && !Task.isCancelled
+    }
+
+    /// Cooperative lock over consolidation. Two explicit «Запомни» calls that
+    /// both read the same absence before either inserted used to create twins.
+    private func acquireSaveLock() async {
+        while isSaving {
+            await withCheckedContinuation { saveWaiters.append($0) }
+        }
+        isSaving = true
+    }
+
+    private func releaseSaveLock() {
+        isSaving = false
+        let waiters = saveWaiters
+        saveWaiters.removeAll()
+        for waiter in waiters { waiter.resume() }
+    }
+
     /// Races retrieval against a hard deadline. A task group would wait for the
     /// loser to finish even after the timeout fired, so the two racers are
     /// independent tasks and a gate resumes the continuation exactly once.
@@ -1333,13 +1438,16 @@ final class MemoryController {
         let gate = TimeoutGate()
         return await withCheckedContinuation {
             (continuation: CheckedContinuation<String?, Never>) in
-            Task { @MainActor in
+            let operationTask = Task { @MainActor in
                 let value = await operation()
-                gate.resolve(value, continuation)
+                _ = gate.resolve(value, continuation)
             }
             Task { @MainActor [timeout = retrievalTimeout] in
                 try? await Task.sleep(for: timeout)
-                gate.resolve(nil, continuation)
+                guard gate.resolve(nil, continuation) else { return }
+                // The deadline won: stop the abandoned retrieval instead of
+                // letting it keep scanning or embedding in the background.
+                operationTask.cancel()
             }
         }
     }
@@ -1359,9 +1467,10 @@ private final class TimeoutGate {
     func resolve(
         _ value: String?,
         _ continuation: CheckedContinuation<String?, Never>
-    ) {
-        guard !isResolved else { return }
+    ) -> Bool {
+        guard !isResolved else { return false }
         isResolved = true
         continuation.resume(returning: value)
+        return true
     }
 }

@@ -105,10 +105,22 @@ nonisolated struct ChatHistoryStore {
         } catch {
             // An unreadable file must never be treated as "no history": the
             // next save would overwrite the only copy of every chat. Keep the
-            // bytes under a dated name so they can still be recovered.
+            // bytes under a dated name and fall back to the previous good
+            // copy, which is one save behind.
             quarantineCorruptFile()
-            return []
+            return recoverBackup()
         }
+    }
+
+    /// Restores the `.bak` file written before the last save. A crash during a
+    /// write used to leave the app with an empty history even though a readable
+    /// copy existed next to the damaged file.
+    private func recoverBackup() -> [StoredConversation] {
+        guard let data = try? Data(contentsOf: backupURL),
+            let stored = try? JSONDecoder().decode([StoredConversation].self, from: data)
+        else { return [] }
+        try? data.write(to: fileURL, options: .atomic)
+        return stored.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     func save(_ conversations: [StoredConversation]) {

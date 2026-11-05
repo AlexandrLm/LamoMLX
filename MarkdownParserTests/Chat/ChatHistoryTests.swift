@@ -98,6 +98,24 @@ struct ChatHistoryTests {
         )
     }
 
+    @Test func corruptFileFallsBackToBackup() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let first = StoredConversation(title: "Первый")
+        store.save([first])
+        store.save([StoredConversation(title: "Второй")])
+
+        let fileURL = directory.appendingPathComponent("conversations.json")
+        try Data("{ not json".utf8).write(to: fileURL)
+
+        #expect(store.load() == [first])
+        let restored = try JSONDecoder().decode(
+            [StoredConversation].self, from: Data(contentsOf: fileURL))
+        #expect(restored == [first])
+    }
+
     @Test func saveKeepsPreviousFileAsBackup() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
