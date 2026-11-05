@@ -28,6 +28,14 @@ protocol InferenceEngineProtocol: Sendable {
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
+    /// The same stream with a local history provider for `query_own_history`.
+    /// Engines that do not support it fall back to the provider-less overload.
+    nonisolated func stream(
+        prompt: String,
+        images: [Data],
+        historySearch: ConversationHistorySearch?
+    ) -> AsyncThrowingStream<InferenceEvent, Error>
+
     /// Runs a single utility completion on the loaded weights, outside the
     /// primary chat session. Used by memory extraction; it must not pollute the
     /// user's transcript or KV cache.
@@ -58,6 +66,14 @@ extension InferenceEngineProtocol {
     func setToolsEnabled(_ enabled: Bool) async {}
     func setAutoReadLinksEnabled(_ enabled: Bool) async {}
     func setSearchConfiguration(_ configuration: SearchConfiguration) async {}
+
+    nonisolated func stream(
+        prompt: String,
+        images: [Data],
+        historySearch: ConversationHistorySearch?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(prompt: prompt, images: images)
+    }
 
     /// Text-only convenience used by benchmarks and smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {

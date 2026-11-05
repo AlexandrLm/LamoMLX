@@ -358,6 +358,37 @@ final class MemoryController {
         return await withTimeout(operation)
     }
 
+    /// Explicit `query_own_history` lookup. Always keyword-only: the tool must
+    /// work without loading the embedding model, and only chats that still
+    /// have memory enabled can be cited.
+    func searchHistory(
+        query: String,
+        excluding conversationID: UUID?,
+        limit: Int = 4
+    ) async -> [ConversationHistorySnippet] {
+        guard isEnabled, settings.indexHistory, let store else { return [] }
+        let cleaned = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleaned.count >= 2 else { return [] }
+
+        do {
+            let hits = try await store.searchChunksFTS(cleaned, limit: 200)
+            guard !hits.isEmpty else { return [] }
+            let conversations = historyStore.load().filter {
+                $0.id != conversationID && settings.isEnabled(for: $0)
+            }
+            guard !conversations.isEmpty else { return [] }
+            return ConversationHistorySearchBuilder.snippets(
+                query: cleaned,
+                hits: hits,
+                conversations: conversations,
+                excluding: conversationID,
+                limit: limit)
+        } catch {
+            log(error)
+            return []
+        }
+    }
+
     private func retrieve(
         query: String, store: MemoryStore, budget: Int
     ) async throws -> [RankedMemory] {

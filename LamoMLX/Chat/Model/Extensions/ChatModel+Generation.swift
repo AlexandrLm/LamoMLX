@@ -200,6 +200,19 @@ extension ChatModel {
                 conversationID: memoryConversationID,
                 enabled: memoryEnabled,
                 contextTokenLimit: self.settings.contextTokens)
+            // The tool receives a closure bound to this chat, so the engine
+            // never learns about conversation IDs or the memory database.
+            let historyController = self.memory
+            let historySearch: ConversationHistorySearch? =
+                memoryEnabled && historyController.settings.indexHistory
+                ? { query in
+                    await historyController.searchHistory(
+                        query: query,
+                        excluding: memoryConversationID,
+                        limit: 4)
+                  }
+                : nil
+
             let promptWithAttachments = ChatAttachmentPrompt.compose(
                 prompt, with: attachments)
             let effectivePrompt =
@@ -218,7 +231,11 @@ extension ChatModel {
             }
 
             do {
-                for try await event in engine.stream(prompt: effectivePrompt, images: images) {
+                for try await event in engine.stream(
+                    prompt: effectivePrompt,
+                    images: images,
+                    historySearch: historySearch
+                ) {
                     if Task.isCancelled {
                         wasCancelled = true
                         break

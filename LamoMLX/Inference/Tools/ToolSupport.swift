@@ -119,6 +119,13 @@ nonisolated enum ToolSupport {
         }
     }
 
+    static func detailForHistoryQuery(_ call: ToolCall) -> String {
+        shortened(
+            stringArgument(for: call, key: "query"),
+            limit: 110
+        )
+    }
+
     static func shortened(_ text: String, limit: Int) -> String {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard cleaned.count > limit else { return cleaned }

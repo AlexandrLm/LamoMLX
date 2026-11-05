@@ -17,12 +17,14 @@ nonisolated enum AgentTools {
             WebSearchTool.definition.schema,
             LinkReaderTool.definition.schema,
             WeatherTool.definition.schema,
+            ConversationHistoryTool.definition.schema,
         ]
     }
 
     static func execute(
         _ call: ToolCall,
-        configuration: SearchConfiguration
+        configuration: SearchConfiguration,
+        historySearch: ConversationHistorySearch? = nil
     ) async throws -> ToolExecutionResult {
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
@@ -58,6 +60,14 @@ nonisolated enum AgentTools {
                 sources: [],
                 detailSuffix: requested.isEmpty ? report.place : nil
             )
+        case AgentToolName.queryOwnHistory.rawValue:
+            let outcome = try await ConversationHistoryTool.execute(
+                call, search: historySearch)
+            return ToolExecutionResult(
+                text: outcome.text,
+                sources: [],
+                detailSuffix: outcome.hitCount > 0 ? "\(outcome.hitCount) фрагм." : nil
+            )
         default:
             throw ToolFailure.unknownTool(call.function.name)
         }
@@ -72,9 +82,37 @@ nonisolated enum AgentTools {
             return LinkReaderTool.detail(for: call)
         case AgentToolName.weather.rawValue:
             return WeatherTool.detail(for: call)
+        case AgentToolName.queryOwnHistory.rawValue:
+            return ToolSupport.detailForHistoryQuery(call)
         default:
             return ToolSupport.shortened(call.function.name, limit: 110)
         }
+    }
+
+    /// Argument values worth showing in a debug trace. Only keys declared by
+    /// the tool schema survive, so a malformed call cannot smuggle arbitrary
+    /// text into the log.
+    static func traceArguments(for call: ToolCall) -> [String: String] {
+        let keys: [String]
+        switch call.function.name {
+        case AgentToolName.webSearch.rawValue:
+            keys = ["query", "freshness", "safeSearch"]
+        case AgentToolName.openLink.rawValue:
+            keys = ["url"]
+        case AgentToolName.weather.rawValue:
+            keys = ["location"]
+        case AgentToolName.queryOwnHistory.rawValue:
+            keys = ["query"]
+        default:
+            keys = []
+        }
+
+        var values: [String: String] = [:]
+        for key in keys {
+            let value = ToolSupport.stringArgument(for: call, key: key)
+            if !value.isEmpty { values[key] = value }
+        }
+        return values
     }
 
     /// Stable identity for a tool call. Two calls that differ only by URL
@@ -98,6 +136,9 @@ nonisolated enum AgentTools {
             let location = normalizedText(
                 ToolSupport.stringArgument(for: call, key: "location"))
             return "\(call.function.name)|\(location)"
+        case AgentToolName.queryOwnHistory.rawValue:
+            return "\(call.function.name)|"
+                + normalizedText(ToolSupport.stringArgument(for: call, key: "query"))
         default:
             let arguments = call.function.arguments
                 .map { "\($0.key)=\($0.value)" }

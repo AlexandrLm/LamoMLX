@@ -5,4 +5,5 @@ nonisolated enum AgentToolName: String, Sendable {
     case webSearch = "web_search"
     case openLink = "open_link"
     case weather = "get_weather"
+    case queryOwnHistory = "query_own_history"
 }

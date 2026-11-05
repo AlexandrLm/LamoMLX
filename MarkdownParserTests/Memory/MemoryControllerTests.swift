@@ -121,6 +121,47 @@ struct MemoryControllerTests {
         #expect(deleted == 1)
         #expect(await controller.stats.active == 0)
     }
+
+    @Test func historySearchCitesOtherChatsAndSkipsTheCurrentOne() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let now = Date()
+        let older = StoredConversation(
+            title: "MLX",
+            createdAt: now,
+            updatedAt: now,
+            messages: [],
+            memoryEnabled: true)
+        let current = StoredConversation(
+            title: "Текущий",
+            createdAt: now,
+            updatedAt: now,
+            messages: [],
+            memoryEnabled: true)
+        ChatHistoryStore(directory: directory).save([older, current])
+
+        let store = try MemoryStore(directory: directory)
+        try await store.insertChunk(
+            ConversationChunk(
+                conversationID: older.id,
+                messageIDs: ["index-0"],
+                text: "Пользователь: запускали инференс MLX локально",
+                createdAt: now))
+        try await store.insertChunk(
+            ConversationChunk(
+                conversationID: current.id,
+                messageIDs: ["index-0"],
+                text: "Пользователь: обсуждали инференс в текущем чате",
+                createdAt: now))
+
+        let snippets = await controller.searchHistory(
+            query: "инференс", excluding: current.id, limit: 4)
+        #expect(snippets.count == 1)
+        #expect(snippets.first?.conversationID == older.id)
+        #expect(snippets.first?.title == "MLX")
+        #expect(snippets.first?.text.contains("инференс") == true)
+    }
 }
 
 /// The controller must work without MLX in unit tests; extraction is not
