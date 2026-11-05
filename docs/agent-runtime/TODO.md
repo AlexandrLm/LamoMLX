@@ -2,7 +2,7 @@
 
 **Документ:** `docs/agent-runtime/TODO.md`  
 **Дата:** 6 ноября 2026  
-**Статус:** план; код не начат  
+**Статус:** этап 1 завершён; этапы 2–4 не начаты  
 **Область:** `LamoMLX/AgentRuntime`, `ChatModel`, `InferenceEngine`, `MarkdownParserTests/AgentRuntime`  
 **Связанные документы:** `CLAUDE.md`, `docs/LAM_MEMORY_IMPLEMENTATION_PLAN.md`
 
@@ -521,27 +521,27 @@ data.json · 12 lines
 
 Ни один существующий файл не редактируется.
 
-- [ ] `AgentMode.swift` — enum + `Codable`.
-- [ ] `AgentRuntimeError.swift` — коды и английские сообщения из раздела 4.3.
-- [ ] `AgentFileEntry.swift` — путь, строки, байты, kind, entry-флаг.
-- [ ] `AgentWorkspace.swift` — init из `MiniAppProject?`, manifest, read, write, patch, search, snapshot.
-- [ ] `AgentTextSearch.swift` — поиск подстроки с номерами строк, лимит 40.
-- [ ] `AgentRunPolicy.swift` — лимиты из раздела 3.6, `makeContext(contextTokens:)`.
-- [ ] `AgentRunContext.swift` — `Mutex<State>`, бюджеты, ledger, output-лимит, `result()`.
-- [ ] `AgentToolOutcome.swift` — результат инструмента.
-- [ ] `AgentRunResult.swift` — baseline, changed; `AgentCommitResult` — проект и конфликты.
-- [ ] `AgentRuntimeSession.swift` — связка профиля и контекста одного хода.
-- [ ] `AgentFileToolName.swift` — имена и схемы аргументов.
-- [ ] `ListFilesTool.swift` — manifest + glob.
-- [ ] `ReadFileTool.swift` — окно строк, нумерация, лимиты.
-- [ ] `SearchFilesTool.swift` — подстрока, префикс, лимит.
-- [ ] `WriteFileTool.swift` — создание/замена, read-before-write, лимиты.
-- [ ] `PatchFileTool.swift` — уникальность `old`, точная замена, ошибки.
-- [ ] `AgentFileToolSet.swift` — `schemas` + `execute` + маппинг ошибок.
-- [ ] `AgentPromptBuilder.swift` — манифест, инструкция, пустая папка.
-- [ ] `AgentRuntimeProfile+Code.swift` — сборка code-профиля и `AgentRuntimeSession.code`.
-- [ ] Тесты из раздела 8 для этапа 1.
-- [ ] `git status` показывает только новые файлы в `LamoMLX/AgentRuntime/` и `MarkdownParserTests/AgentRuntime/`.
+- [x] `AgentMode.swift` — enum + `Codable`.
+- [x] `AgentRuntimeError.swift` — коды и английские сообщения из раздела 4.3.
+- [x] `AgentFileEntry.swift` — путь, строки, байты, kind, entry-флаг.
+- [x] `AgentWorkspace.swift` — init из `MiniAppProject?`, manifest, read, write, patch, search, snapshot.
+- [x] `AgentTextSearch.swift` — поиск подстроки с номерами строк, лимит 40.
+- [x] `AgentRunPolicy.swift` — лимиты из раздела 3.6, `makeContext(contextTokens:)`.
+- [x] `AgentRunContext.swift` — `Mutex<State>`, бюджеты, ledger, output-лимит, `result()`.
+- [x] `AgentToolOutcome.swift` — результат инструмента.
+- [x] `AgentRunResult.swift` — baseline, changed; `AgentCommitResult` — проект и конфликты.
+- [x] `AgentRuntimeSession.swift` — связка профиля и контекста одного хода.
+- [x] `AgentFileToolName.swift` — имена и схемы аргументов.
+- [x] `ListFilesTool.swift` — manifest + glob.
+- [x] `ReadFileTool.swift` — окно строк, нумерация, лимиты.
+- [x] `SearchFilesTool.swift` — подстрока, префикс, лимит.
+- [x] `WriteFileTool.swift` — создание/замена, read-before-write, лимиты.
+- [x] `PatchFileTool.swift` — уникальность `old`, точная замена, ошибки.
+- [x] `AgentFileToolSet.swift` — `schemas` + `execute` + маппинг ошибок.
+- [x] `AgentPromptBuilder.swift` — манифест, инструкция, пустая папка.
+- [x] `AgentRuntimeProfile+Code.swift` — сборка code-профиля и `AgentRuntimeSession.code`.
+- [x] Тесты из раздела 8 для этапа 1.
+- [x] `git status` показывает только новые файлы в `LamoMLX/AgentRuntime/` и `MarkdownParserTests/AgentRuntime/`.
 
 **Критерий приёмки:**
 
