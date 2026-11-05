@@ -90,7 +90,7 @@ struct MemoryListView: View {
                 MemoryEmptyState(
                     title: String(localized: "Пока пусто"),
                     message: query.isEmpty
-                        ? String(localized: "Включите автоматическое извлечение или скажите «Запомни, что…».")
+                        ? String(localized: "Память заполняется автоматически после успешных ответов.")
                         : String(localized: "По этому запросу ничего не найдено.")
                 )
             }

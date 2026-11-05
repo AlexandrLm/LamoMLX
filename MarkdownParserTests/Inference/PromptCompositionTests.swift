@@ -22,29 +22,18 @@ struct PromptCompositionTests {
 
         let text = PromptComposition.Turn(
             text: "Что не так?",
-            attachments: [attachment],
-            memoryBlock: "[MEMORY CONTEXT]"
+            attachments: [attachment]
         ).prompt()
 
         #expect(text.hasPrefix("[Now:"))
         #expect(text.hasSuffix("[USER REQUEST]\nЧто не так?"))
 
-        let memory = text.range(of: "[MEMORY CONTEXT]")
         let file = text.range(of: "main.swift")
         let question = text.range(of: "[USER REQUEST]")
-        #expect(memory != nil && file != nil && question != nil)
-        if let memory, let file, let question {
-            #expect(memory.lowerBound < file.lowerBound)
+        #expect(file != nil && question != nil)
+        if let file, let question {
             #expect(file.lowerBound < question.lowerBound)
         }
-    }
-
-    @Test func memoryBlockIsUsedWhenTheTurnHasNoText() {
-        let text = PromptComposition.Turn(
-            text: "", memoryBlock: "[ПАМЯТЬ]"
-        ).prompt()
-        #expect(text.hasSuffix("[ПАМЯТЬ]"))
-        #expect(!text.contains("[USER REQUEST]"))
     }
 
     @Test func everyPromptStartsWithTheClockAndEndsWithTheQuestion() {
@@ -129,7 +118,6 @@ struct PromptCompositionTests {
             turns: [ConversationTurn(role: .user, text: "Раньше")],
             prompt: "Сейчас",
             attachments: [attachment],
-            memoryBlock: "[ПАМЯТЬ]",
             toolsEnabled: true,
             imageCount: 1,
             externalPage: "страница")

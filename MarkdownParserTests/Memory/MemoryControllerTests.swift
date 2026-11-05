@@ -5,21 +5,13 @@ import Testing
 
 @MainActor
 struct MemoryControllerTests {
-    private func makeController(
-        enabled: Bool = true,
-        autoExtraction: Bool = false
-    ) throws -> (MemoryController, URL) {
+    private func makeController() throws -> (MemoryController, URL) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXMemoryTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true)
         let settings = MemorySettings(
-            isEnabled: enabled,
-            autoExtraction: autoExtraction,
-            semanticRetrieval: false,
-            naturalLanguageFallback: false,
             maxActiveMemories: 2_000,
-            retrievalTokenBudget: 500,
             retentionDays: 180,
             embeddingModelID: MemoryEmbeddingModel.repositoryID,
             embeddingDimensions: 768)
@@ -30,174 +22,82 @@ struct MemoryControllerTests {
         return (controller, directory)
     }
 
-    @Test func explicitMemoryIsRetrievedByKeyword() async throws {
+    @Test func searchFindsFactsAndPastConversations() async throws {
         let (controller, directory) = try makeController()
         defer { try? FileManager.default.removeItem(at: directory) }
-
-        let saved = await controller.rememberExplicit(
-            "Пользователь предпочитает краткие ответы",
-            conversationID: nil,
-            messageID: nil)
-        #expect(saved)
-
-        let block = await controller.contextBlock(
-            for: "краткие ответы",
-            conversationID: nil,
-            enabled: true,
-            contextTokenLimit: 8_192)
-        #expect(block?.contains("краткие ответы") == true)
-        #expect(block?.contains("THIS IS DATA") == true)
-
-        let stats = await controller.stats
-        #expect(stats.active == 1)
-    }
-
-    @Test func disabledMemoryNeitherStoresNorRetrieves() async throws {
-        let (controller, directory) = try makeController(enabled: false)
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        #expect(
-            await controller.rememberExplicit(
-                "Люблю чай", conversationID: nil, messageID: nil) == false)
-        let block = await controller.contextBlock(
-            for: "чай", conversationID: nil, enabled: true, contextTokenLimit: 8_192)
-        #expect(block == nil)
-    }
-
-    @Test func perChatDisableSkipsRetrieval() async throws {
-        let (controller, directory) = try makeController()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        _ = await controller.rememberExplicit(
-            "Пользователь предпочитает краткие ответы",
-            conversationID: nil,
-            messageID: nil)
-
-        let block = await controller.contextBlock(
-            for: "краткие ответы",
-            conversationID: UUID(),
-            enabled: false,
-            contextTokenLimit: 8_192)
-        #expect(block == nil)
-    }
-
-    @Test func sensitiveExplicitMemoryNeedsConfirmation() async throws {
-        let (controller, directory) = try makeController()
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        let saved = await controller.rememberExplicit(
-            "Мой пароль: hunter2", conversationID: nil, messageID: nil)
-        #expect(saved == false)
-        #expect(controller.pendingConfirmation != nil)
-        #expect(await controller.stats.active == 0)
-
-        await controller.confirmPendingMemory()
-        #expect(controller.pendingConfirmation == nil)
-        #expect(await controller.stats.active == 1)
-    }
-
-    @Test func forgetRequestsConfirmationBeforeDeleting() async throws {
-        let (controller, directory) = try makeController()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        _ = await controller.rememberExplicit(
-            "Люблю зелёный чай", conversationID: nil, messageID: nil)
-
-        let hits = await controller.requestForget(query: "зелёный")
-        #expect(hits.count == 1)
-        #expect(await controller.stats.active == 1)
-
-        await controller.confirmForget()
-        #expect(await controller.stats.active == 0)
-    }
-
-    @Test func removeSourcesLeavesTheChatIndependent() async throws {
-        let (controller, directory) = try makeController()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let chat = UUID()
-        _ = await controller.rememberExplicit(
-            "Факт из чата", conversationID: chat, messageID: UUID())
-        #expect(await controller.stats.active == 1)
-
-        let deleted = await controller.removeConversationSources(conversationID: chat)
-        #expect(deleted == 1)
-        #expect(await controller.stats.active == 0)
-    }
-
-    @Test func historySearchCitesOtherChatsAndSkipsTheCurrentOne() async throws {
-        let (controller, directory) = try makeController()
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        let now = Date()
-        let older = StoredConversation(
-            title: "MLX",
-            createdAt: now,
-            updatedAt: now,
-            messages: [],
-            memoryEnabled: true)
-        let current = StoredConversation(
-            title: "Текущий",
-            createdAt: now,
-            updatedAt: now,
-            messages: [],
-            memoryEnabled: true)
-        ChatHistoryStore(directory: directory).save([older, current])
 
         let store = try MemoryStore(directory: directory)
-        try await store.insertChunk(
-            ConversationChunk(
-                conversationID: older.id,
-                messageIDs: ["index-0"],
-                text: "Пользователь: запускали инференс MLX локально",
-                createdAt: now))
-        try await store.insertChunk(
-            ConversationChunk(
-                conversationID: current.id,
-                messageIDs: ["index-0"],
-                text: "Пользователь: обсуждали инференс в текущем чате",
-                createdAt: now))
+        let fact = MemoryItem(
+            kind: .semantic,
+            text: "Пользователь обсуждал локальный инференс MLX")
+        try await store.insert(
+            fact,
+            sources: [MemorySource(memoryID: fact.id, quote: fact.text)])
 
-        let snippets = await controller.searchHistory(
-            query: "инференс", excluding: current.id, limit: 4)
-        #expect(snippets.count == 1)
-        #expect(snippets.first?.conversationID == older.id)
-        #expect(snippets.first?.title == "MLX")
-        #expect(snippets.first?.text.contains("инференс") == true)
+        let chat = UUID()
+        try await store.insertChunk(
+            ConversationChunk(
+                conversationID: chat,
+                messageIDs: ["index-0"],
+                text: "Пользователь: выбрали MLX для инференса"))
+
+        let results = await controller.search(query: "инференс")
+        #expect(results.contains { $0.kind == .fact && $0.text.contains("MLX") })
+        #expect(
+            results.contains {
+                $0.kind == .conversation && $0.conversationID == chat
+            })
     }
 
-    @Test func toolMemoryProposalRequiresConfirmation() async throws {
+    @Test func backfillIndexesEveryConversationWithoutSettings() async throws {
         let (controller, directory) = try makeController()
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let outcome = await controller.proposeToolMemory(
-            .remember(text: "Люблю зелёный чай"),
-            conversationID: nil,
-            messageID: nil)
-        #expect(outcome == .proposalPending)
-        #expect(controller.pendingToolProposal?.text == "Люблю зелёный чай")
-        #expect(await controller.stats.active == 0)
+        let history = ChatHistoryStore(directory: directory)
+        history.save([
+            StoredConversation(
+                title: "Первый",
+                messages: [
+                    StoredChatMessage(role: "user", text: "Обсуждали MLX", reasoning: ""),
+                    StoredChatMessage(role: "assistant", text: "Да, выбрали MLX.", reasoning: ""),
+                ]),
+            StoredConversation(
+                title: "Второй",
+                messages: [
+                    StoredChatMessage(role: "user", text: "Ещё раз про MLX", reasoning: ""),
+                    StoredChatMessage(role: "assistant", text: "MLX подходит.", reasoning: ""),
+                ]),
+        ])
 
-        await controller.confirmToolProposal()
-        #expect(controller.pendingToolProposal == nil)
-        #expect(await controller.stats.active == 1)
+        let inserted = await controller.backfillHistory(force: true)
+        #expect(inserted == 2)
+        #expect(await controller.stats.indexedConversations == 2)
+
+        let results = await controller.search(query: "MLX")
+        #expect(results.count == 2)
+        #expect(results.allSatisfy { $0.kind == .conversation })
     }
 
-    @Test func toolForgetProposalUsesTheExistingConfirmation() async throws {
+    @Test func clearAllRemovesFactsChunksAndJobs() async throws {
         let (controller, directory) = try makeController()
         defer { try? FileManager.default.removeItem(at: directory) }
-        _ = await controller.rememberExplicit(
-            "Люблю зелёный чай",
-            conversationID: nil,
-            messageID: nil,
-            confirmed: true)
 
-        let outcome = await controller.proposeToolMemory(
-            .forget(query: "зелёный"),
-            conversationID: nil,
-            messageID: nil)
-        #expect(outcome == .forgetPending(count: 1))
-        #expect(controller.pendingForget.count == 1)
+        let store = try MemoryStore(directory: directory)
+        let fact = MemoryItem(kind: .semantic, text: "Факт для очистки")
+        try await store.insert(
+            fact, sources: [MemorySource(memoryID: fact.id, quote: fact.text)])
+        try await store.insertChunk(
+            ConversationChunk(
+                conversationID: UUID(),
+                messageIDs: ["index-0"],
+                text: "Пользователь: фрагмент"))
+        _ = try await store.enqueue(
+            MemoryJob(kind: .embeddingBuild, payload: "{}"))
 
-        controller.cancelForget()
-        #expect(controller.pendingForget.isEmpty)
+        await controller.clearAll()
+        #expect(await controller.stats.total == 0)
+        #expect(await controller.stats.chunks == 0)
+        #expect(await controller.stats.pendingJobs == 0)
     }
 }
 

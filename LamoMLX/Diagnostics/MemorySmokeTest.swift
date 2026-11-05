@@ -76,40 +76,11 @@
                     print("MEMORY SMOKE FAILED: chunk FTS did not find the turn")
                     throw SmokeExit()
                 }
-                let historyBlock = ConversationContextBuilder.build(
-                    ConversationRanker().rank(
-                        query: "инференс",
-                        chunks: try await store.chunks(excluding: UUID()),
-                        vectors: [:],
-                        queryVector: nil,
-                        keywordScores: Dictionary(
-                            uniqueKeysWithValues: try await store.searchChunksFTS(
-                                "инференс"
-                            ).map { ($0.chunk.id, $0.rawBM25) }),
-                        mode: .keywordOnly),
-                    budgetTokens: 300)
-                guard historyBlock?.contains("MLX") == true else {
-                    print("MEMORY SMOKE FAILED: history context was empty")
+                guard try await store.activeMemories().contains(where: {
+                    $0.text.contains("MLX")
+                }) else {
+                    print("MEMORY SMOKE FAILED: relevant fact is not stored")
                     throw SmokeExit()
-                }
-
-                let active = try await store.activeMemories()
-                let keywordScores = Dictionary(
-                    uniqueKeysWithValues: hits.map { ($0.memory.id, $0.rawBM25) })
-                let ranked = MemoryRanker().rank(
-                    query: "инференс",
-                    memories: active,
-                    vectors: [:],
-                    queryVector: nil,
-                    keywordScores: keywordScores,
-                    mode: .keywordOnly)
-                guard let block = MemoryContextBuilder.build(ranked, budgetTokens: 500)
-                else {
-                    print("MEMORY SMOKE FAILED: context block was empty")
-                    throw SmokeExit()
-                }
-                if !block.contains("MLX") {
-                    failures.append("context block lost the relevant fact")
                 }
 
                 print(
@@ -143,7 +114,7 @@
                 } else {
                     print(
                         "MEMORY SMOKE: embedding checkpoint is not cached; "
-                            + "primary semantic channel skipped (FTS/NL path verified)"
+                            + "FTS path verified, vectors skipped"
                     )
                 }
 

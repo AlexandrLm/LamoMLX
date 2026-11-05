@@ -3,9 +3,8 @@ import Testing
 
 @testable import LamoMLX
 
-/// Load tests for the memory facade: many turns and writes at once, then check
-/// the invariants the UI relies on (one row per exchange, one row per fact, a
-/// wipe that stays wiped).
+/// Load tests for the memory facade: many turns indexed at once, then check the
+/// invariants the UI relies on (one row per exchange, a wipe that stays wiped).
 @MainActor
 struct MemoryStressTests {
     private func makeController() throws -> (MemoryController, URL) {
@@ -15,12 +14,7 @@ struct MemoryStressTests {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true)
         let settings = MemorySettings(
-            isEnabled: true,
-            autoExtraction: false,
-            semanticRetrieval: false,
-            naturalLanguageFallback: false,
             maxActiveMemories: 5_000,
-            retrievalTokenBudget: 500,
             retentionDays: 180,
             embeddingModelID: MemoryEmbeddingModel.repositoryID,
             embeddingDimensions: 768)
@@ -89,24 +83,6 @@ struct MemoryStressTests {
             #expect(controller.stats.chunks == 0)
             #expect(controller.stats.pendingJobs == 0)
         }
-    }
-
-    @Test func concurrentIdenticalMemoriesAreStoredOnce() async throws {
-        let (controller, directory) = try makeController()
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        await withTaskGroup(of: Void.self) { group in
-            for _ in 0..<30 {
-                group.addTask { @MainActor in
-                    _ = await controller.rememberExplicit(
-                        "Пользователь предпочитает краткие ответы",
-                        conversationID: nil,
-                        messageID: nil)
-                }
-            }
-        }
-
-        #expect(controller.stats.active == 1)
     }
 }
 

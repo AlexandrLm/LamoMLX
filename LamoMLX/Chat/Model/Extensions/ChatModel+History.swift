@@ -145,6 +145,7 @@ extension ChatModel {
 
         conversations.removeAll { $0.id == id }
         historyStore.save(conversations)
+        await memory.removeConversationChunks(conversationID: id)
         _ = await memory.removeConversationSources(conversationID: id)
     }
 

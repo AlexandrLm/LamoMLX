@@ -13,8 +13,8 @@ import MLXLMCommon
 /// 1. **Session prompt** — built once by `ChatSession` from `instructions`,
 ///    `toolSchemas` and `history`. It starts the KV cache, so it is the first
 ///    thing lost when the context window fills up.
-/// 2. **Per-turn prompt** — clock → memory → attachments → external page →
-///    the question. The clock opens the turn; the question closes it.
+/// 2. **Per-turn prompt** — clock → attachments → external page → the
+///    question. The clock opens the turn; the question closes it.
 ///
 /// The whole prompt must fit `contextTokens`. With `maxKVSize` set to that
 /// value MLX keeps only the newest tokens; once the window is full the oldest
@@ -37,8 +37,6 @@ nonisolated enum PromptComposition {
         case history
         /// `PromptClock`: date, time and time zone, opening every turn.
         case clock
-        /// Retrieved memories and past-dialogue excerpts.
-        case memory
         /// Extracted text of attached files and PDFs.
         case attachments
         /// Automatically read first link from the user message.
@@ -57,7 +55,6 @@ nonisolated enum PromptComposition {
             case .history: String(localized: "История диалога")
             case .userMessage: String(localized: "Сообщение")
             case .attachments: String(localized: "Вложения")
-            case .memory: String(localized: "Память")
             case .externalPage: String(localized: "Прочитанная ссылка")
             case .images: String(localized: "Изображения")
             }
@@ -206,26 +203,20 @@ nonisolated enum PromptComposition {
     struct Turn: Sendable {
         let text: String
         let attachments: [ChatAttachment]
-        let memoryBlock: String?
 
         init(
             text: String,
-            attachments: [ChatAttachment] = [],
-            memoryBlock: String? = nil
+            attachments: [ChatAttachment] = []
         ) {
             self.text = text
             self.attachments = attachments
-            self.memoryBlock = memoryBlock
         }
 
-        /// Clock first, then memory, attachments and the automatically read
-        /// page, then the question. The last tokens before decoding are the
-        /// actual request, not a wall of injected text.
+        /// Clock first, then attachments and the automatically read page, then
+        /// the question. The last tokens before decoding are the actual
+        /// request, not a wall of injected text.
         func prompt(externalLink: LinkContent? = nil) -> String {
             var blocks: [String] = []
-            if let memoryBlock, !memoryBlock.isEmpty {
-                blocks.append(memoryBlock)
-            }
 
             let files = attachments
                 .compactMap(ChatAttachmentPrompt.block(for:))
@@ -292,16 +283,14 @@ nonisolated enum PromptComposition {
 
     // MARK: - Audit
 
-    /// Sums every layer of the prompt for the next turn. `memoryBlock`,
-    /// `attachments` and `externalPage` are passed as the actual strings the
-    /// caller is about to send, so the breakdown matches the prompt instead of
-    /// its upper bound.
+    /// Sums every layer of the prompt for the next turn. `attachments` and
+    /// `externalPage` are passed as the actual strings the caller is about to
+    /// send, so the breakdown matches the prompt instead of its upper bound.
     static func breakdown(
         settings: GenerationSettings,
         turns: [ConversationTurn] = [],
         prompt: String,
         attachments: [ChatAttachment] = [],
-        memoryBlock: String? = nil,
         toolsEnabled: Bool = true,
         imageCount: Int = 0,
         externalPage: String? = nil
@@ -313,7 +302,6 @@ nonisolated enum PromptComposition {
                 .history,
                 turns.map(historyContent(for:)).joined(separator: "\n\n")),
             part(.clock, clockContext()),
-            part(.memory, memoryBlock ?? ""),
             part(
                 .attachments,
                 attachments.compactMap(ChatAttachmentPrompt.block(for:))

@@ -92,7 +92,6 @@ struct ContentView: View {
                 }
             }
             .modelAlerts(model)
-            .memoryDialogs(model)
 
             #if os(iOS)
                 .onReceive(

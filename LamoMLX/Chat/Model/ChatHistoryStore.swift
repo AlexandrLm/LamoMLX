@@ -33,9 +33,6 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
     var messages: [StoredChatMessage]
     /// Optional so files written before versioning still decode.
     var schemaVersion: Int? = 2
-    /// Overrides the global memory switch for this chat. `nil` means "use the
-    /// global setting"; optional decoding keeps old history readable.
-    var memoryEnabled: Bool? = nil
 
     init(
         id: UUID = UUID(),
@@ -43,8 +40,7 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         messages: [StoredChatMessage] = [],
-        schemaVersion: Int? = 2,
-        memoryEnabled: Bool? = nil
+        schemaVersion: Int? = 2
     ) {
         self.id = id
         self.title = title
@@ -52,7 +48,6 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         self.updatedAt = updatedAt
         self.messages = messages
         self.schemaVersion = schemaVersion
-        self.memoryEnabled = memoryEnabled
     }
 
     /// ChatGPT-style title: the first line of the first prompt, shortened.

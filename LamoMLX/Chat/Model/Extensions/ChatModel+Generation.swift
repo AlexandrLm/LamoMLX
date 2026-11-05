@@ -8,20 +8,6 @@ extension ChatModel {
             !isGenerating, !isBusy, !isProcessingAttachments, pendingPrompt == nil
         else { return }
 
-        if let command = MemoryCommandParser.parse(prompt) {
-            draft = ""
-            pendingAttachments = []
-            let message = ChatMessage(
-                role: .user, text: prompt, attachments: attachments)
-            messages.append(message)
-            persistConversation()
-            handleMemoryCommand(
-                command,
-                messageID: message.id,
-                conversationID: currentConversationID)
-            return
-        }
-
         switch phase {
         case .ready:
             // Rebuild the live session first when the previous turn was stopped
@@ -198,22 +184,11 @@ extension ChatModel {
                 lastFlush = now
             }
 
-            // Retrieved memory is prompt-local: it is not stored in the
-            // transcript and disappears when the chat is reopened.
-            let memoryConversationID = self.currentConversationID
-            let memoryEnabled = self.memory.isEnabled(
-                for: self.conversations.first { $0.id == memoryConversationID })
-            let memoryBlock = await self.memory.contextBlock(
-                for: prompt,
-                conversationID: memoryConversationID,
-                enabled: memoryEnabled,
-                contextTokenLimit: self.settings.contextTokens)
-            // The engine owns the final order: data blocks first, question
-            // last. It also scans only this text for an automatic link read.
+            // Memory is a passive store: it never adds a block to the prompt.
+            // The engine owns the final order of the turn's data and question.
             let turn = PromptComposition.Turn(
                 text: prompt,
-                attachments: attachments,
-                memoryBlock: memoryBlock)
+                attachments: attachments)
 
             if Task.isCancelled {
                 self.finishStreaming(
@@ -367,12 +342,10 @@ extension ChatModel {
         persistConversation()
 
         let failed = messages.first { $0.id == assistantID }?.errorMessage != nil
-        if !cancelled, !failed, let conversationID = currentConversationID,
-            let stored = conversations.first(where: { $0.id == conversationID }),
-            memory.isEnabled(for: stored)
-        {
-            // Raw excerpt indexing is independent of fact extraction: even a
-            // one-exchange chat becomes searchable without an LLM call.
+        if !cancelled, !failed, let conversationID = currentConversationID {
+            // Every successful turn is stored, without an LLM call. Fact
+            // extraction is a separate channel and also only writes rows;
+            // neither path touches the next prompt.
             memory.indexTurn(
                 conversationID: conversationID, messages: messages)
             memory.enqueueExtraction(

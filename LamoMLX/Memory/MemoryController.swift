@@ -2,9 +2,26 @@ import Foundation
 import HuggingFace
 import Observation
 
+/// One hit returned by the passive memory store. The future memory tool will
+/// wrap these results as external data before they reach the model.
+nonisolated struct MemorySearchResult: Identifiable, Equatable, Sendable {
+    enum Kind: String, Sendable {
+        case fact
+        case conversation
+    }
+
+    let id: UUID
+    let kind: Kind
+    let text: String
+    let createdAt: Date
+    let conversationID: UUID?
+    let score: Double
+}
+
 /// Public facade used by `ChatModel` and the memory screens. Every database
-/// or embedding failure degrades to an answer without memory; it never blocks
-/// the chat.
+/// or embedding failure degrades to a chat without memory; it never blocks the
+/// answer. Memory is write-only for the prompt: turns and facts are stored and
+/// embedded, and only an explicit `search` reads them back.
 @MainActor
 @Observable
 final class MemoryController {
@@ -17,32 +34,12 @@ final class MemoryController {
         case failed(String)
     }
 
-    struct PendingConfirmation: Identifiable, Equatable, Sendable {
-        let id = UUID()
-        var text: String
-        var conversationID: UUID?
-        var messageID: UUID?
-        var reason: String
-    }
-
-    struct PendingToolProposal: Identifiable, Equatable, Sendable {
-        let id = UUID()
-        var text: String
-        var conversationID: UUID?
-        var messageID: UUID?
-        var isSensitive: Bool
-    }
-
     var settings: MemorySettings {
         didSet { settings.save() }
     }
     var stats = MemoryStats()
     var embeddingState: EmbeddingState = .unavailable
     var embeddingDownloadProgress: Double?
-    var pendingConfirmation: PendingConfirmation?
-    var pendingToolProposal: PendingToolProposal?
-    var pendingForget: [MemoryItem] = []
-    var pendingClearAll = false
     var lastError: String?
     var isWorking = false
 
@@ -59,10 +56,6 @@ final class MemoryController {
     @ObservationIgnored private var backgroundTasks: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var statsRefreshTask: Task<Void, Never>?
     @ObservationIgnored private var isClearing = false
-    /// Serializes consolidation so two saves cannot both miss an existing
-    /// memory and insert the same fact twice.
-    @ObservationIgnored private var isSaving = false
-    @ObservationIgnored private var saveWaiters: [CheckedContinuation<Void, Never>] = []
     /// Bumped by destructive operations. Work that started earlier checks the
     /// value before writing and drops its result instead of resurrecting rows.
     @ObservationIgnored private var generation = 0
@@ -70,7 +63,6 @@ final class MemoryController {
         @ObservationIgnored private var memoryPressureSource: DispatchSourceMemoryPressure?
     #endif
 
-    private let retrievalTimeout: Duration = .milliseconds(300)
     private let idleUnloadDelay: Duration = .seconds(75)
 
     init(
@@ -123,36 +115,15 @@ final class MemoryController {
     // MARK: - Availability
 
     var isAvailable: Bool { store != nil }
-    var isEnabled: Bool { settings.isEnabled && store != nil }
-    func isEnabled(for conversation: StoredConversation?) -> Bool {
-        settings.isEnabled(for: conversation)
-    }
 
     func updateSettings(_ newValue: MemorySettings) {
         let previous = settings
         settings = newValue.sanitized()
-        if !settings.isEnabled {
-            pendingToolProposal = nil
-            generation &+= 1
+        if previous.embeddingModelID != settings.embeddingModelID
+            || previous.embeddingDimensions != settings.embeddingDimensions
+        {
             cache.removeAll()
-            idleUnloadTask?.cancel()
-            idleUnloadTask = nil
-            Task { await embedding.unload() }
-            Task { [weak self] in await self?.stopBackgroundWork() }
-        }
-        if settings.isEnabled,
-            !previous.isEnabled
-                || previous.embeddingModelID != settings.embeddingModelID
-                || previous.embeddingDimensions != settings.embeddingDimensions
-        {
             scheduleEmbeddingBuild()
-        }
-        if settings.isEnabled, settings.indexHistory,
-            !previous.isEnabled || !previous.indexHistory
-        {
-            Task { [weak self] in
-                await self?.backfillHistory()
-            }
         }
         if previous.retentionDays != settings.retentionDays {
             Task { [weak self] in
@@ -173,14 +144,11 @@ final class MemoryController {
 
     // MARK: - Lifecycle
 
-    /// Called after the chat model becomes ready. Loading the embedder is
-    /// deferred until the user actually has memory enabled.
+    /// Called after the chat model becomes ready. Text indexing is cheap and
+    /// starts immediately; embedding weights load lazily because they can add
+    /// ~600–700 MB beside LFM3.
     func handleEngineReady() {
-        guard isEnabled else { return }
         resumePendingJobs()
-        // The embedding model is intentionally not loaded on app/model start:
-        // it can add ~600–700 MB beside LFM3. It loads on first semantic
-        // retrieval or an explicit reindex instead.
         Task { [weak self] in
             await self?.backfillHistory()
             await self?.consolidateIfNeeded()
@@ -270,8 +238,8 @@ final class MemoryController {
         }
     }
 
-    /// Removes the downloaded checkpoint and its vectors. Memories themselves
-    /// survive and stay searchable through FTS5/NaturalLanguage.
+    /// Removes the downloaded checkpoint and its vectors. Facts and chunks
+    /// themselves survive and stay searchable through FTS5.
     func deleteEmbeddingModel() async {
         await embedding.unload()
         cache.removeAll()
@@ -300,248 +268,112 @@ final class MemoryController {
             ? .downloaded : .notDownloaded
     }
 
-    // MARK: - Retrieval
+    // MARK: - Search
 
-    /// Builds the ephemeral memory block for the next prompt. Returns nil when
-    /// memory is off, the query is too short, or retrieval misses its deadline.
-    func contextBlock(
-        for query: String,
-        conversationID: UUID?,
-        enabled: Bool,
-        contextTokenLimit: Int
-    ) async -> String? {
-        guard enabled, isEnabled, store != nil,
-            MemoryQueryAnalyzer.shouldSearch(query)
-        else { return nil }
-
-        let operation: @MainActor () async -> String? = { [weak self] in
-            guard let self, let store = self.store else { return nil }
-            do {
-                let activeCount = try await store.activeCount()
-                let chunkCount =
-                    self.settings.historyRetrieval ? try await store.chunkCount() : 0
-                guard activeCount > 0 || chunkCount > 0 else { return nil }
-
-                let totalBudget = min(
-                    self.settings.retrievalTokenBudget,
-                    max(120, contextTokenLimit / 10))
-                let historyBudget: Int
-                if self.settings.historyRetrieval, chunkCount > 0 {
-                    historyBudget =
-                        activeCount > 0
-                        ? min(totalBudget, min(320, max(200, totalBudget * 3 / 5)))
-                        : totalBudget
-                } else {
-                    historyBudget = 0
-                }
-                let memoryBudget = max(0, totalBudget - historyBudget)
-
-                let rankedMemories =
-                    activeCount > 0
-                    ? try await self.retrieve(
-                        query: query, store: store, budget: memoryBudget) : []
-                let rankedChunks: [RankedChunk]
-                if historyBudget > 0, chunkCount > 0 {
-                    rankedChunks = try await self.retrieveChunks(
-                        query: query,
-                        store: store,
-                        conversationID: conversationID)
-                } else {
-                    rankedChunks = []
-                }
-                guard !rankedMemories.isEmpty || !rankedChunks.isEmpty else { return nil }
-
-                let ids = rankedMemories.prefix(6).map(\.memory.id)
-                if !ids.isEmpty {
-                    _ = try? await store.markAccessed(Array(ids))
-                }
-                let memoryBlock = MemoryContextBuilder.build(
-                    rankedMemories, budgetTokens: memoryBudget)
-                let historyBlock = ConversationContextBuilder.build(
-                    rankedChunks, budgetTokens: historyBudget)
-                let blocks = [historyBlock, memoryBlock].compactMap { $0 }
-                return blocks.isEmpty ? nil : blocks.joined(separator: "\n\n")
-            } catch {
-                self.log(error)
-                return nil
-            }
-        }
-
-        return await withTimeout(operation)
-    }
-
-    /// Explicit `query_own_history` lookup. Always keyword-only: the tool must
-    /// work without loading the embedding model, and only chats that still
-    /// have memory enabled can be cited.
-    func searchHistory(
+    /// Single read entry point for the future memory tool. Keyword matches work
+    /// without the embedding model; when it is ready, cosine similarity is
+    /// blended in. Nothing here is added to the prompt automatically.
+    func search(
         query: String,
-        excluding conversationID: UUID?,
-        limit: Int = 4
-    ) async -> [ConversationHistorySnippet] {
-        guard isEnabled, settings.indexHistory, let store else { return [] }
+        limit: Int = 8,
+        now: Date = Date()
+    ) async -> [MemorySearchResult] {
+        guard let store else { return [] }
         let cleaned = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard cleaned.count >= 2 else { return [] }
+        guard cleaned.count >= 2, limit > 0 else { return [] }
 
         do {
-            let hits = try await store.searchChunksFTS(cleaned, limit: 200)
-            guard !hits.isEmpty else { return [] }
-            let conversations = historyStore.load().filter {
-                $0.id != conversationID && settings.isEnabled(for: $0)
+            let factHits = try await store.searchFTS(cleaned, limit: 200, now: now)
+            let chunkHits = try await store.searchChunksFTS(cleaned, limit: 200)
+            let keywordFacts = Dictionary(
+                uniqueKeysWithValues: factHits.map { ($0.memory.id, $0.rawBM25) })
+            let keywordChunks = Dictionary(
+                uniqueKeysWithValues: chunkHits.map { ($0.chunk.id, $0.rawBM25) })
+
+            var facts = factHits.map(\.memory)
+            var chunks = chunkHits.map(\.chunk)
+            var factVectors: [UUID: [Float]] = [:]
+            var chunkVectors: [UUID: [Float]] = [:]
+            var queryVector: [Float]?
+
+            if MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID) {
+                if embeddingState == .downloaded {
+                    await loadEmbedderIfPossible()
+                }
+                if embeddingState == .ready,
+                    let space = try await store.activeSpace(
+                        for: .embeddingGemma,
+                        modelID: settings.embeddingModelID,
+                        dim: settings.embeddingDimensions)
+                {
+                    queryVector = try? await cachedQueryVector(
+                        cleaned, space: space, kind: .embeddingGemma)
+                    if queryVector != nil {
+                        facts = try await store.activeMemories(limit: 5_000, now: now)
+                        chunks = try await store.chunks(limit: 5_000)
+                        factVectors = try await store.activeEmbeddings(space: space)
+                        chunkVectors = try await store.activeChunkEmbeddings(space: space)
+                        touchEmbedding()
+                    }
+                }
             }
-            guard !conversations.isEmpty else { return [] }
-            return ConversationHistorySearchBuilder.snippets(
-                query: cleaned,
-                hits: hits,
-                conversations: conversations,
-                excluding: conversationID,
-                limit: limit)
+
+            func keywordScore(_ raw: Double?) -> Double {
+                let value = max(0, -(raw ?? 0))
+                return value / (1 + value)
+            }
+
+            func score(
+                id: UUID,
+                rawKeyword: Double?,
+                vectors: [UUID: [Float]]
+            ) -> Double {
+                let keyword = keywordScore(rawKeyword)
+                guard let queryVector, let vector = vectors[id],
+                    queryVector.count == vector.count
+                else { return keyword }
+                let semantic = Double(
+                    max(0, MemoryVectorCodec.cosine(queryVector, vector)))
+                return 0.65 * semantic + 0.35 * keyword
+            }
+
+            var results: [MemorySearchResult] = []
+            results.reserveCapacity(facts.count + chunks.count)
+            for item in facts {
+                let value = score(
+                    id: item.id,
+                    rawKeyword: keywordFacts[item.id],
+                    vectors: factVectors)
+                guard value > 0 else { continue }
+                results.append(
+                    MemorySearchResult(
+                        id: item.id,
+                        kind: .fact,
+                        text: item.text,
+                        createdAt: item.updatedAt,
+                        conversationID: item.conversationID,
+                        score: value))
+            }
+            for chunk in chunks {
+                let value = score(
+                    id: chunk.id,
+                    rawKeyword: keywordChunks[chunk.id],
+                    vectors: chunkVectors)
+                guard value > 0 else { continue }
+                results.append(
+                    MemorySearchResult(
+                        id: chunk.id,
+                        kind: .conversation,
+                        text: chunk.text,
+                        createdAt: chunk.createdAt,
+                        conversationID: chunk.conversationID,
+                        score: value))
+            }
+            return Array(results.sorted { $0.score > $1.score }.prefix(limit))
         } catch {
             log(error)
             return []
         }
-    }
-
-    private func retrieve(
-        query: String, store: MemoryStore, budget: Int
-    ) async throws -> [RankedMemory] {
-        let active = try await store.activeMemories(limit: 5_000)
-        guard !active.isEmpty else { return [] }
-        let ftsHits = try await store.searchFTS(query, limit: 200)
-        let keywordScores = Dictionary(
-            uniqueKeysWithValues: ftsHits.map { ($0.memory.id, $0.rawBM25) })
-
-        if settings.semanticRetrieval,
-            let space = try await store.activeSpace(
-                for: .embeddingGemma,
-                modelID: settings.embeddingModelID,
-                dim: settings.embeddingDimensions)
-        {
-            if embeddingState == .downloaded {
-                await loadEmbedderIfPossible()
-            }
-            if embeddingState == .ready {
-                do {
-                    let vector = try await cachedQueryVector(
-                        query, space: space, kind: .embeddingGemma)
-                    let vectors = try await store.activeEmbeddings(space: space)
-                    touchEmbedding()
-                    return MemoryRanker().rank(
-                        query: query,
-                        memories: active,
-                        vectors: vectors,
-                        queryVector: vector,
-                        keywordScores: keywordScores,
-                        mode: .embeddingGemma)
-                } catch {
-                    log(error)
-                }
-            }
-        }
-
-        if settings.naturalLanguageFallback,
-            let embedder = NaturalLanguageEmbedder.make(for: query),
-            let space = try await store.activeSpace(
-                for: .naturalLanguage,
-                modelID: embedder.modelID,
-                dim: embedder.dimension),
-            let queryVector = embedder.embed(query)
-        {
-            let vectors = try await store.activeEmbeddings(space: space)
-            return MemoryRanker().rank(
-                query: query,
-                memories: active,
-                vectors: vectors,
-                queryVector: queryVector,
-                keywordScores: keywordScores,
-                mode: .naturalLanguage)
-        }
-
-        return MemoryRanker().rank(
-            query: query,
-            memories: active,
-            vectors: [:],
-            queryVector: nil,
-            keywordScores: keywordScores,
-            mode: .keywordOnly)
-    }
-
-    private func retrieveChunks(
-        query: String,
-        store: MemoryStore,
-        conversationID: UUID?
-    ) async throws -> [RankedChunk] {
-        guard settings.historyRetrieval else { return [] }
-        let chunks = try await store.chunks(excluding: conversationID, limit: 5_000)
-        guard !chunks.isEmpty else { return [] }
-        let ftsHits = try await store.searchChunksFTS(query, limit: 200)
-        let keywordScores = Dictionary(
-            uniqueKeysWithValues: ftsHits.map { ($0.chunk.id, $0.rawBM25) })
-        let recentFallback =
-            MemoryQueryAnalyzer.isMemoryQuestion(query)
-            ? chunks.prefix(3).map {
-                RankedChunk(chunk: $0, score: 0.5, semantic: 0)
-            } : []
-
-        func finish(_ ranked: [RankedChunk]) -> [RankedChunk] {
-            ranked.isEmpty ? recentFallback : ranked
-        }
-
-        if settings.semanticRetrieval,
-            let space = try await store.activeSpace(
-                for: .embeddingGemma,
-                modelID: settings.embeddingModelID,
-                dim: settings.embeddingDimensions)
-        {
-            if embeddingState == .downloaded {
-                await loadEmbedderIfPossible()
-            }
-            if embeddingState == .ready {
-                do {
-                    let vector = try await cachedQueryVector(
-                        query, space: space, kind: .embeddingGemma)
-                    let vectors = try await store.activeChunkEmbeddings(space: space)
-                    touchEmbedding()
-                    return finish(
-                        ConversationRanker().rank(
-                            query: query,
-                            chunks: chunks,
-                            vectors: vectors,
-                            queryVector: vector,
-                            keywordScores: keywordScores,
-                            mode: .embeddingGemma))
-                } catch {
-                    log(error)
-                }
-            }
-        }
-
-        if settings.naturalLanguageFallback,
-            let embedder = NaturalLanguageEmbedder.make(for: query),
-            let space = try await store.activeSpace(
-                for: .naturalLanguage,
-                modelID: embedder.modelID,
-                dim: embedder.dimension),
-            let queryVector = embedder.embed(query)
-        {
-            let vectors = try await store.activeChunkEmbeddings(space: space)
-            return finish(
-                ConversationRanker().rank(
-                    query: query,
-                    chunks: chunks,
-                    vectors: vectors,
-                    queryVector: queryVector,
-                    keywordScores: keywordScores,
-                    mode: .naturalLanguage))
-        }
-
-        return finish(
-            ConversationRanker().rank(
-                query: query,
-                chunks: chunks,
-                vectors: [:],
-                queryVector: nil,
-                keywordScores: keywordScores,
-                mode: .keywordOnly))
     }
 
     private func cachedQueryVector(
@@ -567,8 +399,10 @@ final class MemoryController {
 
     // MARK: - Extraction
 
+    /// Queues one fact-extraction pass after a successful answer. The job only
+    /// inserts rows; it never feeds the transcript or the next prompt.
     func enqueueExtraction(conversationID: UUID, messages: [ChatMessage]) {
-        guard isEnabled, settings.autoExtraction, store != nil else { return }
+        guard store != nil else { return }
         let relevant = messages.filter { message in
             !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
@@ -594,30 +428,27 @@ final class MemoryController {
 
     // MARK: - Conversation index
 
-    /// Indexes the last successful exchange without an LLM. This is what makes
-    /// a one-message chat recallable; fact extraction is a separate channel.
+    /// Indexes the last successful exchange without an LLM. Every chat is
+    /// stored, regardless of any former per-chat switch.
     func indexTurn(conversationID: UUID, messages: [ChatMessage]) {
-        guard isEnabled, settings.indexHistory else { return }
         let chunk = ConversationChunkBuilder.liveChunk(
             conversationID: conversationID, messages: messages)
         guard let chunk else { return }
         runBackground { [weak self] in
             guard let self, let store = self.store, !Task.isCancelled else { return }
             let inserted = (try? await store.insertChunk(chunk)) ?? false
-            // A replayed turn keeps the row from the first call, so searching
-            // for the replayed id would only find a chunk that does not exist.
             if inserted {
+                // Loading the embedder here creates vectors for the new chunk
+                // and backfills any older chunk that is still missing them.
                 await self.indexChunksIfNeeded(
-                    store: store,
-                    chunkIDs: [chunk.id],
-                    allowPrimaryLoad: false)
+                    store: store, allowPrimaryLoad: true)
             }
             self.scheduleStatsRefresh()
         }
     }
 
-    /// Turning memory off for a chat removes its derived dialogue index. Facts
-    /// are separate and are not deleted by this call.
+    /// Deleting a chat removes its derived dialogue index. Facts are separate
+    /// and are removed only with their own sources.
     func removeConversationChunks(conversationID: UUID) async {
         guard let store else { return }
         try? await store.deleteChunks(conversationID: conversationID)
@@ -636,13 +467,11 @@ final class MemoryController {
         }
     }
 
-    /// Builds the raw-dialogue index for every conversation that has memory
-    /// enabled. No LLM calls; message chunks are deterministic.
+    /// Builds the raw-dialogue index for every saved conversation. No LLM
+    /// calls; message chunks are deterministic and idempotent.
     @discardableResult
     func backfillHistory(force: Bool = false) async -> Int {
-        guard isEnabled, settings.indexHistory, let store,
-            !backfillInFlight
-        else { return 0 }
+        guard let store, !backfillInFlight else { return 0 }
         backfillInFlight = true
         defer { backfillInFlight = false }
         let previousWorking = isWorking
@@ -656,7 +485,6 @@ final class MemoryController {
         var inserted: [UUID] = []
         for conversation in conversations {
             guard generation == self.generation, !Task.isCancelled else { break }
-            guard settings.isEnabled(for: conversation) else { continue }
             let start =
                 force
                 ? 0
@@ -679,172 +507,14 @@ final class MemoryController {
         }
         if !inserted.isEmpty, generation == self.generation {
             await indexChunksIfNeeded(
-                store: store, chunkIDs: inserted, allowPrimaryLoad: force)
+                store: store, allowPrimaryLoad: force)
         }
         await refreshStats()
         return inserted.count
     }
 
-    /// Explicit "Запомни…" command. Sensitive text needs confirmation first.
-    @discardableResult
-    func rememberExplicit(
-        _ text: String,
-        conversationID: UUID?,
-        messageID: UUID?,
-        confirmed: Bool = false
-    ) async -> Bool {
-        guard isEnabled, store != nil else { return false }
-        guard let sanitized = MemoryPrivacyFilter.sanitize(text) else { return false }
-        if !confirmed, MemoryPrivacyFilter.isSensitive(sanitized) {
-            pendingConfirmation = PendingConfirmation(
-                text: sanitized,
-                conversationID: conversationID,
-                messageID: messageID,
-                reason: MemoryPrivacyFilter.reason(for: sanitized) ?? "sensitive")
-            return false
-        }
-        let candidate = MemoryExtractionCandidate(
-            kind: .semantic,
-            subject: "пользователь",
-            predicate: "сообщил",
-            object: sanitized,
-            importance: 0.9,
-            confidence: 1,
-            quote: sanitized,
-            text: sanitized)
-        await save(
-            [candidate],
-            conversationID: conversationID,
-            explicitMessageID: messageID,
-            allowSensitive: confirmed,
-            indexAfter: false)
-        Task { [weak self] in
-            await self?.finishIndexing()
-        }
-        return true
-    }
-
-    /// A model-initiated memory change is only a proposal. The user confirms
-    /// it in the memory dialog before anything is saved or deleted.
-    func proposeToolMemory(
-        _ request: MemoryWriteRequest,
-        conversationID: UUID?,
-        messageID: UUID?
-    ) async -> MemoryWriteOutcome {
-        guard isEnabled, store != nil else { return .unavailable }
-
-        switch request {
-        case .remember(let text):
-            guard pendingToolProposal == nil else {
-                return .rejected(
-                    "A memory proposal is already pending. Wait for the user's decision.")
-            }
-            guard let sanitized = MemoryPrivacyFilter.sanitize(text),
-                !sanitized.isEmpty
-            else {
-                return .rejected("This text is not suitable for memory.")
-            }
-            pendingToolProposal = PendingToolProposal(
-                text: sanitized,
-                conversationID: conversationID,
-                messageID: messageID,
-                isSensitive: MemoryPrivacyFilter.isSensitive(sanitized))
-            return .proposalPending
-
-        case .forget(let query):
-            let cleaned = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard cleaned.count >= 2 else {
-                return .rejected("Clarify exactly what to forget.")
-            }
-            let hits = await requestForget(query: cleaned)
-            return hits.isEmpty ? .notFound : .forgetPending(count: hits.count)
-        }
-    }
-
-    func confirmToolProposal() async {
-        guard let proposal = pendingToolProposal else { return }
-        pendingToolProposal = nil
-        _ = await rememberExplicit(
-            proposal.text,
-            conversationID: proposal.conversationID,
-            messageID: proposal.messageID,
-            confirmed: true)
-    }
-
-    func cancelToolProposal() {
-        pendingToolProposal = nil
-    }
-
-    func confirmPendingMemory() async {
-        guard let pending = pendingConfirmation else { return }
-        pendingConfirmation = nil
-        _ = await rememberExplicit(
-            pending.text,
-            conversationID: pending.conversationID,
-            messageID: pending.messageID,
-            confirmed: true)
-    }
-
-    func cancelPendingMemory() {
-        pendingConfirmation = nil
-    }
-
-    func forgetCandidates(for query: String) async -> [MemoryItem] {
-        guard let store else { return [] }
-        return (try? await store.memories(search: query, limit: 50)) ?? []
-    }
-
-    /// Looks up matches and parks them for an explicit destructive confirmation.
-    @discardableResult
-    func requestForget(query: String) async -> [MemoryItem] {
-        let hits = await forgetCandidates(for: query)
-        pendingForget = hits
-        return hits
-    }
-
-    func confirmForget() async {
-        let ids = pendingForget.map(\.id)
-        pendingForget = []
-        await forget(ids: ids)
-    }
-
-    func cancelForget() {
-        pendingForget = []
-    }
-
-    func requestClearAll() {
-        pendingClearAll = true
-    }
-
-    func cancelClearAll() {
-        pendingClearAll = false
-    }
-
-    func confirmClearAll() async {
-        pendingClearAll = false
-        await clearAll()
-    }
-
-    func forget(ids: [UUID]) async {
-        guard let store else { return }
-        for id in ids {
-            _ = try? await store.delete(id: id)
-        }
-        await refreshStats()
-    }
-
-    func profileMemories() async -> [MemoryItem] {
-        guard let store else { return [] }
-        let all = (try? await store.memories(status: .active, limit: 500)) ?? []
-        return all.filter {
-            $0.tags.contains("profile") || $0.subject == "пользователь"
-                || $0.subject == "user"
-        }
-    }
-
     func clearAll() async {
         guard let store else { return }
-        pendingToolProposal = nil
         isClearing = true
         defer { isClearing = false }
         generation &+= 1
@@ -872,7 +542,7 @@ final class MemoryController {
     /// Archives expired and stale entries, then trims provenance. Runs at most
     /// once a day unless the UI explicitly asks for it.
     func consolidateIfNeeded(force: Bool = false) async {
-        guard isEnabled, let store else { return }
+        guard let store else { return }
         let key = "memoryConsolidation.v1"
         let last = UserDefaults.standard.object(forKey: key) as? Date
         if !force, let last, last > Date().addingTimeInterval(-86_400) {
@@ -929,7 +599,9 @@ final class MemoryController {
                     try await runExtraction(
                         job, store: store, expectedGeneration: generation)
                 case .embeddingBuild:
-                    await indexIfNeeded(store: store)
+                    await indexIfNeeded(store: store, allowLoad: true)
+                    await indexChunksIfNeeded(
+                        store: store, allowPrimaryLoad: true)
                 }
                 guard generation == self.generation else { return }
                 try await store.finishJob(job.id)
@@ -952,13 +624,12 @@ final class MemoryController {
         _ job: MemoryJob, store: MemoryStore, expectedGeneration: Int
     ) async throws {
         guard isCurrent(expectedGeneration) else { return }
-        guard settings.isEnabled, settings.autoExtraction,
-            let data = job.payload.data(using: .utf8),
+        guard let data = job.payload.data(using: .utf8),
             let payload = try? JSONDecoder().decode(
                 MemoryExtractionJobPayload.self, from: data)
         else { return }
         let stored = historyStore.load().first { $0.id == payload.conversationID }
-        guard let stored, settings.isEnabled(for: stored) else { return }
+        guard let stored else { return }
         try Task.checkCancellation()
         var byID: [UUID: StoredChatMessage] = [:]
         for message in stored.messages {
@@ -985,30 +656,27 @@ final class MemoryController {
         await save(
             candidates,
             conversationID: payload.conversationID,
-            explicitMessageID: nil,
             messageIDsByQuote: messageIDsByQuote,
             expectedGeneration: expectedGeneration)
     }
 
     // MARK: - Saving candidates
 
+    /// Stores every extracted fact and its embedding. There is no review or
+    /// prompt path: duplicates are still consolidated so repeated facts do not
+    /// fill the database.
     private func save(
         _ candidates: [MemoryExtractionCandidate],
         conversationID: UUID?,
-        explicitMessageID: UUID?,
-        allowSensitive: Bool = false,
         messageIDsByQuote: [String: UUID] = [:],
-        indexAfter: Bool = true,
         expectedGeneration: Int? = nil
     ) async {
         guard !Task.isCancelled, let store, !candidates.isEmpty else { return }
         let generation = expectedGeneration ?? self.generation
         guard isCurrent(generation) else { return }
-        await acquireSaveLock()
-        defer { releaseSaveLock() }
-        guard isCurrent(generation) else { return }
+
         let accepted = candidates.filter { candidate in
-            allowSensitive || !MemoryPrivacyFilter.isSensitive(candidate.text)
+            !MemoryPrivacyFilter.isSensitive(candidate.text)
         }
         guard !accepted.isEmpty else { return }
 
@@ -1066,8 +734,7 @@ final class MemoryController {
             let source = MemorySource(
                 memoryID: item.id,
                 conversationID: conversationID,
-                messageID: explicitMessageID
-                    ?? messageIDsByQuote[candidate.quote]
+                messageID: messageIDsByQuote[candidate.quote]
                     ?? messageIDsByQuote[MemoryTextNormalizer.normalize(candidate.quote)],
                 quote: candidate.quote)
 
@@ -1113,22 +780,8 @@ final class MemoryController {
         }
 
         guard isCurrent(generation) else { return }
-        if indexAfter {
-            await indexIfNeeded(store: store)
-            await indexNaturalLanguage(store: store)
-            await indexChunksIfNeeded(store: store)
-        }
+        await indexIfNeeded(store: store, allowLoad: true)
         await enforceLimit(store: store)
-        await refreshStats()
-    }
-
-    /// Indexes memories written by the immediate «Запомни» path after the UI
-    /// has already received its confirmation.
-    private func finishIndexing() async {
-        guard let store else { return }
-        await indexIfNeeded(store: store)
-        await indexNaturalLanguage(store: store)
-        await indexChunksIfNeeded(store: store)
         await refreshStats()
     }
 
@@ -1169,8 +822,7 @@ final class MemoryController {
         store: MemoryStore, allowLoad: Bool = false
     ) async {
         guard !Task.isCancelled else { return }
-        guard settings.semanticRetrieval,
-            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+        guard MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
         else { return }
         if embeddingState != .ready {
             guard allowLoad else { return }
@@ -1210,7 +862,7 @@ final class MemoryController {
         isWorking = true
         defer { isWorking = false }
         await indexIfNeeded(store: store, allowLoad: true)
-        await indexChunksIfNeeded(store: store)
+        await indexChunksIfNeeded(store: store, allowPrimaryLoad: true)
         await refreshStats()
     }
 
@@ -1242,47 +894,39 @@ final class MemoryController {
         allowPrimaryLoad: Bool = false
     ) async {
         guard !Task.isCancelled else { return }
-        var primaryWorked = false
-        if settings.semanticRetrieval,
-            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID),
-            allowPrimaryLoad || embeddingState == .ready
-        {
-            if embeddingState != .ready {
-                await loadEmbedderIfPossible()
-            }
-            if embeddingState == .ready {
-                do {
-                    var space = try await store.activeSpace(
-                        for: .embeddingGemma,
-                        modelID: settings.embeddingModelID,
-                        dim: settings.embeddingDimensions)
-                    if space == nil {
-                        await indexIfNeeded(
-                            store: store, allowLoad: allowPrimaryLoad)
-                        space = try await store.activeSpace(
-                            for: .embeddingGemma,
-                            modelID: settings.embeddingModelID,
-                            dim: settings.embeddingDimensions)
-                    }
-                    if let space {
-                        let ids: [UUID]
-                        if let chunkIDs {
-                            ids = chunkIDs
-                        } else {
-                            ids = try await store.missingChunkIDs(space: space)
-                        }
-                        if !ids.isEmpty {
-                            try await embedChunks(ids: ids, into: space, store: store)
-                        }
-                        primaryWorked = true
-                    }
-                } catch {
-                    log(error)
-                }
-            }
+        guard MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+        else { return }
+        if embeddingState != .ready {
+            guard allowPrimaryLoad else { return }
+            await loadEmbedderIfPossible()
         }
-        if !primaryWorked, let chunkIDs {
-            await indexChunkNaturalLanguage(store: store, chunkIDs: chunkIDs)
+        guard embeddingState == .ready else { return }
+
+        do {
+            var space = try await store.activeSpace(
+                for: .embeddingGemma,
+                modelID: settings.embeddingModelID,
+                dim: settings.embeddingDimensions)
+            if space == nil {
+                await indexIfNeeded(
+                    store: store, allowLoad: allowPrimaryLoad)
+                space = try await store.activeSpace(
+                    for: .embeddingGemma,
+                    modelID: settings.embeddingModelID,
+                    dim: settings.embeddingDimensions)
+            }
+            guard let space else { return }
+            let ids: [UUID]
+            if let chunkIDs {
+                ids = chunkIDs
+            } else {
+                ids = try await store.missingChunkIDs(space: space)
+            }
+            if !ids.isEmpty {
+                try await embedChunks(ids: ids, into: space, store: store)
+            }
+        } catch {
+            log(error)
         }
     }
 
@@ -1303,94 +947,6 @@ final class MemoryController {
                 try await store.storeChunkEmbedding(
                     chunkID: chunk.id, space: space, vector: vector)
             }
-        }
-    }
-
-    private func indexChunkNaturalLanguage(
-        store: MemoryStore, chunkIDs: [UUID]? = nil
-    ) async {
-        guard settings.naturalLanguageFallback else { return }
-        let chunks: [ConversationChunk]
-        if let chunkIDs {
-            chunks = (try? await store.chunks(ids: chunkIDs)) ?? []
-        } else {
-            chunks = (try? await store.chunks(limit: 5_000)) ?? []
-        }
-        var groups: [String: (embedder: NaturalLanguageEmbedder, items: [ConversationChunk])] = [:]
-        for chunk in chunks {
-            guard let embedder = NaturalLanguageEmbedder.make(for: chunk.text) else {
-                continue
-            }
-            var group = groups[embedder.modelID] ?? (embedder, [])
-            group.items.append(chunk)
-            groups[embedder.modelID] = group
-        }
-
-        for (_, group) in groups {
-            let space: MemoryEmbeddingSpace
-            if let active = try? await store.activeSpace(
-                for: .naturalLanguage,
-                modelID: group.embedder.modelID,
-                dim: group.embedder.dimension)
-            {
-                space = active
-            } else if let building = try? await store.beginSpace(
-                provider: .naturalLanguage,
-                modelID: group.embedder.modelID,
-                dim: group.embedder.dimension)
-            {
-                space = building
-            } else {
-                continue
-            }
-            for chunk in group.items {
-                guard let vector = group.embedder.embed(chunk.text) else { continue }
-                _ = try? await store.storeChunkEmbedding(
-                    chunkID: chunk.id, space: space, vector: vector)
-            }
-            _ = try? await store.activateSpace(space, requireComplete: false)
-        }
-    }
-
-    private func indexNaturalLanguage(store: MemoryStore) async {
-        guard settings.naturalLanguageFallback else { return }
-        let memories = (try? await store.activeMemories(limit: 5_000)) ?? []
-        var groups: [String: (embedder: NaturalLanguageEmbedder, items: [MemoryItem])] = [:]
-        for memory in memories {
-            guard let embedder = NaturalLanguageEmbedder.make(for: memory.text) else {
-                continue
-            }
-            var group = groups[embedder.modelID] ?? (embedder, [])
-            group.items.append(memory)
-            groups[embedder.modelID] = group
-        }
-
-        for (_, group) in groups {
-            let space: MemoryEmbeddingSpace
-            if let active = try? await store.activeSpace(
-                for: .naturalLanguage,
-                modelID: group.embedder.modelID,
-                dim: group.embedder.dimension)
-            {
-                space = active
-            } else if let building = try? await store.beginSpace(
-                provider: .naturalLanguage,
-                modelID: group.embedder.modelID,
-                dim: group.embedder.dimension)
-            {
-                space = building
-            } else {
-                continue
-            }
-
-            let missing = (try? await store.missingActiveMemoryIDs(space: space)) ?? []
-            let relevant = group.items.filter { missing.contains($0.id) }
-            for item in relevant {
-                guard let vector = group.embedder.embed(item.text) else { continue }
-                _ = try? await store.storeEmbedding(
-                    memoryID: item.id, space: space, vector: vector)
-            }
-            _ = try? await store.activateSpace(space, requireComplete: false)
         }
     }
 
@@ -1445,11 +1001,10 @@ final class MemoryController {
         updated.normalizedText = MemoryTextNormalizer.normalize(updated.text)
         updated.updatedAt = Date()
         // The old vector describes the old text. Drop it first, then let the
-        // normal indexers rebuild only this missing memory.
+        // normal indexer rebuild only this missing memory.
         _ = try? await store.deleteEmbeddings(memoryID: updated.id)
         _ = try? await store.update(updated)
-        await indexIfNeeded(store: store)
-        await indexNaturalLanguage(store: store)
+        await indexIfNeeded(store: store, allowLoad: true)
         await refreshStats()
     }
 
@@ -1511,64 +1066,9 @@ final class MemoryController {
         expected == generation && !isClearing && !Task.isCancelled
     }
 
-    /// Cooperative lock over consolidation. Two explicit «Запомни» calls that
-    /// both read the same absence before either inserted used to create twins.
-    private func acquireSaveLock() async {
-        while isSaving {
-            await withCheckedContinuation { saveWaiters.append($0) }
-        }
-        isSaving = true
-    }
-
-    private func releaseSaveLock() {
-        isSaving = false
-        let waiters = saveWaiters
-        saveWaiters.removeAll()
-        for waiter in waiters { waiter.resume() }
-    }
-
-    /// Races retrieval against a hard deadline. A task group would wait for the
-    /// loser to finish even after the timeout fired, so the two racers are
-    /// independent tasks and a gate resumes the continuation exactly once.
-    private func withTimeout(
-        _ operation: @escaping @MainActor () async -> String?
-    ) async -> String? {
-        let gate = TimeoutGate()
-        return await withCheckedContinuation {
-            (continuation: CheckedContinuation<String?, Never>) in
-            let operationTask = Task { @MainActor in
-                let value = await operation()
-                _ = gate.resolve(value, continuation)
-            }
-            Task { @MainActor [timeout = retrievalTimeout] in
-                try? await Task.sleep(for: timeout)
-                guard gate.resolve(nil, continuation) else { return }
-                // The deadline won: stop the abandoned retrieval instead of
-                // letting it keep scanning or embedding in the background.
-                operationTask.cancel()
-            }
-        }
-    }
-
     private func log(_ error: Error) {
         #if DEBUG
             print("MEMORY: \(error)")
         #endif
-    }
-}
-
-/// Resumes one continuation from whichever task wins the timeout race.
-@MainActor
-private final class TimeoutGate {
-    private var isResolved = false
-
-    func resolve(
-        _ value: String?,
-        _ continuation: CheckedContinuation<String?, Never>
-    ) -> Bool {
-        guard !isResolved else { return false }
-        isResolved = true
-        continuation.resume(returning: value)
-        return true
     }
 }

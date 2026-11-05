@@ -962,8 +962,7 @@ Hugging Face URL — не переводить.
 - `InferenceEngine.swift:148, 301–314, 431, 447–449` — блоки источников, защита от повторных
   вызовов инструментов, текст страницы, ошибка чтения ссылки.
 - `MemoryExtractionPrompt.swift:48` — «Пользователь»/«Ассистент» в шаблоне извлечения.
-- `MemoryContextBuilder.swift:6–7, 85` — маркеры контекста памяти и формат строки.
-- `MemoryPrivacyFilter.swift:14–35, 75` и `MemoryContextBuilder.swift:55` — regex-фильтры.
+- `MemoryPrivacyFilter.swift:14–35, 75` — regex-фильтры чувствительных данных и очистки.
 - `AgentTools`/`WebSearchTool`/`WeatherTool`/`LinkReaderTool` — `ToolSpec` описания и схемы
   аргументов, которые видит модель.
 - `BenchmarkSuite.swift` — промпты и ожидаемые ответы бенчмарка.
@@ -971,11 +970,7 @@ Hugging Face URL — не переводить.
   `PreviewInferenceEngine.swift`, `ChatModel+Preview.swift` — smoke-тесты и превью.
 - `MetricsView.swift:150–193` — тексты `#Preview` («Модель готова», «Идёт генерация»,
   «Ошибка загрузки», демо-вопрос и демо-ответ). В shipping-сборку не входят.
-- `MemoryFTS.swift:44, 72–89` — фразы-команды: «запомни, что…», «запомни:», «забудь»,
-  «что ты помнишь обо мне», «очисти память», а также skip-фразы («да», «нет», «ок»,
-  «привет», «спасибо»). Парсер уже понимает и английские варианты (`remember that`,
-  `forget`, `what do you remember about me`, `clear memory`), но при добавлении нового
-  языка список придётся расширить, иначе команды памяти перестанут срабатывать.
+- `MemoryFTS.swift:5–24` — построение безопасного FTS5 MATCH-запроса из пользовательского текста.
 - `WebSearchTool.swift:115–118, 129–136` — `ToolSpec`: «Найти актуальную информацию в
   интернете…», описание аргументов запроса, freshness и safe search.
 - `WeatherTool.swift:13, 17` — `ToolSpec`: «Узнать текущую погоду и прогноз на три дня…»,
