@@ -14,6 +14,8 @@ struct MessageRow: View {
     /// Width of the transcript column. Media previews use it to stay inside
     /// the reading column on an iPhone without a hard-coded screen width.
     var availableWidth: CGFloat = 360
+    /// A project bar owns the launch action in a chat with a mini-app folder.
+    var suppressesMiniApp = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -97,7 +99,11 @@ struct MessageRow: View {
             }
 
             if !message.text.isEmpty {
-                FormattedText(text: message.text, isStreaming: message.isStreaming)
+                FormattedText(
+                    text: message.text,
+                    isStreaming: message.isStreaming,
+                    suppressesMiniApp: suppressesMiniApp
+                )
             } else if message.isStreaming {
                 streamingStatus
             }
@@ -295,6 +301,7 @@ extension MessageRow: Equatable {
         lhs.message == rhs.message
             && lhs.isReasoningExpanded == rhs.isReasoningExpanded
             && lhs.availableWidth == rhs.availableWidth
+            && lhs.suppressesMiniApp == rhs.suppressesMiniApp
             && (lhs.onRetry == nil) == (rhs.onRetry == nil)
     }
 }

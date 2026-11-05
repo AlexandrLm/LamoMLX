@@ -33,6 +33,21 @@ struct MarkdownParserTests {
         #expect(text == "after")
     }
 
+    @Test func codeFencePathIsKeptForProjectFiles() {
+        let blocks = MarkdownParser.parse(
+            "```js path=\"src/app.js\"\nconst value = 1\n```")
+        #expect(blocks.count == 1)
+        #expect(blocks.first?.filePath == "src/app.js")
+
+        guard case .code(let language, let code)? = blocks.first?.kind else {
+            Issue.record("Expected a code block")
+            return
+        }
+        #expect(language == "js")
+        #expect(code == "const value = 1")
+        #expect(MarkdownParser.filePath(in: "css file='styles.css'") == "styles.css")
+    }
+
     // MARK: - Lists
 
     @Test func numberedListKeepsExplicitNumbers() {

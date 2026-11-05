@@ -5,16 +5,16 @@
       "comment" : "Bundle display name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "ru" : {
+        "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "needs_review",
             "value" : "LAM"
           }
         },
-        "en" : {
+        "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "LAM"
+            "state" : "new",
+            "value" : "lam"
           }
         }
       }
@@ -23,15 +23,15 @@
       "comment" : "Bundle name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "LamoMLX"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "LamoMLX"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
             "value" : "LamoMLX"
           }
         }

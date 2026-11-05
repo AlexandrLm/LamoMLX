@@ -11,6 +11,9 @@ import SwiftUI
 /// indentation is preserved.
 struct MarkdownCodeBlockView: View {
     let language: String?
+    /// A project-relative path shown in the header when the model edited a
+    /// file of a virtual mini app.
+    let filePath: String?
     let code: String
     let compact: Bool
     let isSelectable: Bool
@@ -124,9 +127,24 @@ struct MarkdownCodeBlockView: View {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
 
-            Text((displayLanguage ?? "CODE").uppercased())
-                .font(LAMFont.micro(9.5))
-                .tracking(0.9)
+            if let filePath, !filePath.isEmpty {
+                Text(verbatim: filePath)
+                    .font(LAMFont.mono(9.5))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .layoutPriority(1)
+
+                if let displayLanguage {
+                    Text(verbatim: displayLanguage.uppercased())
+                        .font(LAMFont.micro(8))
+                        .tracking(0.6)
+                        .foregroundStyle(LAMColor.textTertiary)
+                }
+            } else {
+                Text((displayLanguage ?? "CODE").uppercased())
+                    .font(LAMFont.micro(9.5))
+                    .tracking(0.9)
+            }
 
             Spacer(minLength: 8)
 

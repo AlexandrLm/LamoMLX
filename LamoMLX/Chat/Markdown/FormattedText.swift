@@ -5,18 +5,23 @@ struct FormattedText: View {
     let text: String
     var compact = false
     var isStreaming = false
+    /// A persistent project bar owns the launch action in a chat with a virtual
+    /// mini-app folder. Inline cards and per-block buttons would duplicate it.
+    var suppressesMiniApp = false
 
     @State private var cache = MarkdownParseCache()
     @State private var showsMiniApp = false
 
     var body: some View {
         let blocks = cache.blocks(for: text)
-        let miniApp = isStreaming ? nil : MiniAppBundle(blocks: blocks)
+        let inlineMiniApp: MiniAppBundle? =
+            isStreaming || suppressesMiniApp
+            ? nil : MiniAppBundle(blocks: blocks)
 
         VStack(alignment: .leading, spacing: compact ? 8 : 11) {
             ForEach(blocks) { block in
-                if let miniApp, block.id == miniApp.firstBlockID {
-                    MiniAppLaunchCard(bundle: miniApp) {
+                if let inlineMiniApp, block.id == inlineMiniApp.firstBlockID {
+                    MiniAppLaunchCard(bundle: inlineMiniApp) {
                         showsMiniApp = true
                     }
                 }
@@ -25,7 +30,7 @@ struct FormattedText: View {
                     block: block,
                     compact: compact,
                     isSelectable: !isStreaming,
-                    suppressesMiniApp: miniApp != nil
+                    suppressesMiniApp: suppressesMiniApp || inlineMiniApp != nil
                 )
             }
         }
@@ -33,7 +38,7 @@ struct FormattedText: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .miniAppPreview(
             isPresented: $showsMiniApp,
-            page: miniApp?.page ?? ""
+            page: inlineMiniApp?.page ?? ""
         )
     }
 }

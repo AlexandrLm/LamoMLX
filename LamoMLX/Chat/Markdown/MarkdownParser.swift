@@ -29,8 +29,12 @@ enum MarkdownParser {
         var paragraph: [String] = []
         var index = 0
 
-        func add(_ kind: MarkdownBlock.Kind) {
-            blocks.append(MarkdownBlock(id: firstID + blocks.count, kind: kind))
+        func add(_ kind: MarkdownBlock.Kind, filePath: String? = nil) {
+            blocks.append(
+                MarkdownBlock(
+                    id: firstID + blocks.count,
+                    kind: kind,
+                    filePath: filePath))
         }
 
         func flushParagraph() {
@@ -58,6 +62,7 @@ enum MarkdownParser {
                     .split(whereSeparator: { $0.isWhitespace })
                     .first
                     .map(String.init)
+                let fencePath = filePath(in: info)
 
                 index += 1
                 var code: [String] = []
@@ -71,7 +76,9 @@ enum MarkdownParser {
                     index += 1
                 }
 
-                add(.code(language: language, code: code.joined(separator: "\n")))
+                add(
+                    .code(language: language, code: code.joined(separator: "\n")),
+                    filePath: fencePath)
                 continue
             }
 

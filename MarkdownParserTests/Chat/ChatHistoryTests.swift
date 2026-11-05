@@ -36,6 +36,32 @@ struct ChatHistoryTests {
         #expect(store.load() == [conversation])
     }
 
+    @Test func miniAppProjectRoundTrips() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let html = try #require(
+            MiniAppFile(path: "index.html", content: "<main>Hi</main>"))
+        let js = try #require(
+            MiniAppFile(path: "app.js", content: "console.log('hi')"))
+        let project = MiniAppProject(files: [html, js])
+        let conversation = StoredConversation(
+            title: "Проект",
+            messages: [
+                StoredChatMessage(role: "user", text: "Сделай приложение", reasoning: ""),
+                StoredChatMessage(role: "assistant", text: "Готово", reasoning: ""),
+            ],
+            miniApp: project
+        )
+
+        let store = ChatHistoryStore(directory: directory)
+        store.save([conversation])
+
+        let loaded = store.load()
+        #expect(loaded == [conversation])
+        #expect(loaded.first?.miniApp == project)
+    }
+
     @Test func legacyConversationIsImported() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -49,7 +49,8 @@ struct ConversationView: View {
                         isReasoningExpanded: model.isReasoningExpanded(message.id),
                         onToggleReasoning: { model.toggleReasoning(message.id) },
                         onRetry: retryAction(for: message),
-                        availableWidth: transcriptWidth
+                        availableWidth: transcriptWidth,
+                        suppressesMiniApp: hasRunnableMiniApp
                     )
                     .equatable()
                     .id(message.id)
@@ -144,7 +145,16 @@ struct ConversationView: View {
             followOutput()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            composer
+            VStack(spacing: 0) {
+                if let project = model.miniAppProject, project.isRunnable {
+                    MiniAppProjectBar(project: project)
+                        .frame(maxWidth: columnWidth)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                }
+
+                composer
+            }
         }
         .environment(
             \.openURL,
@@ -195,6 +205,10 @@ struct ConversationView: View {
             },
             onStop: { model.stop() }
         )
+    }
+
+    private var hasRunnableMiniApp: Bool {
+        model.miniAppProject?.isRunnable == true
     }
 
     private var canSend: Bool {

@@ -37,6 +37,7 @@ struct MarkdownBlockView: View {
         case .code(let language, let code):
             MarkdownCodeBlockView(
                 language: language,
+                filePath: block.filePath,
                 code: code,
                 compact: compact,
                 isSelectable: isSelectable,

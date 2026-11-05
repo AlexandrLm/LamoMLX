@@ -28,4 +28,13 @@ struct MarkdownBlock: Identifiable {
 
     let id: Int
     let kind: Kind
+    /// Optional project-relative path from the fence info, e.g.
+    /// ` ```js path="src/app.js" `.
+    let filePath: String?
+
+    init(id: Int, kind: Kind, filePath: String? = nil) {
+        self.id = id
+        self.kind = kind
+        self.filePath = filePath
+    }
 }

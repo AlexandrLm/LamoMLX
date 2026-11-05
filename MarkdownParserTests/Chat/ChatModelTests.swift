@@ -56,6 +56,34 @@ struct ChatModelTests {
         #expect(model.sessionErrorMessage != nil)
     }
 
+    @Test func successfulAnswerCreatesAndPersistsMiniAppProject() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let answer = """
+            ```html path="index.html"
+            <main id="app">Hi</main>
+            ```
+            ```js path="app.js"
+            document.querySelector("#app").textContent = "ok";
+            ```
+            """
+        let store = ChatHistoryStore(directory: directory)
+        let model = ChatModel(
+            engine: ProjectAnswerEngine(answer: answer),
+            historyStore: store
+        )
+        model.phase = .ready
+        model.draft = "Сделай мини-приложение"
+        model.send()
+        await model.generationTask?.value
+
+        let project = try #require(model.miniAppProject)
+        #expect(project.files.map(\.path) == ["index.html", "app.js"])
+        #expect(project.entryHTML?.path == "index.html")
+        #expect(store.load().first?.miniApp == project)
+    }
+
     @Test func conversationTurnsCarryAssistantSources() {
         let activity = ToolActivity(
             id: UUID(),

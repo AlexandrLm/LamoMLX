@@ -91,6 +91,9 @@ extension ChatModel {
         syncing history: [ChatMessage]? = nil
     ) {
         let images = attachments.flatMap(\.images).map(\.data)
+        // The model sees the current folder before the new request. Changes
+        // from the answer are merged only after the turn succeeds.
+        let projectContext = miniAppProject?.promptContext()
 
         let runID = UUID()
         currentRunID = runID
@@ -195,7 +198,8 @@ extension ChatModel {
             // The engine owns the final order of the turn's data and question.
             let turn = PromptComposition.Turn(
                 text: prompt,
-                attachments: attachments)
+                attachments: attachments,
+                projectContext: projectContext)
 
             if Task.isCancelled {
                 self.finishStreaming(
@@ -347,6 +351,23 @@ extension ChatModel {
                 messages[index].endedWithoutAnswer = true
             }
         }
+
+        // A cancelled or truncated answer may contain half a file. Only a
+        // complete successful answer can change the project folder, and it
+        // changes only paths the model explicitly tagged.
+        if !cancelled,
+            let finishedMessage = messages.first(where: { $0.id == assistantID }),
+            finishedMessage.errorMessage == nil,
+            finishedMessage.stopReason != .length,
+            !finishedMessage.text.isEmpty,
+            let updated = MiniAppProject.updated(
+                from: finishedMessage.text,
+                existing: miniAppProject),
+            updated != miniAppProject
+        {
+            miniAppProject = updated
+        }
+
         persistConversation()
 
         let failed = messages.first { $0.id == assistantID }?.errorMessage != nil

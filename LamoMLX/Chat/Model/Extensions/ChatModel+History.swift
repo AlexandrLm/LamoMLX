@@ -32,6 +32,7 @@ extension ChatModel {
 
         currentConversationID = nil
         messages.removeAll()
+        miniAppProject = nil
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
 
@@ -98,6 +99,7 @@ extension ChatModel {
 
         currentConversationID = id
         messages = restored
+        miniAppProject = stored.miniApp
         sessionDirty = false
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
@@ -133,6 +135,7 @@ extension ChatModel {
 
             currentConversationID = nil
             messages.removeAll()
+            miniAppProject = nil
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil
             pendingPrompt = nil
@@ -187,8 +190,11 @@ extension ChatModel {
             // Re-saving an unchanged transcript must not bump `updatedAt`:
             // opening another chat or starting a new one would otherwise move
             // the current chat to the top of the sidebar.
-            guard conversations[index].messages != stored else { return }
+            guard conversations[index].messages != stored
+                || conversations[index].miniApp != miniAppProject
+            else { return }
             conversations[index].messages = stored
+            conversations[index].miniApp = miniAppProject
             conversations[index].updatedAt = now
         } else {
             let id = UUID()
@@ -206,7 +212,8 @@ extension ChatModel {
                     title: title,
                     createdAt: now,
                     updatedAt: now,
-                    messages: stored
+                    messages: stored,
+                    miniApp: miniAppProject
                 )
             )
         }

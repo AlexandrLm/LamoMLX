@@ -58,6 +58,20 @@ struct PromptCompositionTests {
         #expect(hint.lowerBound < question.lowerBound)
     }
 
+    @Test func miniAppProjectGoesBeforeTheQuestion() throws {
+        let prompt = PromptComposition.Turn(
+            text: "Поменяй кнопку",
+            projectContext: "[MINI-APP PROJECT]\nFiles: index.html"
+        ).prompt()
+
+        #expect(prompt.contains("MINI-APP PROJECT"))
+        #expect(prompt.hasSuffix("[USER REQUEST]\nПоменяй кнопку"))
+
+        let project = try #require(prompt.range(of: "MINI-APP PROJECT"))
+        let question = try #require(prompt.range(of: "[USER REQUEST]"))
+        #expect(project.lowerBound < question.lowerBound)
+    }
+
     @Test func externalPageGoesBeforeTheQuestion() {
         let prompt = PromptComposition.Turn(text: "Что на странице?")
             .prompt(externalLink: .page("текст страницы"))
@@ -134,7 +148,8 @@ struct PromptCompositionTests {
             attachments: [attachment],
             toolsEnabled: true,
             imageCount: 1,
-            externalPage: "страница")
+            externalPage: "страница",
+            projectContext: "[MINI-APP PROJECT]\nindex.html")
 
         #expect(breakdown.parts.map(\.layer) == PromptComposition.Layer.allCases)
         #expect(breakdown.parts.count == PromptComposition.Layer.allCases.count)
@@ -144,6 +159,7 @@ struct PromptCompositionTests {
         }
 
         #expect(breakdown.tokens(for: .images) == PromptComposition.tokensPerImage)
+        #expect(breakdown.tokens(for: .miniAppProject) > 0)
         #expect(!breakdown.fits)
         #expect(breakdown.overflowTokens == breakdown.promptTokens)
         #expect(breakdown.report.contains("toolSchemas"))

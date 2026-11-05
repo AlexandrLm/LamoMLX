@@ -39,6 +39,8 @@ nonisolated enum PromptComposition {
         case attachments
         /// Automatically read first link from the user message.
         case externalPage
+        /// Virtual mini-app folder and the format for returning file edits.
+        case miniAppProject
         /// The text the user typed for this turn; always last in the turn.
         case userMessage
         /// Vision tokens for attached images and rendered PDF pages.
@@ -53,6 +55,7 @@ nonisolated enum PromptComposition {
             case .userMessage: String(localized: "Сообщение")
             case .attachments: String(localized: "Вложения")
             case .externalPage: String(localized: "Прочитанная ссылка")
+            case .miniAppProject: String(localized: "Мини-приложение")
             case .images: String(localized: "Изображения")
             }
         }
@@ -201,13 +204,17 @@ nonisolated enum PromptComposition {
     struct Turn: Sendable {
         let text: String
         let attachments: [ChatAttachment]
+        /// Current mini-app files and the file-editing contract.
+        let projectContext: String?
 
         init(
             text: String,
-            attachments: [ChatAttachment] = []
+            attachments: [ChatAttachment] = [],
+            projectContext: String? = nil
         ) {
             self.text = text
             self.attachments = attachments
+            self.projectContext = projectContext
         }
 
         /// Attachments and the automatically read page come first, then an
@@ -228,6 +235,12 @@ nonisolated enum PromptComposition {
 
             if let externalLink {
                 blocks.append(externalLink.block)
+            }
+
+            if let projectContext,
+                !projectContext.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            {
+                blocks.append(projectContext)
             }
 
             let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -299,7 +312,8 @@ nonisolated enum PromptComposition {
         attachments: [ChatAttachment] = [],
         toolsEnabled: Bool = true,
         imageCount: Int = 0,
-        externalPage: String? = nil
+        externalPage: String? = nil,
+        projectContext: String? = nil
     ) -> Breakdown {
         var parts: [Part] = [
             part(.systemInstructions, instructions(settings) ?? ""),
@@ -312,6 +326,7 @@ nonisolated enum PromptComposition {
                 attachments.compactMap(ChatAttachmentPrompt.block(for:))
                     .joined(separator: "\n\n")),
             part(.externalPage, externalPage ?? ""),
+            part(.miniAppProject, projectContext ?? ""),
             part(.userMessage, prompt),
         ]
 

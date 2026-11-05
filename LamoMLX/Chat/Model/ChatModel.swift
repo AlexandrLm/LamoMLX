@@ -135,6 +135,10 @@ final class ChatModel {
     /// `messages`; a launch always begins with a fresh, unsaved chat.
     var conversations: [StoredConversation] = []
     var currentConversationID: UUID?
+    /// Virtual mini-app folder for the open chat. It survives turns and is
+    /// saved with the conversation, while individual files can be replaced
+    /// without touching the rest of the project.
+    var miniAppProject: MiniAppProject?
 
     init(
         engine: (any InferenceEngineProtocol)? = nil,

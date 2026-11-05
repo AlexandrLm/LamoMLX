@@ -60,4 +60,30 @@ extension MarkdownParser {
         guard run.count >= fence.count else { return false }
         return line.dropFirst(run.count).trimmingCharacters(in: .whitespaces).isEmpty
     }
+
+    /// Reads `path="src/app.js"` (or `file=`) from a fence info line. The value
+    /// may be double-quoted, single-quoted or unquoted.
+    static func filePath(in info: String) -> String? {
+        let pattern = #"(?:^|\s)(?:path|file)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s]+))"#
+        guard
+            let regex = try? NSRegularExpression(
+                pattern: pattern,
+                options: [.caseInsensitive])
+        else { return nil }
+
+        let fullRange = NSRange(info.startIndex..<info.endIndex, in: info)
+        guard let match = regex.firstMatch(in: info, range: fullRange) else {
+            return nil
+        }
+
+        for group in 1...3 {
+            guard let range = Range(match.range(at: group), in: info) else {
+                continue
+            }
+            let value = String(info[range]).trimmingCharacters(in: .whitespaces)
+            if !value.isEmpty { return value }
+        }
+
+        return nil
+    }
 }
