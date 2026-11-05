@@ -38,6 +38,24 @@ struct DotMatrixText: View {
         self.layout = DotMatrixFont.layout(text, dotSize: dotSize, spacing: spacing)
     }
 
+    /// Draws a prebuilt layout, for marks that are not spelled from the display
+    /// face. `text` only names the shape for accessibility.
+    init(
+        text: String,
+        layout: DotMatrixLayout,
+        dotSize: CGFloat = 4,
+        spacing: CGFloat = 3,
+        color: Color = LAMColor.textPrimary,
+        animates: Bool = false
+    ) {
+        self.text = text
+        self.dotSize = dotSize
+        self.spacing = spacing
+        self.color = color
+        self.animates = animates
+        self.layout = layout
+    }
+
     var body: some View {
         let scatterRadius = max(layout.size.width, layout.size.height) * 0.55
         // The cloud starts outside the wordmark, so the canvas is drawn with a
