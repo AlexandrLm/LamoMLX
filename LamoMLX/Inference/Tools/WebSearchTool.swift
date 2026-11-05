@@ -8,7 +8,7 @@ nonisolated enum WebSearchTool {
         let query: String
         /// `day`, `week`, `month` or `year`. Optional for older callers.
         let freshness: String?
-        /// Overrides the configuration-wide safe-search preference.
+        /// Can only turn strict filtering on; the user's setting always wins.
         let safeSearch: Bool?
 
         init(
@@ -132,7 +132,7 @@ nonisolated enum WebSearchTool {
                 extraProperties: ["enum": Freshness.allCases.map(\.rawValue)]),
             .optional(
                 "safeSearch", type: .bool,
-                description: "Enable strict filtering of unsafe content."),
+                description: "Set true to enable strict filtering of unsafe content."),
         ]
     }
 
@@ -177,7 +177,9 @@ nonisolated enum WebSearchTool {
         let freshness = input.freshness.flatMap {
             Freshness(rawValue: $0.lowercased())
         }
-        let safeSearch = input.safeSearch ?? configuration.safeSearch
+        // The model (or a page that tries to steer it) may tighten filtering,
+        // never loosen what the user chose in settings.
+        let safeSearch = configuration.safeSearch || (input.safeSearch ?? false)
         let normalized = Input(
             query: cleaned,
             freshness: freshness?.rawValue,
@@ -190,28 +192,37 @@ nonisolated enum WebSearchTool {
         )
 
         if let cached = await cache.value(for: key) { return cached }
-        if let task = await inFlight.task(for: key) {
-            return try await task.value
-        }
 
-        let id = UUID()
-        let task = Task {
+        // Joining and starting happen in one actor call: two callers that
+        // arrive together cannot both start a request.
+        let (task, ownerID) = await inFlight.joinOrStart(key) {
             try await fetchOutcome(
                 input: normalized,
                 configuration: configuration,
                 freshness: freshness
             )
         }
-        await inFlight.store(task, id: id, for: key)
 
         do {
-            let outcome = try await task.value
-            await cache.store(
-                outcome, for: key, ttl: outcome.hits.isEmpty ? 60 : 300)
-            await inFlight.remove(key, id: id)
+            let outcome = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                // Stop must not wait for the network. Only the caller that
+                // started the request cancels it; a joiner leaving does not
+                // break the others.
+                if ownerID != nil { task.cancel() }
+            }
+
+            if let ownerID {
+                await cache.store(
+                    outcome, for: key, ttl: outcome.hits.isEmpty ? 60 : 300)
+                await inFlight.remove(key, id: ownerID)
+            }
             return outcome
         } catch {
-            await inFlight.remove(key, id: id)
+            if let ownerID {
+                await inFlight.remove(key, id: ownerID)
+            }
             throw error
         }
     }
@@ -227,11 +238,22 @@ nonisolated enum WebSearchTool {
 
         switch configuration.provider {
         case .duckDuckGo:
-            return try await duckDuckGo(
-                input: input,
-                configuration: configuration,
-                freshness: freshness
-            )
+            do {
+                return try await duckDuckGo(
+                    input: input,
+                    configuration: configuration,
+                    freshness: freshness
+                )
+            } catch SearchFailure.blocked {
+                // The user's own SearXNG instance is a safe second choice;
+                // another third-party engine would not be.
+                guard configuration.searXNGURL != nil else { throw SearchFailure.blocked }
+                return try await searXNG(
+                    input: input,
+                    configuration: configuration,
+                    freshness: freshness
+                )
+            }
         case .searXNG:
             return try await searXNG(
                 input: input,
@@ -241,7 +263,28 @@ nonisolated enum WebSearchTool {
         }
     }
 
+    /// After a block, further requests would only prolong it. Fail fast for a
+    /// while so the caller can fall back or tell the user right away.
     private static func duckDuckGo(
+        input: Input,
+        configuration: SearchConfiguration,
+        freshness: Freshness?
+    ) async throws -> SearchOutcome {
+        if await throttle.isDuckDuckGoBlocked() { throw SearchFailure.blocked }
+
+        do {
+            return try await duckDuckGoRequest(
+                input: input,
+                configuration: configuration,
+                freshness: freshness
+            )
+        } catch SearchFailure.blocked {
+            await throttle.noteDuckDuckGoBlocked()
+            throw SearchFailure.blocked
+        }
+    }
+
+    private static func duckDuckGoRequest(
         input: Input,
         configuration: SearchConfiguration,
         freshness: Freshness?
@@ -258,7 +301,7 @@ nonisolated enum WebSearchTool {
         guard !hits.isEmpty else {
             if isChallengePage(html) { throw SearchFailure.blocked }
             return SearchOutcome(
-                text: emptyMessage(for: input.query),
+                text: emptyMessage(for: input.query, freshness: freshness),
                 hits: [],
                 provider: "DuckDuckGo"
             )
@@ -290,7 +333,7 @@ nonisolated enum WebSearchTool {
 
         guard !hits.isEmpty else {
             return SearchOutcome(
-                text: emptyMessage(for: input.query),
+                text: emptyMessage(for: input.query, freshness: freshness),
                 hits: [],
                 provider: "SearXNG"
             )
@@ -310,11 +353,15 @@ nonisolated enum WebSearchTool {
 
     private static func fetchData(_ url: URL) async throws -> Data {
         do {
-            return try await ToolSupport.fetch(url, maxBytes: maxHTMLBytes).0
-        } catch ToolFailure.responseTooLarge {
-            // Some search pages exceed the parser budget. Downloading the
-            // larger capped body is better than failing the whole search.
-            return try await ToolSupport.fetch(url).0
+            do {
+                return try await ToolSupport.fetch(url, maxBytes: maxHTMLBytes).0
+            } catch ToolFailure.responseTooLarge {
+                // Some search pages exceed the parser budget. Downloading the
+                // larger capped body is better than failing the whole search.
+                // The retry sits inside the outer `do`, so its errors are
+                // translated the same way.
+                return try await ToolSupport.fetch(url).0
+            }
         } catch ToolFailure.rateLimited(let retryAfter) {
             throw SearchFailure.rateLimited(retryAfter: retryAfter)
         } catch ToolFailure.httpStatus(let code) where code == 403 {
@@ -409,8 +456,13 @@ nonisolated enum WebSearchTool {
         ].joined(separator: "|")
     }
 
-    private static func emptyMessage(for query: String) -> String {
-        "No results for \"\(query)\"."
+    /// A hint helps a small model retry sensibly instead of giving up or
+    /// repeating the same query.
+    private static func emptyMessage(for query: String, freshness: Freshness?) -> String {
+        let hint = freshness == nil
+            ? "Try different keywords."
+            : "Try again without the freshness filter or with different keywords."
+        return "No results for \"\(query)\". \(hint)"
     }
 
     private static func format(
@@ -653,16 +705,19 @@ private actor SearchInFlight {
     private var tasks: [String: (id: UUID, task: Task<WebSearchTool.SearchOutcome, Error>)] =
         [:]
 
-    func task(for key: String) -> Task<WebSearchTool.SearchOutcome, Error>? {
-        tasks[key]?.task
-    }
-
-    func store(
-        _ task: Task<WebSearchTool.SearchOutcome, Error>,
-        id: UUID,
-        for key: String
-    ) {
+    /// Returns the running task for `key`, or starts one. `ownerID` is `nil`
+    /// for a joiner and set for the caller that started the request.
+    func joinOrStart(
+        _ key: String,
+        make: @escaping @Sendable () async throws -> WebSearchTool.SearchOutcome
+    ) -> (task: Task<WebSearchTool.SearchOutcome, Error>, ownerID: UUID?) {
+        if let running = tasks[key] {
+            return (running.task, nil)
+        }
+        let id = UUID()
+        let task = Task { try await make() }
         tasks[key] = (id, task)
+        return (task, id)
     }
 
     func remove(_ key: String, id: UUID) {
@@ -677,6 +732,17 @@ private actor SearchThrottle {
     private var timestamps: [Date] = []
     private let limit = 30
     private let window: TimeInterval = 60
+    private var duckDuckGoBlockedUntil: Date?
+
+    func isDuckDuckGoBlocked() -> Bool {
+        if let until = duckDuckGoBlockedUntil, until > Date() { return true }
+        duckDuckGoBlockedUntil = nil
+        return false
+    }
+
+    func noteDuckDuckGoBlocked(for interval: TimeInterval = 90) {
+        duckDuckGoBlockedUntil = Date().addingTimeInterval(interval)
+    }
 
     /// Returns the number of seconds to wait, or `nil` when a request is allowed.
     func check() -> TimeInterval? {
