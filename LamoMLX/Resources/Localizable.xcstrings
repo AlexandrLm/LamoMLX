@@ -1,13 +1,35 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
+    "  %@: TTFT %@ с, Decode %@ ток/с · память %@ · загрузка %@ с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "  %@: TTFT %@ s, Decode %@ tok/s · memory %@ · load %@ s"
+          }
+        }
+      }
+    },
     "  ошибка: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : " error: %@"
+          }
+        }
+      }
+    },
+    "  энергия %@ Дж · разброс %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "  energy %@ J · spread %lld%%"
           }
         }
       }
@@ -84,15 +106,15 @@
     },
     "%@ · %@" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
             "value" : "%1$@ · %2$@"
           }
         }
@@ -298,6 +320,16 @@
         }
       }
     },
+    "%@: %lld/%lld · Decode %@ ток/с (p90 %@) · TTFT %@ с (p90 %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %lld/%lld · Decode %@ tok/s (p90 %@) · TTFT %@ s (p90 %@)"
+          }
+        }
+      }
+    },
     "%@: %lld/%lld, %@ ток/с, TTFT %@ с" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -365,6 +397,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld active · %lld queued"
+          }
+        }
+      }
+    },
+    "%lld вариантов" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld variant"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld variants"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld варианта"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld вариантов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld вариант"
+                }
+              }
+            }
           }
         }
       }
@@ -1317,16 +1395,16 @@
     },
     "Suite %@ · temperature 0, top-k 1, контекст %lldK. После заданий: прогрев, %lld замера короткого ответа и %lld — на длинном контексте ~%lld символов." : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Suite %1$@ · temperature 0, top-k 1, контекст %2$lldK. После заданий: прогрев, %3$lld замера короткого ответа и %4$lld — на длинном контексте ~%5$lld символов."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suite %1$@ · temperature 0, top-k 1, context %2$lldK. After the tasks: warm-up, %3$lld short-answer runs and %4$lld long-context runs at ~%5$lld characters."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Suite %1$@ · temperature 0, top-k 1, контекст %2$lldK. После заданий: прогрев, %3$lld замера короткого ответа и %4$lld — на длинном контексте ~%5$lld символов."
           }
         }
       }
@@ -1613,6 +1691,16 @@
         }
       }
     },
+    "Бенчмарк LamoMLX · suite %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LamoMLX benchmark · suite %@ · %@"
+          }
+        }
+      }
+    },
     "Бессрочно" : {
       "localizations" : {
         "en" : {
@@ -1754,6 +1842,7 @@
       }
     },
     "вариант" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1764,6 +1853,7 @@
       }
     },
     "варианта" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1774,6 +1864,7 @@
       }
     },
     "вариантов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2065,16 +2156,16 @@
     },
     "все слова: %@ · не больше %lld слов" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "все слова: %1$@ · не больше %2$lld слов"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "all words: %@ · no more than %lld words"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "все слова: %1$@ · не больше %2$lld слов"
           }
         }
       }
@@ -3493,16 +3584,16 @@
     },
     "Модель %@, %@" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Модель %1$@, %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model %1$@, %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Модель %1$@, %2$@"
           }
         }
       }
@@ -7335,92 +7426,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "%@: %lld/%lld · Decode %@ ток/с (p90 %@) · TTFT %@ с (p90 %@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: %lld/%lld · Decode %@ tok/s (p90 %@) · TTFT %@ s (p90 %@)"
-          }
-        }
-      }
-    },
-    "  %@: TTFT %@ с, Decode %@ ток/с · память %@ · загрузка %@ с" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "  %@: TTFT %@ s, Decode %@ tok/s · memory %@ · load %@ s"
-          }
-        }
-      }
-    },
-    "  энергия %@ Дж · разброс %lld%%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "  energy %@ J · spread %lld%%"
-          }
-        }
-      }
-    },
-    "%lld вариантов" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld variant"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld variants"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld вариант"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld варианта"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld вариантов"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Бенчмарк LamoMLX · suite %@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LamoMLX benchmark · suite %@ · %@"
           }
         }
       }
