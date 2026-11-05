@@ -65,7 +65,7 @@ struct ModelSwitcher: View {
 
         switch model.phase {
         case .downloading(let progress):
-            return "\(Int(progress * 100))%"
+            return progress.formatted(.percent.precision(.fractionLength(0)))
         case .loading:
             return String(localized: "загрузка")
         case .failed:

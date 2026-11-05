@@ -75,7 +75,10 @@ struct ModelFamilyDetailView: View {
             switch model.phase {
             case .downloading(let progress):
                 return SettingsHeroStatus(
-                    label: String(localized: "Скачивание \(Int(progress * 100))%"),
+                    label: String(
+                        localized:
+                            "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
+                    ),
                     tint: LAMColor.textPrimary,
                     isActive: true
                 )
@@ -106,7 +109,10 @@ struct ModelFamilyDetailView: View {
 
         if let progress = downloadingProgress {
             return SettingsHeroStatus(
-                label: String(localized: "Скачивание \(Int(progress * 100))%"),
+                label: String(
+                    localized:
+                        "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
+                ),
                 tint: LAMColor.textPrimary,
                 isActive: true
             )

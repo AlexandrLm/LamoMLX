@@ -169,7 +169,10 @@ struct BenchmarkResultRow: View {
         HStack(spacing: 12) {
             if result.stats.decodeVariability > 0 {
                 Label(
-                    String(localized: "разброс \(Int((result.stats.decodeVariability * 100).rounded()))%"),
+                    String(
+                        localized:
+                            "разброс \(result.stats.decodeVariability.formatted(.percent.precision(.fractionLength(0))))"
+                    ),
                     systemImage: "waveform.path.ecg"
                 )
             }

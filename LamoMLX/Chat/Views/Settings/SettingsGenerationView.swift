@@ -491,7 +491,10 @@ struct SettingsGenerationView: View {
                 Spacer(minLength: 8)
 
                 Text(
-                    String(localized: "\(Int((usedShare * 100).rounded()))% из \(size(physicalMemory))")
+                    String(
+                        localized:
+                            "\(usedShare.formatted(.percent.precision(.fractionLength(0)))) из \(size(physicalMemory))"
+                    )
                 )
                 .font(.system(.footnote, design: .monospaced, weight: .medium))
                 .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textPrimary)

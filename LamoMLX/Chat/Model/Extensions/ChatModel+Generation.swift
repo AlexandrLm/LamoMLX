@@ -216,7 +216,7 @@ extension ChatModel {
             let toolMemory = self.memory
             let historySearch: ConversationHistorySearch? =
                 memoryEnabled && toolMemory.settings.indexHistory
-                ? { query in
+                ? { @Sendable query in
                     await toolMemory.searchHistory(
                         query: query,
                         excluding: memoryConversationID,
@@ -225,7 +225,7 @@ extension ChatModel {
                 : nil
             let memoryWrite: MemoryWriteProvider? =
                 memoryEnabled
-                ? { request in
+                ? { @Sendable request in
                     await toolMemory.proposeToolMemory(
                         request,
                         conversationID: memoryConversationID,

@@ -281,7 +281,7 @@ struct ModelRow: View {
 
     private var percentLabel: String {
         if case .downloading(let progress) = state {
-            return "\(Int(progress * 100))%"
+            return progress.formatted(.percent.precision(.fractionLength(0)))
         }
         return ""
     }

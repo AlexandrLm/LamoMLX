@@ -93,7 +93,9 @@ struct ModelFamilyTile: View {
 
                     Spacer(minLength: 8)
 
-                    Text("\(Int(progress * 100))%")
+                    Text(
+                        progress,
+                        format: .percent.precision(.fractionLength(0)))
                         .font(LAMFont.data(10))
                         .foregroundStyle(LAMColor.textSecondary)
                         .monospacedDigit()

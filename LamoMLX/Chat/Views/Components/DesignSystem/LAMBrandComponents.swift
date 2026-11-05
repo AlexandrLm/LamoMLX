@@ -166,7 +166,11 @@ struct LAMDotMeter: View {
         .animation(.easeOut(duration: 0.3), value: segments)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label ?? String(localized: "Заполнение")))
-        .accessibilityValue(Text("\(Int((filledFraction * 100).rounded()))%"))
+        .accessibilityValue(
+            Text(
+                filledFraction,
+                format: .percent.precision(.fractionLength(0)))
+        )
     }
 
     private var filledFraction: Double {

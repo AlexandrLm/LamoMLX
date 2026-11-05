@@ -36,7 +36,9 @@ struct MemoryModelCard: View {
 
             if let progress = memory.embeddingDownloadProgress {
                 LAMDotMeter(value: progress)
-                Text("\(MetricsFormatter.percent(progress))%")
+                Text(
+                    progress,
+                    format: .percent.precision(.fractionLength(0)))
                     .font(LAMFont.micro(9))
                     .foregroundStyle(LAMColor.textTertiary)
             }

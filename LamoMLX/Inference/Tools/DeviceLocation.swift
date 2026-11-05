@@ -83,8 +83,9 @@ final class DeviceLocation: NSObject, CLLocationManagerDelegate {
         isRequesting = true
         didRequestLocation = false
 
+        let timeout = requestTimeout
         timeoutTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(requestTimeout))
+            try? await Task.sleep(for: .seconds(timeout))
             guard !Task.isCancelled else { return }
             self?.finish(.failure(LocationFailure.unavailable))
         }

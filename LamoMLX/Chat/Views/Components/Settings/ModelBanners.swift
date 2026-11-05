@@ -56,7 +56,9 @@ struct ModelDownloadBanner: View {
                     Spacer(minLength: 8)
 
                     if let progress {
-                        Text("\(Int(progress * 100))%")
+                        Text(
+                            progress,
+                            format: .percent.precision(.fractionLength(0)))
                             .font(LAMFont.data(11))
                             .foregroundStyle(LAMColor.textSecondary)
                             .monospacedDigit()

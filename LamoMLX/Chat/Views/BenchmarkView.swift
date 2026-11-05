@@ -468,7 +468,9 @@ struct BenchmarkView: View {
 
                 Spacer(minLength: 8)
 
-                Text("\(Int(runningProgress * 100))%")
+                Text(
+                    runningProgress,
+                    format: .percent.precision(.fractionLength(0)))
                     .font(LAMFont.data(10))
                     .foregroundStyle(LAMColor.textTertiary)
                     .monospacedDigit()
@@ -488,7 +490,10 @@ struct BenchmarkView: View {
 
     private var runningStatus: String {
         if runner.isLoadingModel {
-            return String(localized: "Загрузка модели… \(Int(runner.modelLoadProgress * 100))%")
+            return String(
+                localized:
+                    "Загрузка модели… \(runner.modelLoadProgress.formatted(.percent.precision(.fractionLength(0))))"
+            )
         }
         if runner.currentCaseTitle.isEmpty {
             return runner.currentStage.isEmpty
@@ -569,9 +574,10 @@ struct BenchmarkView: View {
             if let energy = stats.energyJoules {
                 lines.append(
                     String(
-                        format: String(localized: "  энергия %@ Дж · разброс %lld%%"),
+                        format: String(localized: "  энергия %@ Дж · разброс %@"),
                         energy.formatted(.number.precision(.fractionLength(1))),
-                        Int64((stats.decodeVariability * 100).rounded())
+                        stats.decodeVariability.formatted(
+                            .percent.precision(.fractionLength(0)))
                     )
                 )
             }

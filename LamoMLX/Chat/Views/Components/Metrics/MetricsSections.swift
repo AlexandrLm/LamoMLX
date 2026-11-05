@@ -144,7 +144,9 @@ struct MetricsHeaderCard: View {
 
                 Spacer(minLength: 8)
 
-                Text("\(stats.contextPercent)%")
+                Text(
+                    stats.contextFraction,
+                    format: .percent.precision(.fractionLength(0)))
                     .font(.system(.title2, design: .monospaced, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
                     .monospacedDigit()

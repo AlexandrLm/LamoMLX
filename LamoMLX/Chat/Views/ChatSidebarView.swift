@@ -120,7 +120,10 @@ struct ChatSidebarView: View {
         case .idle:
             return String(localized: "ожидание")
         case .downloading(let progress):
-            return String(localized: "загрузка \(Int(progress * 100))%")
+            return String(
+                localized:
+                    "загрузка \(progress.formatted(.percent.precision(.fractionLength(0))))"
+            )
         case .loading:
             return String(localized: "загрузка")
         case .failed:

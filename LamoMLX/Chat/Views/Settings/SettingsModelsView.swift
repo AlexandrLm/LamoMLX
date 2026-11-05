@@ -98,7 +98,10 @@ struct SettingsModelsView: View {
 
         switch model.phase {
         case .downloading(let progress):
-            return String(localized: "Скачивание \(Int(progress * 100))%")
+            return String(
+                localized:
+                    "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
+            )
         case .loading:
             return String(localized: "Загрузка")
         case .failed:
