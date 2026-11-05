@@ -54,16 +54,29 @@ struct MemoryListView: View {
         SettingsCard(
             title: String(localized: "Поиск"),
             icon: "magnifyingglass",
-            subtitle: String(localized: "\(items.count) найдено")
+            subtitle: items.isEmpty
+                ? nil
+                : String(localized: "Показано: \(items.count)")
         ) {
             TextField(String(localized: "Фраза из воспоминания"), text: $query)
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
 
-            Text(String(localized: "Поиск по ключевым словам. Смысловой поиск доступен инструменту в чате."))
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .padding(.top, 1)
+
+                Text(
+                    String(
+                        localized: "Поиск по ключевым словам. Смысловой поиск доступен инструменту в чате."
+                    )
+                )
                 .font(LAMFont.micro(9))
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+            }
 
             Picker(String(localized: "Тип"), selection: $kind) {
                 Text(String(localized: "Все типы")).tag(MemoryKind?.none)
@@ -95,12 +108,7 @@ struct MemoryListView: View {
             }
         } else if items.isEmpty {
             CardSurface {
-                MemoryEmptyState(
-                    title: String(localized: "Пока пусто"),
-                    message: query.isEmpty
-                        ? String(localized: "Память заполняется автоматически после успешных ответов.")
-                        : String(localized: "По этому запросу ничего не найдено.")
-                )
+                MemoryEmptyState(title: emptyTitle, message: emptyMessage)
             }
         } else {
             CardSurface {
@@ -145,6 +153,30 @@ struct MemoryListView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var emptyTitle: String {
+        if !trimmedQuery.isEmpty { return String(localized: "Ничего не найдено") }
+        if filter == .review { return String(localized: "Всё проверено") }
+        return String(localized: "Пока пусто")
+    }
+
+    private var emptyMessage: String {
+        if !trimmedQuery.isEmpty {
+            return String(localized: "По этому запросу ничего не найдено.")
+        }
+        switch filter {
+        case .pinned:
+            return String(localized: "Закрепите важное в карточке воспоминания.")
+        case .review:
+            return String(localized: "Спорных воспоминаний нет.")
+        case .active, .all:
+            return String(localized: "Память заполняется автоматически после успешных ответов.")
         }
     }
 

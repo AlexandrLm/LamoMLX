@@ -156,7 +156,10 @@ struct SettingsView: View {
     private var memorySubtitle: String {
         let memory = model.memory
         guard memory.isAvailable else { return String(localized: "Недоступна") }
-        return String(localized: "\(memory.stats.active) фактов · \(memory.stats.chunks) фрагментов")
+        return String(
+            localized:
+                "Фактов: \(memory.stats.active) · фрагментов: \(memory.stats.chunks)"
+        )
     }
 
     private var toolsMenu: some View {

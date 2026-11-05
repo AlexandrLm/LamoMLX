@@ -8,7 +8,8 @@ struct MemoryPrivacyView: View {
     private var memory: MemoryController { model.memory }
 
     private var hasData: Bool {
-        memory.stats.total > 0 || memory.stats.chunks > 0 || memory.stats.pendingJobs > 0
+        memory.stats.total > 0 || memory.stats.chunks > 0
+            || memory.stats.pendingJobs > 0 || memory.stats.failedJobs > 0
     }
 
     var body: some View {
@@ -56,7 +57,7 @@ struct MemoryPrivacyView: View {
         ) {
             Text(
                 String(
-                    localized: "Будет удалено \(memory.stats.total) воспоминаний, \(memory.stats.chunks) фрагментов диалогов, \(memory.stats.pendingJobs) задач в очереди и векторы. История чатов останется."
+                    localized: "Будет удалено \(memory.stats.total) воспоминаний, \(memory.stats.chunks) фрагментов диалогов, \(memory.stats.pendingJobs + memory.stats.failedJobs) задач памяти и векторы. История чатов останется."
                 )
             )
             .font(LAMFont.mono(10.5))

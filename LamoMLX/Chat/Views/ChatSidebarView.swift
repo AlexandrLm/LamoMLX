@@ -245,7 +245,7 @@ struct ChatSidebarView: View {
                 .foregroundStyle(isSearchFocused ? LAMColor.accent : LAMColor.textTertiary)
 
             TextField(
-                "",
+                "Поиск по чатам",
                 text: $query,
                 prompt: Text("Поиск по чатам").foregroundStyle(LAMColor.textTertiary)
             )

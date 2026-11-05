@@ -110,6 +110,13 @@ struct MemoryDetailView: View {
                             systemImage: "checkmark.circle")
                             .font(LAMFont.label(12))
                             .foregroundStyle(LAMColor.accent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(LAMColor.accent.opacity(0.10), in: Capsule())
+                            .overlay(
+                                Capsule().strokeBorder(
+                                    LAMColor.accent.opacity(0.28), lineWidth: 0.75)
+                            )
                     }
                     .buttonStyle(.plain)
                 }
@@ -161,7 +168,9 @@ struct MemoryDetailView: View {
                 .background(LAMColor.signal, in: RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
-            .disabled(isSaving || draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(!canSave)
+            .opacity(canSave ? 1 : 0.45)
+            .animation(.easeOut(duration: 0.12), value: canSave)
 
             Button(role: .destructive) {
                 showsDelete = true
@@ -172,6 +181,8 @@ struct MemoryDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
+            .disabled(isSaving)
+            .opacity(isSaving ? 0.45 : 1)
         }
     }
 
@@ -190,6 +201,11 @@ struct MemoryDetailView: View {
             Slider(value: value, in: 0...1)
                 .tint(tint)
         }
+    }
+
+    private var canSave: Bool {
+        !isSaving
+            && !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func save() async {

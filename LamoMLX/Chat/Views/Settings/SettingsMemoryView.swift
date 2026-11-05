@@ -102,7 +102,7 @@ struct SettingsMemoryView: View {
             HStack(spacing: 12) {
                 metric(String(localized: "Фрагментов"), memory.stats.chunks)
                 metric(String(localized: "Чатов"), memory.stats.indexedConversations)
-                metric(String(localized: "Воспоминания"), memory.stats.total)
+                metric(String(localized: "Всего"), memory.stats.total)
             }
 
             Text(String(localized: "Размер базы: \(MetricsFormatter.bytes(Int(memory.stats.databaseBytes)))"))
@@ -110,11 +110,12 @@ struct SettingsMemoryView: View {
                 .foregroundStyle(LAMColor.textTertiary)
 
             if memory.stats.failedJobs > 0 {
-                Text(
+                Label(
                     String(
                         localized:
                             "Не удалось обработать \(memory.stats.failedJobs) задач памяти."
-                    ))
+                    ),
+                    systemImage: "exclamationmark.triangle")
                     .font(LAMFont.micro(9))
                     .foregroundStyle(LAMColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
