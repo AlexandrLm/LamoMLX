@@ -191,31 +191,18 @@ actor InferenceEngine: InferenceEngineProtocol {
     nonisolated func stream(
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(prompt: prompt, images: images, toolContext: nil)
-    }
-
-    nonisolated func stream(
-        prompt: String,
-        images: [Data],
-        toolContext: AgentToolContext?
-    ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(
-            turn: PromptComposition.Turn(text: prompt),
-            images: images,
-            toolContext: toolContext)
+        stream(turn: PromptComposition.Turn(text: prompt), images: images)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
-        images: [Data],
-        toolContext: AgentToolContext?
+        images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
                     turn: turn,
                     images: images,
-                    toolContext: toolContext,
                     into: continuation)
             }
             continuation.onTermination = { @Sendable _ in
@@ -227,7 +214,6 @@ actor InferenceEngine: InferenceEngineProtocol {
     private func generate(
         turn: PromptComposition.Turn,
         images: [Data],
-        toolContext: AgentToolContext?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
         // Wait for a previous stream that is still unwinding instead of racing
@@ -244,18 +230,7 @@ actor InferenceEngine: InferenceEngineProtocol {
 
         isGenerating = true
 
-        let toolBudget = AgentToolBudget(
-            total: 10,
-            perTool: [
-                AgentToolName.webSearch.rawValue: 4,
-                AgentToolName.openLink.rawValue: 4,
-                AgentToolName.weather.rawValue: 2,
-                AgentToolName.queryOwnHistory.rawValue: 4,
-                AgentToolName.memoryWrite.rawValue: 2,
-                AgentToolName.discoverSkills.rawValue: 2,
-                AgentToolName.loadSkill.rawValue: 2,
-            ]
-        )
+        let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
         let searchConfig = searchConfiguration
         session.tools = PromptComposition.toolSchemas(enabled: toolsEnabled)
@@ -355,8 +330,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                 do {
                     let result = try await AgentTools.execute(
                         call,
-                        configuration: searchConfig,
-                        context: toolContext)
+                        configuration: searchConfig)
                     AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
                     await loopGuard.record(signature, result: result)
                     let finishedDetail = result.detailSuffix.map {

@@ -80,12 +80,12 @@ struct PromptCompositionTests {
 
     @Test func toolSchemasAreOnlyIncludedWhenToolsAreOn() {
         #expect(PromptComposition.toolSchemas(enabled: false).isEmpty)
-        #expect(PromptComposition.toolSchemas(enabled: true).count == 7)
+        #expect(PromptComposition.toolSchemas(enabled: true).count == 3)
         #expect(PromptComposition.toolSchemaText(enabled: false).isEmpty)
 
         let text = PromptComposition.toolSchemaText(enabled: true)
         #expect(text.contains(AgentToolName.webSearch.rawValue))
-        #expect(text.contains(AgentToolName.loadSkill.rawValue))
+        #expect(text.contains(AgentToolName.openLink.rawValue))
     }
 
     @Test func historyReplaysTextAndSources() {

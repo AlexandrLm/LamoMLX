@@ -28,21 +28,12 @@ protocol InferenceEngineProtocol: Sendable {
         prompt: String, images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
-    /// The same stream with local providers for history and memory tools.
-    /// Engines that do not support them fall back to the provider-less overload.
-    nonisolated func stream(
-        prompt: String,
-        images: [Data],
-        toolContext: AgentToolContext?
-    ) -> AsyncThrowingStream<InferenceEvent, Error>
-
     /// A structured user turn. The engine can place memory, attachments and an
     /// automatically read page before the question instead of appending them
     /// after it. Test doubles fall back to the plain prompt overload.
     nonisolated func stream(
         turn: PromptComposition.Turn,
-        images: [Data],
-        toolContext: AgentToolContext?
+        images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
     /// Runs a single utility completion on the loaded weights, outside the
@@ -77,19 +68,10 @@ extension InferenceEngineProtocol {
     func setSearchConfiguration(_ configuration: SearchConfiguration) async {}
 
     nonisolated func stream(
-        prompt: String,
-        images: [Data],
-        toolContext: AgentToolContext?
-    ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(prompt: prompt, images: images)
-    }
-
-    nonisolated func stream(
         turn: PromptComposition.Turn,
-        images: [Data],
-        toolContext: AgentToolContext?
+        images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(prompt: turn.prompt(), images: images, toolContext: toolContext)
+        stream(prompt: turn.prompt(), images: images)
     }
 
     /// Text-only convenience used by benchmarks and smoke tests.

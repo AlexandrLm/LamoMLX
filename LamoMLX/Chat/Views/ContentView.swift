@@ -93,6 +93,7 @@ struct ContentView: View {
             }
             .modelAlerts(model)
             .memoryDialogs(model)
+
             #if os(iOS)
                 .onReceive(
                     NotificationCenter.default.publisher(
@@ -201,10 +202,6 @@ struct ContentView: View {
                 setSidebar(false)
                 present(.settings(opensModels: false))
             },
-            onOpenMetrics: {
-                setSidebar(false)
-                present(.metrics)
-            },
             onClose: { setSidebar(false) }
         )
     }
@@ -276,6 +273,10 @@ struct ContentView: View {
             "chat"
         }
     }
+
+    // MARK: - Local tool picker
+
+
 
     // MARK: - Actions
 

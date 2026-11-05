@@ -8,7 +8,6 @@ struct ChatSidebarView: View {
     let onNewChat: () -> Void
     let onOpenConversation: (UUID) -> Void
     let onOpenSettings: () -> Void
-    let onOpenMetrics: () -> Void
     let onClose: () -> Void
 
     @State private var query = ""
@@ -18,6 +17,8 @@ struct ChatSidebarView: View {
     @State private var pendingDeletion: StoredConversation?
     @State private var showsDeleteConfirmation = false
     @FocusState private var isSearchFocused: Bool
+    /// Плавающий поиск раскрыт в строку ввода; свёрнутый — круглая кнопка.
+    @State private var isSearching = false
 
     private var chipShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
@@ -31,7 +32,6 @@ struct ChatSidebarView: View {
             header
             actions
             chatList(groups)
-            footer
         }
         #if os(iOS)
             .background {
@@ -141,54 +141,107 @@ struct ChatSidebarView: View {
         return false
     }
 
-    // MARK: - Search + new chat
+    // MARK: - Top controls
 
+    /// Слева настройки, справа зелёная кнопка нового чата.
     private var actions: some View {
-        SidebarGlassGroup(spacing: 8) {
-            VStack(spacing: 8) {
+        SidebarGlassGroup(spacing: 10) {
+            HStack(spacing: 10) {
+                settingsButton
                 newChatButton
-                searchField
             }
         }
         .padding(.horizontal, 14)
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
+    }
+
+    private var settingsButton: some View {
+        Button(action: onOpenSettings) {
+            Image(systemName: "gearshape")
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(LAMColor.textPrimary)
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .sidebarGlass(in: Circle(), interactive: true)
+        .accessibilityLabel(String(localized: "Настройки"))
     }
 
     private var newChatButton: some View {
         Button(action: onNewChat) {
-            HStack(spacing: 9) {
+            HStack(spacing: 8) {
                 Image(systemName: "square.and.pencil")
-                    .font(.system(size: 13, weight: .medium))
-                    .frame(width: 18)
+                    .font(.system(size: 14, weight: .semibold))
 
                 Text("Новый чат")
-                    .font(LAMFont.body(14))
-
-                Spacer(minLength: 8)
-
-                #if os(macOS)
-                    Text("⌘N")
-                        .font(LAMFont.micro(9))
-                        .foregroundStyle(LAMColor.textTertiary)
-                #endif
+                    .font(LAMFont.label(14))
             }
-            .foregroundStyle(LAMColor.textPrimary)
-            .padding(.horizontal, 14)
-            .frame(height: 44)
-            .contentShape(chipShape)
+            .foregroundStyle(LAMColor.onSignal)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .sidebarGlass(in: chipShape, tint: LAMColor.accent.opacity(0.28), interactive: true)
+        .sidebarGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
         .disabled(model.isBusy)
         .opacity(model.isBusy ? 0.4 : 1)
         .animation(.easeOut(duration: 0.2), value: model.isBusy)
         .accessibilityLabel(String(localized: "Новый чат"))
     }
 
+    // MARK: - Floating search
+
+    /// Круглая стеклянная кнопка внизу справа. По нажатию растягивается в
+    /// строку поиска; пустой запрос и потеря фокуса сворачивают её обратно.
+    /// Лежит в нижнем `safeAreaInset`, поэтому поднимается над клавиатурой, а
+    /// последние чаты можно прокрутить выше неё.
+    private var floatingSearch: some View {
+        SidebarGlassGroup(spacing: 8) {
+            Group {
+                if isSearching {
+                    searchField
+                        .transition(.opacity)
+                } else {
+                    Button {
+                        withAnimation(.snappy(duration: 0.28)) { isSearching = true }
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(LAMColor.textPrimary)
+                            .frame(width: 50, height: 50)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .transition(.opacity)
+                    .accessibilityLabel(String(localized: "Поиск по чатам"))
+                }
+            }
+            .frame(height: 50)
+            .frame(maxWidth: isSearching ? .infinity : 50)
+            .sidebarGlass(in: Capsule(), interactive: !isSearching)
+            .shadow(color: .black.opacity(0.18), radius: 14, x: 0, y: 6)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .animation(.snappy(duration: 0.28), value: isSearching)
+        .onChange(of: isSearching) { _, searching in
+            if searching { isSearchFocused = true }
+        }
+        .onChange(of: isSearchFocused) { _, focused in
+            // Фокус ушёл, а запроса нет: сворачиваем обратно в кнопку.
+            if !focused, query.isEmpty, isSearching {
+                withAnimation(.snappy(duration: 0.28)) { isSearching = false }
+            }
+        }
+    }
+
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(isSearchFocused ? LAMColor.accent : LAMColor.textTertiary)
 
             TextField(
@@ -197,39 +250,30 @@ struct ChatSidebarView: View {
                 prompt: Text("Поиск по чатам").foregroundStyle(LAMColor.textTertiary)
             )
             .textFieldStyle(.plain)
-            .font(LAMFont.body(13.5))
+            .font(LAMFont.body(15))
             .foregroundStyle(LAMColor.textPrimary)
             .tint(LAMColor.accent)
             .focused($isSearchFocused)
             .autocorrectionDisabled()
             .submitLabel(.search)
+            .onSubmit { isSearchFocused = false }
 
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .frame(width: 22, height: 22)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
-                .accessibilityLabel(String(localized: "Очистить поиск"))
+            Button {
+                query = ""
+                isSearchFocused = false
+                withAnimation(.snappy(duration: 0.28)) { isSearching = false }
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 17))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .frame(width: 30, height: 30)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Закрыть поиск"))
         }
-        .padding(.horizontal, 13)
-        .frame(height: 40)
-        .sidebarGlass(in: chipShape)
-        .overlay(
-            chipShape.strokeBorder(
-                LAMColor.accent.opacity(isSearchFocused ? 0.55 : 0),
-                lineWidth: 1
-            )
-        )
-        .animation(.easeOut(duration: 0.2), value: isSearchFocused)
-        .animation(.snappy(duration: 0.2), value: query.isEmpty)
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
     }
 
     // MARK: - List
@@ -268,7 +312,14 @@ struct ChatSidebarView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .softBottomScrollEdge()
+        // Прокрутка не выходит за рамки списка: без этого строки уезжали под
+        // home-индикатор и в скруглённый угол панели.
+        .clipped()
         .animation(.snappy(duration: 0.25), value: model.conversations.count)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            floatingSearch
+        }
     }
 
     private func groupTitleRow(_ title: String) -> some View {
@@ -341,53 +392,6 @@ struct ChatSidebarView: View {
             }
         #endif
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-    }
-
-    // MARK: - Footer
-
-    private var footer: some View {
-        SidebarGlassGroup(spacing: 8) {
-            HStack(spacing: 8) {
-                footerTile(
-                    String(localized: "Настройки"),
-                    systemImage: "gearshape",
-                    action: onOpenSettings
-                )
-                footerTile(
-                    String(localized: "Показатели"),
-                    systemImage: "gauge.with.dots.needle.67percent",
-                    action: onOpenMetrics
-                )
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
-    }
-
-    private func footerTile(
-        _ title: String,
-        systemImage: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(LAMColor.textSecondary)
-
-                Text(title)
-                    .font(LAMFont.body(12.5))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 42)
-            .contentShape(chipShape)
-        }
-        .buttonStyle(.plain)
-        .sidebarGlass(in: chipShape, interactive: true)
     }
 
     // MARK: - Data
@@ -499,6 +503,18 @@ private struct SidebarGlassGroup<Content: View>: View {
             GlassEffectContainer(spacing: spacing) { content() }
         } else {
             content()
+        }
+    }
+}
+
+private extension View {
+    /// Мягкое затухание списка у нижнего края под плавающим поиском (iOS 26+).
+    @ViewBuilder
+    func softBottomScrollEdge() -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: .bottom)
+        } else {
+            self
         }
     }
 }

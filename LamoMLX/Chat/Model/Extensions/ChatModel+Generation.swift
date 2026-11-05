@@ -105,9 +105,6 @@ extension ChatModel {
         syncing history: [ChatMessage]? = nil
     ) {
         let images = attachments.flatMap(\.images).map(\.data)
-        // The memory tool's provenance points at the user's message, not at
-        // the assistant bubble that is created below.
-        let userMessageID = messages.last?.id
 
         let runID = UUID()
         currentRunID = runID
@@ -211,32 +208,6 @@ extension ChatModel {
                 conversationID: memoryConversationID,
                 enabled: memoryEnabled,
                 contextTokenLimit: self.settings.contextTokens)
-            // The tools receive closures bound to this chat, so the engine
-            // never learns about conversation IDs or the memory database.
-            let toolMemory = self.memory
-            let historySearch: ConversationHistorySearch? =
-                memoryEnabled && toolMemory.settings.indexHistory
-                ? { @Sendable query in
-                    await toolMemory.searchHistory(
-                        query: query,
-                        excluding: memoryConversationID,
-                        limit: 4)
-                  }
-                : nil
-            let memoryWrite: MemoryWriteProvider? =
-                memoryEnabled
-                ? { @Sendable request in
-                    await toolMemory.proposeToolMemory(
-                        request,
-                        conversationID: memoryConversationID,
-                        messageID: userMessageID)
-                  }
-                : nil
-            let toolContext = AgentToolContext(
-                historySearch: historySearch,
-                memoryWrite: memoryWrite,
-                skillDiscovery: self.skills)
-
             // The engine owns the final order: data blocks first, question
             // last. It also scans only this text for an automatic link read.
             let turn = PromptComposition.Turn(
@@ -258,8 +229,7 @@ extension ChatModel {
             do {
                 for try await event in engine.stream(
                     turn: turn,
-                    images: images,
-                    toolContext: toolContext
+                    images: images
                 ) {
                     if Task.isCancelled {
                         wasCancelled = true
