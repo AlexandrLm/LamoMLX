@@ -10,14 +10,14 @@ import SwiftUI
 
 extension View {
     @ViewBuilder
-    func miniAppPreview(isPresented: Binding<Bool>, html: String) -> some View {
+    func miniAppPreview(isPresented: Binding<Bool>, page: String) -> some View {
         #if os(iOS)
             fullScreenCover(isPresented: isPresented) {
-                MiniAppPreview(html: html)
+                MiniAppPreview(page: page)
             }
         #elseif os(macOS)
             sheet(isPresented: isPresented) {
-                MiniAppPreview(html: html)
+                MiniAppPreview(page: page)
             }
         #endif
     }
@@ -30,10 +30,6 @@ struct MiniAppPreview: View {
     let page: String
     @Environment(\.dismiss) private var dismiss
     @State private var reloadToken = 0
-
-    init(html: String) {
-        self.page = MiniAppDocument.page(from: html)
-    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -102,6 +98,56 @@ struct MiniAppPreview: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(LAMColor.surface)
+    }
+}
+
+/// Prompt shown above a set of separate HTML/CSS/JS fences. The whole card is
+/// one tap target; code blocks below remain readable and copyable.
+struct MiniAppLaunchCard: View {
+    let bundle: MiniAppBundle
+    let action: () -> Void
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 11) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(LAMColor.signal)
+
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(LAMColor.onSignal)
+                }
+                .frame(width: 34, height: 34)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Мини-приложение"))
+                        .font(LAMFont.label(13))
+                        .foregroundStyle(LAMColor.textPrimary)
+
+                    Text(verbatim: bundle.summary)
+                        .font(LAMFont.micro(9))
+                        .foregroundStyle(LAMColor.textSecondary)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(LAMColor.textTertiary)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(LAMColor.surface))
+            .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Запустить мини-приложение"))
     }
 }
 

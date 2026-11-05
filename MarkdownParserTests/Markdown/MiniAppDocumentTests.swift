@@ -44,6 +44,31 @@ struct MiniAppDocumentTests {
         #expect(page.contains("<header>Меню</header>"))
     }
 
+    @Test func fullDocumentGetsSeparateStylesAndScripts() throws {
+        let page = MiniAppDocument.page(
+            from: "<html><head><title>App</title></head><body><main>Hi</main></body></html>",
+            styles: ["main { color: red; }"],
+            scripts: ["console.log('ok')"])
+
+        let style = try #require(page.range(of: "main { color: red; }"))
+        let headClose = try #require(page.range(of: "</head>"))
+        #expect(style.lowerBound < headClose.lowerBound)
+
+        let script = try #require(page.range(of: "console.log('ok')"))
+        let bodyClose = try #require(page.range(of: "</body>"))
+        #expect(script.lowerBound < bodyClose.lowerBound)
+        #expect(page.contains("<title>App</title>"))
+    }
+
+    @Test func separateScriptCannotCloseItsTag() {
+        let page = MiniAppDocument.page(
+            from: "<div></div>",
+            scripts: ["const marker = '</script><h1>oops</h1>';"])
+
+        #expect(!page.contains("</script><h1>oops</h1>"))
+        #expect(page.contains("<\\/script><h1>oops</h1>"))
+    }
+
     @Test func onlyCompleteHTMLFencesAreRunnable() {
         #expect(MiniAppDocument.isRunnable(language: "html", code: "<div></div>"))
         #expect(MiniAppDocument.isRunnable(language: "HTML5", code: "<div></div>"))

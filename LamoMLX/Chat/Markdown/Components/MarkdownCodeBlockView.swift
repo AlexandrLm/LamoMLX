@@ -14,6 +14,7 @@ struct MarkdownCodeBlockView: View {
     let code: String
     let compact: Bool
     let isSelectable: Bool
+    var isMiniAppPart = false
 
     @State private var showsMiniApp = false
 
@@ -67,6 +68,7 @@ struct MarkdownCodeBlockView: View {
     /// is complete and the answer has stopped streaming.
     private var isMiniApp: Bool {
         isSelectable
+            && !isMiniAppPart
             && MiniAppDocument.isRunnable(
                 language: normalizedLanguage,
                 code: code)
@@ -112,7 +114,9 @@ struct MarkdownCodeBlockView: View {
         .background(LAMColor.codeSurface)
         .clipShape(shape)
         .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
-        .miniAppPreview(isPresented: $showsMiniApp, html: code)
+        .miniAppPreview(
+            isPresented: $showsMiniApp,
+            page: isMiniApp ? MiniAppDocument.page(from: code) : "")
     }
 
     private var header: some View {

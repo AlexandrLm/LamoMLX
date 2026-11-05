@@ -363,8 +363,9 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = LAM;
+				INFOPLIST_KEY_CFBundleDisplayName = lam;
 				INFOPLIST_KEY_CFBundleName = LAM;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы прикрепить снимок к сообщению.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
@@ -409,8 +410,9 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = LAM;
+				INFOPLIST_KEY_CFBundleDisplayName = lam;
 				INFOPLIST_KEY_CFBundleName = LAM;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы прикрепить снимок к сообщению.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";

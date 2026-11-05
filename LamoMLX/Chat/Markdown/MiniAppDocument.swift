@@ -1,6 +1,6 @@
 import Foundation
 
-/// Turns a model-produced HTML fence into a self-contained document that can
+/// Turns model-produced HTML fences into a self-contained document that can
 /// run inside the app's sandboxed WKWebView.
 ///
 /// The page may use inline CSS, JavaScript, canvas and data URLs, but not
@@ -41,20 +41,85 @@ enum MiniAppDocument {
         return prefix.hasPrefix("<!doctype html") || prefix.hasPrefix("<html")
     }
 
-    static func page(from code: String) -> String {
+    /// Builds one document from the HTML body and any separate CSS/JS fences.
+    /// An HTML block may be a full document or only markup for the body.
+    static func page(
+        from code: String,
+        styles: [String] = [],
+        scripts: [String] = []
+    ) -> String {
         let source = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !source.isEmpty else { return wrapper("") }
+
+        let styleSource = styles
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+
+        let scriptSource = scripts
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+
+        let styleMarkup = styleSource.isEmpty ? "" : styleTag(styleSource)
+        let scriptMarkup = scriptSource.isEmpty ? "" : scriptTag(scriptSource)
+
+        guard !source.isEmpty else {
+            return wrapper(
+                "",
+                styleMarkup: styleMarkup,
+                scriptMarkup: scriptMarkup)
+        }
 
         let hasDocumentTag =
             openingTagRange(named: "html", in: source) != nil
             || openingTagRange(named: "head", in: source) != nil
 
-        guard hasDocumentTag else { return wrapper(source) }
+        guard hasDocumentTag else {
+            return wrapper(
+                source,
+                styleMarkup: styleMarkup,
+                scriptMarkup: scriptMarkup)
+        }
 
         var page = injectingPolicy(into: source)
         if page.range(of: "<!doctype", options: .caseInsensitive) == nil {
             page = "<!doctype html>\n" + page
         }
+
+        if !styleMarkup.isEmpty {
+            if let updated = inserting(
+                styleMarkup,
+                beforeClosingTag: "head",
+                in: page)
+            {
+                page = updated
+            } else if let updated = insertingAfterOpeningTag(
+                named: "head",
+                styleMarkup,
+                in: page)
+            {
+                page = updated
+            }
+        }
+
+        if !scriptMarkup.isEmpty {
+            if let updated = inserting(
+                scriptMarkup,
+                beforeClosingTag: "body",
+                in: page)
+            {
+                page = updated
+            } else if let updated = inserting(
+                scriptMarkup,
+                beforeClosingTag: "html",
+                in: page)
+            {
+                page = updated
+            } else {
+                page += "\n\(scriptMarkup)"
+            }
+        }
+
         return page
     }
 
@@ -82,7 +147,11 @@ enum MiniAppDocument {
         }
         """
 
-    private static func wrapper(_ source: String) -> String {
+    private static func wrapper(
+        _ source: String,
+        styleMarkup: String = "",
+        scriptMarkup: String = ""
+    ) -> String {
         """
         <!doctype html>
         <html>
@@ -91,12 +160,30 @@ enum MiniAppDocument {
         <style>
         \(baseStyles)
         </style>
+        \(styleMarkup)
         </head>
         <body>
         \(source)
+        \(scriptMarkup)
         </body>
         </html>
         """
+    }
+
+    private static func styleTag(_ source: String) -> String {
+        let safe = source.replacingOccurrences(
+            of: "</style",
+            with: "<\\/style",
+            options: .caseInsensitive)
+        return "<style>\n\(safe)\n</style>"
+    }
+
+    private static func scriptTag(_ source: String) -> String {
+        let safe = source.replacingOccurrences(
+            of: "</script",
+            with: "<\\/script",
+            options: .caseInsensitive)
+        return "<script>\n\(safe)\n</script>"
     }
 
     private static func injectingPolicy(into source: String) -> String {
@@ -121,12 +208,61 @@ enum MiniAppDocument {
         return source
     }
 
+    private static func inserting(
+        _ markup: String,
+        beforeClosingTag name: String,
+        in html: String
+    ) -> String? {
+        guard let close = closingTagRange(named: name, in: html)
+        else { return nil }
+
+        return html.replacingCharacters(
+            in: close.lowerBound..<close.lowerBound,
+            with: "\n\(markup)\n")
+    }
+
+    private static func insertingAfterOpeningTag(
+        named name: String,
+        _ markup: String,
+        in html: String
+    ) -> String? {
+        guard let tag = openingTagRange(named: name, in: html),
+            let close = html.range(of: ">", range: tag.upperBound..<html.endIndex)
+        else { return nil }
+
+        let insertion = html.index(after: close.lowerBound)
+        return html.replacingCharacters(
+            in: insertion..<insertion,
+            with: "\n\(markup)")
+    }
+
     /// Finds `<head>` or `<html>` without matching `<header>` or `<htmlfoo>`.
     private static func openingTagRange(
         named name: String,
         in html: String
     ) -> Range<String.Index>? {
-        let needle = "<\(name)"
+        tagRange(
+            needle: "<\(name)",
+            in: html,
+            acceptsFollowing: { $0 == ">" || $0.isWhitespace })
+    }
+
+    /// Finds `</head>` or `</body>` without matching a longer tag name.
+    private static func closingTagRange(
+        named name: String,
+        in html: String
+    ) -> Range<String.Index>? {
+        tagRange(
+            needle: "</\(name)",
+            in: html,
+            acceptsFollowing: { $0 == ">" || $0.isWhitespace })
+    }
+
+    private static func tagRange(
+        needle: String,
+        in html: String,
+        acceptsFollowing: (Character) -> Bool
+    ) -> Range<String.Index>? {
         var searchStart = html.startIndex
 
         while searchStart < html.endIndex,
@@ -140,7 +276,7 @@ enum MiniAppDocument {
             }
 
             let boundary = html[range.upperBound]
-            if boundary == ">" || boundary.isWhitespace {
+            if acceptsFollowing(boundary) {
                 return range
             }
             searchStart = range.upperBound

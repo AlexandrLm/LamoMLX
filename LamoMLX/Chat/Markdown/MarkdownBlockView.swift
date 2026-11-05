@@ -8,6 +8,9 @@ struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let compact: Bool
     let isSelectable: Bool
+    /// A multi-file mini app owns the run action at message level; individual
+    /// HTML blocks must not launch an app without their CSS and JavaScript.
+    var suppressesMiniApp = false
 
     /// How far a bullet sits above the text baseline; scales with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var bulletLift: CGFloat = 5.5
@@ -36,7 +39,8 @@ struct MarkdownBlockView: View {
                 language: language,
                 code: code,
                 compact: compact,
-                isSelectable: isSelectable
+                isSelectable: isSelectable,
+                isMiniAppPart: suppressesMiniApp
             )
 
         case .table(let table):
