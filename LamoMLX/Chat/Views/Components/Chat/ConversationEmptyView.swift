@@ -3,6 +3,8 @@ import SwiftUI
 struct ConversationEmptyView: View {
     var willLoadModel = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             LAMDotField()
@@ -14,7 +16,7 @@ struct ConversationEmptyView: View {
                     dotSize: 5,
                     spacing: 4.4,
                     isLive: willLoadModel,
-                    animates: true
+                    animates: !reduceMotion
                 )
 
                 Text("Intelligence, locally.")
@@ -28,5 +30,9 @@ struct ConversationEmptyView: View {
             .padding(.top, 92)
             .padding(.bottom, 32)
         }
+        // Точечное поле и логотип — декор. VoiceOver читает один понятный
+        // элемент вместо россыпи точек.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Чат пуст. Напишите сообщение, чтобы начать."))
     }
 }

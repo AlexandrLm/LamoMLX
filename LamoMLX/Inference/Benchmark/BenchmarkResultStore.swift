@@ -1,14 +1,16 @@
 import Foundation
 
-/// JSON storage for benchmark results. The full `ModelVariant` is rebuilt from
-/// the static catalog by id, so the file stays small and survives catalog
-/// edits of presentation-only fields.
-struct BenchmarkResultStore {
+/// JSON storage for benchmark measurements. Records are keyed by model and by
+/// device, so running an iPhone benchmark never overwrites Mac numbers and a
+/// repeated run replaces only the model it measured.
+nonisolated struct BenchmarkResultStore {
     private let fileURL: URL
 
     init(fileManager: FileManager = .default) {
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? fileManager.temporaryDirectory
+        let base =
+            fileManager.urls(
+                for: .applicationSupportDirectory, in: .userDomainMask
+            ).first ?? fileManager.temporaryDirectory
         fileURL = base.appendingPathComponent("LamoMLX", isDirectory: true)
             .appendingPathComponent("benchmarks.json")
     }
@@ -17,54 +19,43 @@ struct BenchmarkResultStore {
         fileURL = directory.appendingPathComponent("benchmarks.json")
     }
 
-    func load() -> [BenchmarkResult] {
+    /// Cached measurements for one machine and the current suite version. Old
+    /// suites are ignored because their cases changed.
+    func load(for device: BenchmarkDevice = .current()) -> [BenchmarkResult] {
+        loadRecords()
+            .compactMap(\.result)
+            .filter {
+                $0.suiteVersion == BenchmarkSuite.version
+                    && $0.device.identifier == device.identifier
+            }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Merges the supplied results, replacing records for the same model on the
+    /// same device. Records for other devices and unselected models stay.
+    func save(_ results: [BenchmarkResult]) {
+        var records = loadRecords()
+        let replaced = Set(results.map { "\($0.device.identifier)|\($0.model.id)" })
+        records.removeAll {
+            replaced.contains("\($0.device.identifier)|\($0.modelID)")
+        }
+        records.append(contentsOf: results.map { StoredResult($0) })
+        write(records)
+    }
+
+    private func loadRecords() -> [StoredResult] {
         guard let data = try? Data(contentsOf: fileURL),
             let stored = try? JSONDecoder().decode([StoredResult].self, from: data)
         else { return [] }
-
-        return stored.compactMap { item in
-            // Results from another suite are not comparable.
-            guard item.suiteVersion == BenchmarkSuite.version,
-                let model = ModelCatalog.variants.first(where: { $0.id == item.modelID })
-            else { return nil }
-
-            return BenchmarkResult(
-                model: model,
-                suiteVersion: item.suiteVersion,
-                score: item.score,
-                caseCount: item.caseCount,
-                tokensPerSecond: item.tokensPerSecond,
-                timeToFirstToken: item.timeToFirstToken,
-                loadSeconds: item.loadSeconds,
-                memoryBytes: item.memoryBytes,
-                caseResults: item.cases.compactMap(\.result),
-                error: item.error
-            )
-        }
+        return stored
     }
 
-    func save(_ results: [BenchmarkResult]) {
-        let stored = results.map { result in
-            StoredResult(
-                modelID: result.model.id,
-                suiteVersion: result.suiteVersion,
-                score: result.score,
-                caseCount: result.caseCount,
-                tokensPerSecond: result.tokensPerSecond,
-                timeToFirstToken: result.timeToFirstToken,
-                loadSeconds: result.loadSeconds,
-                memoryBytes: result.memoryBytes,
-                cases: result.caseResults.map(StoredCase.init),
-                error: result.error
-            )
-        }
-
+    private func write(_ records: [StoredResult]) {
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try JSONEncoder().encode(stored).write(to: fileURL, options: .atomic)
+                withIntermediateDirectories: true)
+            try JSONEncoder().encode(records).write(to: fileURL, options: .atomic)
         } catch {
             #if DEBUG
                 print("BENCHMARK: failed to save results: \(error)")
@@ -73,54 +64,44 @@ struct BenchmarkResultStore {
     }
 }
 
+/// On-disk form. The full `ModelVariant` is rebuilt from the static catalog by
+/// id so presentation-only catalog edits do not invalidate measurements.
 private nonisolated struct StoredResult: Codable {
     let modelID: String
     let suiteVersion: String
     let score: Int
     let caseCount: Int
-    let tokensPerSecond: Double
-    let timeToFirstToken: Double
-    let loadSeconds: Double
-    let memoryBytes: Int
-    let cases: [StoredCase]
-    let error: String?
-}
-
-private nonisolated struct StoredCase: Codable {
-    let id: String
-    let title: String
-    let category: String
-    let passed: Bool
-    let answer: String
-    let durationSeconds: Double
-    let timeToFirstToken: Double
-    let tokensPerSecond: Double
+    let stats: BenchmarkStats
+    let cases: [BenchmarkCaseResult]
+    let device: BenchmarkDevice
+    let createdAt: Date
     let error: String?
 
-    init(_ result: BenchmarkCaseResult) {
-        id = result.id
-        title = result.title
-        category = result.category.rawValue
-        passed = result.passed
-        answer = result.answer
-        durationSeconds = result.durationSeconds
-        timeToFirstToken = result.timeToFirstToken
-        tokensPerSecond = result.tokensPerSecond
+    init(_ result: BenchmarkResult) {
+        modelID = result.model.id
+        suiteVersion = result.suiteVersion
+        score = result.score
+        caseCount = result.caseCount
+        stats = result.stats
+        cases = result.caseResults
+        device = result.device
+        createdAt = result.createdAt
         error = result.error
     }
 
-    var result: BenchmarkCaseResult? {
-        guard let category = BenchmarkCategory(rawValue: category) else { return nil }
-        return BenchmarkCaseResult(
-            id: id,
-            title: title,
-            category: category,
-            passed: passed,
-            answer: answer,
-            durationSeconds: durationSeconds,
-            timeToFirstToken: timeToFirstToken,
-            tokensPerSecond: tokensPerSecond,
-            error: error
-        )
+    var result: BenchmarkResult? {
+        guard
+            let model = ModelCatalog.variants.first(where: { $0.id == modelID })
+        else { return nil }
+        return BenchmarkResult(
+            model: model,
+            suiteVersion: suiteVersion,
+            score: score,
+            caseCount: caseCount,
+            stats: stats,
+            caseResults: cases,
+            device: device,
+            createdAt: createdAt,
+            error: error)
     }
 }

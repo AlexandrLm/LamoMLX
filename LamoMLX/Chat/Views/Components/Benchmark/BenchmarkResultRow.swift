@@ -9,7 +9,9 @@ struct BenchmarkResultRow: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             BenchmarkScoreMeter(passed: result.score, total: result.caseCount)
+            categoryScores
             metricsGrid
+            secondaryMetrics
 
             if !result.caseResults.isEmpty {
                 casesDisclosure
@@ -42,6 +44,13 @@ struct BenchmarkResultRow: View {
                 .font(LAMFont.micro(9.5))
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+
+                Text(
+                    "\(result.device.displayName) · \(result.createdAt.formatted(date: .abbreviated, time: .shortened))"
+                )
+                .font(LAMFont.micro(9))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
@@ -67,6 +76,48 @@ struct BenchmarkResultRow: View {
         }
     }
 
+    // MARK: - Categories
+
+    @ViewBuilder
+    private var categoryScores: some View {
+        let scores = result.stats.categoryScores
+        if !scores.isEmpty {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 128), spacing: 6)],
+                alignment: .leading,
+                spacing: 6
+            ) {
+                ForEach(scores) { score in
+                    HStack(spacing: 4) {
+                        Text(score.category.title)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+
+                        Spacer(minLength: 4)
+
+                        Text("\(score.passed)/\(score.total)")
+                            .monospacedDigit()
+                            .foregroundStyle(
+                                score.passed == score.total
+                                    ? LAMColor.textPrimary : LAMColor.warning
+                            )
+                    }
+                    .font(LAMFont.micro(9))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(LAMColor.surfaceMuted)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .strokeBorder(LAMColor.border, lineWidth: 0.75)
+                    )
+                }
+            }
+        }
+    }
+
     // MARK: - Metrics
 
     private var metricsGrid: some View {
@@ -77,35 +128,72 @@ struct BenchmarkResultRow: View {
         ) {
             statTile(
                 icon: "speedometer",
-                title: String(localized: "Скорость"),
-                value: result.tokensPerSecond.formatted(
-                    .number.precision(.fractionLength(1))
-                ),
+                title: String(localized: "Decode"),
+                value: value(result.stats.decodeTokensPerSecondMedian),
                 unit: String(localized: "ток/с")
             )
             statTile(
                 icon: "timer",
                 title: "TTFT",
-                value: result.timeToFirstToken.formatted(
-                    .number.precision(.fractionLength(1))
-                ),
+                value: value(result.stats.timeToFirstTokenMedian, digits: 2),
                 unit: String(localized: "с")
+            )
+            statTile(
+                icon: "timer.circle",
+                title: "TTFT p90",
+                value: value(result.stats.timeToFirstTokenP90, digits: 2),
+                unit: String(localized: "с")
+            )
+            statTile(
+                icon: "text.alignleft",
+                title: String(localized: "Контекст"),
+                value: value(result.stats.longContextTimeToFirstToken, digits: 2),
+                unit: String(localized: "с TTFT")
             )
             statTile(
                 icon: "arrow.down",
                 title: String(localized: "Загрузка"),
-                value: result.loadSeconds.formatted(
-                    .number.precision(.fractionLength(1))
-                ),
+                value: value(result.stats.loadSeconds),
                 unit: String(localized: "с")
             )
             statTile(
                 icon: "memorychip",
                 title: "MLX",
-                value: size(result.memoryBytes),
+                value: size(result.stats.peakMemoryBytes),
                 unit: nil
             )
         }
+    }
+
+    private var secondaryMetrics: some View {
+        HStack(spacing: 12) {
+            if result.stats.decodeVariability > 0 {
+                Label(
+                    String(localized: "разброс \(Int((result.stats.decodeVariability * 100).rounded()))%"),
+                    systemImage: "waveform.path.ecg"
+                )
+            }
+
+            if let energy = result.stats.energyJoules {
+                Label(
+                    String(localized: "\(energy.formatted(.number.precision(.fractionLength(1)))) Дж"),
+                    systemImage: "bolt"
+                )
+            }
+
+            if result.stats.longContextCharacters > 0 {
+                Label(
+                    String(localized: "контекст \(result.stats.longContextCharacters) символов"),
+                    systemImage: "doc.text"
+                )
+            }
+
+            Spacer(minLength: 0)
+        }
+        .font(LAMFont.micro(9))
+        .foregroundStyle(LAMColor.textTertiary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 
     private func statTile(
@@ -188,6 +276,11 @@ struct BenchmarkResultRow: View {
         let ratio = Double(result.score) / Double(max(result.caseCount, 1))
         if ratio >= 0.5 { return LAMColor.textPrimary }
         return LAMColor.danger
+    }
+
+    private func value(_ number: Double, digits: Int = 1) -> String {
+        guard number > 0 else { return "—" }
+        return number.formatted(.number.precision(.fractionLength(digits)))
     }
 
     private func size(_ bytes: Int) -> String {

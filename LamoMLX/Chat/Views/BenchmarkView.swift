@@ -7,8 +7,12 @@ struct BenchmarkView: View {
     let model: ChatModel
     let library: ModelLibrary
 
-    @State private var runner = BenchmarkRunner()
+    @State private var runner = BenchmarkRunner(
+        resultStore: BenchmarkResultStore())
     @State private var selectedIDs: Set<String> = []
+    /// Saved measurements are reused by default; the user can opt out when
+    /// they want a fresh thermal run.
+    @State private var skipMeasured = true
     @State private var showsUnloadConfirmation = false
 
     var body: some View {
@@ -41,7 +45,7 @@ struct BenchmarkView: View {
                 Task {
                     await model.releaseModel()
                     guard !model.isReady else { return }
-                    runner.start(models: selectedModels)
+                    runner.start(models: modelsToRun)
                 }
             }
             Button(String(localized: "Отмена"), role: .cancel) {}
@@ -70,7 +74,7 @@ struct BenchmarkView: View {
                 .fixedSize()
             LAMTag(text: String(localized: "\(BenchmarkSuite.cases.count) заданий"))
                 .fixedSize()
-            LAMTag(text: "temperature 0")
+            LAMTag(text: String(localized: "\(BenchmarkSuite.speedRuns)× скорость"))
                 .fixedSize()
         }
     }
@@ -83,6 +87,16 @@ struct BenchmarkView: View {
 
     private var selectedModels: [ModelVariant] {
         downloadedModels.filter { selectedIDs.contains($0.id) }
+    }
+
+    /// Models that actually need a run. With `skipMeasured` on, a checkpoint
+    /// measured earlier on this device is not loaded again just to reproduce
+    /// the same numbers.
+    private var modelsToRun: [ModelVariant] {
+        guard skipMeasured else { return selectedModels }
+        return selectedModels.filter {
+            runner.cachedResult(for: $0.id) == nil
+        }
     }
 
     private var allSelected: Bool {
@@ -176,6 +190,10 @@ struct BenchmarkView: View {
                         if variant.id == model.variant.id {
                             activeBadge
                         }
+
+                        if runner.cachedResult(for: variant.id) != nil {
+                            measuredBadge
+                        }
                     }
 
                     Text(
@@ -252,6 +270,18 @@ struct BenchmarkView: View {
             .fixedSize()
     }
 
+    private var measuredBadge: some View {
+        Text(String(localized: "Измерена"))
+            .font(.system(size: 8, weight: .medium, design: .monospaced))
+            .tracking(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(LAMColor.signal)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .overlay(Capsule().strokeBorder(LAMColor.signal.opacity(0.4), lineWidth: 0.75))
+            .fixedSize()
+    }
+
     private func toggle(_ variant: ModelVariant) {
         if selectedIDs.contains(variant.id) {
             selectedIDs.remove(variant.id)
@@ -268,7 +298,7 @@ struct BenchmarkView: View {
             icon: "list.number",
             subtitle: String(localized: "\(BenchmarkSuite.cases.count) · одинаковы для всех"),
             footer:
-                String(localized: "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K, до \(BenchmarkSuite.settings.maxTokens) токенов.")
+                String(localized: "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K. После заданий: прогрев, \(BenchmarkSuite.speedRuns) замера короткого ответа и \(BenchmarkSuite.longContextRuns) — на длинном контексте ~\(BenchmarkSuite.longContextCharacters) символов.")
         ) {
             VStack(spacing: 0) {
                 ForEach(Array(BenchmarkSuite.cases.enumerated()), id: \.element.id) {
@@ -365,6 +395,20 @@ struct BenchmarkView: View {
                 Spacer(minLength: 0)
             }
 
+            Toggle(isOn: $skipMeasured) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Не повторять уже измеренные"))
+                        .font(LAMFont.label(12))
+                        .foregroundStyle(LAMColor.textPrimary)
+
+                    Text(String(localized: "Сохранённые результаты подставятся в сравнение."))
+                        .font(LAMFont.mono(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
+                }
+            }
+            .tint(LAMColor.signal)
+            .disabled(runner.isRunning)
+
             Button {
                 startBenchmark()
             } label: {
@@ -372,8 +416,17 @@ struct BenchmarkView: View {
             }
             .buttonStyle(LAMPrimaryButtonStyle())
             .disabled(
-                selectedModels.isEmpty || model.isGenerating || model.isBusy
+                modelsToRun.isEmpty || model.isGenerating || model.isBusy
             )
+
+            if skipMeasured, !selectedModels.isEmpty, modelsToRun.isEmpty {
+                Text(
+                    String(localized: "Все выбранные модели уже измерены на этом устройстве. Выключите пропуск, чтобы повторить замер.")
+                )
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
 
             if model.isGenerating || model.isBusy {
                 Text(String(localized: "Дождитесь завершения текущей работы модели."))
@@ -437,36 +490,64 @@ struct BenchmarkView: View {
         if runner.isLoadingModel {
             return String(localized: "Загрузка модели… \(Int(runner.modelLoadProgress * 100))%")
         }
-        return runner.currentCaseTitle.isEmpty
-            ? String(localized: "Подготовка к заданию…") : runner.currentCaseTitle
+        if runner.currentCaseTitle.isEmpty {
+            return runner.currentStage.isEmpty
+                ? String(localized: "Подготовка к заданию…") : runner.currentStage
+        }
+        return runner.currentStage.isEmpty
+            ? runner.currentCaseTitle
+            : "\(runner.currentStage) · \(runner.currentCaseTitle)"
     }
 
     private var runReadyTitle: String {
         if downloadedModels.isEmpty { return String(localized: "Сначала скачайте модель") }
         if selectedModels.isEmpty { return String(localized: "Выберите хотя бы одну модель") }
+        if modelsToRun.isEmpty { return String(localized: "Все выбранные уже измерены") }
         return String(localized: "Готово к запуску")
     }
 
     private var runReadyDetail: String {
-        guard !selectedModels.isEmpty else {
-            return String(localized: "\(BenchmarkSuite.cases.count) заданий, около минуты на модель.")
+        guard !modelsToRun.isEmpty else {
+            return String(localized: "Результаты сохранены на устройстве и не требуют повторного запуска.")
         }
-        return String(localized: "\(selectedModels.count) моделей") + " · "
+        return String(localized: "\(modelsToRun.count) моделей") + " · "
             + String(localized: "\(BenchmarkSuite.cases.count) заданий")
     }
 
     // MARK: - Results
 
     private var resultsText: String {
-        var lines = ["LamoMLX benchmark · suite \(BenchmarkSuite.version)"]
+        let device = runner.results.first?.device.displayName
+            ?? BenchmarkDevice.current().displayName
+        var lines = [
+            "LamoMLX benchmark · suite \(BenchmarkSuite.version) · \(device)"
+        ]
         for result in runner.results {
-            let speed = result.tokensPerSecond.formatted(
+            let stats = result.stats
+            let decode = stats.decodeTokensPerSecondMedian.formatted(
                 .number.precision(.fractionLength(1)))
-            let ttft = result.timeToFirstToken.formatted(
+            let decodeP90 = stats.decodeTokensPerSecondP90.formatted(
+                .number.precision(.fractionLength(1)))
+            let ttft = stats.timeToFirstTokenMedian.formatted(
+                .number.precision(.fractionLength(2)))
+            let ttftP90 = stats.timeToFirstTokenP90.formatted(
                 .number.precision(.fractionLength(2)))
             lines.append(
-                String(localized: "\(result.model.title): \(result.score)/\(result.caseCount), \(speed) ток/с, TTFT \(ttft) с")
+                "\(result.model.title): \(result.score)/\(result.caseCount) · decode \(decode) ток/с (p90 \(decodeP90)) · TTFT \(ttft) с (p90 \(ttftP90))"
             )
+            lines.append(
+                "  длинный контекст: TTFT \(stats.longContextTimeToFirstToken.formatted(.number.precision(.fractionLength(2)))) с, decode \(stats.longContextDecodeTokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с · память \(MetricsFormatter.bytes(stats.peakMemoryBytes)) · загрузка \(stats.loadSeconds.formatted(.number.precision(.fractionLength(1)))) с"
+            )
+            if let energy = stats.energyJoules {
+                lines.append(
+                    "  энергия \(energy.formatted(.number.precision(.fractionLength(1)))) Дж · разброс \(Int((stats.decodeVariability * 100).rounded()))%"
+                )
+            }
+            for category in stats.categoryScores {
+                lines.append(
+                    "  \(category.category.title): \(category.passed)/\(category.total)"
+                )
+            }
             if let error = result.error {
                 lines.append(String(localized: "  ошибка: \(error)"))
             }
@@ -475,11 +556,11 @@ struct BenchmarkView: View {
     }
 
     private func startBenchmark() {
-        guard !selectedModels.isEmpty else { return }
+        guard !modelsToRun.isEmpty else { return }
         if model.isReady {
             showsUnloadConfirmation = true
         } else {
-            runner.start(models: selectedModels)
+            runner.start(models: modelsToRun)
         }
     }
 
@@ -492,7 +573,7 @@ struct BenchmarkView: View {
                 : String(localized: "\(runner.results.count) моделей"),
             footer: runner.results.isEmpty
                 ? nil
-                : String(localized: "Балл — пройденные задания. Скорость и TTFT — средние; раскройте «По заданиям», чтобы увидеть ответы и ошибки. Первый запуск может быть медленнее из-за прогрева MLX.")
+                : String(localized: "Балл — пройденные задания. Decode не включает prefill, TTFT — медиана и p90 по \(BenchmarkSuite.speedRuns) замерам; разброс показывает троттлинг. Результаты привязаны к устройству и версии suite и сохраняются между запусками.")
         ) {
             if runner.results.isEmpty {
                 emptyResults

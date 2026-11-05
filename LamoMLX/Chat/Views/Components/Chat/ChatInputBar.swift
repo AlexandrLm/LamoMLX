@@ -90,10 +90,16 @@ struct ChatInputBar: View {
                 field
                     .glassID("field", in: glassNamespace)
 
-                actionButton
-                    .glassID("action", in: glassNamespace)
+                // Кнопки нет, пока нечего отправлять. Когда появляется текст,
+                // она отделяется от строки ввода каплей, а когда текст
+                // исчезает, втягивается обратно.
+                if isActive {
+                    actionButton
+                        .glassMorph("action", in: glassNamespace)
+                }
             }
         }
+        .animation(.spring(response: 0.45, dampingFraction: 0.72), value: isActive)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: attachments.count)
         .animation(.easeOut(duration: 0.22), value: isFocused)
         .animation(.easeOut(duration: 0.3), value: isGenerating)
@@ -320,7 +326,7 @@ struct ChatInputBar: View {
                 } else {
                     Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(isActive ? LAMColor.onSignal : LAMColor.textTertiary)
+                        .foregroundStyle(LAMColor.onSignal)
                         .contentTransition(.symbolEffect(.replace))
                 }
             }
@@ -330,12 +336,10 @@ struct ChatInputBar: View {
         .buttonStyle(.plain)
         .glassSurface(
             in: Circle(),
-            tint: isActive ? LAMColor.signal : nil,
+            tint: LAMColor.signal,
             interactive: true
         )
-        .scaleEffect(isActive ? 1 : 0.92)
         .disabled(isGenerating ? isStopping : !canSend)
-        .animation(.spring(response: 0.3, dampingFraction: 0.72), value: isActive)
         .animation(.snappy(duration: 0.2), value: isStopping)
         .accessibilityLabel(isGenerating ? String(localized: "Остановить") : String(localized: "Отправить"))
     }
@@ -388,6 +392,19 @@ private extension View {
                 }
             }
             .shadow(color: .black.opacity(0.14), radius: 12, x: 0, y: 4)
+        }
+    }
+
+    /// Стекло, которое появляется и исчезает, перетекая из соседнего стекла
+    /// внутри `GlassEffectContainer` (эффект капли). На старых системах это
+    /// обычное масштабирование с проявлением.
+    @ViewBuilder
+    func glassMorph(_ id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffectID(id, in: namespace)
+                .glassEffectTransition(.matchedGeometry)
+        } else {
+            transition(.scale(scale: 0.4, anchor: .trailing).combined(with: .opacity))
         }
     }
 
