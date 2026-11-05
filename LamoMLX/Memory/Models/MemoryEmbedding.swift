@@ -34,8 +34,6 @@ nonisolated struct MemoryEmbeddingSpace: Equatable, Sendable {
         self.createdAt = createdAt
         self.activatedAt = activatedAt
     }
-
-    var isComplete: Bool { readyCount >= expectedCount }
 }
 
 nonisolated struct MemoryEmbedding: Equatable, Sendable {

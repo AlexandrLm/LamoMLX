@@ -57,10 +57,6 @@ nonisolated enum MetricsFormatter {
         plural(count, one: "слой", few: "слоя", many: "слоёв")
     }
 
-    static func symbols(_ count: Int) -> String {
-        plural(count, one: "символ", few: "символа", many: "символов")
-    }
-
     static func plural(_ count: Int, one: String, few: String, many: String) -> String {
         let mod100 = abs(count) % 100
         let mod10 = mod100 % 10

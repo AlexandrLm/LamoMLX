@@ -58,7 +58,7 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 LamoMLX.app/Contents/MacOS/LamoMLX --memory-smoke-test
 ```
 
-В DEBUG также можно выбрать вариант модели через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`).
+В DEBUG также можно выбрать вариант модели через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`). Код smoke-тестов живёт в `LamoMLX/Diagnostics`.
 
 `todo.md` — живой аудит-бэклог проекта; перед крупным рефакторингом стоит свериться с ним.
 
@@ -68,7 +68,7 @@ LamoMLX.app/Contents/MacOS/LamoMLX --memory-smoke-test
 
 ### Слои
 
-- **`LamoMLX/Chat/Views`** — экраны (чат, сайдбар, настройки, метрики, бенчмарк) и переиспользуемые компоненты. `ContentView` — корневой shell: на macOS сайдбар закреплён, на iOS выдвигается жестом; здесь же подключены CLI smoke-тесты и автоскролл.
+- **`LamoMLX/Chat/Views`** — экраны (чат, сайдбар, метрики, бенчмарк) и переиспользуемые компоненты; настройки лежат в `Views/Settings`, память — в `Views/Memory`, общие каркасы — в `Views/Components/Common`. `ContentView` — корневой shell: на macOS сайдбар закреплён, на iOS выдвигается жестом; здесь же подключены CLI smoke-тесты и автоскролл.
 - **`LamoMLX/Chat/Model`** — всё UI-состояние. `ChatModel.swift` хранит transcript, фазы, настройки, pending-состояния и `currentRunID`; поведение разнесено по расширениям: `+Settings` (отложенное применение параметров), `+Lifecycle` (загрузка/выгрузка/смена модели), `+Generation` (стриминг, stop/retry), `+History` (открытие/удаление/сохранение чатов), `+Preview` (DEBUG). Новые методы кладите в тематическое расширение, а не в базовый файл.
 - **`LamoMLX/Memory`** — опциональная долговременная память: `MemoryController` (`@MainActor @Observable`), GRDB-хранилище `memory.sqlite`, FTS5, пространства эмбеддингов, `MemoryEmbeddingService` на `MLXEmbedders`, NaturalLanguage fallback, retrieval/ранжирование, извлечение и privacy filter. Отдельно ведётся индекс прошлых диалогов (`conversation_chunks`, `chunk_embeddings`, `conversation_index_state`), который пишется без LLM на каждый успешный ход. Память выключена по умолчанию; UI — `SettingsMemoryView`, `MemoryListView`, `MemoryDetailView`, `MemoryPrivacyView`.
 - **`LamoMLX/Inference/Engine`** — `InferenceEngine` (единственный владелец MLX-контейнера и `ChatSession`), протокол движка, события, настройки генерации, ходы диалога и энергопрофилирование.

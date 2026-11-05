@@ -73,7 +73,7 @@ struct BenchmarkResultStore {
     }
 }
 
-private struct StoredResult: Codable {
+private nonisolated struct StoredResult: Codable {
     let modelID: String
     let suiteVersion: String
     let score: Int
@@ -86,7 +86,7 @@ private struct StoredResult: Codable {
     let error: String?
 }
 
-private struct StoredCase: Codable {
+private nonisolated struct StoredCase: Codable {
     let id: String
     let title: String
     let category: String

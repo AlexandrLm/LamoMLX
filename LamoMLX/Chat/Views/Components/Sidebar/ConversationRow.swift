@@ -47,23 +47,6 @@ struct ConversationRow: View {
     }
 }
 
-// MARK: - Button style
-
-struct SidebarRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(
-                        LAMColor.surfaceMuted.opacity(
-                            configuration.isPressed ? 1 : 0
-                        )
-                    )
-            )
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-    }
-}
-
 // MARK: - Models
 
 struct ConversationGroup: Identifiable {

@@ -5,8 +5,6 @@ nonisolated enum MemoryError: LocalizedError, Equatable {
     case modelUnavailable
     case modelNotDownloaded
     case invalidEmbedding(String)
-    case malformedExtraction
-    case cancelled
 
     var errorDescription: String? {
         switch self {
@@ -18,10 +16,6 @@ nonisolated enum MemoryError: LocalizedError, Equatable {
             String(localized: "Модель эмбеддингов не скачана.")
         case .invalidEmbedding(let reason):
             String(localized: "Некорректный вектор: \(reason)")
-        case .malformedExtraction:
-            String(localized: "Не удалось разобрать извлечённые воспоминания.")
-        case .cancelled:
-            String(localized: "Операция отменена.")
         }
     }
 }

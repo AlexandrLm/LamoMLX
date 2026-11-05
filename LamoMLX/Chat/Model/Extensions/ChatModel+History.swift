@@ -183,6 +183,10 @@ extension ChatModel {
         if let id = currentConversationID,
             let index = conversations.firstIndex(where: { $0.id == id })
         {
+            // Re-saving an unchanged transcript must not bump `updatedAt`:
+            // opening another chat or starting a new one would otherwise move
+            // the current chat to the top of the sidebar.
+            guard conversations[index].messages != stored else { return }
             conversations[index].messages = stored
             conversations[index].updatedAt = now
         } else {

@@ -448,11 +448,6 @@ struct ChatSidebarView: View {
     }
 }
 
-extension Color {
-    /// Sidebar surface, distinct from the transcript behind it.
-    static var sidebarBackground: Color { LAMColor.sidebar }
-}
-
 // MARK: - Liquid Glass helpers
 
 @available(iOS 26.0, macOS 26.0, *)

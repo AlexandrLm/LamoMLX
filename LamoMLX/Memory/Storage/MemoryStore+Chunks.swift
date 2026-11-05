@@ -87,14 +87,6 @@ extension MemoryStore {
         }
     }
 
-    func deleteAllChunks() throws {
-        try database.queue.write { db in
-            try db.execute(sql: "DELETE FROM chunks_fts")
-            try db.execute(sql: "DELETE FROM conversation_chunks")
-            try db.execute(sql: "DELETE FROM conversation_index_state")
-        }
-    }
-
     // MARK: - Index state
 
     func indexState(conversationID: UUID) throws -> Int {
@@ -206,14 +198,6 @@ extension MemoryStore {
     func chunkCount() throws -> Int {
         try database.queue.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM conversation_chunks") ?? 0
-        }
-    }
-
-    func indexedConversationCount() throws -> Int {
-        try database.queue.read { db in
-            try Int.fetchOne(
-                db,
-                sql: "SELECT COUNT(DISTINCT conversation_id) FROM conversation_chunks") ?? 0
         }
     }
 

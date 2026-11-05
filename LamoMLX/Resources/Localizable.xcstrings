@@ -3538,6 +3538,7 @@
       }
     },
     "Не удалось разобрать извлечённые воспоминания." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3808,6 +3809,7 @@
       }
     },
     "Операция отменена." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

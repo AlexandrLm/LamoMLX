@@ -1315,12 +1315,6 @@ final class MemoryController {
         await refreshStats()
     }
 
-    func markReviewed(_ id: UUID) async {
-        guard let store else { return }
-        _ = try? await store.setNeedsReview(false, id: id)
-        await refreshStats()
-    }
-
     func removeConversationSources(conversationID: UUID) async -> Int {
         guard let store else { return 0 }
         let deleted = (try? await store.removeSources(conversationID: conversationID)) ?? 0
@@ -1330,24 +1324,22 @@ final class MemoryController {
 
     // MARK: - Helpers
 
+    /// Races retrieval against a hard deadline. A task group would wait for the
+    /// loser to finish even after the timeout fired, so the two racers are
+    /// independent tasks and a gate resumes the continuation exactly once.
     private func withTimeout(
         _ operation: @escaping @MainActor () async -> String?
     ) async -> String? {
-        enum Outcome: Sendable {
-            case value(String?)
-            case timeout
-        }
-        return await withTaskGroup(of: Outcome.self) { group in
-            group.addTask { .value(await operation()) }
-            group.addTask { [timeout = retrievalTimeout] in
-                try? await Task.sleep(for: timeout)
-                return .timeout
+        let gate = TimeoutGate()
+        return await withCheckedContinuation {
+            (continuation: CheckedContinuation<String?, Never>) in
+            Task { @MainActor in
+                let value = await operation()
+                gate.resolve(value, continuation)
             }
-            let first = await group.next() ?? .timeout
-            group.cancelAll()
-            switch first {
-            case .value(let value): return value
-            case .timeout: return nil
+            Task { @MainActor [timeout = retrievalTimeout] in
+                try? await Task.sleep(for: timeout)
+                gate.resolve(nil, continuation)
             }
         }
     }
@@ -1356,5 +1348,20 @@ final class MemoryController {
         #if DEBUG
             print("MEMORY: \(error)")
         #endif
+    }
+}
+
+/// Resumes one continuation from whichever task wins the timeout race.
+@MainActor
+private final class TimeoutGate {
+    private var isResolved = false
+
+    func resolve(
+        _ value: String?,
+        _ continuation: CheckedContinuation<String?, Never>
+    ) {
+        guard !isResolved else { return }
+        isResolved = true
+        continuation.resume(returning: value)
     }
 }

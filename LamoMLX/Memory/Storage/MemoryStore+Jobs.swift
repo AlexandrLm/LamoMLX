@@ -124,17 +124,6 @@ extension MemoryStore {
         }
     }
 
-    func cancelJobs(conversationID: UUID) throws {
-        try database.queue.write { db in
-            try db.execute(
-                sql: """
-                    DELETE FROM memory_jobs
-                    WHERE conversation_id = ? AND status IN ('pending', 'running')
-                    """,
-                arguments: [conversationID.uuidString])
-        }
-    }
-
     func pendingJobCount() throws -> Int {
         try database.queue.read { db in
             try Int.fetchOne(
@@ -151,17 +140,6 @@ extension MemoryStore {
         }
     }
 
-    /// Removes completed jobs once they are no longer useful for diagnostics.
-    func pruneFinishedJobs(olderThan date: Date) throws {
-        try database.queue.write { db in
-            try db.execute(
-                sql: """
-                    DELETE FROM memory_jobs
-                    WHERE status IN ('done', 'failed') AND updated_at < ?
-                    """,
-                arguments: [date.timeIntervalSince1970])
-        }
-    }
 }
 
 extension MemoryRow {

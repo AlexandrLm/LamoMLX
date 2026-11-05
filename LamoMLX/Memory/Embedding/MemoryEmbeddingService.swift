@@ -17,8 +17,6 @@ actor MemoryEmbeddingService {
     private var activeEmbeds = 0
     private var unloadWaiters: [CheckedContinuation<Void, Never>] = []
 
-    var isLoaded: Bool { container != nil }
-
     static func isDownloaded(modelID: String = MemoryEmbeddingModel.repositoryID) -> Bool {
         MemoryEmbeddingModel.isDownloaded(modelID: modelID)
     }
@@ -116,7 +114,7 @@ actor MemoryEmbeddingService {
             let batch = texts[start..<end].map {
                 MemoryEmbeddingRecipe.input(for: $0, kind: kind)
             }
-            let vectors = try await container.perform { context -> [[Float]] in
+            let vectors = await container.perform { context -> [[Float]] in
                 let encodings = batch.map { text in
                     Array(
                         context.tokenizer.encode(text: text, addSpecialTokens: true).prefix(

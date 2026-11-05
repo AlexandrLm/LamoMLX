@@ -72,7 +72,6 @@ nonisolated struct ChatAttachment: Identifiable, Equatable, Sendable, Codable {
         ByteCountFormatter.string(fromByteCount: Int64(byteCount), countStyle: .file)
     }
 
-    var hasVisionContent: Bool { !images.isEmpty }
 }
 
 /// Builds the prompt fragment for an attachment. File contents are framed as

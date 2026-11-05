@@ -14,14 +14,9 @@
 
         static func downloadOnly() async {
             do {
-                var lastBucket = -1
-                let directory = try await MemoryEmbeddingService().download {
-                    progress in
-                    let bucket = Int(progress * 10)
-                    if bucket != lastBucket {
-                        lastBucket = bucket
-                        print("MEMORY DOWNLOAD: \(bucket * 10)%")
-                    }
+                let reporter = ProgressReporter()
+                let directory = try await MemoryEmbeddingService().download { progress in
+                    reporter.report(progress)
                 }
                 print("MEMORY DOWNLOAD OK: \(directory.path)")
                 exit(0)
@@ -82,7 +77,7 @@
                     throw SmokeExit()
                 }
                 let historyBlock = ConversationContextBuilder.build(
-                    await ConversationRanker().rank(
+                    ConversationRanker().rank(
                         query: "инференс",
                         chunks: try await store.chunks(excluding: UUID()),
                         vectors: [:],
@@ -172,6 +167,22 @@
             }
 
             report(failures, directory: directory)
+        }
+
+        /// Called from the downloader's background progress handler.
+        private nonisolated final class ProgressReporter: @unchecked Sendable {
+            private let lock = NSLock()
+            private var lastBucket = -1
+
+            func report(_ progress: Double) {
+                let bucket = Int(progress * 10)
+                lock.lock()
+                let isNew = bucket != lastBucket
+                lastBucket = bucket
+                lock.unlock()
+                guard isNew else { return }
+                print("MEMORY DOWNLOAD: \(bucket * 10)%")
+            }
         }
 
         private static func report(_ failures: [String], directory: URL) -> Never {
