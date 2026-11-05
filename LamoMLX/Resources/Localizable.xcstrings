@@ -1,46 +1,6 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
-    "Геопозиция" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Location"
-          }
-        }
-      }
-    },
-    "Доступ к геопозиции выключен. Разреши его в настройках или укажи город." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Location access is off. Enable it in Settings or name a city."
-          }
-        }
-      }
-    },
-    "Не удалось определить местоположение. Укажи город или район." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Could not determine your location. Name a city or district."
-          }
-        }
-      }
-    },
-    "Текущее местоположение" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Current location"
-          }
-        }
-      }
-    },
     "" : {
 
     },
@@ -2202,6 +2162,17 @@
         }
       }
     },
+    "Геопозиция" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Location"
+          }
+        }
+      }
+    },
     "Горячо" : {
       "localizations" : {
         "en" : {
@@ -2341,6 +2312,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume download"
+          }
+        }
+      }
+    },
+    "Доступ к геопозиции выключен. Разреши его в настройках или укажи город." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Location access is off. Enable it in Settings or name a city."
           }
         }
       }
@@ -3616,6 +3597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not load the model"
+          }
+        }
+      }
+    },
+    "Не удалось определить местоположение. Укажи город или район." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Could not determine your location. Name a city or district."
           }
         }
       }
@@ -6221,6 +6212,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Current model"
+          }
+        }
+      }
+    },
+    "Текущее местоположение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Current location"
           }
         }
       }

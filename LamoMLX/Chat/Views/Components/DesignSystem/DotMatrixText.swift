@@ -44,54 +44,92 @@ struct DotMatrixText: View {
         // transparent margin; otherwise its bounds clip the flying dots.
         let bleed = scatterRadius + dotSize
 
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !isAssembling)) { context in
-            Canvas { canvas, _ in
-                let progress = progress(at: context.date)
-
-                for (index, dot) in layout.dots.enumerated() {
-                    let local = localProgress(for: dot, progress: progress)
-                    let eased = 1 - pow(1 - local, 3)
-                    let scatter = scatterOffset(for: index, distance: scatterRadius)
-
-                    let diameter = dotSize
-                    let center = CGPoint(
-                        x: bleed + dot.xPosition + diameter / 2 + scatter.width * (1 - eased),
-                        y: bleed + dot.yPosition + diameter / 2 + scatter.height * (1 - eased)
-                    )
-                    let rect = CGRect(
-                        x: center.x - diameter / 2,
-                        y: center.y - diameter / 2,
-                        width: diameter,
-                        height: diameter
-                    )
-
-                    canvas.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(color.opacity(0.08 + 0.92 * eased))
+        Group {
+            if isAssembling {
+                // The timeline is created without `paused`, so its updates
+                // start immediately. Toggling `paused` on an existing
+                // TimelineView did not resume it here, and the dots stayed
+                // scattered on the first frame.
+                TimelineView(.animation(minimumInterval: 1 / 60)) { context in
+                    markCanvas(
+                        progress: progress(at: context.date),
+                        bleed: bleed,
+                        scatterRadius: scatterRadius
                     )
                 }
+            } else {
+                markCanvas(
+                    progress: settledProgress,
+                    bleed: bleed,
+                    scatterRadius: scatterRadius
+                )
             }
-            .frame(
-                width: layout.size.width + bleed * 2,
-                height: layout.size.height + bleed * 2
-            )
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .accessibilityElement()
         .accessibilityLabel(Text(text))
-        .onAppear(perform: startAssembly)
-        .task(id: isAssembling) {
-            guard isAssembling else { return }
-            try? await Task.sleep(for: .seconds(Self.assembleDuration))
-            isAssembling = false
-        }
+        .task { await runAssembly() }
+        .onDisappear(perform: resetAssembly)
     }
 
-    private func startAssembly() {
+    /// Drawn larger than the visible frame: the dots fly in from outside.
+    private func markCanvas(
+        progress: Double,
+        bleed: CGFloat,
+        scatterRadius: CGFloat
+    ) -> some View {
+        Canvas { canvas, _ in
+            for (index, dot) in layout.dots.enumerated() {
+                let local = localProgress(for: dot, progress: progress)
+                let eased = 1 - pow(1 - local, 3)
+                let scatter = scatterOffset(for: index, distance: scatterRadius)
+
+                let diameter = dotSize
+                let center = CGPoint(
+                    x: bleed + dot.xPosition + diameter / 2 + scatter.width * (1 - eased),
+                    y: bleed + dot.yPosition + diameter / 2 + scatter.height * (1 - eased)
+                )
+                let rect = CGRect(
+                    x: center.x - diameter / 2,
+                    y: center.y - diameter / 2,
+                    width: diameter,
+                    height: diameter
+                )
+
+                canvas.fill(
+                    Path(ellipseIn: rect),
+                    with: .color(color.opacity(0.08 + 0.92 * eased))
+                )
+            }
+        }
+        .frame(
+            width: layout.size.width + bleed * 2,
+            height: layout.size.height + bleed * 2
+        )
+    }
+
+    /// Final frame when no timeline is running. Before the animation starts the
+    /// dots stay scattered; after it they are assembled.
+    private var settledProgress: Double {
+        guard animates, !reduceMotion else { return 1 }
+        return startDate == nil ? 0 : 1
+    }
+
+    private func runAssembly() async {
         guard animates, !reduceMotion, !hasAppeared else { return }
         hasAppeared = true
         startDate = Date()
         isAssembling = true
+        try? await Task.sleep(for: .seconds(Self.assembleDuration))
+        guard !Task.isCancelled else { return }
+        isAssembling = false
+    }
+
+    /// A new empty chat animates again instead of inheriting a finished mark.
+    private func resetAssembly() {
+        isAssembling = false
+        hasAppeared = false
+        startDate = nil
     }
 
     private func progress(at date: Date) -> Double {
