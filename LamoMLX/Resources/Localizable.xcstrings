@@ -2863,6 +2863,16 @@
         }
       }
     },
+    "Закрыть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
     "Закрыть меню" : {
       "localizations" : {
         "en" : {
@@ -4617,6 +4627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open model library"
+          }
+        }
+      }
+    },
+    "Открыть в Safari" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Safari"
           }
         }
       }

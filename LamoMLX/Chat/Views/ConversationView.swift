@@ -32,6 +32,9 @@ struct ConversationView: View {
     /// Measured content width of the transcript, excluding the outer screen
     /// padding. Message media uses it instead of guessing the device width.
     @State private var transcriptWidth: CGFloat = 0
+    /// Links tapped inside the answer stay in the app, so sources remain easy
+    /// to check without losing the conversation.
+    @State private var browserDestination: BrowserDestination?
 
     var body: some View {
         ScrollView {
@@ -143,6 +146,26 @@ struct ConversationView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             composer
         }
+        .environment(
+            \.openURL,
+            OpenURLAction { url in
+                openLink(url)
+            }
+        )
+        .inAppBrowser($browserDestination)
+    }
+
+    /// Only web links belong in the reader. Custom schemes keep the system
+    /// behaviour, and settings sheets are outside this environment so their
+    /// Hugging Face links still open in the user's browser.
+    private func openLink(_ url: URL) -> OpenURLAction.Result {
+        guard let scheme = url.scheme?.lowercased(),
+            scheme == "http" || scheme == "https"
+        else { return .systemAction }
+
+        isInputFocused.wrappedValue = false
+        browserDestination = BrowserDestination(url: url)
+        return .handled
     }
 
     // MARK: - Composer
