@@ -16,6 +16,7 @@ nonisolated enum AgentToolPolicy {
         .webSearch: 4,
         .openLink: 4,
         .weather: 2,
+        .searchMemory: 2,
     ]
 
     static var perToolNames: [String: Int] {

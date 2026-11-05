@@ -65,6 +65,8 @@ extension ToolActivity {
             return String(localized: "Открываю ссылку")
         case AgentToolName.weather.rawValue:
             return String(localized: "Смотрю погоду")
+        case AgentToolName.searchMemory.rawValue:
+            return String(localized: "Ищу в памяти")
         default:
             return String(localized: "Инструмент")
         }
@@ -78,6 +80,8 @@ extension ToolActivity {
             return "link"
         case AgentToolName.weather.rawValue:
             return "cloud.sun"
+        case AgentToolName.searchMemory.rawValue:
+            return "brain"
         default:
             return "wrench.and.screwdriver"
         }

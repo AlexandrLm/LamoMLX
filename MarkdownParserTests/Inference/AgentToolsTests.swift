@@ -5,17 +5,18 @@ import Testing
 @testable import LamoMLX
 
 struct AgentToolsTests {
-    @Test func schemasExposeTheThreeSupportedTools() {
+    @Test func schemasExposeTheFourSupportedTools() {
         let names: [String] = AgentTools.schemas.compactMap { spec in
             let function = spec["function"] as? [String: any Sendable]
             return function?["name"] as? String
         }
-        #expect(names.count == 3)
+        #expect(names.count == 4)
         #expect(
             Set(names) == Set([
                 AgentToolName.webSearch.rawValue,
                 AgentToolName.openLink.rawValue,
                 AgentToolName.weather.rawValue,
+                AgentToolName.searchMemory.rawValue,
             ]))
     }
 
@@ -23,6 +24,7 @@ struct AgentToolsTests {
         #expect(requiredArguments("web_search") == ["query"])
         #expect(requiredArguments("open_link") == ["url"])
         #expect(requiredArguments("get_weather").isEmpty)
+        #expect(requiredArguments("search_memory") == ["query"])
     }
 
     @Test func traceArgumentsKeepOnlyDeclaredKeys() {
@@ -68,6 +70,40 @@ struct AgentToolsTests {
         #expect(
             !AgentTools.detail(for: makeCall(AgentToolName.weather.rawValue))
                 .isEmpty)
+        #expect(
+            AgentTools.detail(
+                for: makeCall(
+                    AgentToolName.searchMemory.rawValue, ["query": "зелёный чай"]))
+                == "зелёный чай")
+    }
+
+    @Test func memorySearchMarksResultsAsExternalData() async throws {
+        let hit = MemorySearchResult(
+            id: UUID(),
+            kind: .fact,
+            text: "Пользователь любит зелёный чай",
+            createdAt: Date(),
+            conversationID: nil,
+            score: 1)
+        let result = try await AgentTools.execute(
+            makeCall(AgentToolName.searchMemory.rawValue, ["query": "чай"]),
+            configuration: .defaults,
+            memorySearch: { _, _ in [hit] })
+
+        #expect(result.trust == .externalData)
+        #expect(result.promptText.contains("EXTERNAL DATA"))
+        #expect(result.promptText.contains("зелёный чай"))
+    }
+
+    @Test func memorySearchWithoutProviderReturnsTrustedNotice() async throws {
+        let result = try await AgentTools.execute(
+            makeCall(AgentToolName.searchMemory.rawValue, ["query": "чай"]),
+            configuration: .defaults,
+            memorySearch: nil)
+
+        #expect(result.trust == .trusted)
+        #expect(result.promptText.contains("unavailable"))
+        #expect(!result.promptText.contains("EXTERNAL DATA"))
     }
 
     @Test func unknownToolFailsWithoutNetwork() async {

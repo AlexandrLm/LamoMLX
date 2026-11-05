@@ -10,6 +10,7 @@ struct ToolContractTests {
             AgentToolName.webSearch.rawValue: ["query"],
             AgentToolName.openLink.rawValue: ["url"],
             AgentToolName.weather.rawValue: [],
+            AgentToolName.searchMemory.rawValue: ["query"],
         ]
         var names = Set<String>()
 

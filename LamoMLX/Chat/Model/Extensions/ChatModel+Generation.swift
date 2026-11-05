@@ -185,6 +185,13 @@ extension ChatModel {
             }
 
             // Memory is a passive store: it never adds a block to the prompt.
+            // The tool reads it through this closure, so the engine never opens
+            // the database and only sees the tool result.
+            let memorySearch: MemorySearchProvider = {
+                [memory = self.memory] query, limit in
+                await memory.search(query: query, limit: limit)
+            }
+
             // The engine owns the final order of the turn's data and question.
             let turn = PromptComposition.Turn(
                 text: prompt,
@@ -204,7 +211,8 @@ extension ChatModel {
             do {
                 for try await event in engine.stream(
                     turn: turn,
-                    images: images
+                    images: images,
+                    memorySearch: memorySearch
                 ) {
                     if Task.isCancelled {
                         wasCancelled = true

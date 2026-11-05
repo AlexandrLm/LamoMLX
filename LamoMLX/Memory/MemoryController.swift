@@ -2,8 +2,8 @@ import Foundation
 import HuggingFace
 import Observation
 
-/// One hit returned by the passive memory store. The future memory tool will
-/// wrap these results as external data before they reach the model.
+/// One hit returned by the passive memory store. The memory tool wraps these
+/// results as external data before they reach the model.
 nonisolated struct MemorySearchResult: Identifiable, Equatable, Sendable {
     enum Kind: String, Sendable {
         case fact
@@ -296,25 +296,23 @@ final class MemoryController {
             var chunkVectors: [UUID: [Float]] = [:]
             var queryVector: [Float]?
 
-            if MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID) {
-                if embeddingState == .downloaded {
-                    await loadEmbedderIfPossible()
-                }
-                if embeddingState == .ready,
-                    let space = try await store.activeSpace(
-                        for: .embeddingGemma,
-                        modelID: settings.embeddingModelID,
-                        dim: settings.embeddingDimensions)
-                {
-                    queryVector = try? await cachedQueryVector(
-                        cleaned, space: space, kind: .embeddingGemma)
-                    if queryVector != nil {
-                        facts = try await store.activeMemories(limit: 5_000, now: now)
-                        chunks = try await store.chunks(limit: 5_000)
-                        factVectors = try await store.activeEmbeddings(space: space)
-                        chunkVectors = try await store.activeChunkEmbeddings(space: space)
-                        touchEmbedding()
-                    }
+            // A tool call must not load the 600–700 MB encoder into a live
+            // generation. Vectors are used only when indexing already left the
+            // model ready; otherwise the keyword channel answers.
+            if embeddingState == .ready,
+                let space = try await store.activeSpace(
+                    for: .embeddingGemma,
+                    modelID: settings.embeddingModelID,
+                    dim: settings.embeddingDimensions)
+            {
+                queryVector = try? await cachedQueryVector(
+                    cleaned, space: space, kind: .embeddingGemma)
+                if queryVector != nil {
+                    facts = try await store.activeMemories(limit: 5_000, now: now)
+                    chunks = try await store.chunks(limit: 5_000)
+                    factVectors = try await store.activeEmbeddings(space: space)
+                    chunkVectors = try await store.activeChunkEmbeddings(space: space)
+                    touchEmbedding()
                 }
             }
 

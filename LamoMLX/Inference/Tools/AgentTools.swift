@@ -55,12 +55,14 @@ nonisolated enum AgentTools {
             WebSearchTool.definition.schema,
             LinkReaderTool.definition.schema,
             WeatherTool.definition.schema,
+            MemorySearchTool.definition.schema,
         ]
     }
 
     static func execute(
         _ call: ToolCall,
-        configuration: SearchConfiguration
+        configuration: SearchConfiguration,
+        memorySearch: MemorySearchProvider? = nil
     ) async throws -> ToolExecutionResult {
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
@@ -100,6 +102,15 @@ nonisolated enum AgentTools {
                 detailSuffix: requested.isEmpty ? report.place : nil,
                 trust: .externalData
             )
+        case AgentToolName.searchMemory.rawValue:
+            let outcome = try await MemorySearchTool.perform(
+                call, provider: memorySearch)
+            return ToolExecutionResult(
+                text: outcome.text,
+                sources: [],
+                detailSuffix: nil,
+                trust: outcome.isAvailable ? .externalData : .trusted
+            )
         default:
             throw ToolFailure.unknownTool(call.function.name)
         }
@@ -114,6 +125,8 @@ nonisolated enum AgentTools {
             return LinkReaderTool.detail(for: call)
         case AgentToolName.weather.rawValue:
             return WeatherTool.detail(for: call)
+        case AgentToolName.searchMemory.rawValue:
+            return MemorySearchTool.detail(for: call)
         default:
             return ToolSupport.shortened(call.function.name, limit: 110)
         }
@@ -131,6 +144,8 @@ nonisolated enum AgentTools {
             keys = ["url"]
         case AgentToolName.weather.rawValue:
             keys = ["location"]
+        case AgentToolName.searchMemory.rawValue:
+            keys = ["query"]
         default:
             keys = []
         }
@@ -164,6 +179,10 @@ nonisolated enum AgentTools {
             let location = normalizedText(
                 ToolSupport.stringArgument(for: call, key: "location"))
             return "\(call.function.name)|\(location)"
+        case AgentToolName.searchMemory.rawValue:
+            let query = normalizedText(
+                ToolSupport.stringArgument(for: call, key: "query"))
+            return "\(call.function.name)|\(query)"
         default:
             let arguments = call.function.arguments
                 .map { "\($0.key)=\($0.value)" }

@@ -198,11 +198,20 @@ actor InferenceEngine: InferenceEngineProtocol {
         turn: PromptComposition.Turn,
         images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(turn: turn, images: images, memorySearch: nil)
+    }
+
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        memorySearch: MemorySearchProvider?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
                     turn: turn,
                     images: images,
+                    memorySearch: memorySearch,
                     into: continuation)
             }
             continuation.onTermination = { @Sendable _ in
@@ -214,6 +223,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     private func generate(
         turn: PromptComposition.Turn,
         images: [Data],
+        memorySearch: MemorySearchProvider?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
         // Wait for a previous stream that is still unwinding instead of racing
@@ -330,7 +340,8 @@ actor InferenceEngine: InferenceEngineProtocol {
                 do {
                     let result = try await AgentTools.execute(
                         call,
-                        configuration: searchConfig)
+                        configuration: searchConfig,
+                        memorySearch: memorySearch)
                     AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
                     await loopGuard.record(signature, result: result)
                     let finishedDetail = result.detailSuffix.map {

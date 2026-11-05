@@ -371,6 +371,7 @@
       }
     },
     "%lld активных" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -381,6 +382,7 @@
       }
     },
     "%lld активных · %lld в очереди" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -798,6 +800,19 @@
         }
       }
     },
+    "%lld фактов" : {
+
+    },
+    "%lld фактов · %lld фрагментов" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld фактов · %2$lld фрагментов"
+          }
+        }
+      }
+    },
     "%lld фрагментов" : {
       "localizations" : {
         "en" : {
@@ -915,6 +930,7 @@
       }
     },
     "≈ %lld токенов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1116,6 +1132,7 @@
       }
     },
     "EmbeddingGemma ищет по смыслу. Если модель не скачана или выгружена, используется FTS5 и NaturalLanguage." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1196,6 +1213,7 @@
       }
     },
     "LAM ищет и факты, и фрагменты прошлых диалогов на этом устройстве и добавляет их к ответу как данные, а не инструкции." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1206,6 +1224,7 @@
       }
     },
     "LAM помнит только то, что вы разрешили" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1214,6 +1233,9 @@
           }
         }
       }
+    },
+    "LAM сохраняет историю, но не подмешивает её в ответы" : {
+
     },
     "LamoMLX" : {
       "localizations" : {
@@ -1342,6 +1364,7 @@
       }
     },
     "Автоматически извлекать факты" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1362,6 +1385,7 @@
       }
     },
     "Автоматическое извлечение не сохраняет пароли, платёжные данные, документы, точные адреса, медицинские сведения и биометрию. Явная команда «Запомни» спрашивает подтверждение." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1472,6 +1496,7 @@
       }
     },
     "база недоступна" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1551,7 +1576,11 @@
         }
       }
     },
+    "Без модели останется только FTS5. Скачайте её один раз — эмбеддинги будут создаваться офлайн." : {
+
+    },
     "Без модели остаются FTS5 и NaturalLanguage. Скачайте её один раз — дальше всё работает офлайн." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1612,6 +1641,7 @@
       }
     },
     "Будет сохранено: «%@». Это останется только на этом устройстве." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1632,6 +1662,7 @@
       }
     },
     "Будут удалены %lld воспоминаний, включая «%@»." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1642,6 +1673,7 @@
       }
     },
     "Бюджет контекста" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1702,6 +1734,7 @@
       }
     },
     "В тексте есть пароль, платёжные, медицинские или другие чувствительные данные. Автоматическая память их не сохраняет — только после вашего подтверждения." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1852,6 +1885,7 @@
       }
     },
     "включена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1872,6 +1906,7 @@
       }
     },
     "Включите автоматическое извлечение или скажите «Запомни, что…»." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1882,6 +1917,7 @@
       }
     },
     "Включить память" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1931,7 +1967,11 @@
         }
       }
     },
+    "Воспоминания и фрагменты останутся и продолжат искаться через FTS5. Эмбеддинги не будут создаваться до повторного скачивания." : {
+
+    },
     "Воспоминания останутся и продолжат искаться через FTS5. Семантический поиск отключится до повторного скачивания." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1952,6 +1992,7 @@
       }
     },
     "Вот что я помню:\n%@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2067,9 +2108,6 @@
         }
       }
     },
-    "Выбор файла" : {
-
-    },
     "Выбрана · %@" : {
       "localizations" : {
         "en" : {
@@ -2141,6 +2179,7 @@
       }
     },
     "выключена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2151,6 +2190,7 @@
       }
     },
     "Выключена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2161,6 +2201,7 @@
       }
     },
     "Выключение останавливает поиск и запись, но не удаляет уже сохранённое. Для удаления откройте «Приватность»." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2441,6 +2482,7 @@
       }
     },
     "Забыть" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2451,6 +2493,7 @@
       }
     },
     "Забыть воспоминания?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2471,6 +2514,7 @@
       }
     },
     "Загружаю навык" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2491,6 +2535,7 @@
       }
     },
     "Загрузится в память при первом семантическом поиске и выгрузится после простоя." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2499,6 +2544,9 @@
           }
         }
       }
+    },
+    "Загрузится, когда понадобится создать эмбеддинги, и выгрузится после простоя." : {
+
     },
     "загрузка" : {
       "localizations" : {
@@ -2654,6 +2702,7 @@
       }
     },
     "Запомнил. Это останется только на этом устройстве." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2833,7 +2882,14 @@
         }
       }
     },
+    "Индекс" : {
+
+    },
+    "Индекс содержит %lld чатов. Новые ответы сохраняются автоматически; кнопка ниже добирает то, что уже есть в истории." : {
+
+    },
     "Индекс содержит %lld чатов. Он хранится только на устройстве и удаляется вместе с чатом или очисткой памяти." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2844,6 +2900,7 @@
       }
     },
     "Индексировать прошлые диалоги" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2924,6 +2981,7 @@
       }
     },
     "Искать в прошлых диалогах" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2944,6 +3002,7 @@
       }
     },
     "Использовать память в этом чате" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2954,6 +3013,7 @@
       }
     },
     "История" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2974,6 +3034,7 @@
       }
     },
     "История чатов останется. Это действие нельзя отменить." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3044,6 +3105,7 @@
       }
     },
     "Ищу в прошлых чатах" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3054,6 +3116,7 @@
       }
     },
     "Ищу навык" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3083,7 +3146,11 @@
         }
       }
     },
+    "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву появится у отдельного инструмента поиска." : {
+
+    },
     "Каждый успешный ответ сохраняется как локальный фрагмент диалога без вызова LLM. По нему можно найти даже одну короткую сессию." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3294,6 +3361,7 @@
       }
     },
     "Локальная память" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3303,7 +3371,11 @@
         }
       }
     },
+    "Локальный архив" : {
+
+    },
     "Локальный переключатель не меняет глобальную настройку и не удаляет уже сохранённое." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3460,6 +3532,7 @@
       }
     },
     "Модель загружается. Чат не блокируется: до готовности работает резервный поиск." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3468,6 +3541,9 @@
           }
         }
       }
+    },
+    "Модель загружается. Чат не блокируется: текст уже сохраняется." : {
+
     },
     "Модель загружена. После 75 секунд простоя выгружается, чтобы освободить RAM." : {
       "localizations" : {
@@ -3589,9 +3665,6 @@
         }
       }
     },
-    "Напоминание" : {
-
-    },
     "Например: отвечай кратко, дружелюбно и только по-русски." : {
       "localizations" : {
         "en" : {
@@ -3613,6 +3686,7 @@
       }
     },
     "Нашёл %lld воспоминаний. Подтвердите удаление." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3903,6 +3977,7 @@
       }
     },
     "нет сохранённого чата" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3923,6 +3998,7 @@
       }
     },
     "Ничего не нашёл по этому запросу." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3983,6 +4059,7 @@
       }
     },
     "Область действия" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4454,6 +4531,7 @@
       }
     },
     "Память в этом чате" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4464,6 +4542,7 @@
       }
     },
     "Память выключена в этом чате." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4474,6 +4553,7 @@
       }
     },
     "Память выключена или текст не подходит для сохранения." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4484,6 +4564,7 @@
       }
     },
     "Память выключена. Чаты работают как раньше, а база не создаёт новых воспоминаний." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4492,6 +4573,9 @@
           }
         }
       }
+    },
+    "Память заполняется автоматически после успешных ответов." : {
+
     },
     "Память недоступна: %@" : {
       "localizations" : {
@@ -4502,6 +4586,9 @@
           }
         }
       }
+    },
+    "Память работает как архив: она не добавляется к ответам автоматически. Пароли, платёжные данные, документы, точные адреса, медицинские сведения и биометрия при автоматическом извлечении отбрасываются." : {
+
     },
     "Параметры" : {
       "localizations" : {
@@ -4704,6 +4791,7 @@
       }
     },
     "Подтвердите полную очистку памяти." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4874,6 +4962,7 @@
       }
     },
     "Политика" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4904,6 +4993,7 @@
       }
     },
     "После ответа LAM один раз просит модель выделить устойчивые факты. Чувствительные данные отбрасываются." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4994,6 +5084,7 @@
       }
     },
     "Предлагаю изменить память" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5343,10 +5434,8 @@
         }
       }
     },
-    "Распознаю текст" : {
-
-    },
     "Резервный NaturalLanguage" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5567,6 +5656,7 @@
       }
     },
     "Семантический поиск" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6016,6 +6106,26 @@
         }
       }
     },
+    "Ищу в памяти" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching memory"
+          }
+        }
+      }
+    },
+    "Сохранённые разговоры" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved conversations"
+          }
+        }
+      }
+    },
     "Смотрю погоду" : {
       "localizations" : {
         "en" : {
@@ -6157,6 +6267,7 @@
       }
     },
     "Сохранить в память?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6177,6 +6288,7 @@
       }
     },
     "Сохранить на устройстве" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6235,9 +6347,6 @@
           }
         }
       }
-    },
-    "Ставлю напоминание" : {
-
     },
     "Стандартный" : {
       "localizations" : {
@@ -6350,6 +6459,7 @@
       }
     },
     "Текст похож на чувствительные данные." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6630,6 +6740,7 @@
       }
     },
     "Удалить всю память" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6959,6 +7070,9 @@
         }
       }
     },
+    "хранится локально" : {
+
+    },
     "Хранить события" : {
       "localizations" : {
         "en" : {
@@ -7019,9 +7133,6 @@
         }
       }
     },
-    "Читаю документ" : {
-
-    },
     "Читаю память…" : {
       "localizations" : {
         "en" : {
@@ -7043,6 +7154,7 @@
       }
     },
     "Чувствительные данные" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7113,6 +7225,7 @@
       }
     },
     "Это чувствительные данные. Подтвердите сохранение на устройстве." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7123,6 +7236,7 @@
       }
     },
     "Я пока ничего о вас не помню." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
