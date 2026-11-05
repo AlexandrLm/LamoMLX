@@ -81,38 +81,50 @@ struct MarkdownFormattingTests {
     @Test func tableWithoutOuterPipesIsRecognized() {
         let blocks = MarkdownParser.parse("A | B\n--- | ---\n1 | 2")
 
-        guard case .table(let header, let alignments, let rows)? = blocks.first?.kind else {
+        guard case .table(let table)? = blocks.first?.kind else {
             Issue.record("Expected a table")
             return
         }
 
-        #expect(header == ["A", "B"])
-        #expect(alignments == [.leading, .leading])
-        #expect(rows == [["1", "2"]])
+        #expect(table.header == ["A", "B"])
+        #expect(table.alignments == [.leading, .leading])
+        #expect(table.rows == [["1", "2"]])
     }
 
     @Test func pipeInsideCodeSpanStaysInOneCell() {
         let blocks = MarkdownParser.parse(
             "| Code | Value |\n| --- | --- |\n| `a | b` | 1 |")
 
-        guard case .table(let header, _, let rows)? = blocks.first?.kind else {
+        guard case .table(let table)? = blocks.first?.kind else {
             Issue.record("Expected a table")
             return
         }
 
-        #expect(header == ["Code", "Value"])
-        #expect(rows == [["`a | b`", "1"]])
+        #expect(table.header == ["Code", "Value"])
+        #expect(table.rows == [["`a | b`", "1"]])
+    }
+
+    @Test func doubleBacktickCodeSpanKeepsPipeInOneCell() {
+        let blocks = MarkdownParser.parse(
+            "| Code | Value |\n| --- | --- |\n| ``a | b`` | 1 |")
+
+        guard case .table(let table)? = blocks.first?.kind else {
+            Issue.record("Expected a table")
+            return
+        }
+
+        #expect(table.rows == [["``a | b``", "1"]])
     }
 
     @Test func lineBreakTagsBecomeNewlinesInCells() {
         let blocks = MarkdownParser.parse("| A |\n| --- |\n| one<br>two |")
 
-        guard case .table(_, _, let rows)? = blocks.first?.kind else {
+        guard case .table(let table)? = blocks.first?.kind else {
             Issue.record("Expected a table")
             return
         }
 
-        #expect(rows == [["one\ntwo"]])
+        #expect(table.rows == [["one\ntwo"]])
     }
 
     // MARK: - Nesting

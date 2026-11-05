@@ -27,12 +27,12 @@ struct MarkdownEdgeCaseTests {
 
     @Test func escapedPipeStaysInsideATableCell() {
         let blocks = MarkdownParser.parse("| a \\| b | c |\n| --- | --- |\n| 1 | 2 |")
-        guard case .table(let header, _, let rows)? = blocks.first?.kind else {
+        guard case .table(let table)? = blocks.first?.kind else {
             Issue.record("Expected a table")
             return
         }
-        #expect(header == ["a | b", "c"])
-        #expect(rows.count == 1)
-        #expect(rows.first == ["1", "2"])
+        #expect(table.header == ["a | b", "c"])
+        #expect(table.rows.count == 1)
+        #expect(table.rows.first == ["1", "2"])
     }
 }

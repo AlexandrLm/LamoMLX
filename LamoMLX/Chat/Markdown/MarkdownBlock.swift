@@ -22,20 +22,10 @@ struct MarkdownBlock: Identifiable {
         case numberedList([Item])
         case quote(String)
         case code(language: String?, code: String)
-        case table(
-            header: [String],
-            alignments: [MarkdownTableAlignment],
-            rows: [[String]]
-        )
+        case table(MarkdownTable)
         case rule
     }
 
     let id: Int
     let kind: Kind
-}
-
-enum MarkdownTableAlignment: Equatable, Sendable {
-    case leading
-    case center
-    case trailing
 }

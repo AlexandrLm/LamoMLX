@@ -131,14 +131,14 @@ struct MarkdownParserTests {
         #expect(blocks.count == 1)
         guard
             let first = blocks.first,
-            case .table(let header, let alignments, let rows) = first.kind
+            case .table(let table) = first.kind
         else {
             Issue.record("Expected a table")
             return
         }
-        #expect(header == ["Город", "Население"])
-        #expect(alignments == [.leading, .trailing])
-        #expect(rows == [["Канберра", "430 000"], ["Сидней", "5 300 000"]])
+        #expect(table.header == ["Город", "Население"])
+        #expect(table.alignments == [.leading, .trailing])
+        #expect(table.rows == [["Канберра", "430 000"], ["Сидней", "5 300 000"]])
     }
 
     @Test func tableColumnAlignmentIsParsed() {
@@ -146,24 +146,44 @@ struct MarkdownParserTests {
             "| A | B | C |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |")
         guard
             let first = blocks.first,
-            case .table(_, let alignments, _) = first.kind
+            case .table(let table) = first.kind
         else {
             Issue.record("Expected a table")
             return
         }
-        #expect(alignments == [.leading, .center, .trailing])
+        #expect(table.alignments == [.leading, .center, .trailing])
+    }
+
+    @Test func tableEndsAtBlankLineAndKeepsFollowingParagraph() {
+        let blocks = MarkdownParser.parse(
+            "| A | B |\n| --- | --- |\n| 1 | 2 |\n\nПосле таблицы")
+
+        #expect(blocks.count == 2)
+        guard case .table(let table)? = blocks.first?.kind else {
+            Issue.record("Expected a table")
+            return
+        }
+        #expect(table.rows == [["1", "2"]])
+
+        guard case .paragraph(let text)? = blocks.last?.kind else {
+            Issue.record("Expected a paragraph after the table")
+            return
+        }
+        #expect(text == "После таблицы")
     }
 
     @Test func tableRowsArePaddedToHeaderWidth() {
         let blocks = MarkdownParser.parse("| A | B | C |\n| - | - | - |\n| 1 |")
         guard
             let first = blocks.first,
-            case .table(let header, _, let rows) = first.kind
+            case .table(let table) = first.kind
         else {
             Issue.record("Expected a table")
             return
         }
-        #expect(header.count == 3)
-        #expect(rows == [["1", "", ""]])
+        #expect(table.header.count == 3)
+        #expect(table.rows == [["1", "", ""]])
+        #expect(table.value(row: 0, column: 2) == "")
+        #expect(table.value(row: 9, column: 0) == "")
     }
 }
