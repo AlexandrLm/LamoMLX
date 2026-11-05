@@ -126,12 +126,7 @@ struct ModelFamilyDetailView: View {
     }
 
     private var variantCountLabel: String {
-        MetricsFormatter.plural(
-            family.variants.count,
-            one: String(localized: "вариант"),
-            few: String(localized: "варианта"),
-            many: String(localized: "вариантов")
-        )
+        String(localized: "\(family.variants.count) вариантов")
     }
 
     // MARK: - Variants

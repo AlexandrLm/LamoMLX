@@ -3,6 +3,8 @@
 Аудит: 4 ноября 2026. Исходный язык интерфейса — русский (`ru`).
 Целевой минимум — английский (`en`); архитектура каталога рассчитана на добавление других языков.
 
+> Статус на 5 ноября 2026: каталог внедрён — `Localizable.xcstrings` содержит 702 ключа, все непустые ключи переведены на английский; `InfoPlist.xcstrings` переведён. Аудит ниже описывает исходное состояние и остаётся картой строк.
+
 Область: все строки, которые видит пользователь в приложении: тексты, кнопки, заголовки,
 placeholder'ы, алерты, подписи accessibility, сообщения об ошибках, названия категорий и
 метаданные каталога моделей. Служебные строки для модели, regex, ключи UserDefaults и
@@ -15,15 +17,12 @@ placeholder'ы, алерты, подписи accessibility, сообщения �
 
 ## Как устроена локализация сейчас
 
-- В проекте уже включён `LOCALIZATION_PREFERS_STRING_CATALOGS = YES`
-  (`LamoMLX.xcodeproj/project.pbxproj:276,340`), но самого String Catalog нет.
-- `developmentRegion = en`, при этом весь UI — на русском. Для корректного экспорта
-  исходных строк регион нужно переключить на `ru` или явно добавить русский в `knownRegions`.
-- Около 55 обращений к `String(localized:)` уже есть — в основном `ModelPhasePill`,
-  `MetricsSections`, `MetricsFormatter` и `BenchmarkCaseResultRow`. Остальные — обычные
-  литералы в `Text`, `Button`, `Label`, `Toggle`, `Picker`, `TextField`, `alert`,
-  `confirmationDialog`, `navigationTitle`, `accessibilityLabel`; SwiftUI локализует их
-  автоматически, если добавить каталог.
+- `Localizable.xcstrings` подключён; source language — `ru`, перевод — `en`.
+  `InfoPlist.xcstrings` переводит системные подписи камеры и геопозиции.
+- `developmentRegion = ru`; в `knownRegions` входят `en`, `ru` и `Base`.
+- SwiftUI-литералы и явные `String(localized:)` сведены в каталог; все непустые ключи
+  имеют английский перевод. Для `String`-свойств, статусов и accessibility-подписей
+  используется `String(localized:)`, иначе SwiftUI не может их локализовать.
 - Строки, собранные в `String`-свойствах (`ModelVariant`, `ToolActivity.title`,
   `BenchmarkCategory.rawValue`, `errorDescription`, `ChatSidebarView.statusText`), **не**
   локализуются автоматически: их нужно перевести на `String(localized:)` или явные ключи.

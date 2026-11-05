@@ -520,7 +520,11 @@ struct BenchmarkView: View {
         let device = runner.results.first?.device.displayName
             ?? BenchmarkDevice.current().displayName
         var lines = [
-            "LamoMLX benchmark · suite \(BenchmarkSuite.version) · \(device)"
+            String(
+                format: String(localized: "Бенчмарк LamoMLX · suite %@ · %@"),
+                BenchmarkSuite.version,
+                device
+            )
         ]
         for result in runner.results {
             let stats = result.stats
@@ -533,14 +537,42 @@ struct BenchmarkView: View {
             let ttftP90 = stats.timeToFirstTokenP90.formatted(
                 .number.precision(.fractionLength(2)))
             lines.append(
-                "\(result.model.title): \(result.score)/\(result.caseCount) · decode \(decode) ток/с (p90 \(decodeP90)) · TTFT \(ttft) с (p90 \(ttftP90))"
+                String(
+                    format: String(
+                        localized:
+                            "%@: %lld/%lld · Decode %@ ток/с (p90 %@) · TTFT %@ с (p90 %@)"
+                    ),
+                    result.model.title,
+                    Int64(result.score),
+                    Int64(result.caseCount),
+                    decode,
+                    decodeP90,
+                    ttft,
+                    ttftP90
+                )
             )
             lines.append(
-                "  длинный контекст: TTFT \(stats.longContextTimeToFirstToken.formatted(.number.precision(.fractionLength(2)))) с, decode \(stats.longContextDecodeTokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с · память \(MetricsFormatter.bytes(stats.peakMemoryBytes)) · загрузка \(stats.loadSeconds.formatted(.number.precision(.fractionLength(1)))) с"
+                String(
+                    format: String(
+                        localized:
+                            "  %@: TTFT %@ с, Decode %@ ток/с · память %@ · загрузка %@ с"
+                    ),
+                    String(localized: "Длинный контекст"),
+                    stats.longContextTimeToFirstToken.formatted(
+                        .number.precision(.fractionLength(2))),
+                    stats.longContextDecodeTokensPerSecond.formatted(
+                        .number.precision(.fractionLength(1))),
+                    MetricsFormatter.bytes(stats.peakMemoryBytes),
+                    stats.loadSeconds.formatted(.number.precision(.fractionLength(1)))
+                )
             )
             if let energy = stats.energyJoules {
                 lines.append(
-                    "  энергия \(energy.formatted(.number.precision(.fractionLength(1)))) Дж · разброс \(Int((stats.decodeVariability * 100).rounded()))%"
+                    String(
+                        format: String(localized: "  энергия %@ Дж · разброс %lld%%"),
+                        energy.formatted(.number.precision(.fractionLength(1))),
+                        Int64((stats.decodeVariability * 100).rounded())
+                    )
                 )
             }
             for category in stats.categoryScores {

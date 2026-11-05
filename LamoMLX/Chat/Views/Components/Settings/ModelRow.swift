@@ -83,7 +83,10 @@ struct ModelRow: View {
         .disabled(!isSelectionEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(variant.title), \(variant.approximateSize), \(accessibilityState)"
+            String(
+                localized:
+                    "\(variant.title), \(variant.approximateSize), \(accessibilityState)"
+            )
         )
         .accessibilityHint(
             isSelectionEnabled

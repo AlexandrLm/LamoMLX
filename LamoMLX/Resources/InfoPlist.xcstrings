@@ -10,6 +10,12 @@
             "state" : "new",
             "value" : "LAM"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LAM"
+          }
         }
       }
     },
@@ -22,6 +28,12 @@
             "state" : "new",
             "value" : "LamoMLX"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LamoMLX"
+          }
         }
       }
     },
@@ -31,7 +43,7 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "The camera is used to attach a photo to a message."
           }
         },
@@ -49,7 +61,7 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Location is used to show the weather where you are."
           }
         },
@@ -67,7 +79,7 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Location is used to show the weather where you are."
           }
         },

@@ -238,7 +238,7 @@ struct ModelPickerView: View {
         isActive: Bool
     ) -> String {
         let state = isActive ? String(localized: "активна") : String(localized: "скачана")
-        return "\(variant.title), \(variant.approximateSize), \(state)"
+        return String(localized: "\(variant.title), \(variant.approximateSize), \(state)")
     }
 }
 

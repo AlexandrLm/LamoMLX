@@ -108,7 +108,7 @@ struct ChatSidebarView: View {
             .buttonStyle(.plain)
             .sidebarGlass(in: Circle(), interactive: true)
             .keyboardShortcut(.cancelAction)
-            .accessibilityLabel("Закрыть меню")
+            .accessibilityLabel(String(localized: "Закрыть меню"))
         }
         .padding(.horizontal, 18)
         .padding(.top, 14)
@@ -118,15 +118,16 @@ struct ChatSidebarView: View {
     private var statusText: String {
         switch model.phase {
         case .idle:
-            return "ожидание"
+            return String(localized: "ожидание")
         case .downloading(let progress):
-            return "загрузка \(Int(progress * 100))%"
+            return String(localized: "загрузка \(Int(progress * 100))%")
         case .loading:
-            return "загрузка"
+            return String(localized: "загрузка")
         case .failed:
-            return "ошибка"
+            return String(localized: "ошибка")
         case .ready:
-            return model.isGenerating ? "думает" : "готова"
+            return model.isGenerating
+                ? String(localized: "думает") : String(localized: "готова")
         }
     }
 
@@ -178,7 +179,7 @@ struct ChatSidebarView: View {
         .disabled(model.isBusy)
         .opacity(model.isBusy ? 0.4 : 1)
         .animation(.easeOut(duration: 0.2), value: model.isBusy)
-        .accessibilityLabel("Новый чат")
+        .accessibilityLabel(String(localized: "Новый чат"))
     }
 
     private var searchField: some View {
@@ -212,7 +213,7 @@ struct ChatSidebarView: View {
                 }
                 .buttonStyle(.plain)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
-                .accessibilityLabel("Очистить поиск")
+                .accessibilityLabel(String(localized: "Очистить поиск"))
             }
         }
         .padding(.horizontal, 13)
@@ -287,14 +288,18 @@ struct ChatSidebarView: View {
                 .overlay(Circle().strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5))
 
             VStack(spacing: 5) {
-                Text(activeQuery.isEmpty ? "Пока нет чатов" : "Ничего не найдено")
+                Text(
+                    activeQuery.isEmpty
+                        ? String(localized: "Пока нет чатов")
+                        : String(localized: "Ничего не найдено")
+                )
                     .font(LAMFont.label(13))
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(
                     activeQuery.isEmpty
-                        ? "Отправьте первое сообщение — чат появится здесь."
-                        : "Попробуйте другой запрос."
+                        ? String(localized: "Отправьте первое сообщение — чат появится здесь.")
+                        : String(localized: "Попробуйте другой запрос.")
                 )
                 .font(LAMFont.mono(10.5))
                 .foregroundStyle(LAMColor.textTertiary)
@@ -341,12 +346,12 @@ struct ChatSidebarView: View {
         SidebarGlassGroup(spacing: 8) {
             HStack(spacing: 8) {
                 footerTile(
-                    "Настройки",
+                    String(localized: "Настройки"),
                     systemImage: "gearshape",
                     action: onOpenSettings
                 )
                 footerTile(
-                    "Показатели",
+                    String(localized: "Показатели"),
                     systemImage: "gauge.with.dots.needle.67percent",
                     action: onOpenMetrics
                 )
@@ -421,13 +426,13 @@ struct ChatSidebarView: View {
 
         switch days {
         case 0:
-            return "Сегодня"
+            return String(localized: "Сегодня")
         case 1:
-            return "Вчера"
+            return String(localized: "Вчера")
         case 2...7:
-            return "Предыдущие 7 дней"
+            return String(localized: "Предыдущие 7 дней")
         case 8...30:
-            return "Предыдущие 30 дней"
+            return String(localized: "Предыдущие 30 дней")
         default:
             let text = date.formatted(.dateTime.month(.wide).year())
             return text.prefix(1).uppercased() + text.dropFirst()
