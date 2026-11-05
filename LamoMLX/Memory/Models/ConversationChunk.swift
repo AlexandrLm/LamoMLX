@@ -134,14 +134,14 @@ nonisolated enum ConversationChunkBuilder {
             var text = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if text.isEmpty {
                 if let name = entry.attachmentName {
-                    text = "[файл: \(name)]"
+                    text = "[file: \(name)]"
                 } else if entry.hasImages {
-                    text = "[изображение]"
+                    text = "[image]"
                 }
             }
             guard !text.isEmpty else { continue }
 
-            let label = entry.role == .user ? "Пользователь" : "Ассистент"
+            let label = entry.role == .user ? "User" : "Assistant"
             let line = "\(label): \(text)"
             if used + line.count > maxCharacters {
                 let remaining = maxCharacters - used

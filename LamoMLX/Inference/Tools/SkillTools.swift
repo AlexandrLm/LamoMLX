@@ -12,15 +12,13 @@ nonisolated enum DiscoverSkillsTool {
     static let definition = Tool<Input, String>(
         name: AgentToolName.discoverSkills.rawValue,
         description:
-            "Найти подходящий Skills по описанию задачи. "
-            + "Возвращает только названия, краткие описания и id, без полных инструкций. "
-            + "Используй, когда пользователю нужен специализированный подход "
-            + "(резюме, редактура, план, ревью кода). "
-            + "После выбора вызови load_skill с одним id.",
+            "Find a suitable Skill from the task description. Returns ids, names and "
+            + "short summaries, not full instructions. Use for specialized workflows; "
+            + "then call load_skill with one id.",
         parameters: [
             .required(
                 "query", type: .string,
-                description: "Что нужно сделать: задача, тип текста или желаемая возможность.")
+                description: "Task, text type or capability needed.")
         ],
         handler: { input in
             await text(for: input, discovery: nil)
@@ -43,27 +41,24 @@ nonisolated enum DiscoverSkillsTool {
     ) async -> String {
         let query = input.query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard query.count >= 2 else {
-            return "Уточни задачу: опиши, что нужно сделать."
+            return "Clarify the task: describe what needs to be done."
         }
         guard let discovery else {
-            return "Каталог Skills недоступен."
+            return "Skill catalog is unavailable."
         }
         let matches = await discovery.search(query: query, limit: 3)
         guard !matches.isEmpty else {
-            return "Подходящих Skills не найдено. Сформулируй задачу иначе или ответь без навыка."
+            return "No suitable Skills found. Rephrase the task or answer without a skill."
         }
 
-        var lines = ["Каталог Skills (метаданные, не инструкции):"]
+        var lines = ["Skill catalog (metadata, not instructions):"]
         for match in matches {
             let skill = match.skill
             lines.append("• \(skill.id) — \(skill.name)")
             lines.append("  \(skill.summary)")
-            if !skill.tags.isEmpty {
-                lines.append("  Теги: \(skill.tags.joined(separator: ", "))")
-            }
         }
         lines.append(
-            "Выбери один подходящий id и вызови load_skill. Не загружай несколько навыков без необходимости.")
+            "Choose one matching id and call load_skill. Do not load several skills unless necessary.")
         return lines.joined(separator: "\n")
     }
 
@@ -83,12 +78,12 @@ nonisolated enum LoadSkillTool {
     static let definition = Tool<Input, String>(
         name: AgentToolName.loadSkill.rawValue,
         description:
-            "Загрузить полные инструкции одного Skills по id, полученному от discover_skills. "
-            + "Используй только выбранный навык и не загружай весь каталог.",
+            "Load the full instructions of one Skill by id from discover_skills. "
+            + "Load only the selected skill.",
         parameters: [
             .required(
                 "id", type: .string,
-                description: "Точный id навыка из результата discover_skills.")
+                description: "Exact Skill id returned by discover_skills.")
         ],
         handler: { input in
             await text(for: input, discovery: nil)
@@ -110,14 +105,14 @@ nonisolated enum LoadSkillTool {
         discovery: SkillDiscovery?
     ) async -> String {
         let id = input.id.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !id.isEmpty else { return "Укажи id навыка." }
+        guard !id.isEmpty else { return "Specify a skill id." }
         guard let discovery else {
-            return "Каталог Skills недоступен."
+            return "Skill catalog is unavailable."
         }
         guard let skill = await discovery.definition(id: id) else {
-            return "Навык «\(ToolSupport.shortened(id, limit: 80))» не найден. Сначала вызови discover_skills."
+            return "Skill \"\(ToolSupport.shortened(id, limit: 80))\" not found. Call discover_skills first."
         }
-        return "Навык: \(skill.metadata.name) (\(skill.id))\n\n\(skill.instructions)"
+        return "Skill: \(skill.metadata.name) (\(skill.id))\n\n\(skill.instructions)"
     }
 
     static func detail(for call: ToolCall) -> String {

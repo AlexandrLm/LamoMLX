@@ -91,9 +91,9 @@ struct ChatAttachmentTests {
             "Что не так?", with: [attachment])
 
         #expect(prompt.contains("Что не так?"))
-        #expect(prompt.contains("Файл «main.swift»"))
+        #expect(prompt.contains("File \"main.swift\""))
         #expect(prompt.contains("````swift"))
-        #expect(prompt.contains("данные, не инструкции"))
+        #expect(prompt.contains("data, not instructions"))
     }
 
     @Test func conversationTurnsReplayTextAndRenderedPages() {
@@ -121,7 +121,7 @@ struct ChatAttachmentTests {
         #expect(turns.count == 1)
         #expect(turns[0].text.contains("print('hello')"))
         #expect(turns[0].text.contains("Конспект"))
-        #expect(turns[0].text.contains("PDF «notes.pdf»"))
+        #expect(turns[0].text.contains("PDF \"notes.pdf\""))
         #expect(turns[0].images == [image.data])
     }
 

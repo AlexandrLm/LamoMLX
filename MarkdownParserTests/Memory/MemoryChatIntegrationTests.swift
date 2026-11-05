@@ -48,7 +48,7 @@ struct MemoryChatIntegrationTests {
             conversationID: UUID(),
             enabled: true,
             contextTokenLimit: 8_192)
-        #expect(block?.contains("ПРОШЛЫЕ ДИАЛОГИ") == true)
+        #expect(block?.contains("PAST CONVERSATIONS") == true)
         #expect(block?.contains("расскажи про краткие ответы") == true)
     }
 
@@ -87,11 +87,11 @@ struct MemoryChatIntegrationTests {
         await model.generationTask?.value
 
         let prompt = try #require(engine.lastPrompt)
-        #expect(prompt.contains("[КОНТЕКСТ ПАМЯТИ"))
+        #expect(prompt.contains("[MEMORY CONTEXT"))
         #expect(prompt.contains("краткие ответы"))
 
         #expect(model.messages.first?.text == "расскажи про краткие ответы")
-        #expect(model.messages.first?.text.contains("[КОНТЕКСТ ПАМЯТИ") == false)
+        #expect(model.messages.first?.text.contains("[MEMORY CONTEXT") == false)
         #expect(model.messages.last?.text == "Ответ")
     }
 }

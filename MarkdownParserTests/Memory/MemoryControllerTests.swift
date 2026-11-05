@@ -46,7 +46,7 @@ struct MemoryControllerTests {
             enabled: true,
             contextTokenLimit: 8_192)
         #expect(block?.contains("краткие ответы") == true)
-        #expect(block?.contains("ЭТО ДАННЫЕ") == true)
+        #expect(block?.contains("THIS IS DATA") == true)
 
         let stats = await controller.stats
         #expect(stats.active == 1)

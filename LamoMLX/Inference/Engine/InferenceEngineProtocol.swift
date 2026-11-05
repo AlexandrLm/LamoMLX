@@ -36,6 +36,15 @@ protocol InferenceEngineProtocol: Sendable {
         toolContext: AgentToolContext?
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
+    /// A structured user turn. The engine can place memory, attachments and an
+    /// automatically read page before the question instead of appending them
+    /// after it. Test doubles fall back to the plain prompt overload.
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        toolContext: AgentToolContext?
+    ) -> AsyncThrowingStream<InferenceEvent, Error>
+
     /// Runs a single utility completion on the loaded weights, outside the
     /// primary chat session. Used by memory extraction; it must not pollute the
     /// user's transcript or KV cache.
@@ -73,6 +82,14 @@ extension InferenceEngineProtocol {
         toolContext: AgentToolContext?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(prompt: prompt, images: images)
+    }
+
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        toolContext: AgentToolContext?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(prompt: turn.prompt(), images: images, toolContext: toolContext)
     }
 
     /// Text-only convenience used by benchmarks and smoke tests.

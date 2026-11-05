@@ -9,7 +9,7 @@ struct MemoryWriteToolTests {
         let text = await MemoryWriteTool.text(
             for: .init(action: "remember", text: "Люблю чай", query: nil),
             provider: nil)
-        #expect(text.contains("Память выключена"))
+        #expect(text.contains("Memory is off"))
     }
 
     @Test func rememberProposalIsNotReportedAsSaved() async {
@@ -17,7 +17,7 @@ struct MemoryWriteToolTests {
         let text = await MemoryWriteTool.text(
             for: .init(action: "remember", text: "Люблю чай", query: nil),
             provider: { request in await recorder.handle(request) })
-        #expect(text.contains("Не утверждай"))
+        #expect(text.contains("Do not claim"))
         #expect(await recorder.requests == [.remember(text: "Люблю чай")])
     }
 
@@ -27,7 +27,7 @@ struct MemoryWriteToolTests {
             for: .init(action: "forget", text: nil, query: "чай"),
             provider: { request in await recorder.handle(request) })
         #expect(text.contains("2"))
-        #expect(text.contains("Не утверждай"))
+        #expect(text.contains("Do not claim"))
         #expect(await recorder.requests == [.forget(query: "чай")])
     }
 
@@ -35,17 +35,17 @@ struct MemoryWriteToolTests {
         let remember = await MemoryWriteTool.text(
             for: .init(action: "remember", text: " ", query: nil),
             provider: { _ in .proposalPending })
-        #expect(remember.contains("нужен текст"))
+        #expect(remember.contains("fact text is required"))
 
         let forget = await MemoryWriteTool.text(
             for: .init(action: "forget", text: nil, query: ""),
             provider: { _ in .forgetPending(count: 1) })
-        #expect(forget.contains("нужен запрос"))
+        #expect(forget.contains("query is required"))
 
         let unknown = await MemoryWriteTool.text(
             for: .init(action: "update", text: "x", query: nil),
             provider: { _ in .proposalPending })
-        #expect(unknown.contains("remember или forget"))
+        #expect(unknown.contains("remember or forget"))
     }
 
     @Test func dispatcherRoutesToTheMemoryProvider() async throws {
@@ -57,7 +57,7 @@ struct MemoryWriteToolTests {
             call,
             configuration: .defaults,
             context: AgentToolContext(memoryWrite: { _ in .proposalPending }))
-        #expect(result.text.contains("Не утверждай"))
+        #expect(result.text.contains("Do not claim"))
     }
 }
 

@@ -50,7 +50,7 @@ struct ToolContractTests {
                 ]
             }))
         #expect(history.trust == .externalData)
-        #expect(history.promptText.contains("ВНЕШНИЕ ДАННЫЕ"))
+        #expect(history.promptText.contains("EXTERNAL DATA"))
 
         let memoryCall = makeCall(
             AgentToolName.memoryWrite.rawValue,

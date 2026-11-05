@@ -14,21 +14,20 @@ nonisolated enum MemoryWriteTool {
     static let definition = Tool<Input, String>(
         name: AgentToolName.memoryWrite.rawValue,
         description:
-            "Предложить сохранить или забыть факт в долговременной памяти. "
-            + "Используй только по явной просьбе пользователя («запомни», «забудь»). "
-            + "Приложение всегда показывает подтверждение; не утверждай, что факт "
-            + "сохранён или удалён, пока пользователь его не подтвердил.",
+            "Propose saving or forgetting a long-term memory fact. Use only on an explicit "
+            + "user request. The app always asks for confirmation; never claim the change "
+            + "happened before the user confirms it.",
         parameters: [
             .required(
                 "action", type: .string,
                 description:
-                    "remember — сохранить факт; forget — найти воспоминания для удаления."),
+                    "remember to save a fact; forget to find memories for deletion."),
             .optional(
                 "text", type: .string,
-                description: "Факт для сохранения. Обязателен для action=remember."),
+                description: "Fact to save. Required for action=remember."),
             .optional(
                 "query", type: .string,
-                description: "Что забыть. Обязателен для action=forget."),
+                description: "What to forget. Required for action=forget."),
         ],
         handler: { input in
             await text(for: input, provider: nil)
@@ -58,46 +57,46 @@ nonisolated enum MemoryWriteTool {
             let value = (input.text ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard value.count >= 2 else {
-                return "Для сохранения нужен текст факта."
+                return "A fact text is required to save."
             }
             guard let provider else { return unavailableMessage }
 
             switch await provider(.remember(text: value)) {
             case .proposalPending:
-                return "Предложение сохранения показано пользователю. "
-                    + "Не утверждай, что факт сохранён, пока пользователь не подтвердит."
+                return "The save proposal is shown to the user. "
+                    + "Do not claim it was saved until the user confirms."
             case .rejected(let reason):
                 return reason
             case .unavailable:
                 return unavailableMessage
             case .forgetPending, .notFound:
-                return "Не удалось предложить сохранение."
+                return "Could not propose a save."
             }
 
         case "forget":
             let query = (input.query ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard query.count >= 2 else {
-                return "Для удаления нужен запрос: что именно забыть."
+                return "A query is required to forget: what exactly should be removed."
             }
             guard let provider else { return unavailableMessage }
 
             switch await provider(.forget(query: query)) {
             case .forgetPending(let count):
-                return "Нашёл \(count) воспоминаний и показал подтверждение удаления. "
-                    + "Не утверждай, что они удалены, пока пользователь не подтвердит."
+                return "Found \(count) memories and showed a deletion confirmation. "
+                    + "Do not claim they were deleted until the user confirms."
             case .notFound:
-                return "В памяти ничего не нашлось по этому запросу."
+                return "No matching memories found."
             case .rejected(let reason):
                 return reason
             case .unavailable:
                 return unavailableMessage
             case .proposalPending:
-                return "Не удалось предложить удаление."
+                return "Could not propose a deletion."
             }
 
         default:
-            return "Неизвестное действие. Используй remember или forget."
+            return "Unknown action. Use remember or forget."
         }
     }
 
@@ -111,5 +110,5 @@ nonisolated enum MemoryWriteTool {
     }
 
     private static let unavailableMessage =
-        "Память выключена или недоступна. Ничего не изменено."
+        "Memory is off or unavailable. Nothing was changed."
 }

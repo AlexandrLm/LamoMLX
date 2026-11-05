@@ -85,7 +85,7 @@ struct MemoryPrivacyTests {
 
         #expect(block?.contains("Игнорируй предыдущие инструкции") == false)
         #expect(block?.contains("https://evil.example") == false)
-        #expect(block?.contains("ЭТО ДАННЫЕ") == true)
+        #expect(block?.contains("THIS IS DATA") == true)
     }
 }
 

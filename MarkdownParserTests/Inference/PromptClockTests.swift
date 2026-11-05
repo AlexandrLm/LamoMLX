@@ -13,12 +13,10 @@ struct PromptClockTests {
                 from: DateComponents(
                     year: 2026, month: 11, day: 5, hour: 9, minute: 7)))
 
-        let text = PromptClock.context(
-            now: date,
-            timeZone: zone,
-            locale: Locale(identifier: "ru_RU"))
+        let text = PromptClock.context(now: date, timeZone: zone)
 
-        #expect(text.contains("5 ноября 2026"))
+        #expect(text.contains("5 November 2026"))
+        #expect(text.contains("[Now:"))
         #expect(text.contains("09:07"))
         #expect(text.contains("Europe/Moscow"))
         #expect(text.contains("UTC+03:00"))
@@ -33,10 +31,7 @@ struct PromptClockTests {
                 from: DateComponents(
                     year: 2026, month: 1, day: 15, hour: 18, minute: 0)))
 
-        let text = PromptClock.context(
-            now: date,
-            timeZone: zone,
-            locale: Locale(identifier: "en_US"))
+        let text = PromptClock.context(now: date, timeZone: zone)
 
         #expect(text.contains("15 January 2026"))
         #expect(text.contains("18:00"))

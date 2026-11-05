@@ -737,12 +737,12 @@ final class MemoryController {
         case .remember(let text):
             guard pendingToolProposal == nil else {
                 return .rejected(
-                    "Уже есть неподтверждённое предложение памяти. Дождись решения пользователя.")
+                    "A memory proposal is already pending. Wait for the user's decision.")
             }
             guard let sanitized = MemoryPrivacyFilter.sanitize(text),
                 !sanitized.isEmpty
             else {
-                return .rejected("Текст не подходит для сохранения в памяти.")
+                return .rejected("This text is not suitable for memory.")
             }
             pendingToolProposal = PendingToolProposal(
                 text: sanitized,
@@ -754,7 +754,7 @@ final class MemoryController {
         case .forget(let query):
             let cleaned = query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard cleaned.count >= 2 else {
-                return .rejected("Уточни, что именно забыть.")
+                return .rejected("Clarify exactly what to forget.")
             }
             let hits = await requestForget(query: cleaned)
             return hits.isEmpty ? .notFound : .forgetPending(count: hits.count)
@@ -836,7 +836,10 @@ final class MemoryController {
     func profileMemories() async -> [MemoryItem] {
         guard let store else { return [] }
         let all = (try? await store.memories(status: .active, limit: 500)) ?? []
-        return all.filter { $0.tags.contains("profile") || $0.subject == "пользователь" }
+        return all.filter {
+            $0.tags.contains("profile") || $0.subject == "пользователь"
+                || $0.subject == "user"
+        }
     }
 
     func clearAll() async {

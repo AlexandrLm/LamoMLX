@@ -13,33 +13,69 @@ struct PromptCompositionTests {
         #expect(PromptComposition.instructions(settings) == nil)
     }
 
-    @Test func messageKeepsAttachmentsThenMemory() {
+    @Test func turnPromptPutsDataBeforeTheQuestion() {
         let attachment = ChatAttachment(
             kind: .text,
             name: "main.swift",
             byteCount: 16,
             text: "print(1)")
 
-        let text = PromptComposition.message(
-            "Что не так?",
+        let text = PromptComposition.Turn(
+            text: "Что не так?",
             attachments: [attachment],
-            memoryBlock: "[КОНТЕКСТ ПАМЯТИ]")
+            memoryBlock: "[MEMORY CONTEXT]"
+        ).prompt()
 
-        #expect(text.hasPrefix("Что не так?"))
-        #expect(text.contains("main.swift"))
-        #expect(text.hasSuffix("[КОНТЕКСТ ПАМЯТИ]"))
+        #expect(text.hasPrefix("[Now:"))
+        #expect(text.hasSuffix("[USER REQUEST]\nЧто не так?"))
+
+        let memory = text.range(of: "[MEMORY CONTEXT]")
+        let file = text.range(of: "main.swift")
+        let question = text.range(of: "[USER REQUEST]")
+        #expect(memory != nil && file != nil && question != nil)
+        if let memory, let file, let question {
+            #expect(memory.lowerBound < file.lowerBound)
+            #expect(file.lowerBound < question.lowerBound)
+        }
     }
 
-    @Test func memoryBlockIsUsedWhenTheMessageIsEmpty() {
-        let text = PromptComposition.message(
-            "", attachments: [], memoryBlock: "[ПАМЯТЬ]")
-        #expect(text == "[ПАМЯТЬ]")
+    @Test func memoryBlockIsUsedWhenTheTurnHasNoText() {
+        let text = PromptComposition.Turn(
+            text: "", memoryBlock: "[ПАМЯТЬ]"
+        ).prompt()
+        #expect(text.hasSuffix("[ПАМЯТЬ]"))
+        #expect(!text.contains("[USER REQUEST]"))
     }
 
-    @Test func everyPromptStartsWithTheClock() {
-        let prompt = PromptComposition.withClock("Сколько времени?")
-        #expect(prompt.hasPrefix("[Сейчас:"))
-        #expect(prompt.hasSuffix("Сколько времени?"))
+    @Test func everyPromptStartsWithTheClockAndEndsWithTheQuestion() {
+        let prompt = PromptComposition.Turn(
+            text: "Сколько времени?"
+        ).prompt()
+        #expect(prompt.hasPrefix("[Now:"))
+        #expect(prompt.hasSuffix("[USER REQUEST]\nСколько времени?"))
+    }
+
+    @Test func externalPageGoesBeforeTheQuestion() {
+        let prompt = PromptComposition.Turn(text: "Что на странице?")
+            .prompt(externalLink: .page("текст страницы"))
+
+        #expect(prompt.contains("EXTERNAL DATA"))
+        #expect(prompt.hasSuffix("[USER REQUEST]\nЧто на странице?"))
+
+        let page = prompt.range(of: "EXTERNAL DATA")
+        let question = prompt.range(of: "[USER REQUEST]")
+        #expect(page != nil && question != nil)
+        if let page, let question {
+            #expect(page.lowerBound < question.lowerBound)
+        }
+    }
+
+    @Test func unreadableLinkNoteGoesBeforeTheQuestion() {
+        let prompt = PromptComposition.Turn(text: "Открой ссылку")
+            .prompt(externalLink: .failure("таймаут"))
+
+        #expect(prompt.contains("Could not read the link"))
+        #expect(prompt.hasSuffix("[USER REQUEST]\nОткрой ссылку"))
     }
 
     @Test func toolSchemasAreOnlyIncludedWhenToolsAreOn() {
@@ -62,7 +98,7 @@ struct PromptCompositionTests {
 
         let content = PromptComposition.historyContent(for: turn)
         #expect(content.hasPrefix("Ответ"))
-        #expect(content.contains("Источники прошлого ответа"))
+        #expect(content.contains("Sources from the previous answer"))
         #expect(content.contains("https://example.com/page"))
 
         let messages = PromptComposition.history([
@@ -73,7 +109,7 @@ struct PromptCompositionTests {
 
     @Test func externalPagesAreWrappedAsData() {
         let wrapped = PromptComposition.externalData("текст страницы")
-        #expect(wrapped.contains("ВНЕШНИЕ ДАННЫЕ"))
+        #expect(wrapped.contains("EXTERNAL DATA"))
         #expect(wrapped.contains("текст страницы"))
         #expect(PromptComposition.unreadableLink("таймаут").contains("таймаут"))
     }

@@ -19,15 +19,13 @@ nonisolated enum WeatherTool {
     static let definition = Tool<Input, String>(
         name: AgentToolName.weather.rawValue,
         description:
-            "Узнать текущую погоду и прогноз на три дня для города или места. "
-            + "Используй, когда пользователь спрашивает про погоду. "
-            + "Если место не названо («здесь», «у меня», «сейчас»), не указывай "
-            + "location — инструмент возьмёт текущее местоположение устройства.",
+            "Get current weather and a 3-day forecast for a place. "
+            + "Omit location to use the device's current position.",
         parameters: [
             .optional(
                 "location", type: .string,
                 description:
-                    "Город, район или другое название места. Не передавай, если пользователь не назвал место."
+                    "City or place name. Omit when the user did not name a place."
             )
         ],
         handler: { input in
@@ -69,13 +67,13 @@ nonisolated enum WeatherTool {
             return try await forecast(
                 latitude: fix.latitude,
                 longitude: fix.longitude,
-                placeParts: [name ?? String(localized: "Текущее местоположение")]
+                placeParts: [name ?? "Current location"]
             )
         }
 
         guard let place = try await geocode(cleaned) else {
             return Report(
-                text: "Не нашёл место «\(cleaned)». Уточни название города.",
+                text: "Place \"\(cleaned)\" not found. Ask the user to clarify the city.",
                 place: cleaned
             )
         }
@@ -141,8 +139,8 @@ nonisolated enum WeatherTool {
         var lines = [
             place
                 + (report.timezone.map { " · \($0)" } ?? ""),
-            "Сейчас: \(temperature(current.temperature_2m)), ощущается \(temperature(current.apparent_temperature)), \(weatherDescription(current.weather_code)), влажность \(current.relative_humidity_2m)%, ветер \(oneDecimal(current.wind_speed_10m)) км/ч, осадки \(oneDecimal(current.precipitation)) мм.",
-            "Прогноз:",
+            "Now: \(temperature(current.temperature_2m)), feels like \(temperature(current.apparent_temperature)), \(weatherDescription(current.weather_code)), humidity \(current.relative_humidity_2m)%, wind \(oneDecimal(current.wind_speed_10m)) km/h, precipitation \(oneDecimal(current.precipitation)) mm.",
+            "Forecast:",
         ]
 
         for index in 0..<min(3, report.daily.time.count) {
@@ -156,34 +154,34 @@ nonisolated enum WeatherTool {
                 ? report.daily.precipitation_probability_max[index]
                 : 0
             lines.append(
-                "\(shortDate(report.daily.time[index])): \(temperature(report.daily.temperature_2m_min[index]))…\(temperature(report.daily.temperature_2m_max[index])), \(weatherDescription(report.daily.weather_code[index])), осадки \(chance)%."
+                "\(shortDate(report.daily.time[index])): \(temperature(report.daily.temperature_2m_min[index]))…\(temperature(report.daily.temperature_2m_max[index])), \(weatherDescription(report.daily.weather_code[index])), precipitation \(chance)%."
             )
         }
 
         if let abbreviation = report.timezone_abbreviation {
-            lines.append("Время: \(abbreviation).")
+            lines.append("Time: \(abbreviation).")
         }
         return Report(text: lines.joined(separator: "\n"), place: place)
     }
 
     private static func weatherDescription(_ code: Int) -> String {
         switch code {
-        case 0: return "ясно"
-        case 1: return "почти ясно"
-        case 2: return "переменная облачность"
-        case 3: return "пасмурно"
-        case 45, 48: return "туман"
-        case 51, 53, 55: return "морось"
-        case 56, 57: return "ледяная морось"
-        case 61, 63, 65: return "дождь"
-        case 66, 67: return "ледяной дождь"
-        case 71, 73, 75: return "снег"
-        case 77: return "снежная крупа"
-        case 80, 81, 82: return "ливень"
-        case 85, 86: return "снегопад"
-        case 95: return "гроза"
-        case 96, 99: return "гроза с градом"
-        default: return "осадки"
+        case 0: return "clear"
+        case 1: return "mostly clear"
+        case 2: return "partly cloudy"
+        case 3: return "overcast"
+        case 45, 48: return "fog"
+        case 51, 53, 55: return "drizzle"
+        case 56, 57: return "freezing drizzle"
+        case 61, 63, 65: return "rain"
+        case 66, 67: return "freezing rain"
+        case 71, 73, 75: return "snow"
+        case 77: return "snow grains"
+        case 80, 81, 82: return "rain showers"
+        case 85, 86: return "snow showers"
+        case 95: return "thunderstorm"
+        case 96, 99: return "thunderstorm with hail"
+        default: return "precipitation"
         }
     }
 
@@ -204,7 +202,7 @@ nonisolated enum WeatherTool {
 
     private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "d MMM"
         return formatter
     }()

@@ -7,66 +7,78 @@ nonisolated enum SkillCatalog {
         SkillDefinition(
             metadata: SkillMetadata(
                 id: "summarize",
-                name: "Краткое резюме",
+                name: "Summary",
                 summary:
-                    "Сжимает статью, документ или переписку до тезисов, фактов, решений и открытых вопросов.",
-                tags: ["резюме", "summary", "конспект", "анализ", "текст"]),
+                    "Condenses an article, document or conversation into key points, facts, decisions and open questions.",
+                tags: [
+                    "summary", "summarize", "resume", "brief", "analysis", "text",
+                    "резюме", "конспект", "анализ", "текст",
+                ]),
             instructions: """
-                Применяй навык, когда нужно сократить длинный текст или выделить главное.
-                1. Определи цель текста и его главный тезис.
-                2. Выдели 3–7 ключевых фактов, решений и выводов, сохраняя числа, имена и даты.
-                3. Отделяй факты из текста от предположений и оценок; не добавляй сведения, которых нет.
-                4. Если в тексте есть противоречия или пробелы, перечисли их в конце.
-                5. Пиши кратко, без повторов и вступлений. Сначала — суть, затем детали.
+                Use this skill when the user needs a long text shortened or its main points extracted.
+                1. Identify the purpose and main thesis of the text.
+                2. Extract 3–7 key facts, decisions and conclusions, preserving numbers, names and dates.
+                3. Separate facts from assumptions and opinions; do not add information that is not present.
+                4. If the text contains contradictions or gaps, list them at the end.
+                5. Be concise, without repetition or filler. Put the main point first, then the details.
                 """
         ),
         SkillDefinition(
             metadata: SkillMetadata(
                 id: "rewrite",
-                name: "Редактура текста",
+                name: "Text editing",
                 summary:
-                    "Улучшает ясность и структуру текста, сохраняя смысл, факты и авторский тон.",
-                tags: ["редактура", "rewrite", "стиль", "текст", "ясность"]),
+                    "Improves clarity and structure while preserving meaning, facts and the author's tone.",
+                tags: [
+                    "rewrite", "editing", "style", "clarity", "text",
+                    "редактура", "стиль", "ясность", "текст",
+                ]),
             instructions: """
-                Применяй навык, когда пользователь просит переписать, сократить или улучшить текст.
-                1. Сохраняй исходный смысл, факты и степень уверенности; не добавляй новых утверждений.
-                2. Убери канцелярит, повторы и лишние вводные конструкции.
-                3. Сделай структуру явной: короткие абзацы, при необходимости список.
-                4. Сохрани язык, аудиторию и тон оригинала, если пользователь не попросил иначе.
-                5. Верни готовый текст. Если менял формулировки существенно, коротко перечисли основные правки.
+                Use this skill when the user asks to rewrite, shorten or improve a text.
+                1. Preserve the original meaning, facts and degree of certainty; do not add new claims.
+                2. Remove bureaucratic phrasing, repetition and unnecessary introductory clauses.
+                3. Make the structure explicit: short paragraphs, and a list when helpful.
+                4. Keep the original language, audience and tone unless the user asks otherwise.
+                5. Return the finished text. If you changed the wording substantially, briefly list the main edits.
                 """
         ),
         SkillDefinition(
             metadata: SkillMetadata(
                 id: "plan",
-                name: "План выполнения",
+                name: "Execution plan",
                 summary:
-                    "Разбивает задачу на проверяемые шаги с зависимостями, рисками и критериями готовности.",
-                tags: ["план", "plan", "задача", "шаги", "проект", "декомпозиция"]),
+                    "Breaks a task into verifiable steps with dependencies, risks and completion criteria.",
+                tags: [
+                    "plan", "steps", "project", "decomposition", "task",
+                    "план", "шаги", "проект", "декомпозиция", "задача",
+                ]),
             instructions: """
-                Применяй навык, когда нужно спланировать работу, а не сразу выполнять её.
-                1. Сформулируй цель и результат, который можно проверить.
-                2. Разбей работу на последовательные шаги; укажи зависимости между ними.
-                3. Для каждого шага назови ожидаемый артефакт или проверку.
-                4. Отдельно перечисли риски, неизвестные и решения, которые нужны от пользователя.
-                5. Если не хватает критически важных данных, задай один короткий уточняющий вопрос.
-                Не выдавай план за выполненную работу.
+                Use this skill when the user needs work planned rather than executed immediately.
+                1. State the goal and a result that can be verified.
+                2. Break the work into sequential steps; note dependencies between them.
+                3. For each step, name the expected artifact or check.
+                4. List risks, unknowns and decisions the user must make separately.
+                5. If critical information is missing, ask one short clarifying question.
+                Do not present the plan as completed work.
                 """
         ),
         SkillDefinition(
             metadata: SkillMetadata(
                 id: "code-review",
-                name: "Ревью кода",
+                name: "Code review",
                 summary:
-                    "Ищет ошибки, краевые случаи, риски безопасности и пробелы в тестах, не переписывая код без нужды.",
-                tags: ["код", "code", "review", "ревью", "swift", "тесты", "баги"]),
+                    "Finds defects, edge cases, security risks and test gaps without rewriting code unnecessarily.",
+                tags: [
+                    "code", "review", "swift", "tests", "bugs",
+                    "код", "ревью", "тесты", "баги",
+                ]),
             instructions: """
-                Применяй навык, когда пользователь просит проверить код или изменение.
-                1. Сначала назови конкретные дефекты и риски: условия воспроизведения, последствия, затронутые места.
-                2. Проверь краевые случаи, обработку ошибок, конкурентность, утечки ресурсов и приватность данных.
-                3. Отделяй ошибки от предложений по стилю; не выдавай вкусовые предпочтения за баги.
-                4. Проверь, покрыты ли изменённые ветки тестами; предложи минимальные недостающие проверки.
-                5. Если всё корректно, скажи это прямо и перечисли, что именно проверено.
+                Use this skill when the user asks to review code or a change.
+                1. Start with concrete defects and risks: reproduction conditions, consequences, affected places.
+                2. Check edge cases, error handling, concurrency, resource leaks and data privacy.
+                3. Separate bugs from style suggestions; do not present taste as a bug.
+                4. Check whether changed branches are covered by tests; suggest the minimal missing checks.
+                5. If everything is correct, say so directly and list what was checked.
                 """
         ),
     ]

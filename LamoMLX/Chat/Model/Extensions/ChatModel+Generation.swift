@@ -229,8 +229,10 @@ extension ChatModel {
                 memoryWrite: memoryWrite,
                 skillDiscovery: self.skills)
 
-            let effectivePrompt = PromptComposition.message(
-                prompt,
+            // The engine owns the final order: data blocks first, question
+            // last. It also scans only this text for an automatic link read.
+            let turn = PromptComposition.Turn(
+                text: prompt,
                 attachments: attachments,
                 memoryBlock: memoryBlock)
 
@@ -247,7 +249,7 @@ extension ChatModel {
 
             do {
                 for try await event in engine.stream(
-                    prompt: effectivePrompt,
+                    turn: turn,
                     images: images,
                     toolContext: toolContext
                 ) {

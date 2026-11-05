@@ -18,8 +18,8 @@ struct ConversationChunkBuilderTests {
             for: conversation, startingAt: 0)
         #expect(first.chunks.count == 2)
         #expect(first.processedCount == 4)
-        #expect(first.chunks[0].text.contains("Пользователь: Первый вопрос"))
-        #expect(first.chunks[0].text.contains("Ассистент: Первый ответ"))
+        #expect(first.chunks[0].text.contains("User: Первый вопрос"))
+        #expect(first.chunks[0].text.contains("Assistant: Первый ответ"))
 
         let resumed = ConversationChunkBuilder.storedChunks(
             for: conversation, startingAt: 2)
@@ -37,8 +37,8 @@ struct ConversationChunkBuilderTests {
         let assistant = ChatMessage(role: .assistant, text: "Вижу изображение.")
         let chunk = ConversationChunkBuilder.liveChunk(
             conversationID: conversationID, messages: [user, assistant])
-        #expect(chunk?.text.contains("[изображение]") == true)
-        #expect(chunk?.text.contains("Ассистент: Вижу изображение.") == true)
+        #expect(chunk?.text.contains("[image]") == true)
+        #expect(chunk?.text.contains("Assistant: Вижу изображение.") == true)
 
         let empty = ConversationChunkBuilder.liveChunk(
             conversationID: conversationID,
@@ -228,7 +228,7 @@ struct MemoryHistoryBackfillTests {
             conversationID: otherChat,
             enabled: true,
             contextTokenLimit: 8_192)
-        #expect(block?.contains("ПРОШЛЫЕ ДИАЛОГИ") == true)
+        #expect(block?.contains("PAST CONVERSATIONS") == true)
         #expect(block?.contains("выбрали MLX") == true)
 
         let sameChat = await controller.contextBlock(

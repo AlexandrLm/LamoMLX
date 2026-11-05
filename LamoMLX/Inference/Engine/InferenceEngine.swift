@@ -74,7 +74,7 @@ actor InferenceEngine: InferenceEngineProtocol {
 
         let configuration = ModelConfiguration(
             id: model.id,
-            defaultPrompt: "Привет!"
+            defaultPrompt: "Hello!"
         )
         let reportProgress: @Sendable (Progress) -> Void = { update in
             progress(min(max(update.fractionCompleted, 0), 1))
@@ -199,10 +199,21 @@ actor InferenceEngine: InferenceEngineProtocol {
         images: [Data],
         toolContext: AgentToolContext?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(
+            turn: PromptComposition.Turn(text: prompt),
+            images: images,
+            toolContext: toolContext)
+    }
+
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        toolContext: AgentToolContext?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
-                    prompt: prompt,
+                    turn: turn,
                     images: images,
                     toolContext: toolContext,
                     into: continuation)
@@ -214,7 +225,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     }
 
     private func generate(
-        prompt: String,
+        turn: PromptComposition.Turn,
         images: [Data],
         toolContext: AgentToolContext?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
@@ -299,20 +310,20 @@ actor InferenceEngine: InferenceEngineProtocol {
 
                     guard allowed, repeats <= 1 else {
                         return
-                            "СТОП. Этот инструмент уже вызывался с теми же аргументами. "
-                            + "Не повторяй его; ответь пользователю на основе уже полученных данных."
+                            "STOP. This tool was already called with the same arguments. "
+                            + "Do not repeat it; answer the user using the data already received."
                     }
 
                     if let result = cached.result {
                         return
                             result.promptText
-                            + "\n\n[Этот вызов уже выполнялся; выше его результат. "
-                            + "Не повторяй его — используй эти данные.]"
+                            + "\n\n[This call already ran; its result is above. "
+                            + "Do not repeat it — use this data.]"
                     }
                     return
-                        "Инструмент уже вызывался и вернул ошибку: "
-                        + "\(cached.error ?? "неизвестная ошибка"). "
-                        + "Повторять бесполезно; ответь без него."
+                        "The tool already ran and returned an error: "
+                        + "\(cached.error ?? "unknown error"). "
+                        + "Repeating it is useless; answer without it."
                 }
 
                 _ = continuation.yield(
@@ -338,7 +349,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                             )
                         )
                     )
-                    return "Лимит инструментов на этот ответ исчерпан. Ответь пользователю без новых вызовов."
+                    return "The tool budget for this answer is exhausted. Answer the user without new calls."
                 }
 
                 do {
@@ -378,18 +389,19 @@ actor InferenceEngine: InferenceEngineProtocol {
                             )
                         )
                     )
-                    return "Инструмент не сработал: \(error.localizedDescription)"
+                    return "Tool failed: \(error.localizedDescription)"
                 }
             }
         } else {
             session.toolDispatch = nil
         }
 
-        // The model has no clock, and the session instructions are built once,
-        // so today's date and time travel with every prompt.
-        var effectivePrompt = PromptComposition.withClock(prompt)
+        // The page fails or succeeds into the same slot before the question;
+        // it never lands after the request. Scan only the typed text, not the
+        // attachment or memory blocks, so their URLs are not auto-read.
+        var externalLink: PromptComposition.LinkContent?
         if toolsEnabled, autoReadLinksEnabled,
-            let link = AgentTools.firstURL(in: prompt)
+            let link = AgentTools.firstURL(in: turn.text)
         {
             let activityID = UUID()
             let detail = String(link.absoluteString.prefix(110))
@@ -441,7 +453,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                         trust: .externalData
                     )
                 )
-                effectivePrompt += "\n\n" + PromptComposition.externalData(pageText)
+                externalLink = .page(pageText)
             } catch {
                 AgentToolTrace.finish(
                     trace, outcome: .error, error: error.localizedDescription)
@@ -457,10 +469,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                         )
                     )
                 )
-                effectivePrompt +=
-                    "\n\n"
-                    + PromptComposition.unreadableLink(
-                        error.localizedDescription)
+                externalLink = .failure(error.localizedDescription)
             }
 
             if Task.isCancelled {
@@ -470,6 +479,7 @@ actor InferenceEngine: InferenceEngineProtocol {
             }
         }
 
+        let effectivePrompt = turn.prompt(externalLink: externalLink)
         let userImages = PromptComposition.images(from: images)
 
         do {

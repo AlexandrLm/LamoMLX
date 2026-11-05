@@ -20,16 +20,14 @@ nonisolated enum ConversationHistoryTool {
     static let definition = Tool<Input, String>(
         name: AgentToolName.queryOwnHistory.rawValue,
         description:
-            "Найти, что пользователь обсуждал в прошлых чатах. "
-            + "Возвращает короткие фрагменты с названием чата и датой. "
-            + "Используй, когда пользователь просит вспомнить прошлый разговор, "
-            + "ранее сказанное или решение из другого чата. "
-            + "Не используй для текущего чата и для фактов, которые уже есть в памяти.",
+            "Search what the user discussed in past chats. Returns short excerpts with "
+            + "the chat title and date. Use when the user asks to recall an earlier "
+            + "conversation or decision; not for the current chat or facts already in memory.",
         parameters: [
             .required(
                 "query", type: .string,
                 description:
-                    "Тема, имя, термин или вопрос для поиска по прошлым диалогам.")
+                    "Topic, name, term or question to search past conversations.")
         ],
         handler: { input in
             await outcome(for: input.query, using: nil).text
@@ -53,19 +51,19 @@ nonisolated enum ConversationHistoryTool {
         let query = cleaned(rawQuery)
         guard query.count >= 2 else {
             return Outcome(
-                text: "Уточни запрос: нужно название темы, имя или вопрос.",
+                text: "Clarify the query: provide a topic, name or question.",
                 hitCount: 0)
         }
         guard let search else {
             return Outcome(
-                text: "Поиск по прошлым диалогам недоступен: память выключена.",
+                text: "Past conversation search is unavailable: memory is off.",
                 hitCount: 0)
         }
 
         let hits = await search(query)
         guard !hits.isEmpty else {
             return Outcome(
-                text: "В прошлых диалогах по запросу «\(query)» ничего не нашлось.",
+                text: "No past conversations found for \"\(query)\".",
                 hitCount: 0)
         }
         return Outcome(
@@ -78,7 +76,7 @@ nonisolated enum ConversationHistoryTool {
         query: String
     ) -> String {
         var lines = [
-            "Найдено по запросу «\(ToolSupport.shortened(query, limit: 120))»:",
+            "Found for \"\(ToolSupport.shortened(query, limit: 120))\":",
         ]
 
         for (index, hit) in hits.prefix(maxHits).enumerated() {
@@ -88,7 +86,7 @@ nonisolated enum ConversationHistoryTool {
             let date = hit.date.formatted(
                 .dateTime.year().month(.twoDigits).day(.twoDigits))
             lines.append(
-                "\(index + 1). «\(title.isEmpty ? "Без названия" : title)» — \(date)")
+                "\(index + 1). \"\(title.isEmpty ? "Untitled" : title)\" — \(date)")
             let body = MemoryContextBuilder.sanitized(hit.text, maxTokens: 120)
             if !body.isEmpty { lines.append(body) }
         }

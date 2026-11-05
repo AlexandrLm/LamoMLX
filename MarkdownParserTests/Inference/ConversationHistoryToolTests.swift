@@ -9,7 +9,7 @@ struct ConversationHistoryToolTests {
         let outcome = await ConversationHistoryTool.outcome(
             for: "проект", using: nil)
         #expect(outcome.hitCount == 0)
-        #expect(outcome.text.localizedCaseInsensitiveContains("память"))
+        #expect(outcome.text.localizedCaseInsensitiveContains("memory"))
     }
 
     @Test func shortQueryDoesNotCallTheProvider() async {
@@ -37,7 +37,7 @@ struct ConversationHistoryToolTests {
         let outcome = await ConversationHistoryTool.outcome(
             for: "единорог", using: { _ in [] })
         #expect(outcome.hitCount == 0)
-        #expect(outcome.text.contains("ничего не нашлось"))
+        #expect(outcome.text.contains("No past conversations"))
     }
 
     @Test func formatIncludesCitableMetadata() {
@@ -76,7 +76,7 @@ struct ConversationHistoryToolTests {
         #expect(result.detailSuffix == "1 фрагм.")
         #expect(result.text.contains("MLX"))
         #expect(result.trust == .externalData)
-        #expect(result.promptText.contains("ВНЕШНИЕ ДАННЫЕ"))
+        #expect(result.promptText.contains("EXTERNAL DATA"))
     }
 }
 

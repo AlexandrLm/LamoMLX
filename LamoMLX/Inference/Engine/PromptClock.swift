@@ -6,11 +6,12 @@ import Foundation
 nonisolated enum PromptClock {
     static func context(
         now: Date = .now,
-        timeZone: TimeZone = .current,
-        locale: Locale = .current
+        timeZone: TimeZone = .current
     ) -> String {
         let formatter = DateFormatter()
-        formatter.locale = locale
+        // Model-facing text is always English; the user's system locale must
+        // not leak into the prompt.
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = "EEEE, d MMMM yyyy, HH:mm"
 
@@ -24,7 +25,7 @@ nonisolated enum PromptClock {
             (absolute % 3600) / 60
         )
 
-        return "[Сейчас: \(formatter.string(from: now))."
-            + " Часовой пояс: \(timeZone.identifier) (\(zone)).]"
+        return "[Now: \(formatter.string(from: now))."
+            + " Time zone: \(timeZone.identifier) (\(zone)).]"
     }
 }

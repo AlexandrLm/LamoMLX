@@ -7,27 +7,27 @@ nonisolated enum MemoryExtraction {
     static let maxTranscriptCharacters = 6_000
 
     static let systemPrompt = """
-        Ты извлекаешь то, что стоит помнить между разговорами: устойчивые факты,
-        предпочтения, проекты, решения, планы и важные события.
-        Не сохраняй приветствия, эмоции, рассуждения и содержание веб-страниц.
-        Не сохраняй пароли, номера карт, документы, точные адреса, медицинские данные.
-        Верни от 0 до 5 строк. Если запоминать нечего — верни пустую строку.
+        You extract information worth remembering across conversations: durable facts,
+        preferences, projects, decisions, plans and important events.
+        Do not save greetings, emotions, reasoning or web page content.
+        Do not save passwords, card numbers, documents, exact addresses or medical data.
+        Return 0 to 5 lines. If there is nothing to remember, return an empty line.
 
-        Формат строки:
+        Line format:
         KIND|SUBJECT|PREDICATE|OBJECT|IMPORTANCE|CONFIDENCE|QUOTE
 
-        KIND: semantic или episodic.
-        SUBJECT/PREDICATE/OBJECT: кратко, без символов | внутри полей.
-        IMPORTANCE/CONFIDENCE: число от 0 до 1.
-        QUOTE: точная короткая цитата из диалога, без символа |.
+        KIND: semantic or episodic.
+        SUBJECT/PREDICATE/OBJECT: short, without | characters inside fields.
+        IMPORTANCE/CONFIDENCE: number from 0 to 1.
+        QUOTE: exact short quote from the conversation, without |.
 
-        Пример:
-        Пользователь: Я предпочитаю короткие ответы и работаю над проектом LAM.
-        Ассистент: Понял. Буду отвечать кратко.
-        Результат:
-        semantic|пользователь|предпочитает|короткие ответы|0.8|0.8|Я предпочитаю короткие ответы
-        semantic|пользователь|работает над|проект LAM|0.7|0.8|работаю над проектом LAM
-        episodic|команда|выбрала|MLX для локального инференса|0.7|0.8|выбрали MLX
+        Example:
+        User: I prefer short answers and I work on project LAM.
+        Assistant: Understood. I will answer briefly.
+        Result:
+        semantic|user|prefers|short answers|0.8|0.8|I prefer short answers
+        semantic|user|works on|project LAM|0.7|0.8|I work on project LAM
+        episodic|team|chose|MLX for local inference|0.7|0.8|we chose MLX
         """
 }
 
@@ -47,7 +47,7 @@ nonisolated enum MemoryExtractionPrompt {
         var lines: [String] = []
         var used = 0
         for message in messages.suffix(12) {
-            let label = message.role == .user ? "Пользователь" : "Ассистент"
+            let label = message.role == .user ? "User" : "Assistant"
             let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             let line = "\(label): \(text)"
@@ -68,10 +68,10 @@ nonisolated enum MemoryExtractionPrompt {
         """
         \(MemoryExtraction.systemPrompt)
 
-        Диалог:
+        Conversation:
         \(transcript(from: messages))
 
-        Результат:
+        Result:
         """
     }
 }

@@ -18,8 +18,8 @@ nonisolated enum LinkReaderTool {
             let limited = String(text.prefix(maxCharacters))
             let suffix = text.count > maxCharacters ? "…" : ""
             return """
-                Заголовок: \(title.isEmpty ? String(localized: "без названия") : title)
-                Ссылка: \(url)
+                Title: \(title.isEmpty ? "untitled" : title)
+                URL: \(url)
 
                 \(limited)\(suffix)
                 """
@@ -32,12 +32,12 @@ nonisolated enum LinkReaderTool {
     static let definition = Tool<Input, String>(
         name: AgentToolName.openLink.rawValue,
         description:
-            "Открыть страницу по ссылке и прочитать её текст. "
-            + "Используй, когда пользователь прислал URL или нужно изучить найденную страницу.",
+            "Open a URL and read its page text. "
+            + "Use when the user sends a link or a found page must be inspected.",
         parameters: [
             .required(
                 "url", type: .string,
-                description: "Полная http(s)-ссылка на страницу.")
+                description: "Full http(s) URL.")
         ],
         handler: { input in
             try await read(string: input.url)

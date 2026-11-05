@@ -101,7 +101,7 @@ struct MemoryContextBuilderTests {
         let block = MemoryContextBuilder.build(items, budgetTokens: 150)
         #expect(block != nil)
         #expect(MemoryContextBuilder.estimatedTokens(block!) <= 150)
-        #expect(block?.contains("[КОНЕЦ КОНТЕКСТА ПАМЯТИ]") == true)
+        #expect(block?.contains("[END MEMORY CONTEXT]") == true)
     }
 
     @Test func longMemoryIsCutAtASentenceBoundary() {
