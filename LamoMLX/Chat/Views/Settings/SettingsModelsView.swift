@@ -1,15 +1,15 @@
 import Foundation
 import SwiftUI
 
-/// Model library index: what is installed and how much space it takes, then
-/// the two families as comparable tiles. Files and the model card live one
-/// level deeper.
+/// Model library index: a compact storage and state summary, then the two
+/// families as comparable tiles. Files and the model card live one level
+/// deeper.
 struct SettingsModelsView: View {
     let model: ChatModel
     let library: ModelLibrary
 
     private let columns = [
-        GridItem(.adaptive(minimum: 270), spacing: 12, alignment: .top)
+        GridItem(.adaptive(minimum: 270), spacing: 10, alignment: .top)
     ]
 
     var body: some View {
@@ -29,7 +29,7 @@ struct SettingsModelsView: View {
 
                 sectionHeader
 
-                LazyVGrid(columns: columns, spacing: 12) {
+                LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(ModelCatalog.families) { family in
                         NavigationLink {
                             ModelFamilyDetailView(
@@ -50,70 +50,90 @@ struct SettingsModelsView: View {
                         )
                     }
                 }
-
-                Text(modelsFooter)
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
             }
         }
     }
 
     // MARK: - Hero
 
+    /// One compact strip: what is installed, how much space it takes and the
+    /// current phase. The long explanation lives behind the question mark.
     private var hero: some View {
         let phase = ModelPhaseStyle(
             phase: model.phase,
             isGenerating: model.isGenerating
         )
 
-        return SettingsHeroCard(
-            eyebrow: String(localized: "Библиотека"),
-            title: String(localized: "Модели на устройстве"),
-            summary:
-                String(localized: "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память."),
-            status: SettingsHeroStatus(
-                label: activeModelLabel,
-                tint: phase.isActive || model.isReady
-                    ? LAMColor.textPrimary : LAMColor.textSecondary,
-                isActive: phase.isActive || model.isReady
-            )
-        ) {
-            LAMTag(
-                text:
-                    String(localized: "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)")
-            )
-            .fixedSize()
+        return CardSurface(cornerRadius: 20) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    HStack(spacing: 6) {
+                        Text(String(localized: "Библиотека"))
+                            .font(.system(.caption2, design: .monospaced, weight: .medium))
+                            .tracking(1.2)
+                            .textCase(.uppercase)
+                            .foregroundStyle(LAMColor.textTertiary)
 
-            LAMTag(text: librarySizeLabel)
-                .fixedSize()
+                        SettingsInfoButton(
+                            help: SettingsHelp(
+                                title: String(localized: "Библиотека"),
+                                text: String(
+                                    localized: "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память."
+                                )
+                            ),
+                            side: 16
+                        )
+                    }
+
+                    Spacer(minLength: 8)
+
+                    ModelPhasePill(style: phase)
+                        .layoutPriority(1)
+                }
+
+                HStack(alignment: .center, spacing: 12) {
+                    LAMIconTile(systemName: "square.stack.3d.up", side: 42)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(String(localized: "Модели на устройстве"))
+                            .font(.system(.title3, weight: .semibold))
+                            .foregroundStyle(LAMColor.textPrimary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.85)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(storageLabel)
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundStyle(LAMColor.textTertiary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(16)
         }
     }
 
-    private var activeModelLabel: String {
-        if model.isReady {
-            return String(localized: "Активна · \(model.variant.shortTitle)")
-        }
-
-        switch model.phase {
-        case .downloading(let progress):
-            return String(
-                localized:
-                    "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
-            )
-        case .loading:
-            return String(localized: "Загрузка")
-        case .failed:
-            return String(localized: "Ошибка")
-        case .idle, .ready:
-            return String(localized: "Не загружена")
-        }
+    private var storageLabel: String {
+        String(
+            localized: "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"
+        )
+            + " · \(librarySizeLabel)"
     }
 
     private var sectionHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             CardSectionLabel(title: String(localized: "Семейства"))
+
+            SettingsInfoButton(
+                help: SettingsHelp(
+                    title: String(localized: "Семейства"),
+                    text: modelsFooter
+                ),
+                side: 16
+            )
 
             Spacer(minLength: 8)
 

@@ -25,7 +25,6 @@ struct ModelFamilyDetailView: View {
 
                 variantsCard
                 aboutCard
-                factsCard
             }
         }
         .confirmationDialog(
@@ -64,8 +63,6 @@ struct ModelFamilyDetailView: View {
             LAMTag(text: family.context)
                 .fixedSize()
             LAMTag(text: family.capability)
-                .fixedSize()
-            LAMTag(text: variantCountLabel)
                 .fixedSize()
         }
     }
@@ -131,10 +128,6 @@ struct ModelFamilyDetailView: View {
         )
     }
 
-    private var variantCountLabel: String {
-        String(localized: "\(family.variants.count) вариантов")
-    }
-
     // MARK: - Variants
 
     private var variantsCard: some View {
@@ -149,7 +142,7 @@ struct ModelFamilyDetailView: View {
                 )
             )
         ) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 ForEach(family.variants) { variant in
                     ModelRow(
                         variant: variant,
@@ -192,17 +185,24 @@ struct ModelFamilyDetailView: View {
             subtitle: family.author
         ) {
             Text(family.summary)
-                .font(LAMFont.body(13.5))
+                .font(LAMFont.body(13))
                 .foregroundStyle(LAMColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 8) {
                 CardSectionLabel(title: String(localized: "Сильные стороны"))
                 highlights
             }
 
             if let caveat = family.caveat {
                 caveatCallout(caveat)
+            }
+
+            LAMDivider()
+
+            VStack(alignment: .leading, spacing: 8) {
+                CardSectionLabel(title: String(localized: "Характеристики"))
+                facts
             }
 
             HStack(spacing: 8) {
@@ -213,7 +213,7 @@ struct ModelFamilyDetailView: View {
     }
 
     private var highlights: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(family.highlights, id: \.self) { highlight in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Circle()
@@ -280,50 +280,33 @@ struct ModelFamilyDetailView: View {
 
     // MARK: - Facts
 
-    private var factsCard: some View {
-        SettingsCard(
-            title: String(localized: "Характеристики"),
-            icon: "list.bullet.rectangle"
-        ) {
-            facts
-        }
-    }
-
+    /// Two compact columns on a wide sheet, one on a phone. Labels are quiet;
+    /// values stay readable without a nested surface inside the card.
     private var facts: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(family.facts.enumerated()), id: \.element.id) {
-                index, fact in
-                if index > 0 {
-                    LAMDivider()
-                }
-
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+        LazyVGrid(
+            columns: [
+                GridItem(.adaptive(minimum: 230), spacing: 16, alignment: .leading)
+            ],
+            alignment: .leading,
+            spacing: 10
+        ) {
+            ForEach(family.facts) { fact in
+                VStack(alignment: .leading, spacing: 2) {
                     Text(fact.label)
-                        .font(LAMFont.mono(9.5))
+                        .font(LAMFont.mono(9))
                         .tracking(0.6)
                         .textCase(.uppercase)
                         .foregroundStyle(LAMColor.textTertiary)
-                        .frame(width: 88, alignment: .leading)
+                        .lineLimit(1)
 
                     Text(fact.value)
                         .font(LAMFont.body(11.5))
                         .foregroundStyle(LAMColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer(minLength: 0)
                 }
-                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
     }
 
     // MARK: - State

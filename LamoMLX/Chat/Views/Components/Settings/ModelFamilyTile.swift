@@ -9,19 +9,19 @@ struct ModelFamilyTile: View {
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 10) {
                 header
                 tagline
                 tags
 
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
 
                 LAMDivider()
 
                 footer
             }
-            .padding(15)
-            .frame(maxWidth: .infinity, minHeight: 212, alignment: .topLeading)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 178, alignment: .topLeading)
         }
         .contentShape(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
@@ -39,10 +39,10 @@ struct ModelFamilyTile: View {
     // MARK: - Blocks
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 10) {
-            LAMIconTile(systemName: family.icon, side: 42)
+        HStack(alignment: .center, spacing: 9) {
+            LAMIconTile(systemName: family.icon, side: 38)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(family.title)
                     .font(.system(.headline))
                     .foregroundStyle(LAMColor.textPrimary)
@@ -61,7 +61,7 @@ struct ModelFamilyTile: View {
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 26, height: 26)
+                .frame(width: 24, height: 24)
                 .background(LAMColor.surfaceMuted, in: Circle())
         }
     }
@@ -75,7 +75,7 @@ struct ModelFamilyTile: View {
     }
 
     private var tags: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             LAMTag(text: family.parameters)
             LAMTag(text: family.context)
             LAMTag(text: family.capability)
@@ -85,7 +85,7 @@ struct ModelFamilyTile: View {
     @ViewBuilder
     private var footer: some View {
         if let progress = downloadProgress {
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(String(localized: "Скачивается"))
                         .font(LAMFont.micro(9.5))

@@ -45,6 +45,9 @@
         }
       }
     },
+    "·" : {
+
+    },
     "«%@»" : {
       "localizations" : {
         "en" : {
@@ -394,6 +397,7 @@
       }
     },
     "%lld вариантов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
