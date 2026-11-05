@@ -112,6 +112,9 @@ struct MetricsFormatterTests {
         #expect(stats.promptCharacterCount == 400)
         // 400 bytes of prompt + 400 bytes of user text + 6 bytes of answer.
         #expect(stats.estimatedContextTokens == 806 / 4)
+        #expect(stats.promptTokens == 100)
+        #expect(stats.userTokens == 100)
+        #expect(stats.assistantTokens == 1)
         #expect(stats.generatedTokens == 3)
         #expect(stats.contextFraction == 1)
         #expect(stats.pressure == .critical)

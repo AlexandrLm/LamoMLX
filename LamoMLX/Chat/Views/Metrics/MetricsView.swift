@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Read-only dashboard. The overview answers the four questions users ask most
-/// often — memory, context, speed and cache — and the cards below add detail
-/// without turning the screen into a wall of numbers.
+/// Read-only dashboard. The hero answers where the context budget goes, the
+/// vitals strip keeps the four numbers users check most, and two cards below
+/// group the detail so the screen stays short.
 ///
 /// System readings are polled by `MetricsSampler`; the body only formats the
 /// values it receives and computes `ConversationStats` once per update.
@@ -37,12 +37,12 @@ struct MetricsView: View {
                         thermalState: sampler.sample.thermalState,
                         lowPowerMode: sampler.sample.lowPowerMode
                     )
-                    MetricsSummaryCard(
+                    MetricsVitalsCard(
                         memory: sampler.sample.memory,
-                        stats: stats
+                        stats: stats,
+                        turnEnergy: model.lastTurnEnergy
                     )
-                    MetricsMemoryCard(sample: sampler.sample)
-                    MetricsEnergyCard(
+                    MetricsSystemCard(
                         sample: sampler.sample,
                         turnEnergy: model.lastTurnEnergy,
                         lastTurnUsedTools: stats.lastAnswerUsedTools
@@ -103,7 +103,7 @@ struct MetricsView: View {
 
             Text(
                 String(
-                    localized: "Токены контекста и KV-кэш — оценка по конфигурации модели. Сгенерированные токены и скорость приходят от движка. Энергия — системный счётчик Darwin; если он недоступен, остаются батарея и нагрев."
+                    localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость, токены ответа и энергия приходят от движка и системы; без системного счётчика остаются батарея и нагрев."
                 )
             )
             .font(.system(.caption2, design: .monospaced))

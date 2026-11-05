@@ -13,10 +13,19 @@ nonisolated struct ConversationStats: Equatable {
     let characterCount: Int
     let promptCharacterCount: Int
     let estimatedContextTokens: Int
+    /// Estimated tokens of each context layer. They add up to
+    /// `estimatedContextTokens` apart from per-layer rounding.
+    let promptTokens: Int
+    let userTokens: Int
+    let assistantTokens: Int
     let generatedTokens: Int
     let lastAnswerTokens: Int?
     let lastAnswerTokensAreExact: Bool
     let lastAnswerSpeed: Double?
+    /// Decode speeds of the most recent answers, oldest first. Feeds the
+    /// sparkline in the speed tile.
+    let recentSpeeds: [Double]
+    let lastStopReason: InferenceInfo.StopReason?
     let lastAnswerUsedTools: Bool
     let contextLimit: Int
 
@@ -29,11 +38,25 @@ nonisolated struct ConversationStats: Equatable {
 
         var characters = 0
         var bytes = prompt.utf8.count
+        let promptBytes = bytes
+        var userBytes = 0
+        var assistantBytes = 0
         var generated = 0
+        var speeds: [Double] = []
 
         for message in messages {
             characters += message.text.count
-            bytes += message.text.utf8.count
+            let messageBytes = message.text.utf8.count
+            bytes += messageBytes
+            switch message.role {
+            case .user:
+                userBytes += messageBytes
+            case .assistant:
+                assistantBytes += messageBytes
+                if let speed = message.tokensPerSecond, speed.isFinite, speed >= 0 {
+                    speeds.append(speed)
+                }
+            }
             if let tokens = message.generatedTokens {
                 generated += max(0, tokens)
             }
@@ -41,7 +64,11 @@ nonisolated struct ConversationStats: Equatable {
 
         self.characterCount = characters
         self.estimatedContextTokens = MetricsFormatter.estimatedTokens(utf8Bytes: bytes)
+        self.promptTokens = MetricsFormatter.estimatedTokens(utf8Bytes: promptBytes)
+        self.userTokens = MetricsFormatter.estimatedTokens(utf8Bytes: userBytes)
+        self.assistantTokens = MetricsFormatter.estimatedTokens(utf8Bytes: assistantBytes)
         self.generatedTokens = generated
+        self.recentSpeeds = Array(speeds.suffix(10))
 
         let lastAnswer = messages.last(where: { $0.role == .assistant })
         if let tokens = lastAnswer?.generatedTokens {
@@ -58,6 +85,7 @@ nonisolated struct ConversationStats: Equatable {
         self.lastAnswerSpeed = messages.last(where: {
             $0.role == .assistant && $0.tokensPerSecond != nil
         })?.tokensPerSecond
+        self.lastStopReason = lastAnswer?.stopReason
         self.lastAnswerUsedTools = !(lastAnswer?.toolActivities.isEmpty ?? true)
     }
 

@@ -711,6 +711,7 @@
       }
     },
     "%lld слоёв" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1986,6 +1987,16 @@
         }
       }
     },
+    "вкл." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on"
+          }
+        }
+      }
+    },
     "Включает время сетевых инструментов и ожидание страниц." : {
       "localizations" : {
         "en" : {
@@ -2233,6 +2244,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "Вы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
           }
         }
       }
@@ -2601,6 +2622,7 @@
       }
     },
     "За последний ответ" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3874,6 +3896,16 @@
         }
       }
     },
+    "Нагрев" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heat"
+          }
+        }
+      }
+    },
     "Например: отвечай кратко, дружелюбно и только по-русски." : {
       "localizations" : {
         "en" : {
@@ -4349,6 +4381,7 @@
       }
     },
     "Окно %lldK" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4414,6 +4447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Ответ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
           }
         }
       }
@@ -4649,6 +4692,7 @@
       }
     },
     "Оценка по истории диалога" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5587,6 +5631,16 @@
         }
       }
     },
+    "Промпт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt"
+          }
+        }
+      }
+    },
     "Просмотр, поиск и редактирование" : {
       "localizations" : {
         "en" : {
@@ -6056,6 +6110,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Characters"
+          }
+        }
+      }
+    },
+    "Система" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
           }
         }
       }
@@ -6893,7 +6957,18 @@
         }
       }
     },
+    "Токены и KV-кэш — оценка по конфигурации модели. Скорость, токены ответа и энергия приходят от движка и системы; без системного счётчика остаются батарея и нагрев." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens and the KV cache are estimated from the model configuration. Speed, answer tokens, and energy come from the engine and the system; without the system counter, battery and thermal state remain."
+          }
+        }
+      }
+    },
     "Токены контекста и KV-кэш — оценка по конфигурации модели. Сгенерированные токены и скорость приходят от движка. Энергия — системный счётчик Darwin; если он недоступен, остаются батарея и нагрев." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7516,6 +7591,7 @@
       }
     },
     "Экономия энергии включена — скорость может быть ниже." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

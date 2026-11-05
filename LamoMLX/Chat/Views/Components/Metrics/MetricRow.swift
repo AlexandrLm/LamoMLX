@@ -3,6 +3,7 @@ import SwiftUI
 struct MetricRow: View {
     let label: String
     let value: String
+    var valueTint: Color = LAMColor.textPrimary
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -18,7 +19,7 @@ struct MetricRow: View {
 
             Text(value)
                 .font(.system(.footnote, design: .monospaced, weight: .medium))
-                .foregroundStyle(LAMColor.textPrimary)
+                .foregroundStyle(valueTint)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
