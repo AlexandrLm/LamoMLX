@@ -11,10 +11,20 @@ nonisolated enum MemoryStatus: String, Codable, CaseIterable, Sendable {
     case active
     case superseded
     case archived
+
+    var title: String {
+        switch self {
+        case .active: String(localized: "Активно")
+        case .superseded: String(localized: "Заменено")
+        case .archived: String(localized: "В архиве")
+        }
+    }
 }
 
 nonisolated enum MemoryEmbeddingProviderID: String, Codable, CaseIterable, Sendable {
     case embeddingGemma = "embedding_gemma"
+    /// Reserved for a future NaturalLanguage fallback. The current indexing and
+    /// retrieval paths only read and write EmbeddingGemma spaces.
     case naturalLanguage = "natural_language"
 }
 

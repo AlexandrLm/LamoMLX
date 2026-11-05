@@ -42,8 +42,82 @@ extension MemoryStore {
                         """,
                     arguments: [chunk.id.uuidString, chunk.text, chunk.normalizedText])
             }
+            if !inserted.isEmpty {
+                try Self.pruneChunks(
+                    db,
+                    perConversation: ConversationChunkBuilder.maxChunksPerConversation,
+                    totalLimit: ConversationChunkBuilder.maxChunksTotal)
+            }
             return inserted
         }
+    }
+
+    /// Keeps the newest `limit` chunks per conversation and removes older ones
+    /// from the standalone FTS mirror as well. Chunk embeddings disappear via
+    /// the foreign-key cascade.
+    @discardableResult
+    func pruneChunks(
+        perConversation limit: Int = ConversationChunkBuilder.maxChunksPerConversation,
+        totalLimit: Int = ConversationChunkBuilder.maxChunksTotal
+    ) throws -> Int {
+        guard limit > 0, totalLimit > 0 else { return 0 }
+        return try database.queue.write { db in
+            try Self.pruneChunks(
+                db, perConversation: limit, totalLimit: totalLimit)
+        }
+    }
+
+    nonisolated static func pruneChunks(
+        _ db: Database,
+        perConversation limit: Int,
+        totalLimit: Int = ConversationChunkBuilder.maxChunksTotal
+    ) throws -> Int {
+        guard limit > 0, totalLimit > 0 else { return 0 }
+
+        var ids = Set(
+            try String.fetchAll(
+                db,
+                sql: """
+                    SELECT id FROM (
+                        SELECT id,
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY conversation_id
+                                   ORDER BY created_at DESC, id DESC
+                               ) AS position
+                        FROM conversation_chunks
+                    ) WHERE position > ?
+                    """,
+                arguments: [limit]))
+        ids.formUnion(
+            try String.fetchAll(
+                db,
+                sql: """
+                    SELECT id FROM conversation_chunks
+                    ORDER BY created_at DESC, id DESC
+                    LIMIT -1 OFFSET ?
+                    """,
+                arguments: [totalLimit]))
+        guard !ids.isEmpty else { return 0 }
+
+        // Deleting in batches stays below SQLite's bound-variable limit when
+        // the global cap removes thousands of rows at once.
+        let all = Array(ids)
+        var start = 0
+        while start < all.count {
+            let end = min(start + 500, all.count)
+            let batch = Array(all[start..<end])
+            let placeholders = Array(repeating: "?", count: batch.count)
+                .joined(separator: ",")
+            let arguments = StatementArguments(batch)
+            try db.execute(
+                sql: "DELETE FROM chunks_fts WHERE chunk_id IN (\(placeholders))",
+                arguments: arguments)
+            try db.execute(
+                sql: "DELETE FROM conversation_chunks WHERE id IN (\(placeholders))",
+                arguments: arguments)
+            start = end
+        }
+        return all.count
     }
 
     func deleteChunks(conversationID: UUID) throws {

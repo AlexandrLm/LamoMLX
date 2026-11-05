@@ -14,6 +14,11 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// cannot silently keep an older model.
     private var loadedModelID: String?
     private var isGenerating = false
+    /// A utility completion (memory extraction) currently owns the container.
+    /// An interactive stream uses this flag to preempt it instead of waiting
+    /// behind up to 256 background tokens.
+    private var isCompleting = false
+    private var interruptedUtility = false
     /// Benchmark sessions opt out of network tools and automatic link reading.
     private var toolsEnabled = true
     private var autoReadLinksEnabled = true
@@ -226,6 +231,9 @@ actor InferenceEngine: InferenceEngineProtocol {
         memorySearch: MemorySearchProvider?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
+        // A user request has priority over memory extraction. Set the flag
+        // before waiting so a running utility completion can unwind.
+        interruptUtilityCompletion()
         // Wait for a previous stream that is still unwinding instead of racing
         // it for the session.
         await waitUntilIdle()
@@ -509,8 +517,15 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// A separate `ChatSession` on the same container: extraction can never
     /// leak into the user's transcript or overwrite its KV cache.
     func complete(prompt: String, maxTokens: Int) async throws -> String {
+        // Keep `isCompleting` set while waiting for an earlier stream too, so a
+        // new user message can cancel this background work before it starts.
+        isCompleting = true
+        interruptedUtility = false
+        defer { isCompleting = false }
         await waitUntilIdle()
-        guard !Task.isCancelled else { throw CancellationError() }
+        guard !Task.isCancelled, !interruptedUtility else {
+            throw CancellationError()
+        }
         guard let container else { throw InferenceError.notLoaded }
 
         isGenerating = true
@@ -533,12 +548,21 @@ actor InferenceEngine: InferenceEngineProtocol {
 
         var output = ""
         for try await event in utility.streamDetails(to: prompt, images: []) {
-            if Task.isCancelled { throw CancellationError() }
+            if Task.isCancelled || interruptedUtility {
+                throw CancellationError()
+            }
             if case .chunk(let chunk) = event {
                 output += chunk
             }
         }
         return output
+    }
+
+    /// Called by the interactive path. It only marks a running utility job; the
+    /// completion loop checks the flag at the next chunk boundary.
+    private func interruptUtilityCompletion() {
+        guard isCompleting else { return }
+        interruptedUtility = true
     }
 
     private func finishGeneration() {

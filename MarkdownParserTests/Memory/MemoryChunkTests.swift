@@ -125,4 +125,27 @@ struct MemoryChunkStoreTests {
         let vectors = try await store.activeChunkEmbeddings(space: space)
         #expect(vectors[item.id]?.count == 4)
     }
+
+    @Test func chunkIndexKeepsOnlyTheNewestChunksPerConversation() async throws {
+        let store = try MemoryStore.inMemory()
+        let conversationID = UUID()
+        let chunks = (0..<505).map { index in
+            ConversationChunk(
+                conversationID: conversationID,
+                messageIDs: ["index-\(index)"],
+                text: index == 0
+                    ? "СтарыйУникальныйМаркер"
+                    : index == 504 ? "НовыйУникальныйМаркер" : "Фрагмент \(index)",
+                createdAt: Date(timeIntervalSince1970: Double(index)))
+        }
+
+        _ = try await store.insertChunks(chunks)
+
+        #expect(
+            try await store.chunkCount()
+                == ConversationChunkBuilder.maxChunksPerConversation)
+        #expect(try await store.searchChunksFTS("старыйуникальныймаркер").isEmpty)
+        #expect(
+            try await store.searchChunksFTS("новыйуникальныймаркер").count == 1)
+    }
 }

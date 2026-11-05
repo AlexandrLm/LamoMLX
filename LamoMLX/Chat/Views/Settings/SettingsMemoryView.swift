@@ -31,7 +31,7 @@ struct SettingsMemoryView: View {
             eyebrow: String(localized: "Локальный архив"),
             title: String(localized: "LAM сохраняет историю, но не подмешивает её в ответы"),
             summary: String(
-                localized: "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву появится у отдельного инструмента поиска."
+                localized: "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву открывает инструмент поиска, когда модель сама его вызовет."
             ),
             status: SettingsHeroStatus(
                 label: memory.isAvailable
@@ -102,12 +102,23 @@ struct SettingsMemoryView: View {
             HStack(spacing: 12) {
                 metric(String(localized: "Фрагментов"), memory.stats.chunks)
                 metric(String(localized: "Чатов"), memory.stats.indexedConversations)
-                metric(String(localized: "Источников"), memory.stats.total)
+                metric(String(localized: "Воспоминания"), memory.stats.total)
             }
 
             Text(String(localized: "Размер базы: \(MetricsFormatter.bytes(Int(memory.stats.databaseBytes)))"))
                 .font(LAMFont.mono(10))
                 .foregroundStyle(LAMColor.textTertiary)
+
+            if memory.stats.failedJobs > 0 {
+                Text(
+                    String(
+                        localized:
+                            "Не удалось обработать \(memory.stats.failedJobs) задач памяти."
+                    ))
+                    .font(LAMFont.micro(9))
+                    .foregroundStyle(LAMColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

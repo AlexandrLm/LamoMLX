@@ -98,6 +98,115 @@ struct MemoryControllerTests {
         #expect(await controller.stats.chunks == 0)
         #expect(await controller.stats.pendingJobs == 0)
     }
+
+    @Test func markReviewedClearsTheFlagWithoutTouchingTheText() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = try MemoryStore(directory: directory)
+        let item = MemoryItem(
+            kind: .semantic,
+            text: "Спорный, но полезный факт",
+            needsReview: true)
+        try await store.insert(item, sources: [])
+
+        await controller.markReviewed(id: item.id)
+
+        let updated = try await store.memory(id: item.id)
+        #expect(updated?.needsReview == false)
+        #expect(updated?.text == item.text)
+    }
+
+    @Test func indexingAfterChatDeletionDoesNotResurrectChunks() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let conversationID = UUID()
+        await controller.removeConversationChunks(conversationID: conversationID)
+        controller.indexTurn(
+            conversationID: conversationID,
+            messages: [
+                ChatMessage(role: .user, text: "Вопрос"),
+                ChatMessage(role: .assistant, text: "Ответ"),
+            ])
+
+        for _ in 0..<20 {
+            await controller.refreshStats()
+            if controller.stats.chunks == 0 { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(controller.stats.chunks == 0)
+    }
+}
+
+struct MemorySearchRankingTests {
+    @Test func weakSemanticSimilarityIsNoise() {
+        #expect(MemorySearchRanking.score(semantic: 0.1, keyword: nil) == 0)
+        #expect(MemorySearchRanking.score(semantic: 0.29, keyword: nil) == 0)
+        #expect(MemorySearchRanking.score(semantic: 0.31, keyword: nil) > 0)
+    }
+
+    @Test func keywordHitSurvivesWeakSemanticSimilarity() {
+        #expect(MemorySearchRanking.score(semantic: -1, keyword: -2) > 0)
+    }
+
+    @Test func diversifyDropsDuplicatesAndCapsOneConversation() {
+        let chat = UUID()
+        let results = [
+            MemorySearchResult(
+                id: UUID(), kind: .fact, text: "Краткие ответы",
+                createdAt: .now, conversationID: nil, score: 0.9),
+            MemorySearchResult(
+                id: UUID(), kind: .fact, text: "Краткие ответы!",
+                createdAt: .now, conversationID: nil, score: 0.8),
+            MemorySearchResult(
+                id: UUID(), kind: .conversation, text: "Первый фрагмент",
+                createdAt: .now, conversationID: chat, score: 0.7),
+            MemorySearchResult(
+                id: UUID(), kind: .conversation, text: "Второй фрагмент",
+                createdAt: .now, conversationID: chat, score: 0.6),
+            MemorySearchResult(
+                id: UUID(), kind: .conversation, text: "Третий фрагмент",
+                createdAt: .now, conversationID: chat, score: 0.5),
+        ]
+
+        let selected = MemorySearchRanking.diversify(
+            results, limit: 10, perConversation: 2)
+        #expect(selected.count == 3)
+        #expect(selected.filter { $0.kind == .conversation }.count == 2)
+    }
+
+    @Test func importanceAndFreshnessAdjustRelevanceWithoutOverridingIt() {
+        let relevant = MemorySearchRanking.adjust(
+            0.60, importance: 0.9, ageDays: 0, halfLife: 180)
+        let marginal = MemorySearchRanking.adjust(
+            0.10, importance: 1, ageDays: 0, halfLife: 180)
+        #expect(relevant > marginal)
+
+        let oldImportant = MemorySearchRanking.adjust(
+            0.50, importance: 1, ageDays: 365, halfLife: 30)
+        let freshUnimportant = MemorySearchRanking.adjust(
+            0.50, importance: 0, ageDays: 0, halfLife: 30)
+        #expect(oldImportant > freshUnimportant)
+    }
+
+    @Test func factContainedInAConversationChunkIsNotReturnedTwice() {
+        let factText = "Пользователь предпочитает краткие ответы"
+        let chat = UUID()
+        let results = [
+            MemorySearchResult(
+                id: UUID(), kind: .fact, text: factText,
+                createdAt: .now, conversationID: nil, score: 0.9),
+            MemorySearchResult(
+                id: UUID(), kind: .conversation,
+                text: "User: \(factText)\nAssistant: Понял",
+                createdAt: .now, conversationID: chat, score: 0.8),
+        ]
+
+        let selected = MemorySearchRanking.diversify(
+            results, limit: 10, perConversation: 2)
+        #expect(selected.count == 1)
+    }
 }
 
 /// The controller must work without MLX in unit tests; extraction is not

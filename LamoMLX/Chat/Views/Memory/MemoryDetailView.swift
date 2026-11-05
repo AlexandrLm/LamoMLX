@@ -50,7 +50,7 @@ struct MemoryDetailView: View {
         SettingsCard(
             title: String(localized: "Текст"),
             icon: "text.alignleft",
-            subtitle: draft.status == .active ? nil : draft.status.rawValue
+            subtitle: draft.status == .active ? nil : draft.status.title
         ) {
             TextEditor(text: $draft.text)
                 .font(LAMFont.body(14))
@@ -91,12 +91,28 @@ struct MemoryDetailView: View {
                 .tint(LAMColor.accent)
 
             if draft.needsReview {
-                Label(
-                    String(localized: "Спорное воспоминание. Проверьте текст перед использованием."),
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(LAMFont.mono(10))
-                .foregroundStyle(LAMColor.warning)
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(
+                        String(localized: "Спорное воспоминание. Проверьте текст перед использованием."),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.warning)
+
+                    Button {
+                        Task {
+                            await model.memory.markReviewed(id: draft.id)
+                            draft.needsReview = false
+                        }
+                    } label: {
+                        Label(
+                            String(localized: "Отметить проверенным"),
+                            systemImage: "checkmark.circle")
+                            .font(LAMFont.label(12))
+                            .foregroundStyle(LAMColor.accent)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }

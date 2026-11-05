@@ -288,7 +288,8 @@ actor MemoryStore {
         status: MemoryStatus? = nil,
         needsReview: Bool? = nil,
         pinned: Bool? = nil,
-        limit: Int = 500
+        limit: Int = 500,
+        offset: Int = 0
     ) throws -> [MemoryItem] {
         try database.queue.read { db in
             var whereClauses: [String] = []
@@ -301,9 +302,11 @@ actor MemoryStore {
             arguments.append(Date().timeIntervalSince1970)
 
             if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let match = MemoryFTS.matchQuery(for: search)
+                guard !match.isEmpty else { return [] }
                 join = "JOIN memories_fts f ON f.memory_id = m.id"
                 whereClauses.append("memories_fts MATCH ?")
-                arguments.append(MemoryFTS.matchQuery(for: search))
+                arguments.append(match)
             }
             if let kind {
                 whereClauses.append("m.kind = ?")
@@ -323,13 +326,14 @@ actor MemoryStore {
             }
 
             let filter = whereClauses.isEmpty ? "" : "WHERE " + whereClauses.joined(separator: " AND ")
-            arguments.append(limit)
+            arguments.append(max(0, limit))
+            arguments.append(max(0, offset))
             let sql = """
                 SELECT m.* FROM memories m
                 \(join)
                 \(filter)
                 ORDER BY m.updated_at DESC
-                LIMIT ?
+                LIMIT ? OFFSET ?
                 """
             let rows = try Row.fetchAll(db, sql: sql, arguments: StatementArguments(arguments))
             return try rows.map(MemoryRow.memory)
@@ -395,6 +399,11 @@ actor MemoryStore {
                 try Int.fetchOne(
                     db,
                     sql: "SELECT COUNT(*) FROM memory_jobs WHERE status IN ('pending', 'running')"
+                ) ?? 0
+            stats.failedJobs =
+                try Int.fetchOne(
+                    db,
+                    sql: "SELECT COUNT(*) FROM memory_jobs WHERE status = 'failed'"
                 ) ?? 0
             return stats
         }
@@ -510,10 +519,20 @@ actor MemoryStore {
     }
 
     private static func insertSource(_ db: Database, _ source: MemorySource) throws {
+        // The same quote can legitimately corroborate a memory from two
+        // different chats. Deduplicate only the same message, otherwise
+        // deleting one chat would erase evidence that another chat provided.
         let duplicate = try Int.fetchOne(
             db,
-            sql: "SELECT COUNT(*) FROM memory_sources WHERE memory_id = ? AND quote = ?",
-            arguments: [source.memoryID.uuidString, source.quote]) ?? 0
+            sql: """
+                SELECT COUNT(*) FROM memory_sources
+                WHERE memory_id = ? AND quote = ?
+                  AND conversation_id IS ? AND message_id IS ?
+                """,
+            arguments: [
+                source.memoryID.uuidString, source.quote,
+                source.conversationID?.uuidString, source.messageID?.uuidString,
+            ]) ?? 0
         guard duplicate == 0 else { return }
         try db.execute(
             sql: """

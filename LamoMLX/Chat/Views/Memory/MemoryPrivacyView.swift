@@ -7,6 +7,10 @@ struct MemoryPrivacyView: View {
 
     private var memory: MemoryController { model.memory }
 
+    private var hasData: Bool {
+        memory.stats.total > 0 || memory.stats.chunks > 0 || memory.stats.pendingJobs > 0
+    }
+
     var body: some View {
         SettingsScreen(title: String(localized: "Приватность памяти")) {
             VStack(spacing: 12) {
@@ -35,7 +39,7 @@ struct MemoryPrivacyView: View {
 
             Text(
                 String(
-                    localized: "Память работает как архив: она не добавляется к ответам автоматически. Пароли, платёжные данные, документы, точные адреса, медицинские сведения и биометрия при автоматическом извлечении отбрасываются."
+                    localized: "Память работает как архив: она не добавляется к ответам автоматически. Автоматический фильтр отбрасывает типовые пароли, платёжные данные, точные адреса, медицинские сведения и биометрию. Это эвристика, а не абсолютная гарантия — проверяйте сохранённое и удаляйте лишнее."
                 )
             )
             .font(LAMFont.mono(10.5))
@@ -68,7 +72,7 @@ struct MemoryPrivacyView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .disabled(memory.stats.total == 0)
+            .disabled(!hasData)
 
             if memory.stats.pendingJobs > 0 {
                 Text(String(localized: "Задачи в очереди будут отменены."))

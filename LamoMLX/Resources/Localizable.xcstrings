@@ -1476,6 +1476,16 @@
         }
       }
     },
+    "Активно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        }
+      }
+    },
     "Активные" : {
       "localizations" : {
         "en" : {
@@ -1710,6 +1720,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” has no text."
+          }
+        }
+      }
+    },
+    "В архиве" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived"
           }
         }
       }
@@ -2556,8 +2576,15 @@
         }
       }
     },
-    "Загрузится, когда понадобится создать эмбеддинги, и выгрузится после простоя." : {
-
+    "Загрузится при явной переиндексации. Во время чата модель эмбеддингов не занимает память." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loads only for an explicit reindex. It does not occupy memory during chat."
+          }
+        }
+      }
     },
     "загрузка" : {
       "localizations" : {
@@ -2691,6 +2718,16 @@
     },
     "Закрыть поиск" : {
 
+    },
+    "Заменено" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superseded"
+          }
+        }
+      }
     },
     "заметное разнообразие" : {
       "localizations" : {
@@ -3096,6 +3133,7 @@
       }
     },
     "Источников" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3167,8 +3205,15 @@
         }
       }
     },
-    "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву появится у отдельного инструмента поиска." : {
-
+    "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву открывает инструмент поиска, когда модель сама его вызовет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every successful answer and extracted fact stays on device together with its embeddings. They never enter the prompt: the archive is opened by the search tool when the model calls it."
+          }
+        }
+      }
     },
     "Каждый успешный ответ сохраняется как локальный фрагмент диалога без вызова LLM. По нему можно найти даже одну короткую сессию." : {
       "extractionState" : "stale",
@@ -3857,6 +3902,16 @@
         }
       }
     },
+    "Не удалось обработать %lld задач памяти." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not process %lld memory jobs."
+          }
+        }
+      }
+    },
     "Не удалось определить местоположение. Укажи город или район." : {
       "localizations" : {
         "en" : {
@@ -4390,6 +4445,16 @@
         }
       }
     },
+    "Отметить проверенным" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark as reviewed"
+          }
+        }
+      }
+    },
     "Отправить" : {
       "localizations" : {
         "en" : {
@@ -4608,8 +4673,15 @@
         }
       }
     },
-    "Память работает как архив: она не добавляется к ответам автоматически. Пароли, платёжные данные, документы, точные адреса, медицинские сведения и биометрия при автоматическом извлечении отбрасываются." : {
-
+    "Память работает как архив: она не добавляется к ответам автоматически. Автоматический фильтр отбрасывает типовые пароли, платёжные данные, точные адреса, медицинские сведения и биометрию. Это эвристика, а не абсолютная гарантия — проверяйте сохранённое и удаляйте лишнее." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory works as an archive: it is never added to answers automatically. The automatic filter drops typical passwords, payment data, exact addresses, medical details and biometrics. This is a heuristic, not an absolute guarantee — review what is saved and delete anything unnecessary."
+          }
+        }
+      }
     },
     "Параметры" : {
       "localizations" : {
@@ -4892,6 +4964,16 @@
         }
       }
     },
+    "Поиск по ключевым словам. Смысловой поиск доступен инструменту в чате." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyword search. Semantic search is available to the chat tool."
+          }
+        }
+      }
+    },
     "Поиск по чатам" : {
       "localizations" : {
         "en" : {
@@ -4998,6 +5080,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metrics"
+          }
+        }
+      }
+    },
+    "Показать ещё" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show more"
           }
         }
       }

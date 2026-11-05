@@ -90,6 +90,27 @@ struct MemoryStoreTests {
         #expect(try await store.sources(for: shared.id).count == 1)
     }
 
+    @Test func identicalQuoteFromAnotherChatKeepsCorroboration() async throws {
+        let store = try MemoryStore.inMemory()
+        let firstChat = UUID()
+        let secondChat = UUID()
+        let item = MemoryItem(kind: .semantic, text: "Пользователь любит чай")
+
+        try await store.insert(
+            item,
+            sources: [
+                MemorySource(
+                    memoryID: item.id, conversationID: firstChat, quote: "люблю чай")
+            ])
+        try await store.addSource(
+            MemorySource(
+                memoryID: item.id, conversationID: secondChat, quote: "люблю чай"))
+
+        #expect(try await store.sources(for: item.id).count == 2)
+        #expect(try await store.removeSources(conversationID: firstChat) == 0)
+        #expect(try await store.memory(id: item.id) != nil)
+    }
+
     @Test func exactAndStructuredLookupsFindActiveOnly() async throws {
         let store = try MemoryStore.inMemory()
         let item = MemoryItem(
@@ -202,6 +223,13 @@ struct MemoryFTSTests {
         #expect(MemoryFTS.matchQuery(for: "a").isEmpty)
     }
 
+    @Test func listSearchWithoutValidTokensReturnsNoRows() async throws {
+        let store = try MemoryStore.inMemory()
+        try await store.insert(
+            MemoryItem(kind: .semantic, text: "Обычный факт"), sources: [])
+        #expect(try await store.memories(search: "a").isEmpty)
+    }
+
     @Test func russianPrefixesMatchInflectedWords() async throws {
         let store = try MemoryStore.inMemory()
         try await store.insert(
@@ -295,6 +323,7 @@ struct MemoryJobTests {
 
         try await store.failJob(job.id, retryDelay: 0)
         #expect(try await store.failedJobCount() == 1)
+        #expect(try await store.stats().failedJobs == 1)
         #expect(try await store.nextJob() == nil)
     }
 

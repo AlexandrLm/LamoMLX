@@ -27,6 +27,9 @@ struct MemoryListView: View {
     @State private var kind: MemoryKind?
     @State private var items: [MemoryItem] = []
     @State private var isLoading = false
+    @State private var hasMore = false
+    @State private var reloadToken = UUID()
+    private let pageSize = 100
 
     var body: some View {
         SettingsScreen(title: String(localized: "Воспоминания")) {
@@ -35,15 +38,15 @@ struct MemoryListView: View {
                 listCard
             }
         }
-        .task { await reload() }
+        .onAppear { Task { await reload(reset: true) } }
         .onChange(of: query) { _, _ in
-            Task { await reload() }
+            Task { await reload(reset: true) }
         }
         .onChange(of: filter) { _, _ in
-            Task { await reload() }
+            Task { await reload(reset: true) }
         }
         .onChange(of: kind) { _, _ in
-            Task { await reload() }
+            Task { await reload(reset: true) }
         }
     }
 
@@ -56,6 +59,11 @@ struct MemoryListView: View {
             TextField(String(localized: "Фраза из воспоминания"), text: $query)
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
+
+            Text(String(localized: "Поиск по ключевым словам. Смысловой поиск доступен инструменту в чате."))
+                .font(LAMFont.micro(9))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
 
             Picker(String(localized: "Тип"), selection: $kind) {
                 Text(String(localized: "Все типы")).tag(MemoryKind?.none)
@@ -110,20 +118,60 @@ struct MemoryListView: View {
                                 .padding(.leading, 60)
                         }
                     }
+
+                    if hasMore {
+                        LAMDivider()
+                            .padding(.leading, 60)
+
+                        Button {
+                            Task { await reload(reset: false) }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text(String(localized: "Показать ещё"))
+                                Spacer()
+                                if isLoading {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                }
+                            }
+                            .font(LAMFont.label(13))
+                            .foregroundStyle(LAMColor.textSecondary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 13)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isLoading)
+                    }
                 }
             }
         }
     }
 
-    private func reload() async {
+    /// Loads one page. A token prevents a slower, older query from overwriting
+    /// the results of the newest search or filter.
+    private func reload(reset: Bool) async {
+        let token = UUID()
+        reloadToken = token
         isLoading = true
-        defer { isLoading = false }
         let status: MemoryStatus? = filter == .all ? nil : .active
-        items = await model.memory.memories(
+        let fetched = await model.memory.memories(
             search: query,
             kind: kind,
             status: status,
             needsReview: filter == .review ? true : nil,
-            pinned: filter == .pinned ? true : nil)
+            pinned: filter == .pinned ? true : nil,
+            limit: pageSize + 1,
+            offset: reset ? 0 : items.count)
+
+        guard reloadToken == token else { return }
+        let page = Array(fetched.prefix(pageSize))
+        if reset {
+            items = page
+        } else {
+            items.append(contentsOf: page)
+        }
+        hasMore = fetched.count > pageSize
+        isLoading = false
     }
 }

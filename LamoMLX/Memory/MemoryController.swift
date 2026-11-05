@@ -54,6 +54,10 @@ final class MemoryController {
     /// Fire-and-forget indexing. `clearAll` cancels and awaits these before
     /// wiping, so a queued write cannot land after the deletion.
     @ObservationIgnored private var backgroundTasks: [UUID: Task<Void, Never>] = [:]
+    /// Chats deleted during this session. In-flight indexing and extraction
+    /// check this set before writing, so a late task cannot resurrect rows.
+    @ObservationIgnored private var deletedConversations: Set<UUID> = []
+    @ObservationIgnored private var activeExtractionConversationID: UUID?
     @ObservationIgnored private var statsRefreshTask: Task<Void, Never>?
     @ObservationIgnored private var isClearing = false
     /// Bumped by destructive operations. Work that started earlier checks the
@@ -288,8 +292,13 @@ final class MemoryController {
             let keywordChunks = Dictionary(
                 uniqueKeysWithValues: chunkHits.map { ($0.chunk.id, $0.rawBM25) })
 
-            var facts = factHits.map(\.memory)
-            var chunks = chunkHits.map(\.chunk)
+            // Start with FTS hits and union them with vector candidates. Replacing
+            // keyword hits with the newest 5k chunks used to make an older excerpt
+            // unfindable as soon as the embedding model was ready.
+            var factsByID: [UUID: MemoryItem] = [:]
+            for hit in factHits { factsByID[hit.memory.id] = hit.memory }
+            var chunksByID: [UUID: ConversationChunk] = [:]
+            for hit in chunkHits { chunksByID[hit.chunk.id] = hit.chunk }
             var factVectors: [UUID: [Float]] = [:]
             var chunkVectors: [UUID: [Float]] = [:]
             var queryVector: [Float]?
@@ -306,17 +315,16 @@ final class MemoryController {
                 queryVector = try? await cachedQueryVector(
                     cleaned, space: space, kind: .embeddingGemma)
                 if queryVector != nil {
-                    facts = try await store.activeMemories(limit: 5_000, now: now)
-                    chunks = try await store.chunks(limit: 5_000)
+                    for item in try await store.activeMemories(limit: 5_000, now: now) {
+                        factsByID[item.id] = item
+                    }
+                    for chunk in try await store.chunks(limit: 5_000) {
+                        chunksByID[chunk.id] = chunk
+                    }
                     factVectors = try await store.activeEmbeddings(space: space)
                     chunkVectors = try await store.activeChunkEmbeddings(space: space)
                     touchEmbedding()
                 }
-            }
-
-            func keywordScore(_ raw: Double?) -> Double {
-                let value = max(0, -(raw ?? 0))
-                return value / (1 + value)
             }
 
             func score(
@@ -324,15 +332,19 @@ final class MemoryController {
                 rawKeyword: Double?,
                 vectors: [UUID: [Float]]
             ) -> Double {
-                let keyword = keywordScore(rawKeyword)
                 guard let queryVector, let vector = vectors[id],
                     queryVector.count == vector.count
-                else { return keyword }
-                let semantic = Double(
-                    max(0, MemoryVectorCodec.cosine(queryVector, vector)))
-                return 0.65 * semantic + 0.35 * keyword
+                else {
+                    return MemorySearchRanking.score(
+                        semantic: nil, keyword: rawKeyword)
+                }
+                return MemorySearchRanking.score(
+                    semantic: MemoryVectorCodec.cosine(queryVector, vector),
+                    keyword: rawKeyword)
             }
 
+            let facts = Array(factsByID.values)
+            let chunks = Array(chunksByID.values)
             var results: [MemorySearchResult] = []
             results.reserveCapacity(facts.count + chunks.count)
             for item in facts {
@@ -340,7 +352,12 @@ final class MemoryController {
                     id: item.id,
                     rawKeyword: keywordFacts[item.id],
                     vectors: factVectors)
-                guard value > 0 else { continue }
+                let adjusted = MemorySearchRanking.adjust(
+                    value,
+                    importance: item.importance,
+                    ageDays: now.timeIntervalSince(item.updatedAt) / 86_400,
+                    halfLife: item.kind == .episodic ? 30 : 180)
+                guard adjusted > 0 else { continue }
                 results.append(
                     MemorySearchResult(
                         id: item.id,
@@ -348,14 +365,18 @@ final class MemoryController {
                         text: item.text,
                         createdAt: item.updatedAt,
                         conversationID: item.conversationID,
-                        score: value))
+                        score: adjusted))
             }
             for chunk in chunks {
                 let value = score(
                     id: chunk.id,
                     rawKeyword: keywordChunks[chunk.id],
                     vectors: chunkVectors)
-                guard value > 0 else { continue }
+                let adjusted = MemorySearchRanking.adjust(
+                    value,
+                    ageDays: now.timeIntervalSince(chunk.createdAt) / 86_400,
+                    halfLife: 180)
+                guard adjusted > 0 else { continue }
                 results.append(
                     MemorySearchResult(
                         id: chunk.id,
@@ -363,9 +384,14 @@ final class MemoryController {
                         text: chunk.text,
                         createdAt: chunk.createdAt,
                         conversationID: chunk.conversationID,
-                        score: value))
+                        score: adjusted))
             }
-            return Array(results.sorted { $0.score > $1.score }.prefix(limit))
+            let selected = MemorySearchRanking.diversify(results, limit: limit)
+            let accessed = selected.filter { $0.kind == .fact }.map(\.id)
+            if !accessed.isEmpty {
+                try? await store.markAccessed(accessed)
+            }
+            return selected
         } catch {
             log(error)
             return []
@@ -410,6 +436,7 @@ final class MemoryController {
             conversationID: conversationID,
             messageIDs: relevant.suffix(6).map(\.id),
             extractorVersion: MemoryExtraction.version)
+        guard !deletedConversations.contains(conversationID) else { return }
         guard let data = try? JSONEncoder().encode(payload),
             let json = String(data: data, encoding: .utf8)
         else { return }
@@ -431,13 +458,20 @@ final class MemoryController {
             conversationID: conversationID, messages: messages)
         guard let chunk else { return }
         runBackground { [weak self] in
-            guard let self, let store = self.store, !Task.isCancelled else { return }
+            guard let self, let store = self.store, !Task.isCancelled,
+                !self.deletedConversations.contains(conversationID)
+            else { return }
             let inserted = (try? await store.insertChunk(chunk)) ?? false
             if inserted {
-                // Loading the embedder here creates vectors for the new chunk
-                // and backfills any older chunk that is still missing them.
+                if self.deletedConversations.contains(conversationID) {
+                    try? await store.deleteChunks(conversationID: conversationID)
+                    return
+                }
+                // Do not load the 600–700 MB encoder just because a turn
+                // finished. Vectors are updated only when the model is already
+                // ready; an explicit rebuild loads it otherwise.
                 await self.indexChunksIfNeeded(
-                    store: store, allowPrimaryLoad: true)
+                    store: store, allowPrimaryLoad: false)
             }
             self.scheduleStatsRefresh()
         }
@@ -447,6 +481,7 @@ final class MemoryController {
     /// and are removed only with their own sources.
     func removeConversationChunks(conversationID: UUID) async {
         guard let store else { return }
+        await cancelActiveExtraction(for: conversationID)
         try? await store.deleteChunks(conversationID: conversationID)
         await refreshStats()
     }
@@ -481,6 +516,12 @@ final class MemoryController {
         var inserted: [UUID] = []
         for conversation in conversations {
             guard generation == self.generation, !Task.isCancelled else { break }
+            guard !deletedConversations.contains(conversation.id) else { continue }
+            if force {
+                // A forced rebuild starts from a clean slate for this chat so
+                // excerpts of deleted or edited messages cannot survive.
+                try? await store.deleteChunks(conversationID: conversation.id)
+            }
             let start =
                 force
                 ? 0
@@ -489,9 +530,13 @@ final class MemoryController {
             let result = ConversationChunkBuilder.storedChunks(
                 for: conversation, startingAt: start, limit: 5_000)
             do {
-                guard generation == self.generation else { break }
+                guard generation == self.generation, !Task.isCancelled else { break }
                 let ids = try await store.insertChunks(result.chunks)
                 inserted.append(contentsOf: ids)
+                if deletedConversations.contains(conversation.id) {
+                    try? await store.deleteChunks(conversationID: conversation.id)
+                    continue
+                }
                 if result.processedCount > start {
                     try await store.setIndexState(
                         conversationID: conversation.id,
@@ -522,6 +567,7 @@ final class MemoryController {
         await stopBackgroundWork()
         do {
             try await store.deleteAll()
+            deletedConversations.removeAll()
             cache.removeAll()
             await embedding.unload()
             embeddingState =
@@ -626,6 +672,13 @@ final class MemoryController {
         else { return }
         let stored = historyStore.load().first { $0.id == payload.conversationID }
         guard let stored else { return }
+        guard !deletedConversations.contains(payload.conversationID) else { return }
+        activeExtractionConversationID = payload.conversationID
+        defer {
+            if activeExtractionConversationID == payload.conversationID {
+                activeExtractionConversationID = nil
+            }
+        }
         try Task.checkCancellation()
         var byID: [UUID: StoredChatMessage] = [:]
         for message in stored.messages {
@@ -670,6 +723,9 @@ final class MemoryController {
         guard !Task.isCancelled, let store, !candidates.isEmpty else { return }
         let generation = expectedGeneration ?? self.generation
         guard isCurrent(generation) else { return }
+        if let conversationID, deletedConversations.contains(conversationID) {
+            return
+        }
 
         let accepted = candidates.filter { candidate in
             !MemoryPrivacyFilter.isSensitive(candidate.text)
@@ -680,10 +736,10 @@ final class MemoryController {
             for: .embeddingGemma,
             modelID: settings.embeddingModelID,
             dim: MemorySettings.embeddingDimension)
-        if primarySpace != nil, embeddingState != .ready {
-            await loadEmbedderIfPossible()
-        }
 
+        // Extraction must not load the 600–700 MB encoder in the background.
+        // Facts are written immediately; vectors appear when the model is
+        // already ready or after an explicit rebuild.
         var existingVectors: [UUID: [Float]] = [:]
         if let primarySpace, embeddingState == .ready {
             existingVectors = (try? await store.activeEmbeddings(space: primarySpace)) ?? [:]
@@ -699,6 +755,9 @@ final class MemoryController {
         }
 
         for (index, candidate) in accepted.enumerated() {
+            if let conversationID, deletedConversations.contains(conversationID) {
+                return
+            }
             guard isCurrent(generation) else { return }
             var item = MemoryItem(
                 kind: candidate.kind,
@@ -776,7 +835,8 @@ final class MemoryController {
         }
 
         guard isCurrent(generation) else { return }
-        await indexIfNeeded(store: store, allowLoad: true)
+        try? await store.refreshSpaceCounts()
+        await indexIfNeeded(store: store, allowLoad: false)
         await enforceLimit(store: store)
         await refreshStats()
     }
@@ -906,6 +966,7 @@ final class MemoryController {
                     memoryID: item.id, space: space, vector: vector)
             }
         }
+        try await store.refreshSpaceCounts()
     }
 
     private func indexChunksIfNeeded(
@@ -1001,12 +1062,15 @@ final class MemoryController {
         kind: MemoryKind? = nil,
         status: MemoryStatus? = nil,
         needsReview: Bool? = nil,
-        pinned: Bool? = nil
+        pinned: Bool? = nil,
+        limit: Int = 500,
+        offset: Int = 0
     ) async -> [MemoryItem] {
         guard let store else { return [] }
         return (try? await store.memories(
             search: search, kind: kind, status: status,
-            needsReview: needsReview, pinned: pinned)) ?? []
+            needsReview: needsReview, pinned: pinned,
+            limit: limit, offset: offset)) ?? []
     }
 
     func sources(for memoryID: UUID) async -> [MemorySource] {
@@ -1040,8 +1104,16 @@ final class MemoryController {
         await refreshStats()
     }
 
+    /// Clears the review flag without touching the text or its vectors.
+    func markReviewed(id: UUID) async {
+        guard let store else { return }
+        _ = try? await store.setNeedsReview(false, id: id)
+        await refreshStats()
+    }
+
     func removeConversationSources(conversationID: UUID) async -> Int {
         guard let store else { return 0 }
+        await cancelActiveExtraction(for: conversationID)
         let deleted = (try? await store.removeSources(conversationID: conversationID)) ?? 0
         await refreshStats()
         return deleted
@@ -1080,6 +1152,19 @@ final class MemoryController {
             guard !Task.isCancelled, let self else { return }
             await self.refreshStats()
         }
+    }
+
+    /// Stops an extraction that belongs to the chat being deleted before the
+    /// database rows are removed. Cancellation is cooperative; awaiting the
+    /// job guarantees it cannot write after the caller wipes its sources.
+    private func cancelActiveExtraction(for conversationID: UUID) async {
+        deletedConversations.insert(conversationID)
+        guard activeExtractionConversationID == conversationID,
+            let task = jobTask
+        else { return }
+        task.cancel()
+        await task.value
+        self.jobTask = nil
     }
 
     private func isCurrent(_ expected: Int) -> Bool {

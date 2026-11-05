@@ -99,6 +99,14 @@ extension MemoryStore {
                     memoryID.uuidString, space.provider.rawValue, space.modelID, space.dim,
                     space.version, MemoryVectorCodec.encode(normalized), now, now,
                 ])
+            // Counters are refreshed once per batch by the controller. Doing it
+            // per vector made an initial 2k-memory index O(n²) COUNT queries.
+        }
+    }
+
+    /// Recomputes space counters after a batch of embeddings was written.
+    func refreshSpaceCounts() throws {
+        try database.queue.write { db in
             try Self.refreshSpaceCounts(db)
         }
     }
@@ -225,8 +233,8 @@ extension MemoryStore {
             try db.execute(
                 sql: """
                     UPDATE memory_embedding_spaces SET status = 'retired'
-                    WHERE provider = ? AND model_id = ? AND status = 'active'
-                      AND NOT (dim = ? AND version = ?)
+                    WHERE provider = ? AND status = 'active'
+                      AND NOT (model_id = ? AND dim = ? AND version = ?)
                     """,
                 arguments: [
                     space.provider.rawValue, space.modelID, space.dim, space.version,

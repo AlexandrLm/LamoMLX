@@ -33,4 +33,5 @@ nonisolated struct MemoryStats: Equatable, Sendable {
     var indexedConversations: Int = 0
     var databaseBytes: Int64 = 0
     var pendingJobs: Int = 0
+    var failedJobs: Int = 0
 }

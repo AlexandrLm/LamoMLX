@@ -38,6 +38,12 @@ nonisolated struct ChunkSearchHit: Sendable {
 nonisolated enum ConversationChunkBuilder {
     static let maxCharacters = 2_400
     static let messagesPerChunk = 500
+    /// Bounds the on-device index without losing the recent part of a long
+    /// conversation. Older excerpts remain available in `conversations.json`.
+    static let maxChunksPerConversation = 500
+    /// The per-chat cap still allows an unbounded number of chats. This global
+    /// ceiling keeps the searchable index and its FTS mirror small.
+    static let maxChunksTotal = 20_000
 
     /// The last user turn plus every assistant message after it. Returns nil
     /// when there is no answer yet, so a stopped/empty turn is not indexed.
