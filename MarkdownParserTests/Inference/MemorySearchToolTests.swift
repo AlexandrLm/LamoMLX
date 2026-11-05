@@ -33,9 +33,18 @@ struct MemorySearchToolTests {
     }
 
     @Test func emptyResultsProduceANotice() {
-        #expect(
-            MemorySearchTool.formatted([])
-                .contains("No stored memories match this query."))
+        let text = MemorySearchTool.formatted([])
+        #expect(text.contains("No stored memories match this query."))
+        #expect(text.contains("without claiming saved personal context"))
+    }
+
+    @Test func definitionAsksForProactiveUse() throws {
+        let function = try #require(
+            MemorySearchTool.definition.schema["function"]
+                as? [String: any Sendable])
+        let description = try #require(function["description"] as? String)
+        #expect(description.contains("proactively"))
+        #expect(description.contains("Do not ask for permission"))
     }
 
     @Test func hitsAreCappedAndShortened() {

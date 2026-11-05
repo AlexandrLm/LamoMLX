@@ -13,8 +13,8 @@ import MLXLMCommon
 /// 1. **Session prompt** — built once by `ChatSession` from `instructions`,
 ///    `toolSchemas` and `history`. It starts the KV cache, so it is the first
 ///    thing lost when the context window fills up.
-/// 2. **Per-turn prompt** — attachments → external page → the question.
-///    The question closes the turn.
+/// 2. **Per-turn prompt** — attachments → external page → an optional memory
+///    tool policy → the question. The question closes the turn.
 ///
 /// The whole prompt must fit `contextTokens`. With `maxKVSize` set to that
 /// value MLX keeps only the newest tokens; once the window is full the oldest
@@ -185,6 +185,17 @@ nonisolated enum PromptComposition {
     /// answer. Kept short: it is a boundary marker, not an instruction.
     static let questionHeader = "[USER REQUEST]"
 
+    /// Injected before the question when the memory tool is bound. The archive
+    /// stays passive: this tells the model when to search, without putting any
+    /// saved content into the prompt. A small model rarely calls a tool just
+    /// from its JSON description, so the policy sits next to the request.
+    static let memoryToolHint =
+        "[MEMORY TOOL] If this request may depend on the user's own history — "
+        + "their projects, preferences, people, past events or earlier decisions — "
+        + "call search_memory now, before answering. Do this even when they do not "
+        + "mention memory; never ask permission. Use a short keyword query. Skip it "
+        + "only for general knowledge or tasks unrelated to the user."
+
     /// The current user turn, kept structured so the blocks can be ordered in
     /// one place instead of being concatenated at the call site.
     struct Turn: Sendable {
@@ -199,10 +210,13 @@ nonisolated enum PromptComposition {
             self.attachments = attachments
         }
 
-        /// Attachments and the automatically read page come first, then the
-        /// question. The last tokens before decoding are the actual request,
-        /// not a wall of injected text.
-        func prompt(externalLink: LinkContent? = nil) -> String {
+        /// Attachments and the automatically read page come first, then an
+        /// optional memory-tool policy, then the question. The last tokens
+        /// before decoding are the actual request, not a wall of injected text.
+        func prompt(
+            externalLink: LinkContent? = nil,
+            memoryToolAvailable: Bool = false
+        ) -> String {
             var blocks: [String] = []
 
             let files = attachments
@@ -216,7 +230,12 @@ nonisolated enum PromptComposition {
                 blocks.append(externalLink.block)
             }
 
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if memoryToolAvailable, !trimmedText.isEmpty {
+                blocks.append(memoryToolHint)
+            }
+
+            if !trimmedText.isEmpty {
                 blocks.append(questionHeader + "\n" + text)
             }
 

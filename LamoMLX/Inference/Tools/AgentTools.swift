@@ -52,10 +52,10 @@ nonisolated enum AgentTools {
 
     static var schemas: [ToolSpec] {
         [
+            MemorySearchTool.definition.schema,
             WebSearchTool.definition.schema,
             LinkReaderTool.definition.schema,
             WeatherTool.definition.schema,
-            MemorySearchTool.definition.schema,
         ]
     }
 

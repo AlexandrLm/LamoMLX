@@ -42,6 +42,22 @@ struct PromptCompositionTests {
         #expect(prompt == "[USER REQUEST]\nСколько времени?")
     }
 
+    @Test func memoryToolHintComesBeforeTheQuestion() throws {
+        let without = PromptComposition.Turn(text: "Какой у меня проект?")
+            .prompt()
+        #expect(!without.contains("search_memory"))
+
+        let with = PromptComposition.Turn(text: "Какой у меня проект?")
+            .prompt(memoryToolAvailable: true)
+        #expect(with.contains("search_memory"))
+        #expect(with.contains("Do this even when they do not mention memory"))
+        #expect(with.hasSuffix("[USER REQUEST]\nКакой у меня проект?"))
+
+        let hint = try #require(with.range(of: "[MEMORY TOOL]"))
+        let question = try #require(with.range(of: "[USER REQUEST]"))
+        #expect(hint.lowerBound < question.lowerBound)
+    }
+
     @Test func externalPageGoesBeforeTheQuestion() {
         let prompt = PromptComposition.Turn(text: "Что на странице?")
             .prompt(externalLink: .page("текст страницы"))

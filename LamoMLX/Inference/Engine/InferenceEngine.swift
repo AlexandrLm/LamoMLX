@@ -464,7 +464,9 @@ actor InferenceEngine: InferenceEngineProtocol {
             }
         }
 
-        let effectivePrompt = turn.prompt(externalLink: externalLink)
+        let effectivePrompt = turn.prompt(
+            externalLink: externalLink,
+            memoryToolAvailable: toolsEnabled && memorySearch != nil)
         let userImages = PromptComposition.images(from: images)
 
         do {
