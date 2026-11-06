@@ -8,7 +8,7 @@ import Observation
 struct MetricsSample {
     var memory: Memory.Snapshot?
     var footprint: Int?
-    var energy = EnergySnapshot(processEnergyNanojoules: nil, batteryLevel: nil)
+    var freeMemory: Int?
     var physicalMemory: Int = 0
     var thermalState: ProcessInfo.ThermalState = .nominal
     var lowPowerMode = false
@@ -72,7 +72,7 @@ final class MetricsSampler {
         sample = MetricsSample(
             memory: isModelLoaded ? Memory.snapshot() : nil,
             footprint: SystemProbe.processFootprint(),
-            energy: EnergyProbe.snapshot(),
+            freeMemory: SystemProbe.freeMemory(),
             physicalMemory: Int(ProcessInfo.processInfo.physicalMemory),
             thermalState: ProcessInfo.processInfo.thermalState,
             lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled

@@ -355,222 +355,39 @@ struct MetricsVitalsCard: View {
     }
 }
 
-// MARK: - System
+// MARK: - Memory
 
-/// Memory and energy detail in one card. On a wide sheet the two groups sit
-/// side by side, which keeps the whole screen close to a single viewport.
+/// The memory numbers users actually need: free RAM, the process total, the
+/// active MLX allocation (model + KV) and MLX's reusable cache.
 struct MetricsSystemCard: View {
     let sample: MetricsSample
-    let turnEnergy: TurnEnergy?
-    let lastTurnUsedTools: Bool
 
     var body: some View {
         MetricsCard(
-            title: String(localized: "Система"),
-            icon: "cpu",
-            subtitle: String(localized: "MLX + процесс")
+            title: String(localized: "Оперативная память"),
+            icon: "memorychip"
         ) {
-            if let memory = sample.memory {
-                MetricsMemoryBudget(
-                    active: memory.activeMemory,
-                    cache: memory.cacheMemory,
-                    limit: Memory.memoryLimit
-                )
-
-                LAMDivider()
-                    .padding(.vertical, 2)
-            }
-
-            LazyVGrid(
-                columns: [
-                    GridItem(.adaptive(minimum: 240), spacing: 20, alignment: .leading)
-                ],
-                alignment: .leading,
-                spacing: 14
-            ) {
-                group(String(localized: "Память")) { memoryRows }
-                group(String(localized: "Энергия")) { energyRows }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var memoryRows: some View {
-        if let memory = sample.memory {
             MetricRow(
-                label: String(localized: "Пик MLX"),
-                value: MetricsFormatter.bytes(memory.peakMemory)
+                label: String(localized: "Свободно"),
+                value: MetricsFormatter.bytes(sample.freeMemory)
             )
             MetricRow(
-                label: String(localized: "Кэш-лимит"),
-                value: MetricsFormatter.bytes(Memory.cacheLimit)
+                label: String(localized: "Всего"),
+                value: MetricsFormatter.bytes(sample.physicalMemory)
             )
             MetricRow(
-                label: String(localized: "Лимит MLX"),
-                value: MetricsFormatter.bytes(Memory.memoryLimit)
+                label: String(localized: "Процесс"),
+                value: MetricsFormatter.bytes(sample.footprint)
             )
-        } else {
             MetricRow(
-                label: String(localized: "MLX"),
-                value: String(localized: "Не загружен")
+                label: String(localized: "Модель + KV"),
+                value: MetricsFormatter.bytes(sample.memory?.activeMemory)
             )
-        }
-
-        MetricRow(
-            label: String(localized: "Процесс"),
-            value: MetricsFormatter.bytes(sample.footprint)
-        )
-        MetricRow(
-            label: String(localized: "RAM всего"),
-            value: MetricsFormatter.bytes(sample.physicalMemory)
-        )
-    }
-
-    @ViewBuilder
-    private var energyRows: some View {
-        MetricRow(
-            label: String(localized: "С запуска"),
-            value: MetricsFormatter.energy(
-                sample.energy.processEnergyNanojoules.map { Double($0) / 1_000_000_000 }
-            )
-        )
-
-        #if os(iOS)
             MetricRow(
-                label: String(localized: "Батарея за ответ"),
-                value: MetricsFormatter.batteryDelta(turnEnergy?.batteryDeltaPoints)
-            )
-        #endif
-
-        MetricRow(
-            label: String(localized: "Нагрев"),
-            value: MetricsFormatter.thermal(sample.thermalState),
-            valueTint: thermalTint
-        )
-
-        if sample.lowPowerMode {
-            MetricRow(
-                label: String(localized: "Экономия"),
-                value: String(localized: "вкл."),
-                valueTint: LAMColor.warning
+                label: String(localized: "Кэш"),
+                value: MetricsFormatter.bytes(sample.memory?.cacheMemory)
             )
         }
-
-        if lastTurnUsedTools {
-            Text(String(localized: "Включает время сетевых инструментов и ожидание страниц."))
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var thermalTint: Color {
-        switch sample.thermalState {
-        case .serious: LAMColor.warning
-        case .critical: LAMColor.danger
-        default: LAMColor.textPrimary
-        }
-    }
-
-    private func group<Content: View>(
-        _ title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CardSectionLabel(title: title)
-
-            VStack(spacing: 8) {
-                content()
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct MetricsMemoryBudget: View {
-    let active: Int
-    let cache: Int
-    let limit: Int
-
-    var body: some View {
-        let total = max(limit, 1)
-        let activeFraction = min(1, max(0, Double(active) / Double(total)))
-        let cacheFraction = min(
-            1 - activeFraction,
-            max(0, Double(cache) / Double(total))
-        )
-
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String(localized: "Пул MLX"))
-                    .font(.system(.footnote))
-                    .foregroundStyle(LAMColor.textSecondary)
-
-                Spacer(minLength: 8)
-
-                Text(
-                    "\(MetricsFormatter.bytes(active + cache)) / "
-                        + "\(MetricsFormatter.bytes(limit))"
-                )
-                .font(.system(.footnote, design: .monospaced, weight: .medium))
-                .foregroundStyle(LAMColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            }
-
-            LAMDotMeter(
-                segments: [
-                    LAMDotMeter.Segment(
-                        fraction: activeFraction,
-                        color: LAMColor.accent
-                    ),
-                    LAMDotMeter.Segment(
-                        fraction: cacheFraction,
-                        color: LAMColor.accent.opacity(0.38)
-                    ),
-                ],
-                dotDiameter: 4,
-                dotSpacing: 3.2
-            )
-            .animation(
-                .easeOut(duration: 0.4),
-                value: activeFraction + cacheFraction
-            )
-            .accessibilityHidden(true)
-
-            HStack(spacing: 14) {
-                legend(
-                    title: String(localized: "Активные"),
-                    value: active,
-                    color: LAMColor.accent
-                )
-                legend(
-                    title: String(localized: "Кэш"),
-                    value: cache,
-                    color: LAMColor.accent.opacity(0.38)
-                )
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func legend(title: String, value: Int, color: Color) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color)
-                .frame(width: 5, height: 5)
-
-            Text(title)
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-
-            Text(MetricsFormatter.bytes(value))
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
-        }
-        .minimumScaleFactor(0.8)
     }
 }
 

@@ -6,6 +6,33 @@ import Foundation
 
 /// Process-level readings that belong neither to MLX nor to the energy API.
 nonisolated enum SystemProbe {
+    /// Pages on the kernel free list. Inactive and speculative pages are
+    /// reclaimable, but they are not free, so the UI reports free only.
+    static func freeMemory() -> Int? {
+        #if canImport(Darwin)
+            var stats = vm_statistics64()
+            var count = mach_msg_type_number_t(
+                MemoryLayout<vm_statistics64_data_t>.stride
+                    / MemoryLayout<natural_t>.stride
+            )
+            let result = withUnsafeMutablePointer(to: &stats) { pointer in
+                pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    host_statistics64(
+                        mach_host_self(),
+                        HOST_VM_INFO64,
+                        $0,
+                        &count
+                    )
+                }
+            }
+            guard result == KERN_SUCCESS else { return nil }
+            let pages = Int(stats.free_count)
+            return pages * Int(vm_page_size)
+        #else
+            return nil
+        #endif
+    }
+
     /// Resident memory of this process, not the whole system.
     ///
     /// Returns nil when the kernel refuses the call, so the UI can tell

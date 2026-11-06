@@ -42,11 +42,7 @@ struct MetricsView: View {
                         stats: stats,
                         turnEnergy: model.lastTurnEnergy
                     )
-                    MetricsSystemCard(
-                        sample: sampler.sample,
-                        turnEnergy: model.lastTurnEnergy,
-                        lastTurnUsedTools: stats.lastAnswerUsedTools
-                    )
+                    MetricsSystemCard(sample: sampler.sample)
                     MetricsConversationCard(stats: stats)
                     footnote
                 }

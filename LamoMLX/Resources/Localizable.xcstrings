@@ -1324,6 +1324,7 @@
       }
     },
     "MLX + процесс" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1391,6 +1392,7 @@
       }
     },
     "RAM всего" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1690,6 +1692,7 @@
       }
     },
     "Батарея за ответ" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2035,6 +2038,7 @@
       }
     },
     "вкл." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2045,6 +2049,7 @@
       }
     },
     "Включает время сетевых инструментов и ожидание страниц." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2137,22 +2142,23 @@
         }
       }
     },
+    "Воспоминания и фрагменты останутся и продолжат искаться через FTS5. Эмбеддинги не будут создаваться до повторного скачивания." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memories and excerpts will remain and stay searchable through FTS5. Embeddings will not be created until the model is downloaded again."
+          }
+        }
+      }
+    },
     "Воспоминания и фрагменты останутся. Поиск продолжат FTS5 и NaturalLanguage, если он доступен." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memories and excerpts will remain. FTS5 and NaturalLanguage, when available, will keep searching them."
-          }
-        }
-      }
-    },
-    "Воспоминания и фрагменты останутся и продолжат искаться через FTS5. Эмбеддинги не будут создаваться до повторного скачивания." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memories and excerpts will remain and stay searchable through FTS5. Embeddings will not be created until the model is downloaded again."
           }
         }
       }
@@ -3696,6 +3702,7 @@
       }
     },
     "Кэш-лимит" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3706,6 +3713,7 @@
       }
     },
     "Лимит MLX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3953,6 +3961,16 @@
         }
       }
     },
+    "Модель + KV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model + KV"
+          }
+        }
+      }
+    },
     "Модель для локального понимания изображений и видео: принимает текст, изображения и видео на нативном разрешении. Языковая часть — LFM3, рядом собственный vision-энкодер на 164M параметров и проектор на 25M. Каждый блок 2×2 патча становится одним токеном." : {
       "localizations" : {
         "en" : {
@@ -4115,6 +4133,7 @@
       }
     },
     "Нагрев" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4166,6 +4185,7 @@
       }
     },
     "Не загружен" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4645,6 +4665,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Context window"
+          }
+        }
+      }
+    },
+    "Оперативная память" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAM"
           }
         }
       }
@@ -5288,6 +5318,7 @@
       }
     },
     "Пик MLX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6053,6 +6084,7 @@
       }
     },
     "Пул MLX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6266,6 +6298,7 @@
       }
     },
     "С запуска" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6477,6 +6510,7 @@
       }
     },
     "Система" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
