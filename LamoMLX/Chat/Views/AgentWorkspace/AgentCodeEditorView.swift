@@ -16,8 +16,10 @@ struct AgentCodeEditorView: View {
                 LAMDivider()
             }
 
-            tabBar
-            LAMDivider()
+            if !workspace.openPaths.isEmpty {
+                tabBar
+                LAMDivider()
+            }
 
             if let file = workspace.selectedFile {
                 editor(file)
@@ -31,32 +33,35 @@ struct AgentCodeEditorView: View {
     // MARK: - Tabs
 
     private var backRow: some View {
-        HStack(spacing: 4) {
+        HStack {
             Button {
                 onBack?()
             } label: {
                 HStack(spacing: 3) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold))
 
                     Text(String(localized: "Файлы"))
                         .font(LAMFont.label(11))
                 }
                 .foregroundStyle(LAMColor.accent)
-                .frame(minHeight: 32)
-                .contentShape(Rectangle())
+                .padding(.horizontal, 9)
+                .frame(height: 28)
+                .background(Capsule().fill(LAMColor.accent.opacity(0.10)))
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
 
             Spacer()
         }
         .padding(.horizontal, 12)
+        .padding(.vertical, 5)
         .background(LAMColor.surface)
     }
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
+            HStack(spacing: 3) {
                 ForEach(workspace.openPaths, id: \.self) { path in
                     tab(path)
                 }
@@ -70,12 +75,20 @@ struct AgentCodeEditorView: View {
     private func tab(_ path: String) -> some View {
         let isSelected = workspace.selectedPath == path
         let isDirty = isSelected && workspace.isDirty
+        let shape = RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
 
         return HStack(spacing: 4) {
             Button {
                 workspace.requestOpen(path)
             } label: {
                 HStack(spacing: 4) {
+                    if let kind = workspace.project?.file(named: path)?.kind {
+                        Image(systemName: symbol(for: kind))
+                            .font(.system(size: 8.5, weight: .medium))
+                            .foregroundStyle(
+                                isSelected ? LAMColor.accent : LAMColor.textTertiary)
+                    }
+
                     Text((path as NSString).lastPathComponent)
                         .font(LAMFont.mono(10))
                         .lineLimit(1)
@@ -107,15 +120,11 @@ struct AgentCodeEditorView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Закрыть"))
         }
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isSelected ? LAMColor.background : Color.clear)
-        )
+        .background(shape.fill(isSelected ? LAMColor.background : Color.clear))
         .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(
-                    isSelected ? LAMColor.border : Color.clear,
-                    lineWidth: 0.75)
+            shape.strokeBorder(
+                isSelected ? LAMColor.borderStrong : Color.clear,
+                lineWidth: 0.75)
         )
     }
 
@@ -137,13 +146,20 @@ struct AgentCodeEditorView: View {
                 Text(verbatim: "\(workspace.draft.count)")
                     .font(LAMFont.micro(9))
                     .monospacedDigit()
+                    .foregroundStyle(LAMColor.textTertiary)
 
                 if workspace.isDirty {
-                    Circle()
-                        .fill(LAMColor.accent)
-                        .frame(width: 5, height: 5)
-                        .accessibilityLabel(
-                            String(localized: "Несохранённые изменения"))
+                    HStack(spacing: 3) {
+                        Circle()
+                            .fill(LAMColor.accent)
+                            .frame(width: 5, height: 5)
+
+                        Text(String(localized: "Изменён"))
+                            .font(LAMFont.micro(8))
+                            .foregroundStyle(LAMColor.accent)
+                    }
+                    .accessibilityLabel(
+                        String(localized: "Несохранённые изменения"))
                 }
             }
             .foregroundStyle(LAMColor.textSecondary)
@@ -153,6 +169,7 @@ struct AgentCodeEditorView: View {
 
             TextEditor(text: $workspace.draft)
                 .font(.system(size: 13, design: .monospaced))
+                .lineSpacing(2)
                 .foregroundStyle(LAMColor.textPrimary)
                 .scrollContentBackground(.hidden)
                 .background(LAMColor.background)
@@ -165,72 +182,50 @@ struct AgentCodeEditorView: View {
 
             LAMDivider()
 
-            HStack(spacing: 8) {
-                Button(String(localized: "Отмена")) {
-                    workspace.revert()
-                }
-                .buttonStyle(.plain)
-                .font(LAMFont.label(11))
-                .foregroundStyle(LAMColor.textSecondary)
-                .disabled(!workspace.isDirty)
-                .opacity(workspace.isDirty ? 1 : 0.4)
-
-                Spacer()
-
-                Button {
-                    workspace.save()
-                } label: {
-                    Text(String(localized: "Сохранить изменения"))
-                        .font(LAMFont.label(11))
-                        .foregroundStyle(
-                            workspace.canSave
-                                ? LAMColor.onSignal : LAMColor.textTertiary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(
-                            Capsule().fill(
-                                workspace.canSave
-                                    ? LAMColor.signal
-                                    : LAMColor.surfaceMuted))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(!workspace.canSave)
-
-                Button(action: onPreview) {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(LAMColor.onSignal)
-                        .frame(width: 28, height: 28)
-                        .background(Circle().fill(LAMColor.signal))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Запустить мини-приложение"))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(LAMColor.surface)
+            actionBar
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "doc.text")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(LAMColor.textTertiary)
+    private var actionBar: some View {
+        HStack(spacing: 8) {
+            Button(String(localized: "Отмена")) {
+                workspace.revert()
+            }
+            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .disabled(!workspace.isDirty)
 
-            Text(String(localized: "Открыть файл"))
-                .font(LAMFont.label(13))
-                .foregroundStyle(LAMColor.textPrimary)
+            Spacer(minLength: 4)
 
-            Text(String(localized: "Выберите файл в дереве проекта"))
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .multilineTextAlignment(.center)
+            Button {
+                workspace.save()
+            } label: {
+                Text(String(localized: "Сохранить изменения"))
+            }
+            .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+            .disabled(!workspace.canSave)
+
+            Button(action: onPreview) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(LAMColor.onSignal)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(LAMColor.signal))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(LAMColor.surface)
+    }
+
+    private var emptyState: some View {
+        AgentEmptyPane(
+            icon: "curlybraces",
+            title: String(localized: "Открыть файл"),
+            subtitle: String(localized: "Выберите файл в дереве проекта"))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func symbol(for kind: MiniAppFile.Kind) -> String {

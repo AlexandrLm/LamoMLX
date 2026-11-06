@@ -23,32 +23,74 @@ struct AgentRunLogView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                if isRunning, activities.isEmpty {
-                    HStack(spacing: 7) {
-                        ProgressView()
-                            .controlSize(.small)
-
-                        Text(String(localized: "Агент готовит первый шаг"))
-                            .font(LAMFont.micro(9))
-                            .foregroundStyle(LAMColor.textTertiary)
-                    }
-                }
-
-                if activities.isEmpty, !isRunning {
-                    emptyState
-                } else {
-                    ForEach(groups) { group in
-                        groupView(group)
-                    }
-                }
+        VStack(spacing: 0) {
+            AgentSectionHeader(
+                title: String(localized: "Выполнение"),
+                count: activities.isEmpty ? nil : activities.count
+            ) {
+                LAMActivityDots(
+                    dotCount: 3,
+                    diameter: 2.5,
+                    spacing: 2.5,
+                    active: isRunning)
+                    .opacity(isRunning ? 1 : 0)
+                    .accessibilityHidden(!isRunning)
+                    .animation(.easeInOut(duration: 0.2), value: isRunning)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    if activities.isEmpty {
+                        if isRunning {
+                            runningPlaceholder
+                        } else {
+                            AgentEmptyPane(
+                                icon: "list.bullet.rectangle",
+                                title: String(localized: "Пока нет шагов"),
+                                subtitle: String(localized: "Шаги агента появятся здесь"))
+                                .padding(.top, 12)
+                        }
+                    } else {
+                        ForEach(groups) { group in
+                            groupView(group)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .background(LAMColor.background)
     }
+
+    // MARK: - Placeholder
+
+    private var runningPlaceholder: some View {
+        HStack(spacing: 9) {
+            LAMActivityDots(dotCount: 5, diameter: 2.5, spacing: 2.5)
+
+            Text(String(localized: "Агент готовит первый шаг"))
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textSecondary)
+
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+                .fill(LAMColor.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+                .strokeBorder(LAMColor.border, lineWidth: 0.75)
+        )
+    }
+
+    // MARK: - Groups
 
     private func groupView(_ group: AgentRunGroup) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -56,6 +98,7 @@ struct AgentRunLogView: View {
                 Image(systemName: "doc.text")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(LAMColor.textTertiary)
+                    .frame(width: 11)
 
                 Text(verbatim: group.path)
                     .font(LAMFont.mono(9.5))
@@ -67,33 +110,19 @@ struct AgentRunLogView: View {
 
                 Text(verbatim: "\(group.activities.count)")
                     .font(LAMFont.micro(8))
-                    .foregroundStyle(LAMColor.textTertiary)
                     .monospacedDigit()
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(LAMColor.surfaceMuted))
+                    .accessibilityHidden(true)
             }
+            .padding(.horizontal, 2)
 
             ForEach(group.activities) { activity in
                 ToolActivityRow(activity: activity)
             }
         }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 24, weight: .light))
-                .foregroundStyle(LAMColor.textTertiary)
-
-            Text(String(localized: "Пока нет шагов"))
-                .font(LAMFont.label(12))
-                .foregroundStyle(LAMColor.textSecondary)
-
-            Text(String(localized: "Шаги агента появятся здесь"))
-                .font(LAMFont.mono(9))
-                .foregroundStyle(LAMColor.textTertiary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 28)
     }
 
     private func filePath(for activity: ToolActivity) -> String? {

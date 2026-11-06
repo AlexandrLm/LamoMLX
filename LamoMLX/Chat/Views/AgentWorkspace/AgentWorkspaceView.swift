@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Mobile workspace for checking an agent's project. Compact devices get a
+/// Workspace sheet for checking an agent's project. Compact devices get a
 /// tree plus editor and two inspector tabs; regular widths get a three-column
 /// split view. The live project still belongs to `ChatModel`.
 struct AgentWorkspaceView: View {
@@ -109,23 +109,32 @@ struct AgentWorkspaceView: View {
     }
 
     private var sectionPicker: some View {
-        Picker(
-            "",
-            selection: Binding(
-                get: { workspace.section },
-                set: { section in
-                    workspace.section = section
-                    compactPath = nil
-                })
-        ) {
-            Text(String(localized: "Файлы")).tag(AgentWorkspaceModel.Section.files)
-            Text(String(localized: "Изменения")).tag(AgentWorkspaceModel.Section.changes)
-            Text(String(localized: "Выполнение")).tag(AgentWorkspaceModel.Section.run)
+        HStack(spacing: 8) {
+            Picker(
+                "",
+                selection: Binding(
+                    get: { workspace.section },
+                    set: { section in
+                        workspace.section = section
+                        compactPath = nil
+                    })
+            ) {
+                Text(String(localized: "Файлы")).tag(AgentWorkspaceModel.Section.files)
+                Text(String(localized: "Изменения")).tag(AgentWorkspaceModel.Section.changes)
+                Text(String(localized: "Выполнение")).tag(AgentWorkspaceModel.Section.run)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            if workspace.isGenerating {
+                LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5)
+                    .transition(.opacity)
+            }
         }
-        .pickerStyle(.segmented)
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 9)
         .background(LAMColor.surface)
+        .animation(.easeInOut(duration: 0.2), value: workspace.isGenerating)
     }
 
     @ViewBuilder
@@ -192,20 +201,30 @@ struct AgentWorkspaceView: View {
 
     private var inspector: some View {
         VStack(spacing: 0) {
-            Picker(
-                "",
-                selection: Binding(
-                    get: { detailSection },
-                    set: { detailSection = $0 })
-            ) {
-                Text(String(localized: "Изменения"))
-                    .tag(AgentWorkspaceModel.Section.changes)
-                Text(String(localized: "Выполнение"))
-                    .tag(AgentWorkspaceModel.Section.run)
+            HStack(spacing: 8) {
+                Picker(
+                    "",
+                    selection: Binding(
+                        get: { detailSection },
+                        set: { detailSection = $0 })
+                ) {
+                    Text(String(localized: "Изменения"))
+                        .tag(AgentWorkspaceModel.Section.changes)
+                    Text(String(localized: "Выполнение"))
+                        .tag(AgentWorkspaceModel.Section.run)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                if workspace.isGenerating {
+                    LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5)
+                        .transition(.opacity)
+                }
             }
-            .pickerStyle(.segmented)
-            .padding(10)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
             .background(LAMColor.surface)
+            .animation(.easeInOut(duration: 0.2), value: workspace.isGenerating)
 
             LAMDivider()
 
@@ -228,89 +247,139 @@ struct AgentWorkspaceView: View {
 
     private var header: some View {
         HStack(spacing: 9) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(LAMColor.signal.opacity(0.14))
+            headerMark
 
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(LAMColor.signal)
-            }
-            .frame(width: 30, height: 30)
-
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
                     Text(String(localized: "Мини-приложение"))
-                        .font(LAMFont.label(12))
+                        .font(LAMFont.label(12.5))
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
 
-                    Text(String(localized: "Агент"))
-                        .font(LAMFont.micro(8))
-                        .tracking(0.35)
-                        .foregroundStyle(LAMColor.accent)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(Capsule().fill(LAMColor.accent.opacity(0.12)))
+                    LAMTag(text: String(localized: "Агент"))
                 }
 
-                Text(verbatim: workspace.project?.summary ?? "")
-                    .font(LAMFont.mono(8.5))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
+                LAMStatusCaption(
+                    text: statusText,
+                    isActive: workspace.isGenerating)
             }
 
-            Spacer(minLength: 6)
+            Spacer(minLength: 8)
 
             if workspace.canUndoAgentChanges {
-                Button {
-                    workspace.undoAgentChanges()
-                    openChanges()
-                } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .frame(width: 30, height: 30)
-                        .background(
-                            Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
-                        .overlay(
-                            Capsule().strokeBorder(
-                                LAMColor.border, lineWidth: 0.75))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(workspace.isDirty)
-                .opacity(workspace.isDirty ? 0.4 : 1)
-                .accessibilityLabel(
-                    String(localized: "Отменить правки агента"))
+                undoButton
             }
 
             if workspace.hasChangesToShow {
-                Button {
-                    openChanges()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "plus.forwardslash.minus")
-                            .font(.system(size: 10, weight: .medium))
-
-                        if !workspace.changes.isEmpty {
-                            Text(verbatim: "\(workspace.changes.count)")
-                                .font(LAMFont.micro(9))
-                                .monospacedDigit()
-                        }
-                    }
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .frame(height: 30)
-                    .padding(.horizontal, 8)
-                    .background(
-                        Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
-                    .overlay(
-                        Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Изменения"))
+                changesButton
             }
+
+            previewControl
+            doneButton
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(LAMColor.surface)
+    }
+
+    private var headerMark: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                .fill(LAMColor.signal.opacity(0.16))
+
+            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                .strokeBorder(LAMColor.accent.opacity(0.28), lineWidth: 0.75)
+
+            Image(systemName: "sparkles")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(LAMColor.accent)
+        }
+        .frame(width: 30, height: 30)
+    }
+
+    private var statusText: String {
+        if workspace.isGenerating {
+            return String(localized: "выполняется")
+        }
+        if let summary = workspace.project?.summary, !summary.isEmpty {
+            return summary
+        }
+        return String(localized: "Проект пуст")
+    }
+
+    private var showsConflicts: Bool {
+        if let notice = workspace.notice, case .conflicts(let paths) = notice {
+            return !paths.isEmpty
+        }
+        return false
+    }
+
+    private var undoButton: some View {
+        Button {
+            workspace.undoAgentChanges()
+            openChanges()
+        } label: {
+            Image(systemName: "arrow.uturn.backward")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(LAMColor.textSecondary)
+                .frame(width: 30, height: 30)
+                .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
+                .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(workspace.isDirty)
+        .opacity(workspace.isDirty ? 0.4 : 1)
+        .help(String(localized: "Отменить правки агента"))
+        .accessibilityLabel(String(localized: "Отменить правки агента"))
+    }
+
+    private var changesButton: some View {
+        Button {
+            openChanges()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: showsConflicts ? "exclamationmark.triangle" : "plus.forwardslash.minus")
+                    .font(.system(size: 10, weight: .medium))
+
+                if !workspace.changes.isEmpty {
+                    Text(verbatim: "\(workspace.changes.count)")
+                        .font(LAMFont.micro(9))
+                        .monospacedDigit()
+                }
+            }
+            .foregroundStyle(showsConflicts ? LAMColor.warning : LAMColor.textSecondary)
+            .frame(height: 30)
+            .padding(.horizontal, 8)
+            .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
+            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(String(localized: "Изменения"))
+        .accessibilityLabel(String(localized: "Изменения"))
+    }
+
+    private var previewControl: some View {
+        ViewThatFits(in: .horizontal) {
+            Button {
+                workspace.showPreview()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 8, weight: .bold))
+
+                    Text(String(localized: "Запустить"))
+                        .font(LAMFont.micro(9.5))
+                }
+                .foregroundStyle(LAMColor.onSignal)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(LAMColor.signal))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Запустить мини-приложение"))
 
             Button {
                 workspace.showPreview()
@@ -323,24 +392,21 @@ struct AgentWorkspaceView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(workspace.project?.isRunnable != true)
-            .opacity(workspace.project?.isRunnable == true ? 1 : 0.4)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
-
-            Button(String(localized: "Готово")) {
-                if workspace.isDirty {
-                    pendingDismiss = true
-                } else {
-                    dismiss()
-                }
-            }
-            .font(LAMFont.label(11))
-            .foregroundStyle(LAMColor.textSecondary)
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(LAMColor.surface)
+        .disabled(workspace.project?.isRunnable != true)
+        .opacity(workspace.project?.isRunnable == true ? 1 : 0.4)
+    }
+
+    private var doneButton: some View {
+        Button(String(localized: "Готово")) {
+            if workspace.isDirty {
+                pendingDismiss = true
+            } else {
+                dismiss()
+            }
+        }
+        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
     }
 
     // MARK: - Actions

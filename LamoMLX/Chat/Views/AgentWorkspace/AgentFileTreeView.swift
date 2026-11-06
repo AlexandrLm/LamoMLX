@@ -16,12 +16,22 @@ struct AgentFileTreeView: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            AgentSectionHeader(
+                title: String(localized: "Файлы"),
+                count: files.isEmpty ? nil : files.count)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+
             if files.isEmpty {
-                emptyState
+                AgentEmptyPane(
+                    icon: "folder",
+                    title: String(localized: "Проект пуст"))
+                    .frame(maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
+                    LazyVStack(alignment: .leading, spacing: 1) {
                         ForEach(roots) { node in
                             AgentTreeRow(
                                 node: node,
@@ -32,24 +42,12 @@ struct AgentFileTreeView: View {
                                 onOpen: onOpen)
                         }
                     }
-                    .padding(10)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 12)
                 }
             }
         }
         .background(LAMColor.background)
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "folder")
-                .font(.system(size: 28, weight: .light))
-                .foregroundStyle(LAMColor.textTertiary)
-
-            Text(String(localized: "Проект пуст"))
-                .font(LAMFont.label(12))
-                .foregroundStyle(LAMColor.textSecondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -162,6 +160,10 @@ private struct AgentTreeRow: View {
         node.path != nil && node.path == dirtyPath
     }
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+    }
+
     var body: some View {
         if node.isDirectory {
             Button {
@@ -204,17 +206,18 @@ private struct AgentTreeRow: View {
                     .foregroundStyle(LAMColor.textTertiary)
                     .rotationEffect(
                         .degrees(collapsed.contains(node.id) ? 0 : 90))
-                    .frame(width: 9)
+                    .frame(width: 8)
 
-                Image(systemName: "folder")
+                Image(systemName: collapsed.contains(node.id) ? "folder" : "folder.fill")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(LAMColor.textSecondary)
+                    .frame(width: 10)
             } else {
                 Image(systemName: fileSymbol)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(
                         isSelected ? LAMColor.accent : LAMColor.textSecondary)
-                    .frame(width: 9)
+                    .frame(width: 10)
             }
 
             Text(node.name)
@@ -225,9 +228,7 @@ private struct AgentTreeRow: View {
                 .truncationMode(.middle)
 
             if node.isEntry {
-                Image(systemName: "play.circle.fill")
-                    .font(.system(size: 9))
-                    .foregroundStyle(LAMColor.accent)
+                entryBadge
             }
 
             Spacer(minLength: 4)
@@ -239,14 +240,30 @@ private struct AgentTreeRow: View {
                     .accessibilityLabel(String(localized: "Несохранённые изменения"))
             }
         }
-        .padding(.leading, CGFloat(depth) * 12 + 6)
+        .padding(.leading, CGFloat(depth) * 14 + 7)
         .padding(.trailing, 7)
         .padding(.vertical, 6)
         .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isSelected ? LAMColor.surfaceMuted : Color.clear)
+            shape
+                .fill(isSelected ? LAMColor.surface : Color.clear)
+                .overlay(
+                    shape.strokeBorder(
+                        isSelected ? LAMColor.borderStrong : Color.clear,
+                        lineWidth: 0.75)
+                )
         )
-        .contentShape(Rectangle())
+        .contentShape(shape)
+    }
+
+    /// The entry document is the one thing that can be launched, so it gets
+    /// the signal dot instead of a folder-style glyph.
+    private var entryBadge: some View {
+        Image(systemName: "play.fill")
+            .font(.system(size: 5.5, weight: .bold))
+            .foregroundStyle(LAMColor.onSignal)
+            .frame(width: 13, height: 13)
+            .background(Circle().fill(LAMColor.signal))
+            .accessibilityHidden(true)
     }
 
     private var fileSymbol: String {

@@ -7,63 +7,102 @@ struct AgentChangesView: View {
     let notice: ChatModel.AgentRunNotice?
     var onOpen: ((String) -> Void)? = nil
 
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 9) {
-                if notice == .changesDiscarded {
-                    discardedBanner
-                }
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+    }
 
-                if changes.isEmpty {
-                    emptyState
-                } else {
-                    ForEach(changes) { change in
-                        row(change)
+    private var addedLines: Int {
+        changes.reduce(0) { $0 + $1.addedLines }
+    }
+
+    private var removedLines: Int {
+        changes.reduce(0) { $0 + $1.removedLines }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            AgentSectionHeader(
+                title: String(localized: "Изменения"),
+                count: changes.isEmpty ? nil : changes.count
+            ) {
+                diffTotals
+                    .opacity(changes.isEmpty ? 0 : 1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    if notice == .changesDiscarded {
+                        discardedBanner
+                    }
+
+                    if changes.isEmpty {
+                        AgentEmptyPane(
+                            icon: "checkmark.circle",
+                            title: String(localized: "Изменений нет"))
+                            .padding(.top, 12)
+                    } else {
+                        ForEach(changes) { change in
+                            row(change)
+                        }
                     }
                 }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(LAMColor.background)
     }
 
+    // MARK: - Header
+
+    private var diffTotals: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: "+\(addedLines)")
+                .foregroundStyle(LAMColor.accent)
+
+            Text(verbatim: "−\(removedLines)")
+                .foregroundStyle(LAMColor.danger)
+        }
+        .font(LAMFont.data(9.5))
+        .monospacedDigit()
+        .accessibilityHidden(true)
+    }
+
     private var discardedBanner: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 9) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(LAMColor.warning)
+                .frame(width: 28, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                        .fill(LAMColor.warning.opacity(0.12))
+                )
 
             Text(String(localized: "Изменения не применены"))
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textSecondary)
+                .font(LAMFont.label(11.5))
+                .foregroundStyle(LAMColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(9)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LAMColor.warning.opacity(0.10))
+            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+                .fill(LAMColor.warning.opacity(0.08))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
                 .strokeBorder(LAMColor.warning.opacity(0.25), lineWidth: 0.75)
         )
+        .accessibilityElement(children: .combine)
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "checkmark.circle")
-                .font(.system(size: 24, weight: .light))
-                .foregroundStyle(LAMColor.textTertiary)
-
-            Text(String(localized: "Изменений нет"))
-                .font(LAMFont.label(12))
-                .foregroundStyle(LAMColor.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 28)
-    }
+    // MARK: - Rows
 
     @ViewBuilder
     private func row(_ change: AgentFileChange) -> some View {
@@ -80,10 +119,10 @@ struct AgentChangesView: View {
     }
 
     private func rowContent(_ change: AgentFileChange) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 10) {
             iconTile(change)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: change.path)
                     .font(LAMFont.mono(10.5))
                     .foregroundStyle(LAMColor.textPrimary)
@@ -94,6 +133,7 @@ struct AgentChangesView: View {
                     Text(String(localized: "Файл изменён вручную"))
                         .font(LAMFont.micro(8.5))
                         .foregroundStyle(LAMColor.warning)
+                        .lineLimit(1)
                 }
             }
 
@@ -106,31 +146,28 @@ struct AgentChangesView: View {
                 Text(verbatim: "−\(change.removedLines)")
                     .foregroundStyle(LAMColor.danger)
             }
-            .font(LAMFont.micro(9))
+            .font(LAMFont.data(9.5))
             .monospacedDigit()
 
             statusBadge(change.status)
         }
-        .padding(9)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LAMColor.surface)
-        )
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(shape.fill(LAMColor.surface))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(
-                    change.status == .conflict
-                        ? LAMColor.warning.opacity(0.35)
-                        : LAMColor.border,
-                    lineWidth: 0.75)
+            shape.strokeBorder(
+                change.status == .conflict
+                    ? LAMColor.warning.opacity(0.35)
+                    : LAMColor.border,
+                lineWidth: 0.75)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(shape)
     }
 
     private func iconTile(_ change: AgentFileChange) -> some View {
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
             .fill(tileColor(change.status).opacity(0.12))
-            .frame(width: 28, height: 28)
+            .frame(width: 30, height: 30)
             .overlay {
                 Image(systemName: symbol(change.status))
                     .font(.system(size: 11, weight: .medium))
@@ -141,11 +178,15 @@ struct AgentChangesView: View {
     private func statusBadge(_ status: AgentFileChange.Status) -> some View {
         Text(label(status))
             .font(LAMFont.micro(7.5))
+            .tracking(0.4)
             .foregroundStyle(badgeColor(status))
             .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(
-                Capsule().fill(badgeColor(status).opacity(0.12))
+            .padding(.vertical, 2)
+            .background(Capsule().fill(badgeColor(status).opacity(0.10)))
+            .overlay(
+                Capsule().strokeBorder(
+                    badgeColor(status).opacity(0.30),
+                    lineWidth: 0.75)
             )
     }
 
