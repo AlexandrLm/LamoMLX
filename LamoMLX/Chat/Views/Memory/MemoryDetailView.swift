@@ -57,11 +57,7 @@ struct MemoryDetailView: View {
                 .frame(minHeight: 130)
                 .scrollContentBackground(.hidden)
                 .padding(10)
-                .background(LAMColor.surfaceMuted, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                )
+                .lamPanel()
 
             Picker(String(localized: "Вид"), selection: $draft.kind) {
                 Text(String(localized: "Факт")).tag(MemoryKind.semantic)

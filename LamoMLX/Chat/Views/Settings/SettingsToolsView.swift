@@ -135,14 +135,7 @@ struct SettingsToolsView: View {
                 }
                 .padding(.horizontal, 11)
                 .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(LAMColor.surfaceMuted)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                )
+                .lamPanel(cornerRadius: 10)
 
                 if let searxngValidation {
                     Label(searxngValidation, systemImage: "exclamationmark")

@@ -186,97 +186,12 @@ struct ChatSidebarView: View {
         .accessibilityLabel(String(localized: "Новый чат"))
     }
 
-    // MARK: - Floating search
-
-    /// Круглая стеклянная кнопка внизу справа. По нажатию растягивается в
-    /// строку поиска; пустой запрос и потеря фокуса сворачивают её обратно.
-    /// Лежит в нижнем `safeAreaInset`, поэтому поднимается над клавиатурой, а
-    /// последние чаты можно прокрутить выше неё.
-    private var floatingSearch: some View {
-        GlassGroup(spacing: 8) {
-            Group {
-                if isSearching {
-                    searchField
-                        .transition(.opacity)
-                } else {
-                    Button {
-                        withAnimation(.snappy(duration: 0.28)) { isSearching = true }
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 17, weight: .regular))
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .frame(width: 50, height: 50)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .transition(.opacity)
-                    .accessibilityLabel(String(localized: "Поиск по чатам"))
-                }
-            }
-            .frame(height: 50)
-            .frame(maxWidth: isSearching ? .infinity : 50)
-            .floatingGlass(in: Capsule(), interactive: !isSearching)
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
-        .animation(.snappy(duration: 0.28), value: isSearching)
-        .onChange(of: isSearching) { _, searching in
-            if searching { isSearchFocused = true }
-        }
-        .onChange(of: isSearchFocused) { _, focused in
-            // Фокус ушёл, а запроса нет: сворачиваем обратно в кнопку.
-            if !focused, query.isEmpty, isSearching {
-                withAnimation(.snappy(duration: 0.28)) { isSearching = false }
-            }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(isSearchFocused ? LAMColor.accent : LAMColor.textTertiary)
-
-            TextField(
-                "Поиск по чатам",
-                text: $query,
-                prompt: Text("Поиск по чатам").foregroundStyle(LAMColor.textTertiary)
-            )
-            .textFieldStyle(.plain)
-            .font(LAMFont.body(15))
-            .foregroundStyle(LAMColor.textPrimary)
-            .tint(LAMColor.accent)
-            .focused($isSearchFocused)
-            .autocorrectionDisabled()
-            .submitLabel(.search)
-            .onSubmit { isSearchFocused = false }
-
-            Button {
-                query = ""
-                isSearchFocused = false
-                withAnimation(.snappy(duration: 0.28)) { isSearching = false }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 17))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .frame(width: 30, height: 30)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Закрыть поиск"))
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-    }
-
     // MARK: - List
 
     private func chatList(_ groups: [ConversationGroup]) -> some View {
         List {
             if groups.isEmpty {
-                emptyState
+                SidebarEmptyState(activeQuery: activeQuery)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             } else {
@@ -313,7 +228,11 @@ struct ChatSidebarView: View {
         .clipped()
         .animation(.snappy(duration: 0.25), value: model.conversations.count)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            floatingSearch
+            SidebarSearchBar(
+                query: $query,
+                isSearching: $isSearching,
+                isSearchFocused: $isSearchFocused
+            )
         }
     }
 
@@ -325,39 +244,6 @@ struct ChatSidebarView: View {
             .foregroundStyle(LAMColor.textTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: activeQuery.isEmpty ? "bubble.left.and.bubble.right" : "magnifyingglass")
-                .font(.system(size: 18, weight: .regular))
-                .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(LAMColor.surfaceMuted.opacity(0.6)))
-                .overlay(Circle().strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5))
-
-            VStack(spacing: 5) {
-                Text(
-                    activeQuery.isEmpty
-                        ? String(localized: "Пока нет чатов")
-                        : String(localized: "Ничего не найдено")
-                )
-                    .font(LAMFont.label(13))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(
-                    activeQuery.isEmpty
-                        ? String(localized: "Отправьте первое сообщение — чат появится здесь.")
-                        : String(localized: "Попробуйте другой запрос.")
-                )
-                .font(LAMFont.mono(10.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 240)
-        .padding(.horizontal, 20)
-        .accessibilityElement(children: .combine)
     }
 
     private func row(_ conversation: StoredConversation) -> some View {

@@ -10,7 +10,6 @@ import SwiftUI
 struct MetricsView: View {
     let model: ChatModel
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var sampler = MetricsSampler()
 
@@ -56,15 +55,7 @@ struct MetricsView: View {
             .background(Color.screenBackground.ignoresSafeArea())
             .navigationTitle(String(localized: "Показатели"))
             .modifier(MetricsNavigationChrome())
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Готово")) {
-                        dismiss()
-                    }
-                    .font(.system(.footnote, weight: .medium))
-                    .tint(LAMColor.textPrimary)
-                }
-            }
+            .doneToolbar()
         }
         .modifier(MetricsSheetChrome())
         .onAppear {

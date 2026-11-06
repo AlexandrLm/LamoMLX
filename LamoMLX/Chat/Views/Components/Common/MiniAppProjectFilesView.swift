@@ -109,14 +109,7 @@ struct MiniAppProjectFilesView: View {
                 .foregroundStyle(LAMColor.textTertiary)
         }
         .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
+        .lamPanel(cornerRadius: 12, fill: LAMColor.surface)
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

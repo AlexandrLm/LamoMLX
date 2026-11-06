@@ -119,28 +119,16 @@ struct SettingsHeroCard<Chips: View>: View {
     }
 
     private var eyebrowRow: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(
-                        status?.isActive == true
-                            ? LAMColor.accent : LAMColor.textTertiary
-                    )
-                    .frame(width: 5, height: 5)
-
-                Text(eyebrow)
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
+        CardEyebrow(label: eyebrow) {
+            Circle()
+                .fill(
+                    status?.isActive == true
+                        ? LAMColor.accent : LAMColor.textTertiary
+                )
+                .frame(width: 5, height: 5)
+        } trailing: {
             if let status {
                 statusPill(status)
-                    .layoutPriority(1)
             }
         }
     }

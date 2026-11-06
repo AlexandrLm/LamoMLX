@@ -1,0 +1,96 @@
+import MLX
+import SwiftUI
+
+// MARK: - Vitals
+
+/// Four numbers users check most often, in one strip instead of three tall
+/// tiles and a separate energy card.
+struct MetricsVitalsCard: View {
+    let memory: Memory.Snapshot?
+    let stats: ConversationStats
+    let turnEnergy: TurnEnergy?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        InfoCard(
+            title: String(localized: "Ресурсы"),
+            icon: "gauge.with.dots.needle.50percent",
+            subtitle: String(localized: "на устройстве")
+        ) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+                MetricTile(
+                    title: String(localized: "Память MLX"),
+                    value: MetricsFormatter.bytes(memory?.activeMemory),
+                    icon: "memorychip",
+                    detail: memoryDetail,
+                    progress: memory.map {
+                        MetricsFormatter.share($0.activeMemory, of: Memory.memoryLimit)
+                    }
+                )
+
+                MetricTile(
+                    title: String(localized: "Скорость"),
+                    value: MetricsFormatter.speed(stats.lastAnswerSpeed),
+                    icon: "speedometer",
+                    unit: stats.lastAnswerSpeed == nil ? nil : String(localized: "ток/с"),
+                    detail: stats.lastAnswerSpeed == nil
+                        ? String(localized: "пока нет данных")
+                        : String(localized: "последний ответ"),
+                    trend: stats.recentSpeeds
+                )
+
+                MetricTile(
+                    title: String(localized: "KV-кэш"),
+                    value: "≈ \(MetricsFormatter.bytes(stats.estimatedKVCacheBytes))",
+                    icon: "internaldrive",
+                    detail: "\(String(localized: "до")) "
+                        + MetricsFormatter.bytes(stats.maxKVCacheBytes)
+                )
+
+                MetricTile(
+                    title: String(localized: "Энергия"),
+                    value: MetricsFormatter.energy(turnEnergy?.joules),
+                    icon: "bolt.fill",
+                    detail: energyDetail
+                )
+            }
+        }
+    }
+
+    /// Four tiles fit across a wide sheet; accessibility text sizes and
+    /// phones get two columns so the values keep their breathing room.
+    private var columns: [GridItem] {
+        [
+            GridItem(
+                .adaptive(
+                    minimum: dynamicTypeSize.isAccessibilitySize
+                        ? 230 : MetricsLayout.tileMinimumWidth,
+                    maximum: MetricsLayout.tileMaximumWidth
+                ),
+                spacing: 10,
+                alignment: .leading
+            )
+        ]
+    }
+
+    private var memoryDetail: String {
+        guard let memory else {
+            return String(localized: "модель не загружена")
+        }
+        return "\(String(localized: "пик")) \(MetricsFormatter.bytes(memory.peakMemory))"
+    }
+
+    private var energyDetail: String {
+        guard turnEnergy?.joules != nil else {
+            return String(localized: "пока нет данных")
+        }
+        #if os(iOS)
+            if turnEnergy?.batteryDeltaPoints != nil {
+                return "\(String(localized: "Батарея")) "
+                    + MetricsFormatter.batteryDelta(turnEnergy?.batteryDeltaPoints)
+            }
+        #endif
+        return String(localized: "последний ответ")
+    }
+}

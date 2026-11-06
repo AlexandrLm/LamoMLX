@@ -10,7 +10,6 @@ struct SettingsView: View {
     /// library directly.
     let opensModels: Bool
 
-    @Environment(\.dismiss) private var dismiss
     @State private var draft: GenerationSettings
     @State private var showsModels = false
 
@@ -23,27 +22,14 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            SettingsScreen(title: String(localized: "Настройки")) {
                 VStack(spacing: 12) {
                     modelHero
                     actionsCard
                     footer
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 28)
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            .background(Color.screenBackground.ignoresSafeArea())
-            .navigationTitle(String(localized: "Настройки"))
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                .navigationChromeBackground()
-            #endif
-                .task {
+            .task {
                     if opensModels {
                         showsModels = true
                     }
@@ -69,15 +55,7 @@ struct SettingsView: View {
                     Text(library.errorMessage ?? String(localized: "Неизвестная ошибка."))
                 }
         }
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(String(localized: "Готово")) {
-                    dismiss()
-                }
-                .font(.system(.footnote, weight: .medium))
-                .tint(LAMColor.textPrimary)
-            }
-        }
+        .doneToolbar()
         .onDisappear {
             model.flushSettingsSave()
             model.applySettingsIfNeeded()

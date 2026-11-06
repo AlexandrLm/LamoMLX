@@ -100,10 +100,7 @@ struct MetricTile: View {
             maxHeight: .infinity,
             alignment: .topLeading
         )
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
+        .lamPanel(cornerRadius: 12, border: nil)
         .animation(.easeOut(duration: 0.25), value: value)
     }
 }

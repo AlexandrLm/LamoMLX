@@ -80,14 +80,7 @@ struct AgentRunLogView: View {
             Spacer(minLength: 0)
         }
         .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                .fill(LAMColor.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
+        .lamPanel(cornerRadius: LAMRadius.control, fill: LAMColor.surface)
     }
 
     // MARK: - Groups

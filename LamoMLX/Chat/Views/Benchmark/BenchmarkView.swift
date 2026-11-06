@@ -104,7 +104,7 @@ struct BenchmarkView: View {
     }
 
     private var modelsSection: some View {
-        BenchmarkCard(
+        InfoCard(
             title: String(localized: "Модели"),
             icon: "cpu",
             subtitle: downloadedModels.isEmpty
@@ -112,7 +112,9 @@ struct BenchmarkView: View {
                 : String(localized: "\(selectedModels.count) из \(downloadedModels.count)"),
             footer: downloadedModels.isEmpty
                 ? nil
-                : String(localized: "Тест запускается для выбранных скачанных моделей.")
+                : String(localized: "Тест запускается для выбранных скачанных моделей."),
+            padding: 18,
+            contentSpacing: nil
         ) {
             if downloadedModels.isEmpty {
                 emptyModels
@@ -142,31 +144,10 @@ struct BenchmarkView: View {
     }
 
     private var emptyModels: some View {
-        HStack(spacing: 12) {
-            LAMIconTile(systemName: "arrow.down.circle", side: 36)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "Нет скачанных моделей"))
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(String(localized: "Скачайте хотя бы один чекпойнт в разделе «Модели»."))
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
+        BenchmarkEmptyCard(
+            icon: "arrow.down.circle",
+            title: String(localized: "Нет скачанных моделей"),
+            message: String(localized: "Скачайте хотя бы один чекпойнт в разделе «Модели».")
         )
     }
 
@@ -293,12 +274,14 @@ struct BenchmarkView: View {
     // MARK: - Test
 
     private var testSection: some View {
-        BenchmarkCard(
+        InfoCard(
             title: String(localized: "Задания"),
             icon: "list.number",
             subtitle: String(localized: "\(BenchmarkSuite.cases.count) · одинаковы для всех"),
             footer:
-                String(localized: "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K. После заданий: прогрев, \(BenchmarkSuite.speedRuns) замера короткого ответа и \(BenchmarkSuite.longContextRuns) — на длинном контексте ~\(BenchmarkSuite.longContextCharacters) символов.")
+                String(localized: "Suite \(BenchmarkSuite.version) · temperature 0, top-k 1, контекст \(ModelCatalog.defaultContextTokens / 1024)K. После заданий: прогрев, \(BenchmarkSuite.speedRuns) замера короткого ответа и \(BenchmarkSuite.longContextRuns) — на длинном контексте ~\(BenchmarkSuite.longContextCharacters) символов."),
+            padding: 18,
+            contentSpacing: nil
         ) {
             VStack(spacing: 0) {
                 ForEach(Array(BenchmarkSuite.cases.enumerated()), id: \.element.id) {
@@ -361,12 +344,14 @@ struct BenchmarkView: View {
     // MARK: - Run
 
     private var runSection: some View {
-        BenchmarkCard(
+        InfoCard(
             title: String(localized: "Запуск"),
             icon: "play",
             footer: model.isReady
                 ? String(localized: "Перед тестом активная модель будет выгружена из памяти. Диалог сохранится.")
-                : String(localized: "Модели загружаются последовательно; это может занять несколько минут.")
+                : String(localized: "Модели загружаются последовательно; это может занять несколько минут."),
+            padding: 18,
+            contentSpacing: nil
         ) {
             if runner.isRunning {
                 runningContent
@@ -603,7 +588,7 @@ struct BenchmarkView: View {
     }
 
     private var resultsSection: some View {
-        BenchmarkCard(
+        InfoCard(
             title: String(localized: "Результаты"),
             icon: "chart.bar",
             subtitle: runner.results.isEmpty
@@ -611,7 +596,9 @@ struct BenchmarkView: View {
                 : String(localized: "\(runner.results.count) моделей"),
             footer: runner.results.isEmpty
                 ? nil
-                : String(localized: "Балл — пройденные задания. Decode не включает prefill, TTFT — медиана и p90 по \(BenchmarkSuite.speedRuns) замерам; разброс показывает троттлинг. Результаты привязаны к устройству и версии suite и сохраняются между запусками.")
+                : String(localized: "Балл — пройденные задания. Decode не включает prefill, TTFT — медиана и p90 по \(BenchmarkSuite.speedRuns) замерам; разброс показывает троттлинг. Результаты привязаны к устройству и версии suite и сохраняются между запусками."),
+            padding: 18,
+            contentSpacing: nil
         ) {
             if runner.results.isEmpty {
                 emptyResults
@@ -643,78 +630,10 @@ struct BenchmarkView: View {
     }
 
     private var emptyResults: some View {
-        HStack(spacing: 12) {
-            LAMIconTile(systemName: "chart.bar.xaxis", side: 36)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "Пока нечего сравнивать"))
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(
-                    String(localized: "Запустите тест, чтобы увидеть баллы, скорость и память по каждой модели.")
-                )
-                .font(LAMFont.mono(10))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
+        BenchmarkEmptyCard(
+            icon: "chart.bar.xaxis",
+            title: String(localized: "Пока нечего сравнивать"),
+            message: String(localized: "Запустите тест, чтобы увидеть баллы, скорость и память по каждой модели.")
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
-    }
-}
-
-// MARK: - Card
-
-private struct BenchmarkCard<Content: View>: View {
-    let title: String
-    let icon: String
-    let subtitle: String?
-    let footer: String?
-    let content: Content
-
-    init(
-        title: String,
-        icon: String,
-        subtitle: String? = nil,
-        footer: String? = nil,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.title = title
-        self.icon = icon
-        self.subtitle = subtitle
-        self.footer = footer
-        self.content = content()
-    }
-
-    var body: some View {
-        CardSurface {
-            VStack(alignment: .leading, spacing: 14) {
-                CardHeader(title: title, icon: icon, subtitle: subtitle)
-                content
-
-                if let footer {
-                    VStack(alignment: .leading, spacing: 12) {
-                        LAMDivider()
-
-                        Text(footer)
-                            .font(LAMFont.mono(9.5))
-                            .foregroundStyle(LAMColor.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .padding(18)
-        }
     }
 }

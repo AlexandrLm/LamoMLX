@@ -16,37 +16,13 @@ struct SliderRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 8) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .frame(width: 16)
-                }
-
-                Text(title)
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                if let help {
-                    SettingsInfoButton(help: help, side: 16)
-                }
-
-                Spacer(minLength: 8)
-
-                if !isDefault, let onReset {
-                    Button(action: onReset) {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(LAMColor.textTertiary)
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(String(localized: "Вернуть значение по умолчанию"))
-                    .accessibilityLabel(String(localized: "Вернуть значение по умолчанию"))
-                }
-
+            SettingsRowHeader(
+                title: title,
+                icon: icon,
+                help: help,
+                isDefault: isDefault,
+                onReset: onReset
+            ) {
                 Text(valueText)
                     .font(.system(.caption, design: .monospaced, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)

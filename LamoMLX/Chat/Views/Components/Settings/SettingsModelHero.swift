@@ -28,22 +28,10 @@ struct SettingsModelHero: View {
     }
 
     private var eyebrow: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                LAMSignalDot(diameter: 5, pulses: phase.isActive)
-
-                Text(String(localized: "Текущая модель"))
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
+        CardEyebrow(label: String(localized: "Текущая модель")) {
+            LAMSignalDot(diameter: 5, pulses: phase.isActive)
+        } trailing: {
             ModelPhasePill(style: phase)
-                .layoutPriority(1)
         }
     }
 

@@ -159,19 +159,13 @@ struct SettingsModelsView: View {
 
     private var librarySizeLabel: String {
         guard downloadedBytes > 0 else { return String(localized: "пусто") }
-        return "≈ \(size(downloadedBytes))"
+        return "≈ \(MemorySizeFormatter.label(downloadedBytes))"
     }
 
     private var familyCountLabel: String {
         String(localized: "\(ModelCatalog.families.count) семейств")
     }
 
-    private func size(_ bytes: Int) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .memory
-        formatter.allowedUnits = [.useMB, .useGB]
-        return formatter.string(fromByteCount: Int64(bytes))
-    }
 
     private var modelsFooter: String {
         if library.activeDownloadID != nil {

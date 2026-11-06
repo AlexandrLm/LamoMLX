@@ -123,14 +123,7 @@ struct MemoryModelCard: View {
             )
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.surfaceMuted.opacity(0.55))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
+        .lamPanel(cornerRadius: 12, fill: LAMColor.surfaceMuted.opacity(0.55))
     }
 
     private var noteStrip: some View {

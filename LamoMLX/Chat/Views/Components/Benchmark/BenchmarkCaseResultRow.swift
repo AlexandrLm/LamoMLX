@@ -51,14 +51,7 @@ struct BenchmarkCaseResultRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(LAMColor.surfaceMuted)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                        )
+                        .lamPanel(cornerRadius: 8)
                         .padding(.top, 1)
                 }
 

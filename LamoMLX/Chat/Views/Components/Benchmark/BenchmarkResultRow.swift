@@ -105,14 +105,7 @@ struct BenchmarkResultRow: View {
                     .font(LAMFont.micro(9))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(LAMColor.surfaceMuted)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                    )
+                    .lamPanel(cornerRadius: 7)
                 }
             }
         }
@@ -159,7 +152,10 @@ struct BenchmarkResultRow: View {
             statTile(
                 icon: "memorychip",
                 title: "MLX",
-                value: size(result.stats.peakMemoryBytes),
+                value: MemorySizeFormatter.label(
+                    result.stats.peakMemoryBytes,
+                    unknownWhenEmpty: true
+                ),
                 unit: nil
             )
         }
@@ -237,14 +233,7 @@ struct BenchmarkResultRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
+        .lamPanel(cornerRadius: 10)
         .accessibilityElement(children: .combine)
     }
 
@@ -286,13 +275,6 @@ struct BenchmarkResultRow: View {
         return number.formatted(.number.precision(.fractionLength(digits)))
     }
 
-    private func size(_ bytes: Int) -> String {
-        guard bytes > 0 else { return "—" }
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .memory
-        formatter.allowedUnits = [.useMB, .useGB]
-        return formatter.string(fromByteCount: Int64(bytes))
-    }
 }
 
 /// One capsule per case: filled for a pass, hairline for a miss. Reads like a

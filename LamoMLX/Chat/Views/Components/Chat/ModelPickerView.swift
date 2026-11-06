@@ -31,15 +31,7 @@ struct ModelPickerView: View {
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "Готово")) {
-                            dismiss()
-                        }
-                        .font(.system(.footnote, weight: .medium))
-                        .tint(LAMColor.textPrimary)
-                    }
-                }
+                .doneToolbar()
                 .task {
                     library.refresh()
                 }

@@ -67,18 +67,22 @@ struct ModelFamilyDetailView: View {
         }
     }
 
+    private func downloadStatus(_ progress: Double) -> SettingsHeroStatus {
+        SettingsHeroStatus(
+            label: String(
+                localized:
+                    "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
+            ),
+            tint: LAMColor.textPrimary,
+            isActive: true
+        )
+    }
+
     private var heroStatus: SettingsHeroStatus {
         if model.variant.familyID == family.id {
             switch model.phase {
             case .downloading(let progress):
-                return SettingsHeroStatus(
-                    label: String(
-                        localized:
-                            "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
-                    ),
-                    tint: LAMColor.textPrimary,
-                    isActive: true
-                )
+                return downloadStatus(progress)
             case .loading:
                 return SettingsHeroStatus(
                     label: String(localized: "Загрузка"),
@@ -105,14 +109,7 @@ struct ModelFamilyDetailView: View {
         }
 
         if let progress = downloadingProgress {
-            return SettingsHeroStatus(
-                label: String(
-                    localized:
-                        "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
-                ),
-                tint: LAMColor.textPrimary,
-                isActive: true
-            )
+            return downloadStatus(progress)
         }
 
         if downloadedCount > 0 {
