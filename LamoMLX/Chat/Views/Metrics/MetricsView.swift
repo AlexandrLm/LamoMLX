@@ -11,6 +11,7 @@ struct MetricsView: View {
     let model: ChatModel
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
     @State private var sampler = MetricsSampler()
 
     var body: some View {
@@ -55,7 +56,22 @@ struct MetricsView: View {
             .background(Color.screenBackground.ignoresSafeArea())
             .navigationTitle(String(localized: "Показатели"))
             .modifier(MetricsNavigationChrome())
-            .doneToolbar()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(LAMColor.textSecondary)
+                            .frame(width: 30, height: 30)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityLabel(String(localized: "Закрыть"))
+                }
+            }
         }
         .modifier(MetricsSheetChrome())
         .onAppear {

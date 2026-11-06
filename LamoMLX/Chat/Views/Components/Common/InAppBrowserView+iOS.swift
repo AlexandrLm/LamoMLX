@@ -28,10 +28,8 @@ import UIKit
                 configuration: configuration)
             controller.delegate = context.coordinator
             controller.dismissButtonStyle = .close
-            // The bars follow the app's palette, so the page opens as part of
-            // the app instead of as a foreign system screen.
-            controller.preferredBarTintColor = UIColor(LAMColor.background)
-            controller.preferredControlTintColor = UIColor(LAMColor.accent)
+            // iOS 26 paints the bars itself; tinting them conflicts with the
+            // system background effects, so the controller keeps its defaults.
             return controller
         }
 
