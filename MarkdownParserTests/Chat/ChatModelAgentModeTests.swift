@@ -118,6 +118,31 @@ struct ChatModelAgentModeTests {
         #expect(model.agentUndo == nil)
     }
 
+    @Test func aCodeTurnWithOnlyChangesCommitsWithoutFinalText() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let engine = CodeWritingEngine(answer: "") { runtime in
+            _ = try? runtime.context.write(
+                "index.html", content: "<h1>silent</h1>")
+        }
+        let model = ChatModel(
+            engine: engine,
+            historyStore: ChatHistoryStore(directory: directory),
+            agentRuntimeEnabled: true)
+        model.phase = .ready
+        model.agentMode = .code
+        model.draft = "Create an app"
+        model.send()
+        await model.generationTask?.value
+
+        #expect(
+            model.miniAppProject?.file(named: "index.html")?.content
+                == "<h1>silent</h1>")
+        #expect(model.agentLastChanges.map(\.path) == ["index.html"])
+        #expect(model.agentLastChanges.first?.status == .added)
+    }
+
     @Test func undoRemovesAProjectCreatedByTheAgent() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -247,6 +272,35 @@ struct ChatModelAgentModeTests {
         #expect(model.agentLastChanges.isEmpty)
     }
 
+    @Test func chatAnswerRevealsTheProjectWhileHtmlIsStreaming() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let gate = Gate()
+        let engine = StreamingHtmlEngine(gate: gate)
+        let model = ChatModel(
+            engine: engine,
+            historyStore: ChatHistoryStore(directory: directory),
+            agentRuntimeEnabled: true)
+        model.phase = .ready
+        model.draft = "Build a tiny app"
+        model.send()
+
+        for _ in 0..<400 {
+            if await gate.hasStarted, model.agentLiveProject != nil { break }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(await gate.hasStarted)
+        #expect(model.agentLiveProject?.isRunnable == true)
+        #expect(model.miniAppProject == nil)
+
+        await gate.open()
+        await model.generationTask?.value
+
+        #expect(model.miniAppProject?.isRunnable == true)
+        #expect(model.agentLiveProject == nil)
+    }
+
     // MARK: - Helpers
 
     private func makeProject(
@@ -356,6 +410,66 @@ private struct RecordingEngine: InferenceEngineProtocol {
         return AsyncThrowingStream { continuation in
             continuation.yield(.text(answer))
             continuation.finish()
+        }
+    }
+
+    func complete(prompt: String, maxTokens: Int) async throws -> String { "" }
+    func clear() async {}
+    func unload() async {}
+    func runSmokeTest() async {}
+}
+
+/// Keeps the stream open after the first HTML answer, so the test can observe
+/// the bar state before the turn commits.
+private struct StreamingHtmlEngine: InferenceEngineProtocol {
+    let gate: Gate
+
+    func load(
+        model: ModelVariant,
+        settings: GenerationSettings,
+        history: [ConversationTurn],
+        toolsEnabled: Bool,
+        progress: @Sendable @escaping (Double) -> Void
+    ) async throws {}
+
+    func apply(
+        settings: GenerationSettings,
+        history: [ConversationTurn]
+    ) async throws {}
+
+    nonisolated func stream(
+        prompt: String,
+        images: [Data]
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(
+            turn: PromptComposition.Turn(text: prompt),
+            images: images,
+            memorySearch: nil,
+            runtime: nil)
+    }
+
+    nonisolated func stream(
+        turn: PromptComposition.Turn,
+        images: [Data],
+        memorySearch: MemorySearchProvider?,
+        runtime: AgentRuntimeSession?
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        let first = """
+            ```html path="index.html"
+            <!DOCTYPE html>
+            <html><body><h1>Live</h1>
+            """
+
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                continuation.yield(.text(first))
+                try? await Task.sleep(for: .milliseconds(120))
+                continuation.yield(.text("\n```"))
+                await gate.markStarted()
+                await gate.wait()
+                continuation.finish()
+            }
+            continuation.onTermination = { @Sendable _ in task.cancel() }
         }
     }
 

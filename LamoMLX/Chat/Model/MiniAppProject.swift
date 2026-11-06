@@ -112,7 +112,8 @@ nonisolated struct MiniAppProject: Codable, Equatable, Sendable {
     }
 
     var isRunnable: Bool {
-        entryHTML != nil
+        guard let entry = entryHTML else { return false }
+        return !entry.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Compact list used by the project bar and accessibility descriptions.

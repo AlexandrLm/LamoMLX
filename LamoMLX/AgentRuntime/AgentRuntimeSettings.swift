@@ -1,8 +1,8 @@
 import Foundation
 
 /// Feature flag for the code runtime. Stage 4 enables it by default; users can
-/// still turn it off in UserDefaults. The explicit composer switch and a saved
-/// per-chat mode keep chat-style answers available.
+/// still turn it off in UserDefaults. The explicit mini-app bar switch and a
+/// saved per-chat mode keep chat-style answers available.
 nonisolated enum AgentRuntimeSettings {
     static let defaultsKey = "agentRuntime.v1"
 

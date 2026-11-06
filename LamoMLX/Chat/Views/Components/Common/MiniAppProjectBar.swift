@@ -2,11 +2,17 @@ import SwiftUI
 
 /// A compact folder strip for the open chat's virtual mini app. It stays above
 /// the composer, so the app can be launched or its files opened without
-/// scrolling back through a long answer. The badge marks the automatic agent
-/// mode that is active while this project exists.
+/// scrolling back through a long answer. The badge is also the chat/code mode
+/// switch once a project exists.
 struct MiniAppProjectBar: View {
     let project: MiniAppProject
     let notice: ChatModel.AgentRunNotice?
+    let agentMode: AgentMode
+    let showsAgentModeSwitch: Bool
+    let canChangeAgentMode: Bool
+    /// True while `project` is a staging snapshot that has not been committed.
+    let isStaged: Bool
+    let onSetAgentMode: (AgentMode) -> Void
     let onOpenProject: () -> Void
 
     @State private var showsPreview = false
@@ -35,13 +41,7 @@ struct MiniAppProjectBar: View {
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
 
-                    Text(String(localized: "Агент"))
-                        .font(LAMFont.micro(8))
-                        .tracking(0.35)
-                        .foregroundStyle(LAMColor.accent)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(Capsule().fill(LAMColor.accent.opacity(0.12)))
+                    modeBadge
                 }
 
                 Text(verbatim: project.fileList)
@@ -76,6 +76,8 @@ struct MiniAppProjectBar: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .disabled(isStaged)
+            .opacity(isStaged ? 0.4 : 1)
             .help(String(localized: "Файлы проекта"))
             .accessibilityLabel(String(localized: "Файлы проекта"))
 
@@ -97,6 +99,8 @@ struct MiniAppProjectBar: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .disabled(isStaged || !project.isRunnable)
+            .opacity(isStaged || !project.isRunnable ? 0.4 : 1)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
         .padding(.horizontal, 10)
@@ -105,6 +109,72 @@ struct MiniAppProjectBar: View {
         .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
         .accessibilityElement(children: .contain)
         .miniAppPreview(isPresented: $showsPreview, page: previewPage)
+    }
+
+    // MARK: - Mode
+
+    @ViewBuilder
+    private var modeBadge: some View {
+        if showsAgentModeSwitch {
+            Menu {
+                Button {
+                    onSetAgentMode(.chat)
+                } label: {
+                    modeMenuLabel(.chat)
+                }
+
+                Button {
+                    onSetAgentMode(.code)
+                } label: {
+                    modeMenuLabel(.code)
+                }
+            } label: {
+                HStack(spacing: 2) {
+                    Text(modeTitle)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 6, weight: .bold))
+                }
+                .font(LAMFont.micro(8))
+                .tracking(0.35)
+                .foregroundStyle(
+                    canChangeAgentMode
+                        ? LAMColor.accent : LAMColor.textTertiary)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(LAMColor.accent.opacity(0.12)))
+                .contentShape(Capsule())
+            }
+            .menuIndicator(.hidden)
+            .disabled(!canChangeAgentMode)
+            .accessibilityLabel(String(localized: "Режим агента"))
+        } else {
+            Text(String(localized: "Агент"))
+                .font(LAMFont.micro(8))
+                .tracking(0.35)
+                .foregroundStyle(LAMColor.accent)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(LAMColor.accent.opacity(0.12)))
+        }
+    }
+
+    private var modeTitle: String {
+        agentMode == .chat ? String(localized: "Чат") : String(localized: "Агент")
+    }
+
+    private func modeMenuLabel(_ mode: AgentMode) -> some View {
+        HStack {
+            Label(
+                mode == .chat
+                    ? String(localized: "Чат") : String(localized: "Агент"),
+                systemImage: mode == .chat
+                    ? "bubble.left"
+                    : "chevron.left.forwardslash.chevron.right")
+            Spacer()
+            if agentMode == mode {
+                Image(systemName: "checkmark")
+            }
+        }
     }
 
     private func noticeText(_ notice: ChatModel.AgentRunNotice) -> String {

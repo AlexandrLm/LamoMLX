@@ -36,6 +36,7 @@ extension ChatModel {
         agentMode = .chat
         agentRunNotice = nil
         agentLastChanges = []
+        agentLiveProject = nil
         agentUndo = nil
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
@@ -107,6 +108,7 @@ extension ChatModel {
         agentMode = stored.agentMode.flatMap(AgentMode.init(rawValue:)) ?? .chat
         agentRunNotice = nil
         agentLastChanges = []
+        agentLiveProject = nil
         agentUndo = nil
         sessionDirty = false
         expandedReasoningIDs.removeAll()
@@ -118,9 +120,10 @@ extension ChatModel {
         draft = ""
     }
 
-    /// Changes the sticky runtime mode from the composer. Only an idle chat
-    /// may switch; the choice is saved with the current conversation and the
-    /// first message of a new chat picks it up through `persistConversation`.
+    /// Changes the sticky runtime mode from the mini-app bar. Only an idle
+    /// chat may switch; the choice is saved with the current conversation and
+    /// the first message of a new chat picks it up through
+    /// `persistConversation`.
     func setAgentMode(_ mode: AgentMode) {
         guard !isGenerating, !isBusy, agentMode != mode else { return }
         agentMode = mode
@@ -158,6 +161,7 @@ extension ChatModel {
             agentMode = .chat
             agentRunNotice = nil
             agentLastChanges = []
+            agentLiveProject = nil
             agentUndo = nil
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil

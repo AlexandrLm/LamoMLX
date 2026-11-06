@@ -70,6 +70,21 @@ struct MiniAppProjectTests {
         #expect(unchanged == project)
     }
 
+    @Test func aPartiallyStreamedHtmlBlockCanBePreviewed() throws {
+        let partial = """
+            ```html path="index.html"
+            <!DOCTYPE html>
+            <html>
+            <body><h1>Working
+            """
+
+        let project = try #require(
+            MiniAppProject.updated(from: partial, existing: nil))
+
+        #expect(project.isRunnable)
+        #expect(project.file(named: "index.html")?.content.contains("Working") == true)
+    }
+
     @Test func projectNeedsAnHTMLFile() {
         let answer = """
             ```js path="app.js"

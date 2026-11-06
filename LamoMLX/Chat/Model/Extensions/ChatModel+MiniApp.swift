@@ -21,6 +21,7 @@ extension ChatModel {
         miniAppProject = undo.project
         agentUndo = nil
         agentLastChanges = []
+        agentLiveProject = nil
         agentRunNotice = nil
         persistConversation()
     }

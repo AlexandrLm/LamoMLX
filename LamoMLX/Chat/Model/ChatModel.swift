@@ -152,13 +152,17 @@ final class ChatModel {
     /// saved with the conversation, while individual files can be replaced
     /// without touching the rest of the project.
     var miniAppProject: MiniAppProject?
-    /// Sticky per-chat mode. Stage 2 only switches to `.code` after the first
-    /// successful project turn; the composer toggle arrives in stage 4.
+    /// Sticky per-chat mode. The mini-app bar switches it once a project
+    /// exists; the first successful project turn also moves the chat to `.code`.
     var agentMode: AgentMode = .chat
     /// Set when a code turn was stopped or partly conflicted.
     var agentRunNotice: AgentRunNotice?
     /// Line-level summary of the last completed code turn, for the workspace.
     var agentLastChanges: [AgentFileChange] = []
+    /// First project parsed from the streaming answer text, so the mini-app
+    /// bar can appear before the turn commits. It is never persisted or
+    /// committed directly; `miniAppProject` wins.
+    var agentLiveProject: MiniAppProject?
     /// Project state before the most recent agent commit. Kept in memory only;
     /// undo is a single step and does not survive relaunching the app.
     var agentUndo: AgentProjectUndo?
@@ -197,6 +201,12 @@ final class ChatModel {
     var isReady: Bool {
         if case .ready = phase { return true }
         return false
+    }
+
+    /// The committed project wins. The live staging project only bridges the
+    /// gap before the first successful code turn is committed.
+    var visibleMiniAppProject: MiniAppProject? {
+        miniAppProject ?? agentLiveProject
     }
 
     var isBusy: Bool {

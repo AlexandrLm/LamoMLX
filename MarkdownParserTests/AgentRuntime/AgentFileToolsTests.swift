@@ -298,6 +298,37 @@ struct AgentFileToolsTests {
         #expect(write.text.contains("has not been read"))
     }
 
+    @Test func writeFileReturnsStopWhenOutputBudgetIsExhausted() async {
+        let policy = AgentRunPolicy(
+            minOutputCharacters: 1, maxOutputCharacters: 1)
+        let ctx = context(nil, policy: policy)
+        #expect(ctx.consumeOutput(1))
+
+        let outcome = await run(
+            .writeFile,
+            ["path": "index.html", "content": "<h1>x</h1>"],
+            context: ctx)
+
+        #expect(!outcome.isError)
+        #expect(outcome.text.hasPrefix("STOP"))
+    }
+
+    @Test func patchFileReturnsStopWhenOutputBudgetIsExhausted() async {
+        let policy = AgentRunPolicy(
+            minOutputCharacters: 1, maxOutputCharacters: 1)
+        let ctx = context(project([("app.js", "a")]), policy: policy)
+        _ = try? ctx.read("app.js")
+        #expect(ctx.consumeOutput(1))
+
+        let outcome = await run(
+            .patchFile,
+            ["path": "app.js", "old": "a", "new": "b"],
+            context: ctx)
+
+        #expect(!outcome.isError)
+        #expect(outcome.text.hasPrefix("STOP"))
+    }
+
     // MARK: - Helpers
 
     private func run(

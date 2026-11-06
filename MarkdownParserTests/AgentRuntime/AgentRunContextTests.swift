@@ -80,6 +80,13 @@ struct AgentRunContextTests {
 
     // MARK: - Commit
 
+    @Test func anEmptyEntryIsNotRunnable() {
+        let project = MiniAppProject(
+            files: [MiniAppFile(path: "index.html", content: "  \n")!])
+
+        #expect(!project.isRunnable)
+    }
+
     @Test func aSuccessfulNewProjectMustBeRunnable() {
         let result = AgentRunResult(
             baseline: [:],
@@ -99,6 +106,18 @@ struct AgentRunContextTests {
             baseline: [:],
             changed: ["app.js": "console.log(1)"])
         let commit = result.committing(into: nil)
+
+        #expect(commit.project == nil)
+    }
+
+    @Test func anExistingProjectIsNotCommittedWhenItsEntryBecomesEmpty() {
+        let project = MiniAppProject(
+            files: [MiniAppFile(path: "index.html", content: "entry")!])
+        let result = AgentRunResult(
+            baseline: ["index.html": "entry"],
+            changed: ["index.html": ""])
+
+        let commit = result.committing(into: project)
 
         #expect(commit.project == nil)
     }

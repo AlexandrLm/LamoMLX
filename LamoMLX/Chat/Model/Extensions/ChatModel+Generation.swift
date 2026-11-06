@@ -108,6 +108,7 @@ extension ChatModel {
         currentRunID = runID
         isStopping = false
         agentRunNotice = nil
+        agentLiveProject = nil
         if runtime != nil {
             agentLastChanges = []
         }
@@ -178,6 +179,36 @@ extension ChatModel {
             var pendingReasoning = ""
             var pendingText = ""
             var lastFlush = clock.now
+            var lastLiveProjectScanLength = 0
+            var lastLiveProjectFenceCount = 0
+
+            /// A chat-mode answer can create the first project before the turn
+            /// ends. Parse only when a fence appears or the visible text has
+            /// grown by 256 characters, so streaming does not reparse every
+            /// chunk. Agent file writes are deliberately excluded: the bar
+            /// appears from the answer text, not from a completed tool call.
+            @MainActor func scanForLiveProjectIfNeeded() {
+                guard runtime == nil,
+                    self.miniAppProject == nil,
+                    self.agentLiveProject == nil,
+                    let index = self.messages.firstIndex(where: { $0.id == assistantID })
+                else { return }
+
+                let text = self.messages[index].text
+                let fences = text.components(separatedBy: "```").count - 1
+                guard fences > 0,
+                    (fences != lastLiveProjectFenceCount
+                        || text.count - lastLiveProjectScanLength >= 256)
+                else { return }
+
+                lastLiveProjectFenceCount = fences
+                lastLiveProjectScanLength = text.count
+                guard
+                    let project = MiniAppProject.updated(
+                        from: text, existing: nil)
+                else { return }
+                self.agentLiveProject = project
+            }
 
             @MainActor func flush() {
                 if !pendingReasoning.isEmpty {
@@ -187,6 +218,7 @@ extension ChatModel {
                 if !pendingText.isEmpty {
                     self.append(pendingText, to: assistantID)
                     pendingText = ""
+                    scanForLiveProjectIfNeeded()
                 }
             }
 
@@ -375,13 +407,14 @@ extension ChatModel {
         // complete successful answer can change the project folder. The legacy
         // path merges fenced files; the code runtime commits its staging copy.
         let finishedMessage = messages.first(where: { $0.id == assistantID })
+        let runResult = runtime?.context.result()
         let succeeded =
             !cancelled && finishedMessage?.errorMessage == nil
             && finishedMessage?.stopReason != .length
-            && finishedMessage?.text.isEmpty == false
+            && ((finishedMessage?.text.isEmpty == false)
+                || (runResult?.isEmpty == false))
 
-        if let runtime {
-            let runResult = runtime.context.result()
+        if let runResult {
             if succeeded {
                 let previousProject = miniAppProject
                 let commit = runResult.committing(into: miniAppProject)
@@ -420,6 +453,7 @@ extension ChatModel {
             }
         }
 
+        agentLiveProject = nil
         persistConversation()
 
         let failed = messages.first { $0.id == assistantID }?.errorMessage != nil

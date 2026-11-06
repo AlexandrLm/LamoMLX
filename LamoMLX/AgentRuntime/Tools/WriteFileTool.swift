@@ -43,7 +43,9 @@ nonisolated enum WriteFileTool {
             text = notice.message
         }
 
-        _ = context.consumeOutput(text.count)
+        guard context.consumeOutput(text.count) else {
+            return .stop(.outputLimitReached)
+        }
         return AgentToolOutcome(text: text, detailSuffix: path)
     }
 }

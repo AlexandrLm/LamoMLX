@@ -106,14 +106,10 @@ extension AgentRunResult {
             + addedPaths.compactMap { byPath[$0] }
         let updated = MiniAppProject(files: files)
 
-        // A brand-new project is only committed when it can actually run.
-        // There is no delete operation, so an existing entry HTML cannot be
-        // lost by a commit.
-        if project == nil, !updated.isRunnable {
+        // Never commit a folder without usable entry HTML. This applies to
+        // both a new project and an existing one whose entry was emptied.
+        if !updated.isRunnable {
             return AgentCommitResult(project: nil, conflicts: conflicts)
-        }
-        if updated.files.isEmpty {
-            return AgentCommitResult(project: project, conflicts: conflicts)
         }
         return AgentCommitResult(project: updated, conflicts: conflicts)
     }

@@ -31,7 +31,6 @@ struct ChatSidebarView: View {
         VStack(spacing: 0) {
             header
             actions
-            modeSelector
             chatList(groups)
         }
         #if os(iOS)
@@ -154,80 +153,6 @@ struct ChatSidebarView: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 10)
-    }
-
-    /// Chat/code switch under the new-chat action. The mode is sticky per
-    /// conversation, so it belongs with the conversation controls rather than
-    /// inside the composer.
-    @ViewBuilder
-    private var modeSelector: some View {
-        if model.agentRuntimeEnabled {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "Режим агента"))
-                    .font(LAMFont.micro(9))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .padding(.horizontal, 4)
-
-                HStack(spacing: 3) {
-                    ForEach(AgentMode.allCases, id: \.self) { mode in
-                        Button {
-                            model.setAgentMode(mode)
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(
-                                    systemName: mode == .chat
-                                        ? "bubble.left"
-                                        : "chevron.left.forwardslash.chevron.right"
-                                )
-                                .font(.system(size: 10, weight: .semibold))
-
-                                Text(
-                                    mode == .chat
-                                        ? String(localized: "Чат")
-                                        : String(localized: "Агент")
-                                )
-                                .font(LAMFont.label(12))
-                            }
-                            .foregroundStyle(
-                                mode == model.agentMode
-                                    ? LAMColor.onSignal
-                                    : LAMColor.textSecondary
-                            )
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 34)
-                            .background(
-                                Capsule().fill(
-                                    mode == model.agentMode
-                                        ? LAMColor.signal : Color.clear
-                                )
-                            )
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!canChangeAgentMode)
-                        .accessibilityAddTraits(
-                            mode == model.agentMode ? .isSelected : []
-                        )
-                    }
-                }
-                .padding(3)
-                .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.75)))
-                .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-                .opacity(canChangeAgentMode ? 1 : 0.55)
-                .disabled(!canChangeAgentMode)
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
-            .animation(.snappy(duration: 0.2), value: model.agentMode)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(String(localized: "Режим агента"))
-        }
-    }
-
-    private var canChangeAgentMode: Bool {
-        !model.isGenerating && !model.isBusy
     }
 
     private var settingsButton: some View {

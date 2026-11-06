@@ -23,6 +23,9 @@ struct ConversationView: View {
     /// A user gesture moved the transcript. Programmatic scrolls must not
     /// change the follow state when they end.
     @State private var userScrolled = false
+    /// An animated programmatic scroll is running. The geometry watcher must
+    /// not restart it on every streamed token; it pins once when it ends.
+    @State private var isAnimatingScroll = false
     /// The newest user turn, used to tell a sent prompt apart from a streamed
     /// answer: both change the message count, only one should scroll.
     @State private var lastUserMessageID: UUID?
@@ -38,14 +41,28 @@ struct ConversationView: View {
     /// Files in chat mode and the full agent workspace in code mode.
     @State private var projectSheet: ProjectSheet?
 
+    /// What fixes the transcript position: content height, viewport height and
+    /// the bottom inset under the composer. When the composer grows by a line
+    /// or the keyboard appears, the last message must not slide underneath.
+    private struct ScrollMetrics: Equatable {
+        var contentHeight: CGFloat
+        var containerHeight: CGFloat
+        var bottomInset: CGFloat
+    }
+
+    private var showsEmptyState: Bool {
+        model.messages.isEmpty && model.pendingPrompt == nil
+    }
+
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 26) {
-                if model.messages.isEmpty, model.pendingPrompt == nil {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if showsEmptyState {
                     ConversationEmptyView(willLoadModel: !model.isReady)
+                        .transition(.opacity)
                 }
 
-                ForEach(model.messages) { message in
+                ForEach(Array(model.messages.enumerated()), id: \.element.id) { index, message in
                     MessageRow(
                         message: message,
                         isReasoningExpanded: model.isReasoningExpanded(message.id),
@@ -55,6 +72,9 @@ struct ConversationView: View {
                         suppressesMiniApp: hasRunnableMiniApp
                     )
                     .equatable()
+                    // The answer sits closer to its question than to the next
+                    // turn: the transcript reads as pairs, not an even column.
+                    .padding(.top, turnSpacing(before: index, message: message))
                     .id(message.id)
                 }
 
@@ -71,10 +91,16 @@ struct ConversationView: View {
                         isReasoningExpanded: false,
                         availableWidth: transcriptWidth
                     )
+                    .padding(.top, model.messages.isEmpty ? 0 : Self.turnGap)
+                    .transition(.opacity)
 
                     ModelPreparingRow()
+                        .padding(.top, Self.pairGap)
+                        .transition(.opacity)
                 }
             }
+            .animation(.easeOut(duration: 0.25), value: showsEmptyState)
+            .animation(.easeOut(duration: 0.2), value: model.pendingPrompt != nil)
             .scrollTargetLayout()
             .frame(maxWidth: columnWidth)
             .onGeometryChange(for: CGFloat.self) { geometry in
@@ -91,14 +117,14 @@ struct ConversationView: View {
         .scrollDismissesKeyboard(.interactively)
         .softScrollEdges()
         .background(LAMColor.background)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentSize.height
+        .onScrollGeometryChange(for: ScrollMetrics.self) { geometry in
+            ScrollMetrics(
+                contentHeight: geometry.contentSize.height,
+                containerHeight: geometry.containerSize.height,
+                bottomInset: geometry.contentInsets.bottom
+            )
         } action: { _, _ in
-            if let answerAnchorID {
-                scrollPosition.scrollTo(id: answerAnchorID, anchor: .top)
-            } else if followsOutput {
-                scrollPosition.scrollTo(edge: .bottom)
-            }
+            keepPosition()
         }
         .onScrollPhaseChange { _, phase, context in
             updateScrollFollow(phase, geometry: context.geometry)
@@ -148,10 +174,17 @@ struct ConversationView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if let project = model.miniAppProject, project.isRunnable {
+                if let project = model.visibleMiniAppProject,
+                    project.isRunnable
+                {
                     MiniAppProjectBar(
                         project: project,
                         notice: model.agentRunNotice,
+                        agentMode: model.agentMode,
+                        showsAgentModeSwitch: model.agentRuntimeEnabled,
+                        canChangeAgentMode: !model.isGenerating && !model.isBusy,
+                        isStaged: model.miniAppProject == nil,
+                        onSetAgentMode: { model.setAgentMode($0) },
                         onOpenProject: {
                             isInputFocused.wrappedValue = false
                             projectSheet =
@@ -206,6 +239,19 @@ struct ConversationView: View {
         return .handled
     }
 
+    // MARK: - Spacing
+
+    /// Distance between turns and inside a "question — answer" pair.
+    private static let turnGap: CGFloat = 30
+    private static let pairGap: CGFloat = 14
+
+    private func turnSpacing(before index: Int, message: ChatMessage) -> CGFloat {
+        guard index > 0 else { return 0 }
+        let previous = model.messages[index - 1]
+        return previous.role == .user && message.role == .assistant
+            ? Self.pairGap : Self.turnGap
+    }
+
     // MARK: - Composer
 
     private var composer: some View {
@@ -236,7 +282,7 @@ struct ConversationView: View {
     }
 
     private var hasRunnableMiniApp: Bool {
-        model.miniAppProject?.isRunnable == true
+        model.visibleMiniAppProject?.isRunnable == true
     }
 
     private enum ProjectSheet: String, Identifiable {
@@ -291,6 +337,24 @@ struct ConversationView: View {
 
     // MARK: - Scroll following
 
+    /// Holds the transcript in place after any size change: content grew,
+    /// the viewport changed, or the inset under the composer changed. No
+    /// animation, so the feed does not chase every token, and skip while an
+    /// animated scroll is running so it is not restarted every frame.
+    private func keepPosition() {
+        guard !isAnimatingScroll else { return }
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            if let answerAnchorID {
+                scrollPosition.scrollTo(id: answerAnchorID, anchor: .top)
+            } else if followsOutput {
+                scrollPosition.scrollTo(edge: .bottom)
+            }
+        }
+    }
+
     /// Reading starts at the top of a new answer, not at its growing tail.
     /// The anchor is re-applied as the row grows, so its first line stays at
     /// the top of the viewport. Scrolling clears it and hands control back to
@@ -315,7 +379,7 @@ struct ConversationView: View {
         answerAnchorID = nil
 
         if animated {
-            withAnimation(.easeOut(duration: 0.2)) {
+            withAnimation(.smooth(duration: 0.3)) {
                 scrollPosition.scrollTo(edge: .bottom)
             }
         } else {
@@ -329,10 +393,12 @@ struct ConversationView: View {
     private func updateScrollFollow(_ phase: ScrollPhase, geometry: ScrollGeometry) {
         switch phase {
         case .interacting:
+            isAnimatingScroll = false
             userScrolled = true
             followsOutput = false
             answerAnchorID = nil
         case .decelerating:
+            isAnimatingScroll = false
             userScrolled = true
             answerAnchorID = nil
             if distanceFromBottom(geometry) > 24 {
@@ -340,7 +406,13 @@ struct ConversationView: View {
                 showsJumpButton = true
             }
         case .idle:
-            guard userScrolled else { break }
+            isAnimatingScroll = false
+            guard userScrolled else {
+                // The animated scroll finished; content may have grown while
+                // it ran, so pin it once more.
+                keepPosition()
+                break
+            }
             userScrolled = false
             answerAnchorID = nil
             if distanceFromBottom(geometry) <= 24 {
@@ -351,7 +423,9 @@ struct ConversationView: View {
                 followsOutput = false
                 showsJumpButton = true
             }
-        case .tracking, .animating:
+        case .animating:
+            isAnimatingScroll = true
+        case .tracking:
             break
         @unknown default:
             break
