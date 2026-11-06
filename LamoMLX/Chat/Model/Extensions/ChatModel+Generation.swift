@@ -149,7 +149,7 @@ extension ChatModel {
                     }
                 } catch {
                     self.setErrorMessage(error.localizedDescription, for: assistantID)
-                    self.finishStreaming(
+                    await self.finishStreaming(
                         runID: runID,
                         assistantID: assistantID,
                         cancelled: false,
@@ -162,7 +162,7 @@ extension ChatModel {
             }
 
             if Task.isCancelled {
-                self.finishStreaming(
+                await self.finishStreaming(
                     runID: runID,
                     assistantID: assistantID,
                     cancelled: true,
@@ -255,7 +255,7 @@ extension ChatModel {
                 projectContext: projectContext)
 
             if Task.isCancelled {
-                self.finishStreaming(
+                await self.finishStreaming(
                     runID: runID,
                     assistantID: assistantID,
                     cancelled: true,
@@ -305,7 +305,7 @@ extension ChatModel {
             // Publish whatever is buffered, including a cancelled or failed turn.
             flush()
 
-            self.finishStreaming(
+            await self.finishStreaming(
                 runID: runID,
                 assistantID: assistantID,
                 cancelled: wasCancelled,
@@ -387,7 +387,7 @@ extension ChatModel {
         energyStart: EnergySnapshot,
         info: InferenceInfo? = nil,
         runtime: AgentRuntimeSession? = nil
-    ) {
+    ) async {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
 
@@ -482,6 +482,7 @@ extension ChatModel {
 
         agentLiveProject = nil
         persistConversation()
+        await flushHistory()
 
         let failed = messages.first { $0.id == assistantID }?.errorMessage != nil
         if !cancelled, !failed, let conversationID = currentConversationID {

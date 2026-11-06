@@ -85,6 +85,7 @@ struct ChatModelTests {
 
         let html = try #require(project.file(named: "index.html"))
         model.updateMiniAppFile(path: "app.js", content: "console.log('manual')")
+        await model.flushHistory()
         #expect(model.miniAppProject?.file(named: "app.js")?.content == "console.log('manual')")
         #expect(model.miniAppProject?.file(named: "index.html") == html)
         #expect(

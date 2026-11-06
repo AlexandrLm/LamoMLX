@@ -108,6 +108,10 @@ final class ChatModel {
 
     let engine: any InferenceEngineProtocol
     let historyStore: ChatHistoryStore
+    /// Writes snapshots without blocking the main actor.
+    @ObservationIgnored let historyWriter: ChatHistoryWriter
+    /// Serializes snapshot hand-off so `flushHistory()` sees the latest one.
+    @ObservationIgnored var historyEnqueueTask: Task<Void, Never>?
     /// Long-term memory facade. Injected in tests/previews so a chat never
     /// touches the real database by accident.
     let memory: MemoryController
@@ -178,6 +182,7 @@ final class ChatModel {
         let resolvedEngine = engine ?? InferenceEngine()
         self.engine = resolvedEngine
         self.historyStore = historyStore
+        self.historyWriter = ChatHistoryWriter(store: historyStore)
         self.memory =
             memory
             ?? MemoryController(

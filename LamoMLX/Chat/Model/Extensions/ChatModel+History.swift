@@ -15,6 +15,7 @@ extension ChatModel {
         }
 
         persistConversation()
+        await flushHistory()
 
         // A prompt queued for a checkpoint that never loaded must survive the
         // reset: put it and its attachments back into the composer instead of
@@ -101,6 +102,7 @@ extension ChatModel {
         }
 
         persistConversation()
+        await flushHistory()
 
         currentConversationID = id
         messages = restored
@@ -174,7 +176,8 @@ extension ChatModel {
         }
 
         conversations.removeAll { $0.id == id }
-        historyStore.save(conversations)
+        scheduleHistoryWrite()
+        await flushHistory()
         await memory.removeConversationChunks(conversationID: id)
         _ = await memory.removeConversationSources(conversationID: id)
     }
@@ -249,6 +252,27 @@ extension ChatModel {
         }
 
         conversations.sort { $0.updatedAt > $1.updatedAt }
-        historyStore.save(conversations)
+        scheduleHistoryWrite()
+    }
+
+    /// Queues the latest snapshot behind any earlier hand-off. The write itself
+    /// runs in `ChatHistoryWriter`, not on the main actor.
+    func scheduleHistoryWrite() {
+        let snapshot = conversations
+        let previous = historyEnqueueTask
+        let writer = historyWriter
+        historyEnqueueTask = Task {
+            await previous?.value
+            await writer.schedule(snapshot)
+        }
+    }
+
+    /// Waits for the queued snapshot and writes it now. Generation completion,
+    /// chat switches and backgrounding use this so no recent turn is lost.
+    func flushHistory() async {
+        if let task = historyEnqueueTask {
+            await task.value
+        }
+        await historyWriter.flush()
     }
 }

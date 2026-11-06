@@ -185,6 +185,7 @@ struct ChatModelAgentModeTests {
 
         let id = try #require(model.currentConversationID)
         model.setAgentMode(.code)
+        await model.flushHistory()
         #expect(store.load().first?.agentMode == AgentMode.code.rawValue)
 
         let reopened = ChatModel(

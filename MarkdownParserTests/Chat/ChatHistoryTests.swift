@@ -169,6 +169,23 @@ struct ChatHistoryTests {
         #expect(restored == [first])
     }
 
+    @Test func historyWriterCoalescesToLatestSnapshot() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let writer = ChatHistoryWriter(store: store, delay: .seconds(30))
+        let first = StoredConversation(title: "Первый")
+        let second = StoredConversation(title: "Второй")
+
+        await writer.schedule([first])
+        await writer.schedule([second])
+        #expect(store.load().isEmpty)
+
+        await writer.flush()
+        #expect(store.load() == [second])
+    }
+
     @Test func saveKeepsPreviousFileAsBackup() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

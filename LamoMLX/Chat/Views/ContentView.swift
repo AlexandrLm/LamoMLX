@@ -83,6 +83,7 @@ struct ContentView: View {
                     model.handleSceneBecameActive()
                 } else if newPhase == .background {
                     model.memory.handleAppBackground()
+                    Task { await model.flushHistory() }
                 }
             }
             .onChange(of: sheet) { old, new in
