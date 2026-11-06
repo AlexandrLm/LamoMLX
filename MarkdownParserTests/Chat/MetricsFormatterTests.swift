@@ -41,7 +41,6 @@ struct MetricsFormatterTests {
         #expect(MetricsFormatter.contextFraction(tokens: 9000, limit: 8192) == 1)
         #expect(MetricsFormatter.contextFraction(tokens: -10, limit: 8192) == 0)
         #expect(MetricsFormatter.contextFraction(tokens: 10, limit: 0) == 1)
-        #expect(MetricsFormatter.percent(0.856) == 86)
     }
 
     @Test func shareIsClampedForMemoryAndCacheBars() {

@@ -93,10 +93,6 @@ nonisolated struct ConversationStats: Equatable {
         MetricsFormatter.contextFraction(tokens: estimatedContextTokens, limit: contextLimit)
     }
 
-    var contextPercent: Int {
-        MetricsFormatter.percent(contextFraction)
-    }
-
     var pressure: MetricsFormatter.Pressure {
         MetricsFormatter.pressure(contextFraction)
     }

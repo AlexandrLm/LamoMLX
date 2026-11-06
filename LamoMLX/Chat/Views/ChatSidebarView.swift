@@ -20,10 +20,6 @@ struct ChatSidebarView: View {
     /// Плавающий поиск раскрыт в строку ввода; свёрнутый — круглая кнопка.
     @State private var isSearching = false
 
-    private var chipShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-    }
-
     var body: some View {
         // Compute the filtered groups once per body instead of in both the
         // empty-state check and the ForEach.

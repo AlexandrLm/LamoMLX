@@ -76,11 +76,6 @@ nonisolated struct MemoryItem: Identifiable, Equatable, Sendable {
         guard let subject, let predicate else { return nil }
         return "\(subject.lowercased())|\(predicate.lowercased())"
     }
-
-    var isExpired: Bool {
-        guard let expiresAt else { return false }
-        return expiresAt <= Date()
-    }
 }
 
 /// Short provenance for one remembered item. A merged memory keeps several

@@ -34,17 +34,6 @@
         }
       }
     },
-    " · 768 измерений · 8-bit" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · 768 dimensions · 8-bit"
-          }
-        }
-      }
-    },
     "·" : {
 
     },
@@ -374,75 +363,6 @@
         }
       }
     },
-    "%lld активных" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld active"
-          }
-        }
-      }
-    },
-    "%lld активных · %lld в очереди" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld active · %lld queued"
-          }
-        }
-      }
-    },
-    "%lld вариантов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld variant"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld variants"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld варианта"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld вариантов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld вариант"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld дней" : {
       "localizations" : {
         "en" : {
@@ -601,17 +521,6 @@
         }
       }
     },
-    "%lld найдено" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld found"
-          }
-        }
-      }
-    },
     "%lld семейств" : {
       "localizations" : {
         "en" : {
@@ -707,53 +616,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld символ"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld слоёв" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld layer"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld layers"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld слоя"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld слоёв"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld слой"
                 }
               }
             }
@@ -982,17 +844,6 @@
         }
       }
     },
-    "≈ %lld токенов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %lld tokens"
-          }
-        }
-      }
-    },
     "≈ 1,0 ГБ" : {
       "localizations" : {
         "en" : {
@@ -1079,17 +930,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ 3.8 GB"
-          }
-        }
-      }
-    },
-    "⌘N" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘N"
           }
         }
       }
@@ -1184,17 +1024,6 @@
         }
       }
     },
-    "EmbeddingGemma ищет по смыслу. Если модель не скачана или выгружена, используется FTS5 и NaturalLanguage." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EmbeddingGemma searches semantically. If the model is not downloaded or is unloaded, FTS5 and NaturalLanguage are used."
-          }
-        }
-      }
-    },
     "https://searx.example.org" : {
       "localizations" : {
         "en" : {
@@ -1271,28 +1100,6 @@
         }
       }
     },
-    "LAM ищет и факты, и фрагменты прошлых диалогов на этом устройстве и добавляет их к ответу как данные, а не инструкции." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LAM looks for both facts and snippets of past conversations on this device and adds them to the response as data rather than instructions."
-          }
-        }
-      }
-    },
-    "LAM помнит только то, что вы разрешили" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LAM remembers only what you allow"
-          }
-        }
-      }
-    },
     "LAM сохраняет историю, но не подмешивает её в ответы" : {
       "localizations" : {
         "en" : {
@@ -1323,19 +1130,7 @@
         }
       }
     },
-    "MLX + процесс" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MLX + process"
-          }
-        }
-      }
-    },
     "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1391,17 +1186,6 @@
         }
       }
     },
-    "RAM всего" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total RAM"
-          }
-        }
-      }
-    },
     "SearXNG не настроен. Укажи публичный HTTPS-адрес инстанса в настройках." : {
       "localizations" : {
         "en" : {
@@ -1448,34 +1232,12 @@
         }
       }
     },
-    "Автоматически извлекать факты" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extract facts automatically"
-          }
-        }
-      }
-    },
     "Автоматически читать ссылки" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read links automatically"
-          }
-        }
-      }
-    },
-    "Автоматическое извлечение не сохраняет пароли, платёжные данные, документы, точные адреса, медицинские сведения и биометрию. Явная команда «Запомни» спрашивает подтверждение." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatic extraction does not save passwords, payment information, documents, exact addresses, medical information, or biometrics. An explicit “Remember” command asks for confirmation."
           }
         }
       }
@@ -1630,17 +1392,6 @@
         }
       }
     },
-    "база недоступна" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "database unavailable"
-          }
-        }
-      }
-    },
     "База памяти не открылась. Семантический поиск недоступен." : {
       "localizations" : {
         "en" : {
@@ -1691,34 +1442,12 @@
         }
       }
     },
-    "Батарея за ответ" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Battery per response"
-          }
-        }
-      }
-    },
     "без изменений" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "no change"
-          }
-        }
-      }
-    },
-    "Без модели останется только FTS5. Скачайте её один раз — эмбеддинги будут создаваться офлайн." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without the model, only FTS5 remains. Download it once — embeddings will be created offline."
           }
         }
       }
@@ -1783,45 +1512,12 @@
         }
       }
     },
-    "Будет сохранено: «%@». Это останется только на этом устройстве." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Will be saved: “%@”. This stays only on this device."
-          }
-        }
-      }
-    },
     "Будет удалено %lld воспоминаний, %lld фрагментов диалогов, %lld задач памяти и векторы. История чатов останется." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This will delete %lld memories, %lld dialogue excerpts, %lld memory jobs and their vectors. Chat history will remain."
-          }
-        }
-      }
-    },
-    "Будут удалены %lld воспоминаний, включая «%@»." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This will delete %lld memories, including “%@”."
-          }
-        }
-      }
-    },
-    "Бюджет контекста" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context budget"
           }
         }
       }
@@ -1882,17 +1578,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Real-time"
-          }
-        }
-      }
-    },
-    "В тексте есть пароль, платёжные, медицинские или другие чувствительные данные. Автоматическая память их не сохраняет — только после вашего подтверждения." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text contains a password, payment details, medical or other sensitive data. Automatic memory saves it only after you confirm."
           }
         }
       }
@@ -2037,67 +1722,12 @@
         }
       }
     },
-    "вкл." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on"
-          }
-        }
-      }
-    },
-    "Включает время сетевых инструментов и ожидание страниц." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes network tool time and page waits."
-          }
-        }
-      }
-    },
-    "включена" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "enabled"
-          }
-        }
-      }
-    },
     "Включены" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enabled"
-          }
-        }
-      }
-    },
-    "Включите автоматическое извлечение или скажите «Запомни, что…»." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on automatic extraction or say “Remember that…”."
-          }
-        }
-      }
-    },
-    "Включить память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable memory"
           }
         }
       }
@@ -2142,17 +1772,6 @@
         }
       }
     },
-    "Воспоминания и фрагменты останутся и продолжат искаться через FTS5. Эмбеддинги не будут создаваться до повторного скачивания." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memories and excerpts will remain and stay searchable through FTS5. Embeddings will not be created until the model is downloaded again."
-          }
-        }
-      }
-    },
     "Воспоминания и фрагменты останутся. Поиск продолжат FTS5 и NaturalLanguage, если он доступен." : {
       "localizations" : {
         "en" : {
@@ -2163,34 +1782,12 @@
         }
       }
     },
-    "Воспоминания останутся и продолжат искаться через FTS5. Семантический поиск отключится до повторного скачивания." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memories will remain and can still be found through FTS5. Semantic search will be disabled until the model is downloaded again."
-          }
-        }
-      }
-    },
     "Воспоминания, фрагменты диалогов, источники и векторы лежат в отдельной базе в контейнере приложения. Ничего не отправляется на серверы. История чатов хранится отдельно и не удаляется вместе с памятью." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memories, chat chunks, sources, and vectors are stored in a separate database in the app container. Nothing is sent to any server. Chat history is stored separately and is not deleted with memory."
-          }
-        }
-      }
-    },
-    "Вот что я помню:\n%@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Here's what I remember:\n%@"
           }
         }
       }
@@ -2407,39 +2004,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unload from memory"
-          }
-        }
-      }
-    },
-    "выключена" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "disabled"
-          }
-        }
-      }
-    },
-    "Выключена" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disabled"
-          }
-        }
-      }
-    },
-    "Выключение останавливает поиск и запись, но не удаляет уже сохранённое. Для удаления откройте «Приватность»." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turning off stops searching and recording, but does not delete what has already been saved. To delete, open “Privacy”."
           }
         }
       }
@@ -2704,39 +2268,6 @@
         }
       }
     },
-    "За последний ответ" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For the last response"
-          }
-        }
-      }
-    },
-    "Забыть" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forget"
-          }
-        }
-      }
-    },
-    "Забыть воспоминания?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forget memories?"
-          }
-        }
-      }
-    },
     "Загружаю модель…" : {
       "localizations" : {
         "en" : {
@@ -2747,34 +2278,12 @@
         }
       }
     },
-    "Загружаю навык" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading skill"
-          }
-        }
-      }
-    },
     "Загрузите чекпойнт в настройках — после этого он появится здесь." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download a checkpoint in Settings — it will appear here."
-          }
-        }
-      }
-    },
-    "Загрузится в память при первом семантическом поиске и выгрузится после простоя." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It will be loaded into memory during the first semantic search and unloaded after idle time."
           }
         }
       }
@@ -2989,17 +2498,6 @@
         }
       }
     },
-    "Запомнил. Это останется только на этом устройстве." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Got it. This will remain only on this device."
-          }
-        }
-      }
-    },
     "Запуск" : {
       "localizations" : {
         "en" : {
@@ -3046,17 +2544,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Run mini app"
-          }
-        }
-      }
-    },
-    "Зафиксируйте язык ответа, если он может отличаться от вопроса." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set the response language if it may differ from the question."
           }
         }
       }
@@ -3261,28 +2748,6 @@
         }
       }
     },
-    "Индекс содержит %lld чатов. Он хранится только на устройстве и удаляется вместе с чатом или очисткой памяти." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The index contains %lld chats. It is stored only on the device and is deleted with the chat or when memory is cleared."
-          }
-        }
-      }
-    },
-    "Индексировать прошлые диалоги" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Index past chats"
-          }
-        }
-      }
-    },
     "Индексирую…" : {
       "localizations" : {
         "en" : {
@@ -3353,17 +2818,6 @@
         }
       }
     },
-    "Искать в прошлых диалогах" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search past chats"
-          }
-        }
-      }
-    },
     "Использовать" : {
       "localizations" : {
         "en" : {
@@ -3374,45 +2828,12 @@
         }
       }
     },
-    "Использовать память в этом чате" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use memory in this chat"
-          }
-        }
-      }
-    },
-    "История" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History"
-          }
-        }
-      }
-    },
     "История диалога" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversation history"
-          }
-        }
-      }
-    },
-    "История чатов останется. Это действие нельзя отменить." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The chat history will remain. This action cannot be undone."
           }
         }
       }
@@ -3457,17 +2878,6 @@
         }
       }
     },
-    "Источников" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sources"
-          }
-        }
-      }
-    },
     "итоговое число %lld" : {
       "localizations" : {
         "en" : {
@@ -3488,34 +2898,12 @@
         }
       }
     },
-    "Ищу в прошлых чатах" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching past chats"
-          }
-        }
-      }
-    },
     "Ищу в файлах" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching files"
-          }
-        }
-      }
-    },
-    "Ищу навык" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching for a skill"
           }
         }
       }
@@ -3546,17 +2934,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every successful answer and extracted fact stays on device together with its embeddings. They never enter the prompt: the archive is opened by the search tool when the model calls it."
-          }
-        }
-      }
-    },
-    "Каждый успешный ответ сохраняется как локальный фрагмент диалога без вызова LLM. По нему можно найти даже одну короткую сессию." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each successful response is saved as a local chat excerpt without calling the LLM. It lets you find even a short session."
           }
         }
       }
@@ -3701,28 +3078,6 @@
         }
       }
     },
-    "Кэш-лимит" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cache limit"
-          }
-        }
-      }
-    },
-    "Лимит MLX" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MLX limit"
-          }
-        }
-      }
-    },
     "Лимит активных" : {
       "localizations" : {
         "en" : {
@@ -3783,34 +3138,12 @@
         }
       }
     },
-    "Локальная память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local memory"
-          }
-        }
-      }
-    },
     "Локальный архив" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Local archive"
-          }
-        }
-      }
-    },
-    "Локальный переключатель не меняет глобальную настройку и не удаляет уже сохранённое." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The local toggle does not change the global setting and does not delete existing memories."
           }
         }
       }
@@ -3991,17 +3324,6 @@
         }
       }
     },
-    "Модель загружается. Чат не блокируется: до готовности работает резервный поиск." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model is loading. Chat stays available: fallback search works until it is ready."
-          }
-        }
-      }
-    },
     "Модель загружается. Чат не блокируется: текст уже сохраняется." : {
       "localizations" : {
         "en" : {
@@ -4132,17 +3454,6 @@
         }
       }
     },
-    "Нагрев" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heat"
-          }
-        }
-      }
-    },
     "Например: отвечай кратко, дружелюбно и только по-русски." : {
       "localizations" : {
         "en" : {
@@ -4163,34 +3474,12 @@
         }
       }
     },
-    "Нашёл %lld воспоминаний. Подтвердите удаление." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Found %lld memories. Confirm deletion."
-          }
-        }
-      }
-    },
     "Не выполнено" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not passed"
-          }
-        }
-      }
-    },
-    "Не загружен" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not loaded"
           }
         }
       }
@@ -4485,34 +3774,12 @@
         }
       }
     },
-    "нет сохранённого чата" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no saved chat"
-          }
-        }
-      }
-    },
     "Ничего не найдено" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing found"
-          }
-        }
-      }
-    },
-    "Ничего не нашёл по этому запросу." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I found nothing for this query."
           }
         }
       }
@@ -4577,17 +3844,6 @@
         }
       }
     },
-    "Область действия" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scope"
-          }
-        }
-      }
-    },
     "один из вариантов: %@" : {
       "localizations" : {
         "en" : {
@@ -4648,17 +3904,6 @@
         }
       }
     },
-    "Окно %lldK" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldK window"
-          }
-        }
-      }
-    },
     "Окно контекста" : {
       "localizations" : {
         "en" : {
@@ -4679,34 +3924,12 @@
         }
       }
     },
-    "Опишите длину и структуру: списки, таблицы, без вступлений." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Describe the length and structure: lists, tables, no introductions."
-          }
-        }
-      }
-    },
     "Орфография" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spelling"
-          }
-        }
-      }
-    },
-    "Остальное окно делят системный промпт и история. Лимит вывода не больше окна минус %@ токенов." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The system prompt and history share the rest of the window. The output limit is at most the window minus %@ tokens."
           }
         }
       }
@@ -5001,17 +4224,6 @@
         }
       }
     },
-    "Оценка по истории диалога" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated from chat history"
-          }
-        }
-      }
-    },
     "Очистить" : {
       "localizations" : {
         "en" : {
@@ -5038,17 +4250,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear all memory?"
-          }
-        }
-      }
-    },
-    "Очистить поиск" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear search"
           }
         }
       }
@@ -5109,50 +4310,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MLX memory"
-          }
-        }
-      }
-    },
-    "Память в этом чате" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory in this chat"
-          }
-        }
-      }
-    },
-    "Память выключена в этом чате." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory is disabled in this chat."
-          }
-        }
-      }
-    },
-    "Память выключена или текст не подходит для сохранения." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory is disabled or the text is not suitable for saving."
-          }
-        }
-      }
-    },
-    "Память выключена. Чаты работают как раньше, а база не создаёт новых воспоминаний." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory is turned off. Chats work as before, but the database does not create new memories."
           }
         }
       }
@@ -5317,17 +4474,6 @@
         }
       }
     },
-    "Пик MLX" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MLX peak"
-          }
-        }
-      }
-    },
     "По заданиям" : {
       "localizations" : {
         "en" : {
@@ -5434,17 +4580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share results"
-          }
-        }
-      }
-    },
-    "Подтвердите полную очистку памяти." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirm clearing all memory."
           }
         }
       }
@@ -5649,17 +4784,6 @@
         }
       }
     },
-    "Политика" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Policy"
-          }
-        }
-      }
-    },
     "Понимает изображения, документы и видео" : {
       "localizations" : {
         "en" : {
@@ -5676,17 +4800,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try another query."
-          }
-        }
-      }
-    },
-    "После ответа LAM один раз просит модель выделить устойчивые факты. Чувствительные данные отбрасываются." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After the response, LAM asks the model once to extract durable facts. Sensitive data is discarded."
           }
         }
       }
@@ -5781,17 +4894,6 @@
         }
       }
     },
-    "Предлагаю изменить память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proposing a memory change"
-          }
-        }
-      }
-    },
     "Предыдущие 7 дней" : {
       "localizations" : {
         "en" : {
@@ -5808,17 +4910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous 30 days"
-          }
-        }
-      }
-    },
-    "При окне %lldK доступно от 128 до %@ токенов." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At the %lldK window, between 128 and %@ tokens are available."
           }
         }
       }
@@ -6083,17 +5174,6 @@
         }
       }
     },
-    "Пул MLX" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MLX pool"
-          }
-        }
-      }
-    },
     "пусто" : {
       "localizations" : {
         "en" : {
@@ -6134,17 +5214,6 @@
         }
       }
     },
-    "Размерность" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimension"
-          }
-        }
-      }
-    },
     "Размышления" : {
       "localizations" : {
         "en" : {
@@ -6171,17 +5240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent mode"
-          }
-        }
-      }
-    },
-    "Резервный NaturalLanguage" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NaturalLanguage fallback"
           }
         }
       }
@@ -6246,17 +5304,6 @@
         }
       }
     },
-    "Роль" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Role"
-          }
-        }
-      }
-    },
     "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений." : {
       "localizations" : {
         "en" : {
@@ -6293,17 +5340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "with TTFT"
-          }
-        }
-      }
-    },
-    "С запуска" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Since launch"
           }
         }
       }
@@ -6408,17 +5444,6 @@
         }
       }
     },
-    "Семантический поиск" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Semantic search"
-          }
-        }
-      }
-    },
     "Семейства" : {
       "localizations" : {
         "en" : {
@@ -6509,17 +5534,6 @@
         }
       }
     },
-    "Система" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
-          }
-        }
-      }
-    },
     "Системная инструкция" : {
       "localizations" : {
         "en" : {
@@ -6536,17 +5550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System prompt"
-          }
-        }
-      }
-    },
-    "Скажите, кто отвечает: ассистент, редактор, наставник." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Specify who is responding: assistant, editor, mentor."
           }
         }
       }
@@ -7061,17 +6064,6 @@
         }
       }
     },
-    "Сохранить в память?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save to memory?"
-          }
-        }
-      }
-    },
     "Сохранить изменения" : {
       "localizations" : {
         "en" : {
@@ -7088,17 +6080,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save changes before continuing?"
-          }
-        }
-      }
-    },
-    "Сохранить на устройстве" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save on device"
           }
         }
       }
@@ -7273,17 +6254,6 @@
         }
       }
     },
-    "Текст похож на чувствительные данные." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text looks like sensitive data."
-          }
-        }
-      }
-    },
     "Текст, изображения, видео" : {
       "localizations" : {
         "en" : {
@@ -7400,17 +6370,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tokens and the KV cache are estimated from the model configuration. Speed, answer tokens, and energy come from the engine and the system; without the system counter, battery and thermal state remain."
-          }
-        }
-      }
-    },
-    "Токены контекста и KV-кэш — оценка по конфигурации модели. Сгенерированные токены и скорость приходят от движка. Энергия — системный счётчик Darwin; если он недоступен, остаются батарея и нагрев." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context tokens and KV cache size are estimated from the model configuration. Generated tokens and speed come from the engine. Energy is the Darwin system counter; if unavailable, battery and thermal readings remain."
           }
         }
       }
@@ -7561,17 +6520,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete everything"
-          }
-        }
-      }
-    },
-    "Удалить всю память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete all memory"
           }
         }
       }
@@ -7846,17 +6794,6 @@
         }
       }
     },
-    "Формат" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format"
-          }
-        }
-      }
-    },
     "Формат страницы не поддерживается: %@." : {
       "localizations" : {
         "en" : {
@@ -8047,17 +6984,6 @@
         }
       }
     },
-    "Чувствительные данные" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sensitive data"
-          }
-        }
-      }
-    },
     "Шаги агента появятся здесь" : {
       "localizations" : {
         "en" : {
@@ -8088,17 +7014,6 @@
         }
       }
     },
-    "Экономия энергии включена — скорость может быть ниже." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Energy saving is on — speed may be lower."
-          }
-        }
-      }
-    },
     "Энергия" : {
       "localizations" : {
         "en" : {
@@ -8125,39 +7040,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This frees memory for the benchmark. Chat history is preserved."
-          }
-        }
-      }
-    },
-    "Это чувствительные данные. Подтвердите сохранение на устройстве." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This is sensitive data. Confirm saving it on this device."
-          }
-        }
-      }
-    },
-    "Я пока ничего о вас не помню." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I don’t remember anything about you yet."
-          }
-        }
-      }
-    },
-    "Язык" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language"
           }
         }
       }

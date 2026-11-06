@@ -422,12 +422,4 @@ nonisolated enum SkillCatalog {
         ),
     ]
 
-    static func definition(id: String) -> SkillDefinition? {
-        let cleaned = id.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return nil }
-        return builtIn.first {
-            $0.metadata.id.caseInsensitiveCompare(cleaned) == .orderedSame
-                || $0.metadata.name.caseInsensitiveCompare(cleaned) == .orderedSame
-        }
-    }
 }

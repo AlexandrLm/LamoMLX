@@ -6,7 +6,6 @@ struct MarkdownTable: Equatable, Sendable {
     let rows: [[String]]
 
     var columnCount: Int { header.count }
-    var rowCount: Int { rows.count }
     var isEmpty: Bool { rows.isEmpty }
 
     func alignment(at column: Int) -> MarkdownTableAlignment {

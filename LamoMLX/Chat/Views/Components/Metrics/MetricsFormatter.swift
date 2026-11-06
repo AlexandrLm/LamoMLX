@@ -38,11 +38,6 @@ nonisolated enum MetricsFormatter {
         return min(1, Double(safeValue) / Double(safeLimit))
     }
 
-    static func percent(_ fraction: Double) -> Int {
-        guard fraction.isFinite else { return 0 }
-        return Int((min(max(fraction, 0), 1) * 100).rounded())
-    }
-
     static func estimatedTokens(utf8Bytes: Int) -> Int {
         max(0, utf8Bytes) / bytesPerToken
     }

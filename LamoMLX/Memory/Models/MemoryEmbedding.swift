@@ -36,28 +36,6 @@ nonisolated struct MemoryEmbeddingSpace: Equatable, Sendable {
     }
 }
 
-nonisolated struct MemoryEmbedding: Equatable, Sendable {
-    var memoryID: UUID
-    var space: MemoryEmbeddingSpace
-    var vector: [Float]
-    var createdAt: Date
-    var updatedAt: Date
-
-    init(
-        memoryID: UUID,
-        space: MemoryEmbeddingSpace,
-        vector: [Float],
-        createdAt: Date = Date(),
-        updatedAt: Date = Date()
-    ) {
-        self.memoryID = memoryID
-        self.space = space
-        self.vector = vector
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
-    }
-}
-
 /// One queued extraction or reindex job. The payload is a small JSON object;
 /// the full transcript stays in `conversations.json`.
 nonisolated struct MemoryJob: Identifiable, Equatable, Sendable {

@@ -1,11 +1,10 @@
 import Foundation
 
 /// One row of the project manifest. It deliberately carries no file content:
-/// the prompt gets names, sizes and line counts, nothing else.
+/// the prompt gets names and line counts, nothing else.
 nonisolated struct AgentFileEntry: Identifiable, Equatable, Sendable {
     let path: String
     let lineCount: Int
-    let byteCount: Int
     let kind: MiniAppFile.Kind
     let isEntry: Bool
 
@@ -19,8 +18,6 @@ nonisolated struct AgentFileEntry: Identifiable, Equatable, Sendable {
         if isEntry { parts.append("entry") }
         return parts.joined(separator: " · ")
     }
-
-    var sizeLabel: String { Self.humanSize(byteCount) }
 
     static func humanSize(_ bytes: Int) -> String {
         guard bytes >= 1_024 else { return "\(bytes) B" }

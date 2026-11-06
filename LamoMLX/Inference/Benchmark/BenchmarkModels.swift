@@ -302,7 +302,6 @@ nonisolated struct BenchmarkResult: Identifiable, Sendable {
     var tokensPerSecond: Double { stats.decodeTokensPerSecondMedian }
     var timeToFirstToken: Double { stats.timeToFirstTokenMedian }
     var loadSeconds: Double { stats.loadSeconds }
-    var memoryBytes: Int { stats.peakMemoryBytes }
 
     init(
         id: UUID = UUID(),

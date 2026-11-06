@@ -148,7 +148,6 @@ nonisolated struct AgentWorkspace: Sendable {
             return AgentFileEntry(
                 path: path,
                 lineCount: AgentFileEntry.lineCount(in: content),
-                byteCount: content.utf8.count,
                 kind: AgentFileEntry.kind(for: path),
                 isEntry: path == entryPath)
         }
