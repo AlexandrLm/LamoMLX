@@ -173,12 +173,6 @@ struct ChatInputBar: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if showsAgentModeSwitch {
-                agentModeSwitch
-                    .padding(.horizontal, 12)
-                    .padding(.top, 10)
-            }
-
             if !attachments.isEmpty {
                 attachmentStrip
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -227,41 +221,28 @@ struct ChatInputBar: View {
 
     // MARK: - Agent mode
 
-    /// Compact chat/code switch. The mode is sticky per conversation and is
-    /// only changeable while the model is idle.
-    private var agentModeSwitch: some View {
-        HStack(spacing: 2) {
+    /// Mode picker inside the attachment menu. The mode is sticky per
+    /// conversation and is only changeable while the model is idle.
+    @ViewBuilder
+    private var agentModeMenuItems: some View {
+        Section {
             ForEach(AgentMode.allCases, id: \.self) { mode in
                 Button {
                     onSetAgentMode(mode)
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: symbol(for: mode))
-                            .font(.system(size: 8, weight: .semibold))
-
-                        Text(title(for: mode))
-                            .font(LAMFont.micro(9.5))
+                    HStack {
+                        Label(title(for: mode), systemImage: symbol(for: mode))
+                        Spacer()
+                        if agentMode == mode {
+                            Image(systemName: "checkmark")
+                        }
                     }
-                    .foregroundStyle(
-                        agentMode == mode
-                            ? LAMColor.onSignal : LAMColor.textSecondary)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(
-                        Capsule().fill(
-                            agentMode == mode ? LAMColor.signal : Color.clear))
-                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
                 .disabled(!canChangeAgentMode)
             }
+        } header: {
+            Text(String(localized: "Режим агента"))
         }
-        .padding(2)
-        .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.8)))
-        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        .opacity(canChangeAgentMode ? 1 : 0.55)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Режим агента"))
     }
 
     private func title(for mode: AgentMode) -> String {
@@ -303,34 +284,9 @@ struct ChatInputBar: View {
 
     private var attachButton: some View {
         Group {
-            if allowsVisionAttachments {
+            if allowsVisionAttachments || showsAgentModeSwitch {
                 Menu {
-                    #if os(iOS)
-                        if CameraCapture.isAvailable {
-                            Button {
-                                openCamera()
-                            } label: {
-                                Label(
-                                    String(localized: "Камера"),
-                                    systemImage: "camera")
-                            }
-                            .disabled(!canPickPhoto)
-                        }
-                    #endif
-
-                    Button {
-                        showsPhotoPicker = true
-                    } label: {
-                        Label(String(localized: "Фото"), systemImage: "photo")
-                    }
-                    .disabled(!canPickPhoto)
-
-                    Button {
-                        showsFileImporter = true
-                    } label: {
-                        Label(String(localized: "Файл"), systemImage: "doc")
-                    }
-                    .disabled(!canPickFile)
+                    attachMenuContent
                 } label: {
                     attachIcon
                 }
@@ -347,11 +303,48 @@ struct ChatInputBar: View {
         .buttonStyle(.plain)
         .floatingGlass(in: Circle(), interactive: true)
         .disabled(
-            isGenerating || isProcessingAttachments || !canAttachMoreAttachments)
+            isGenerating || isProcessingAttachments
+                || (!canAttachMoreAttachments && !showsAgentModeSwitch))
         .accessibilityLabel(
             allowsVisionAttachments
                 ? String(localized: "Прикрепить фото или файл")
                 : String(localized: "Прикрепить файл"))
+    }
+
+    @ViewBuilder
+    private var attachMenuContent: some View {
+        if showsAgentModeSwitch {
+            agentModeMenuItems
+        }
+
+        #if os(iOS)
+            if allowsVisionAttachments, CameraCapture.isAvailable {
+                Button {
+                    openCamera()
+                } label: {
+                    Label(
+                        String(localized: "Камера"),
+                        systemImage: "camera")
+                }
+                .disabled(!canPickPhoto)
+            }
+        #endif
+
+        if allowsVisionAttachments {
+            Button {
+                showsPhotoPicker = true
+            } label: {
+                Label(String(localized: "Фото"), systemImage: "photo")
+            }
+            .disabled(!canPickPhoto)
+        }
+
+        Button {
+            showsFileImporter = true
+        } label: {
+            Label(String(localized: "Файл"), systemImage: "doc")
+        }
+        .disabled(!canPickFile)
     }
 
     @ViewBuilder
