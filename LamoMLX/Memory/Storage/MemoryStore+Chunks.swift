@@ -43,7 +43,7 @@ extension MemoryStore {
                     arguments: [chunk.id.uuidString, chunk.text, chunk.normalizedText])
             }
             if !inserted.isEmpty {
-                try Self.pruneChunks(
+                _ = try Self.pruneChunks(
                     db,
                     perConversation: ConversationChunkBuilder.maxChunksPerConversation,
                     totalLimit: ConversationChunkBuilder.maxChunksTotal)

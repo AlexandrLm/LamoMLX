@@ -20,7 +20,7 @@ enum MarkdownTableParser {
         let delimiterLine = trimmed(lines[index + 1])
         guard let parsedAlignments = alignments(delimiterLine) else { return nil }
 
-        var header = cells(headerLine)
+        let header = cells(headerLine)
         guard !header.isEmpty, header.contains(where: { !$0.isEmpty }) else {
             return nil
         }

@@ -56,7 +56,6 @@ extension View {
                 configuration: configuration)
             controller.delegate = context.coordinator
             controller.dismissButtonStyle = .close
-            controller.preferredControlTintColor = UIColor(LAMColor.accent)
             return controller
         }
 

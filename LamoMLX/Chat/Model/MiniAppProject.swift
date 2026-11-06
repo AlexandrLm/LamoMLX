@@ -143,6 +143,9 @@ nonisolated struct MiniAppProject: Codable, Equatable, Sendable {
         return MiniAppProject(files: Array(byPath.values))
     }
 
+    /// Uses the Markdown and document builders, which are main-actor isolated
+    /// like the rest of the parsing layer.
+    @MainActor
     func page() -> String {
         guard let entry = entryHTML else { return "" }
         return MiniAppDocument.page(
@@ -198,6 +201,7 @@ nonisolated struct MiniAppProject: Codable, Equatable, Sendable {
     /// Applies one successful assistant answer. With an existing project only
     /// explicitly path-tagged files are merged. The first answer may also be a
     /// conventional three-block bundle with no paths.
+    @MainActor
     static func updated(
         from message: String,
         existing: MiniAppProject?
