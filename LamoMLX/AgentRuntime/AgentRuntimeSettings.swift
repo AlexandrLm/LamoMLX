@@ -1,8 +1,8 @@
 import Foundation
 
-/// Feature flag for the code runtime. Stage 2 ships it off: chats keep the
-/// existing prompt, tools and project merge. Stage 4 can flip the default after
-/// device testing.
+/// Feature flag for the code runtime. Stage 4 enables it by default; users can
+/// still turn it off in UserDefaults. The explicit composer switch and a saved
+/// per-chat mode keep chat-style answers available.
 nonisolated enum AgentRuntimeSettings {
     static let defaultsKey = "agentRuntime.v1"
 
@@ -11,7 +11,7 @@ nonisolated enum AgentRuntimeSettings {
     }
 
     static func isEnabled(in defaults: UserDefaults) -> Bool {
-        (defaults.object(forKey: defaultsKey) as? Bool) ?? false
+        (defaults.object(forKey: defaultsKey) as? Bool) ?? true
     }
 
     static func setEnabled(

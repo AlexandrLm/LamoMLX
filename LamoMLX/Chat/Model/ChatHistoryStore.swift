@@ -34,6 +34,8 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
     /// Virtual mini-app folder for this chat. Optional so conversations saved
     /// before mini-app projects still decode.
     var miniApp: MiniAppProject? = nil
+    /// Sticky chat/code choice. Optional so old JSON decodes as `.chat`.
+    var agentMode: String? = nil
     /// Optional so files written before versioning still decode.
     var schemaVersion: Int? = 2
 
@@ -44,6 +46,7 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         updatedAt: Date = Date(),
         messages: [StoredChatMessage] = [],
         miniApp: MiniAppProject? = nil,
+        agentMode: String? = nil,
         schemaVersion: Int? = 2
     ) {
         self.id = id
@@ -52,6 +55,7 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         self.updatedAt = updatedAt
         self.messages = messages
         self.miniApp = miniApp
+        self.agentMode = agentMode
         self.schemaVersion = schemaVersion
     }
 

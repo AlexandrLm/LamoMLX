@@ -67,6 +67,16 @@ extension ToolActivity {
             return String(localized: "Смотрю погоду")
         case AgentToolName.searchMemory.rawValue:
             return String(localized: "Ищу в памяти")
+        case AgentFileToolName.listFiles.rawValue:
+            return String(localized: "Смотрю файлы")
+        case AgentFileToolName.readFile.rawValue:
+            return String(localized: "Читаю файл")
+        case AgentFileToolName.searchFiles.rawValue:
+            return String(localized: "Ищу в файлах")
+        case AgentFileToolName.writeFile.rawValue:
+            return String(localized: "Записываю файл")
+        case AgentFileToolName.patchFile.rawValue:
+            return String(localized: "Меняю файл")
         default:
             return String(localized: "Инструмент")
         }
@@ -82,6 +92,16 @@ extension ToolActivity {
             return "cloud.sun"
         case AgentToolName.searchMemory.rawValue:
             return "brain"
+        case AgentFileToolName.listFiles.rawValue:
+            return "folder"
+        case AgentFileToolName.readFile.rawValue:
+            return "doc.text"
+        case AgentFileToolName.searchFiles.rawValue:
+            return "magnifyingglass"
+        case AgentFileToolName.writeFile.rawValue:
+            return "doc.badge.plus"
+        case AgentFileToolName.patchFile.rawValue:
+            return "pencil.line"
         default:
             return "wrench.and.screwdriver"
         }

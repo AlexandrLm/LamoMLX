@@ -1,6 +1,12 @@
 import Foundation
 import Observation
 
+/// One in-memory undo point for the last agent commit. The optional inside the
+/// wrapper distinguishes "the project did not exist yet" from "no undo".
+nonisolated struct AgentProjectUndo: Equatable, Sendable {
+    let project: MiniAppProject?
+}
+
 /// UI layer: owns the transcript, phases and input. All MLX state lives in
 /// `InferenceEngine`, so this class can be previewed with a fake engine.
 ///
@@ -151,7 +157,12 @@ final class ChatModel {
     var agentMode: AgentMode = .chat
     /// Set when a code turn was stopped or partly conflicted.
     var agentRunNotice: AgentRunNotice?
-    /// Feature flag, off by default. Injected in tests; stage 4 owns the UI.
+    /// Line-level summary of the last completed code turn, for the workspace.
+    var agentLastChanges: [AgentFileChange] = []
+    /// Project state before the most recent agent commit. Kept in memory only;
+    /// undo is a single step and does not survive relaunching the app.
+    var agentUndo: AgentProjectUndo?
+    /// Feature flag; enabled by default in stage 4. Injected in tests.
     let agentRuntimeEnabled: Bool
 
     init(

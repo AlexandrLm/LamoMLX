@@ -108,6 +108,9 @@ extension ChatModel {
         currentRunID = runID
         isStopping = false
         agentRunNotice = nil
+        if runtime != nil {
+            agentLastChanges = []
+        }
         lastTurnEnergy = nil
         let energyStart = EnergyProbe.snapshot()
 
@@ -380,10 +383,15 @@ extension ChatModel {
         if let runtime {
             let runResult = runtime.context.result()
             if succeeded {
+                let previousProject = miniAppProject
                 let commit = runResult.committing(into: miniAppProject)
+                agentLastChanges = runResult.changes(conflicts: commit.conflicts)
                 if !runResult.isEmpty {
                     if let project = commit.project {
                         miniAppProject = project
+                        if project != previousProject {
+                            agentUndo = AgentProjectUndo(project: previousProject)
+                        }
                     } else {
                         agentRunNotice = .changesDiscarded
                     }
@@ -391,8 +399,11 @@ extension ChatModel {
                 if !commit.conflicts.isEmpty {
                     agentRunNotice = .conflicts(commit.conflicts)
                 }
-            } else if !runResult.isEmpty {
-                agentRunNotice = .changesDiscarded
+            } else {
+                agentLastChanges = []
+                if !runResult.isEmpty {
+                    agentRunNotice = .changesDiscarded
+                }
             }
         } else if succeeded, let finishedMessage,
             let updated = MiniAppProject.updated(
@@ -401,6 +412,8 @@ extension ChatModel {
             updated != miniAppProject
         {
             miniAppProject = updated
+            agentLastChanges = []
+            agentUndo = nil
             if agentRuntimeEnabled, updated.isRunnable {
                 // The next turn can edit the new project with file tools.
                 agentMode = .code

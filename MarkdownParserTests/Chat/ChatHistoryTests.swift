@@ -62,6 +62,33 @@ struct ChatHistoryTests {
         #expect(loaded.first?.miniApp == project)
     }
 
+    @Test func agentModeRoundTripsAndOlderChatsDecodeAsNil() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let conversation = StoredConversation(
+            title: "Код",
+            agentMode: AgentMode.code.rawValue)
+        let store = ChatHistoryStore(directory: directory)
+        store.save([conversation])
+
+        #expect(store.load().first?.agentMode == AgentMode.code.rawValue)
+        #expect(StoredConversation(title: "Старый").agentMode == nil)
+    }
+
+    @Test func oldConversationWithoutAgentModeDecodes() throws {
+        let json = """
+            [{"id":"00000000-0000-0000-0000-000000000001",
+              "title":"Старый",
+              "createdAt":0,
+              "updatedAt":0,
+              "messages":[]}]
+            """
+        let decoded = try JSONDecoder().decode(
+            [StoredConversation].self, from: Data(json.utf8))
+        #expect(decoded.first?.agentMode == nil)
+    }
+
     @Test func legacyConversationIsImported() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

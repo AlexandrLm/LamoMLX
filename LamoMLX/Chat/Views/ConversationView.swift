@@ -35,8 +35,8 @@ struct ConversationView: View {
     /// Links tapped inside the answer stay in the app, so sources remain easy
     /// to check without losing the conversation.
     @State private var browserDestination: BrowserDestination?
-    /// Direct file inspection and editing for the open mini-app project.
-    @State private var showsMiniAppProject = false
+    /// Files in chat mode and the full agent workspace in code mode.
+    @State private var projectSheet: ProjectSheet?
 
     var body: some View {
         ScrollView {
@@ -151,9 +151,11 @@ struct ConversationView: View {
                 if let project = model.miniAppProject, project.isRunnable {
                     MiniAppProjectBar(
                         project: project,
+                        notice: model.agentRunNotice,
                         onOpenProject: {
                             isInputFocused.wrappedValue = false
-                            showsMiniAppProject = true
+                            projectSheet =
+                                model.agentMode == .code ? .workspace : .files
                         }
                     )
                     .frame(maxWidth: columnWidth)
@@ -164,13 +166,23 @@ struct ConversationView: View {
                 composer
             }
         }
-        .sheet(isPresented: $showsMiniAppProject) {
-            MiniAppProjectFilesView(model: model)
-                #if os(iOS)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(LAMColor.background)
-                #endif
+        .sheet(item: $projectSheet) { sheet in
+            switch sheet {
+            case .files:
+                MiniAppProjectFilesView(model: model)
+                    #if os(iOS)
+                        .presentationDetents([.large])
+                        .presentationDragIndicator(.visible)
+                        .presentationBackground(LAMColor.background)
+                    #endif
+            case .workspace:
+                AgentWorkspaceView(model: model)
+                    #if os(iOS)
+                        .presentationDetents([.large])
+                        .presentationDragIndicator(.visible)
+                        .presentationBackground(LAMColor.background)
+                    #endif
+            }
         }
         .environment(
             \.openURL,
@@ -208,6 +220,10 @@ struct ConversationView: View {
             attachmentNotice: model.attachmentNotice,
             isGenerating: model.isGenerating,
             isStopping: model.isStopping,
+            agentMode: model.agentMode,
+            showsAgentModeSwitch: model.agentRuntimeEnabled,
+            canChangeAgentMode: !model.isGenerating && !model.isBusy,
+            onSetAgentMode: { model.setAgentMode($0) },
             canSend: canSend,
             maxWidth: columnWidth,
             onAddImage: { model.attachImage($0) },
@@ -225,6 +241,13 @@ struct ConversationView: View {
 
     private var hasRunnableMiniApp: Bool {
         model.miniAppProject?.isRunnable == true
+    }
+
+    private enum ProjectSheet: String, Identifiable {
+        case files
+        case workspace
+
+        var id: String { rawValue }
     }
 
     private var canSend: Bool {

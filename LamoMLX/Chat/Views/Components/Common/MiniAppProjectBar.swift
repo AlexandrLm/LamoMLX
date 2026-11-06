@@ -6,6 +6,7 @@ import SwiftUI
 /// mode that is active while this project exists.
 struct MiniAppProjectBar: View {
     let project: MiniAppProject
+    let notice: ChatModel.AgentRunNotice?
     let onOpenProject: () -> Void
 
     @State private var showsPreview = false
@@ -48,6 +49,19 @@ struct MiniAppProjectBar: View {
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+
+                if let notice {
+                    HStack(spacing: 3) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 7))
+
+                        Text(noticeText(notice))
+                            .font(LAMFont.micro(8))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .foregroundStyle(LAMColor.warning)
+                }
             }
 
             Spacer(minLength: 8)
@@ -91,5 +105,18 @@ struct MiniAppProjectBar: View {
         .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
         .accessibilityElement(children: .contain)
         .miniAppPreview(isPresented: $showsPreview, page: previewPage)
+    }
+
+    private func noticeText(_ notice: ChatModel.AgentRunNotice) -> String {
+        switch notice {
+        case .changesDiscarded:
+            return String(localized: "Изменения не применены")
+        case .conflicts(let paths):
+            guard !paths.isEmpty else {
+                return String(localized: "Конфликт")
+            }
+            return String(localized: "Файл изменён вручную")
+                + ": " + paths.joined(separator: ", ")
+        }
     }
 }

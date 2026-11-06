@@ -35,6 +35,8 @@ extension ChatModel {
         miniAppProject = nil
         agentMode = .chat
         agentRunNotice = nil
+        agentLastChanges = []
+        agentUndo = nil
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
 
@@ -102,8 +104,10 @@ extension ChatModel {
         currentConversationID = id
         messages = restored
         miniAppProject = stored.miniApp
-        agentMode = .chat
+        agentMode = stored.agentMode.flatMap(AgentMode.init(rawValue:)) ?? .chat
         agentRunNotice = nil
+        agentLastChanges = []
+        agentUndo = nil
         sessionDirty = false
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
@@ -112,6 +116,17 @@ extension ChatModel {
         pendingAttachments = []
         dismissAttachmentNotice()
         draft = ""
+    }
+
+    /// Changes the sticky runtime mode from the composer. Only an idle chat
+    /// may switch; the choice is saved with the current conversation and the
+    /// first message of a new chat picks it up through `persistConversation`.
+    func setAgentMode(_ mode: AgentMode) {
+        guard !isGenerating, !isBusy, agentMode != mode else { return }
+        agentMode = mode
+        agentRunNotice = nil
+        agentLastChanges = []
+        persistConversation()
     }
 
     /// Keeps both the draft and a queued prompt when the composer already has
@@ -142,6 +157,8 @@ extension ChatModel {
             miniAppProject = nil
             agentMode = .chat
             agentRunNotice = nil
+            agentLastChanges = []
+            agentUndo = nil
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil
             pendingPrompt = nil
@@ -198,9 +215,11 @@ extension ChatModel {
             // the current chat to the top of the sidebar.
             guard conversations[index].messages != stored
                 || conversations[index].miniApp != miniAppProject
+                || conversations[index].agentMode != agentMode.rawValue
             else { return }
             conversations[index].messages = stored
             conversations[index].miniApp = miniAppProject
+            conversations[index].agentMode = agentMode.rawValue
             conversations[index].updatedAt = now
         } else {
             let id = UUID()
@@ -219,7 +238,8 @@ extension ChatModel {
                     createdAt: now,
                     updatedAt: now,
                     messages: stored,
-                    miniApp: miniAppProject
+                    miniApp: miniAppProject,
+                    agentMode: agentMode.rawValue
                 )
             )
         }

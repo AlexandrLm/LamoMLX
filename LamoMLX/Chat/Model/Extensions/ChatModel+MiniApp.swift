@@ -13,4 +13,15 @@ extension ChatModel {
         miniAppProject = project.merging([updatedFile])
         persistConversation()
     }
+
+    /// Restores the project as it was before the most recent successful agent
+    /// commit. The snapshot is one step and lives only in memory.
+    func undoAgentChanges() {
+        guard let undo = agentUndo, !isGenerating, !isBusy else { return }
+        miniAppProject = undo.project
+        agentUndo = nil
+        agentLastChanges = []
+        agentRunNotice = nil
+        persistConversation()
+    }
 }

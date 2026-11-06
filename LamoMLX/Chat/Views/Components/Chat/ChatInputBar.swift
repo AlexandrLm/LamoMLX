@@ -22,6 +22,10 @@ struct ChatInputBar: View {
     let attachmentNotice: String?
     let isGenerating: Bool
     let isStopping: Bool
+    let agentMode: AgentMode
+    let showsAgentModeSwitch: Bool
+    let canChangeAgentMode: Bool
+    let onSetAgentMode: (AgentMode) -> Void
     let canSend: Bool
     let maxWidth: CGFloat
     let onAddImage: (Data) -> Void
@@ -169,6 +173,12 @@ struct ChatInputBar: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if showsAgentModeSwitch {
+                agentModeSwitch
+                    .padding(.horizontal, 12)
+                    .padding(.top, 10)
+            }
+
             if !attachments.isEmpty {
                 attachmentStrip
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -213,6 +223,59 @@ struct ChatInputBar: View {
         )
         .contentShape(fieldShape)
         .onTapGesture { isFocused = true }
+    }
+
+    // MARK: - Agent mode
+
+    /// Compact chat/code switch. The mode is sticky per conversation and is
+    /// only changeable while the model is idle.
+    private var agentModeSwitch: some View {
+        HStack(spacing: 2) {
+            ForEach(AgentMode.allCases, id: \.self) { mode in
+                Button {
+                    onSetAgentMode(mode)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: symbol(for: mode))
+                            .font(.system(size: 8, weight: .semibold))
+
+                        Text(title(for: mode))
+                            .font(LAMFont.micro(9.5))
+                    }
+                    .foregroundStyle(
+                        agentMode == mode
+                            ? LAMColor.onSignal : LAMColor.textSecondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(
+                        Capsule().fill(
+                            agentMode == mode ? LAMColor.signal : Color.clear))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canChangeAgentMode)
+            }
+        }
+        .padding(2)
+        .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.8)))
+        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .opacity(canChangeAgentMode ? 1 : 0.55)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(String(localized: "Режим агента"))
+    }
+
+    private func title(for mode: AgentMode) -> String {
+        switch mode {
+        case .chat: return String(localized: "Чат")
+        case .code: return String(localized: "Агент")
+        }
+    }
+
+    private func symbol(for mode: AgentMode) -> String {
+        switch mode {
+        case .chat: return "bubble.left"
+        case .code: return "chevron.left.forwardslash.chevron.right"
+        }
     }
 
     // MARK: - Attachments

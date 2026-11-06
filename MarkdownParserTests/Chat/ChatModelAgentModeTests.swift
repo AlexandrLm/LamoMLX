@@ -106,6 +106,68 @@ struct ChatModelAgentModeTests {
             model.miniAppProject?.file(named: "index.html")?.content
                 == "<h1>entry</h1>")
         #expect(model.agentRunNotice == nil)
+        #expect(model.agentLastChanges.map(\.path) == ["app.js"])
+        #expect(model.agentLastChanges.first?.status == .modified)
+        #expect(model.agentLastChanges.first?.addedLines == 1)
+        #expect(model.agentLastChanges.first?.removedLines == 1)
+
+        #expect(model.agentUndo?.project == project)
+        model.undoAgentChanges()
+        #expect(model.miniAppProject == project)
+        #expect(model.agentLastChanges.isEmpty)
+        #expect(model.agentUndo == nil)
+    }
+
+    @Test func undoRemovesAProjectCreatedByTheAgent() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let engine = CodeWritingEngine(answer: "Done.") { runtime in
+            _ = try? runtime.context.write(
+                "index.html", content: "<h1>new</h1>")
+        }
+        let model = ChatModel(
+            engine: engine,
+            historyStore: ChatHistoryStore(directory: directory),
+            agentRuntimeEnabled: true)
+        model.phase = .ready
+        model.agentMode = .code
+        model.draft = "Create an app"
+        model.send()
+        await model.generationTask?.value
+
+        #expect(model.miniAppProject?.isRunnable == true)
+        #expect(model.agentUndo?.project == nil)
+
+        model.undoAgentChanges()
+        #expect(model.miniAppProject == nil)
+        #expect(model.agentUndo == nil)
+    }
+
+    @Test func theSelectedModeIsSavedWithTheChat() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let model = ChatModel(
+            engine: RecordingEngine(answer: "Hello."),
+            historyStore: store,
+            agentRuntimeEnabled: false)
+        model.phase = .ready
+        model.draft = "Hi"
+        model.send()
+        await model.generationTask?.value
+
+        let id = try #require(model.currentConversationID)
+        model.setAgentMode(.code)
+        #expect(store.load().first?.agentMode == AgentMode.code.rawValue)
+
+        let reopened = ChatModel(
+            engine: RecordingEngine(answer: "Hello."),
+            historyStore: store,
+            agentRuntimeEnabled: false)
+        await reopened.openConversation(id)
+        #expect(reopened.agentMode == .code)
     }
 
     @Test func manualEditsMakeConflictsAndSurvive() async throws {
@@ -151,6 +213,8 @@ struct ChatModelAgentModeTests {
             model.miniAppProject?.file(named: "index.html")?.content
                 == "<h1>entry</h1>")
         #expect(model.agentRunNotice == .conflicts(["app.js"]))
+        #expect(model.agentLastChanges.map(\.path) == ["app.js"])
+        #expect(model.agentLastChanges.first?.status == .conflict)
     }
 
     @Test func aStoppedCodeTurnDiscardsStaging() async throws {
@@ -180,6 +244,7 @@ struct ChatModelAgentModeTests {
 
         #expect(model.miniAppProject == project)
         #expect(model.agentRunNotice == .changesDiscarded)
+        #expect(model.agentLastChanges.isEmpty)
     }
 
     // MARK: - Helpers
