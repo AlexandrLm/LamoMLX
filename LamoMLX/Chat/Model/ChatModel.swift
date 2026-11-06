@@ -305,36 +305,60 @@ final class ChatModel {
 
     // MARK: - Attachments
 
-    /// Adds a photo from the system picker. The caller only offers the button
-    /// for a variant that accepts images.
+    /// Adds a photo from the system picker. Vision variants keep the pixels;
+    /// text variants run the system OCR and attach the recognized text.
     func attachImage(_ data: Data) {
-        guard variant.supportsImages else {
-            showAttachmentNotice(
-                ChatAttachmentError.visionRequired(
-                    String(localized: "Изображение")
-                ).localizedDescription)
-            return
-        }
+        guard !isProcessingAttachments else { return }
         guard canAttachMoreAttachments else {
             showAttachmentNotice(Self.attachmentCountMessage)
             return
         }
-        guard canAttachMoreImages else {
-            showAttachmentNotice(Self.visionImageCountMessage)
+
+        if variant.supportsImages {
+            guard canAttachMoreImages else {
+                showAttachmentNotice(Self.visionImageCountMessage)
+                return
+            }
+            guard let image = ChatImage.prepare(data) else {
+                showAttachmentNotice(
+                    ChatAttachmentError.unreadable(
+                        String(localized: "Изображение")
+                    ).localizedDescription)
+                return
+            }
+            pendingAttachments.append(.image(image))
+            clearAttachmentNotice()
             return
         }
-        guard let image = ChatImage.prepare(data) else {
-            showAttachmentNotice(
-                ChatAttachmentError.unreadable(String(localized: "Изображение"))
-                    .localizedDescription)
-            return
+
+        let conversationID = currentConversationID
+        let textLimit = remainingAttachmentTextCharacters
+        isProcessingAttachments = true
+        Task {
+            defer { isProcessingAttachments = false }
+            do {
+                let attachment = try await ChatAttachmentProcessor.prepareImage(
+                    data: data,
+                    name: String(localized: "Изображение"),
+                    allowsVision: false,
+                    textCharacterLimit: textLimit,
+                    imageSlots: 0)
+                guard currentConversationID == conversationID else { return }
+                guard canAttachMoreAttachments else {
+                    showAttachmentNotice(Self.attachmentCountMessage)
+                    return
+                }
+                pendingAttachments.append(attachment)
+                clearAttachmentNotice()
+            } catch {
+                showAttachmentNotice(error.localizedDescription)
+            }
         }
-        pendingAttachments.append(.image(image))
-        clearAttachmentNotice()
     }
 
-    /// Reads picked files off the main actor. PDFs can take a moment to render,
-    /// so the composer shows a progress state while this runs.
+    /// Reads picked files off the main actor. PDFs can take a moment to render
+    /// and scanned pages are OCR'd, so the composer shows a progress state
+    /// while this runs.
     func attachFiles(_ urls: [URL]) {
         guard !urls.isEmpty, !isProcessingAttachments else { return }
         isProcessingAttachments = true
@@ -359,8 +383,6 @@ final class ChatModel {
                         textCharacterLimit: remainingAttachmentTextCharacters,
                         imageSlots: remainingVisionImageSlots)
                     guard currentConversationID == conversationID else { return }
-                    guard variant.supportsImages || attachment.kind == .text
-                    else { continue }
                     pendingAttachments.append(attachment)
                     clearAttachmentNotice()
                 } catch {

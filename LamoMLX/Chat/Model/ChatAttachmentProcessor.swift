@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import PDFKit
 import UniformTypeIdentifiers
@@ -10,23 +11,19 @@ import UniformTypeIdentifiers
 
 nonisolated enum ChatAttachmentError: LocalizedError {
     case unsupportedFormat(String)
-    case visionRequired(String)
     case tooLarge(name: String, limit: Int)
     case unreadable(String)
     case empty(String)
     case locked(String)
     case textBudgetExhausted
     case visionSlotsExhausted
+    case noRecognizedText(String)
 
     var errorDescription: String? {
         switch self {
         case .unsupportedFormat(let name):
             return String(
                 localized: "Формат файла «\(name)» не поддерживается.")
-        case .visionRequired(let kind):
-            return String(
-                localized: "\(kind) можно приложить только к модели, которая понимает изображения."
-            )
         case .tooLarge(let name, let limit):
             let size = ByteCountFormatter.string(
                 fromByteCount: Int64(limit), countStyle: .file)
@@ -46,6 +43,9 @@ nonisolated enum ChatAttachmentError: LocalizedError {
             return String(
                 localized:
                     "Лимит изображений и страниц PDF для сообщения исчерпан.")
+        case .noRecognizedText(let name):
+            return String(
+                localized: "В «\(name)» не удалось распознать текст.")
         }
     }
 }
@@ -59,6 +59,7 @@ nonisolated enum ChatAttachmentProcessor {
     private static let maxScannedPages = 40
     private static let pageTextThreshold = 24
     private static let pdfRenderPixelSize = 1_280
+    private static let ocrPagePixelSize = 2_000
 
     static func prepare(
         url: URL,
@@ -80,13 +81,6 @@ nonisolated enum ChatAttachmentProcessor {
         guard let kind = ChatAttachmentSupport.kind(for: url) else {
             throw ChatAttachmentError.unsupportedFormat(url.lastPathComponent)
         }
-        guard kind == .text || allowsVision else {
-            throw ChatAttachmentError.visionRequired(
-                kind == .document ? "PDF" : String(localized: "Изображение"))
-        }
-        if kind == .image, imageSlots <= 0 {
-            throw ChatAttachmentError.visionSlotsExhausted
-        }
 
         let byteCount = values?.fileSize ?? 0
         let limit = ChatAttachmentSupport.byteLimit(for: kind)
@@ -102,12 +96,18 @@ nonisolated enum ChatAttachmentProcessor {
                 byteCount: byteCount,
                 characterLimit: textCharacterLimit)
         case .image:
-            return try prepareImage(url: url, byteCount: byteCount)
+            return try await prepareImage(
+                data: Data(contentsOf: url, options: .mappedIfSafe),
+                name: url.lastPathComponent,
+                allowsVision: allowsVision,
+                textCharacterLimit: textCharacterLimit,
+                imageSlots: imageSlots)
         case .document:
             return try prepareDocument(
                 url: url,
                 byteCount: byteCount,
                 characterLimit: textCharacterLimit,
+                allowsVision: allowsVision,
                 imageSlots: imageSlots)
         }
     }
@@ -186,24 +186,58 @@ nonisolated enum ChatAttachmentProcessor {
 
     // MARK: - Photos
 
-    private static func prepareImage(
-        url: URL,
-        byteCount: Int
-    ) throws -> ChatAttachment {
-        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+    /// Used by the file picker, the photo picker and the camera. With a vision
+    /// model the photo stays an image; with a text model it becomes OCR text.
+    static func prepareImage(
+        data: Data,
+        name: String,
+        allowsVision: Bool,
+        textCharacterLimit: Int,
+        imageSlots: Int
+    ) async throws -> ChatAttachment {
         let limit = ChatAttachmentSupport.maxImageBytes
         guard data.count <= limit else {
-            throw ChatAttachmentError.tooLarge(
-                name: url.lastPathComponent, limit: limit)
+            throw ChatAttachmentError.tooLarge(name: name, limit: limit)
         }
-        guard let image = ChatImage.prepare(data) else {
-            throw ChatAttachmentError.unreadable(url.lastPathComponent)
+
+        if allowsVision {
+            guard imageSlots > 0 else {
+                throw ChatAttachmentError.visionSlotsExhausted
+            }
+            guard let image = ChatImage.prepare(data) else {
+                throw ChatAttachmentError.unreadable(name)
+            }
+            return ChatAttachment(
+                kind: .image,
+                name: name,
+                byteCount: data.count,
+                images: [image])
+        }
+
+        guard textCharacterLimit >= ChatAttachmentSupport.minimumTextCharacters
+        else {
+            throw ChatAttachmentError.textBudgetExhausted
+        }
+        guard let image = ChatImage.cgImage(from: data) else {
+            throw ChatAttachmentError.unreadable(name)
+        }
+        guard let recognized = ChatTextRecognizer.recognizeText(in: image) else {
+            throw ChatAttachmentError.noRecognizedText(name)
+        }
+
+        let clipped = String(recognized.prefix(textCharacterLimit))
+        let truncated = clipped.count < recognized.count
+        var text = clipped
+        if truncated {
+            text +=
+                "\n\n[Текст распознан частично: показано \(clipped.count) из \(recognized.count) символов.]"
         }
         return ChatAttachment(
             kind: .image,
-            name: url.lastPathComponent,
-            byteCount: byteCount > 0 ? byteCount : data.count,
-            images: [image])
+            name: name,
+            byteCount: data.count,
+            text: text,
+            isTruncated: truncated)
     }
 
     // MARK: - PDF
@@ -212,6 +246,7 @@ nonisolated enum ChatAttachmentProcessor {
         url: URL,
         byteCount: Int,
         characterLimit: Int,
+        allowsVision: Bool,
         imageSlots: Int
     ) throws -> ChatAttachment {
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
@@ -232,7 +267,7 @@ nonisolated enum ChatAttachmentProcessor {
         }
 
         let textLimit = max(0, characterLimit)
-        let imageLimit = max(0, imageSlots)
+        let imageLimit = allowsVision ? max(0, imageSlots) : 0
         var blocks: [String] = []
         var images: [ChatImage] = []
         var used = 0
@@ -254,36 +289,55 @@ nonisolated enum ChatAttachmentProcessor {
             if !pageText.isEmpty { sawText = true }
 
             if pageText.count >= pageTextThreshold, hasTextBudget {
-                let header = "\n--- страница \(index + 1) ---\n"
-                let available = textLimit - used - header.count
-                if available <= 32 {
-                    truncated = true
-                } else if pageText.count <= available {
-                    blocks.append(header + pageText)
-                    used += header.count + pageText.count
+                appendPageText(
+                    pageText,
+                    pageNumber: index + 1,
+                    ocr: false,
+                    textLimit: textLimit,
+                    used: &used,
+                    blocks: &blocks,
+                    truncated: &truncated)
+            } else if allowsVision {
+                if hasImageBudget, let image = render(page: page) {
+                    images.append(image)
+                } else if !pageText.isEmpty, hasTextBudget {
+                    // A short text layer still carries a heading or a label;
+                    // keep it instead of dropping the page when image slots
+                    // are full.
+                    appendPageText(
+                        pageText,
+                        pageNumber: index + 1,
+                        ocr: false,
+                        textLimit: textLimit,
+                        used: &used,
+                        blocks: &blocks,
+                        truncated: &truncated)
                 } else {
-                    blocks.append(
-                        header + String(pageText.prefix(available))
-                            + "\n[Страница обрезана]")
-                    used = textLimit
                     truncated = true
                 }
-            } else if pageText.count < pageTextThreshold, hasImageBudget,
-                let image = render(page: page)
+            } else if hasTextBudget,
+                let image = renderImage(
+                    page: page, maxPixelSize: ocrPagePixelSize),
+                let recognized = ChatTextRecognizer.recognizeText(in: image)
             {
-                images.append(image)
+                sawText = true
+                appendPageText(
+                    recognized,
+                    pageNumber: index + 1,
+                    ocr: true,
+                    textLimit: textLimit,
+                    used: &used,
+                    blocks: &blocks,
+                    truncated: &truncated)
             } else if !pageText.isEmpty, hasTextBudget {
-                // A short text layer still carries a heading or a label; keep
-                // it instead of dropping the page when image slots are full.
-                let header = "\n--- страница \(index + 1) ---\n"
-                let available = textLimit - used - header.count
-                if available > 32 {
-                    let slice = String(pageText.prefix(available))
-                    blocks.append(header + slice)
-                    used += header.count + slice.count
-                } else {
-                    truncated = true
-                }
+                appendPageText(
+                    pageText,
+                    pageNumber: index + 1,
+                    ocr: false,
+                    textLimit: textLimit,
+                    used: &used,
+                    blocks: &blocks,
+                    truncated: &truncated)
             } else {
                 truncated = true
             }
@@ -293,8 +347,10 @@ nonisolated enum ChatAttachmentProcessor {
         let text = blocks.joined()
         guard !text.isEmpty || !images.isEmpty else {
             if sawText { throw ChatAttachmentError.textBudgetExhausted }
-            if imageSlots <= 0 { throw ChatAttachmentError.visionSlotsExhausted }
-            throw ChatAttachmentError.empty(url.lastPathComponent)
+            if allowsVision, imageSlots <= 0 {
+                throw ChatAttachmentError.visionSlotsExhausted
+            }
+            throw ChatAttachmentError.noRecognizedText(url.lastPathComponent)
         }
 
         return ChatAttachment(
@@ -307,29 +363,67 @@ nonisolated enum ChatAttachmentProcessor {
             isTruncated: truncated)
     }
 
+    /// Appends one page with the same header and clipping rules for both the
+    /// PDF text layer and OCR text.
+    private static func appendPageText(
+        _ pageText: String,
+        pageNumber: Int,
+        ocr: Bool,
+        textLimit: Int,
+        used: inout Int,
+        blocks: inout [String],
+        truncated: inout Bool
+    ) {
+        let header =
+            "\n--- страница \(pageNumber)\(ocr ? " (OCR)" : "") ---\n"
+        let available = textLimit - used - header.count
+        if available <= 32 {
+            truncated = true
+            return
+        }
+        if pageText.count <= available {
+            blocks.append(header + pageText)
+            used += header.count + pageText.count
+        } else {
+            blocks.append(
+                header + String(pageText.prefix(available))
+                    + "\n[Страница обрезана]")
+            used = textLimit
+            truncated = true
+        }
+    }
+
     /// PDFKit handles page rotation and crop boxes, so the rendered image has
-    /// the same orientation the reader sees. `ChatImage` downsizes and encodes
-    /// the bitmap as JPEG.
-    private static func render(page: PDFPage) -> ChatImage? {
+    /// the same orientation the reader sees.
+    private static func renderImage(
+        page: PDFPage,
+        maxPixelSize: Int
+    ) -> CGImage? {
         let bounds = page.bounds(for: .cropBox)
         let longest = max(bounds.width, bounds.height)
         guard longest > 0 else { return nil }
 
-        let scale = min(2, CGFloat(pdfRenderPixelSize) / longest)
+        let scale = min(2, CGFloat(maxPixelSize) / longest)
         let size = CGSize(
             width: max(1, bounds.width * scale),
             height: max(1, bounds.height * scale))
         let thumbnail = page.thumbnail(of: size, for: .cropBox)
 
         #if os(iOS)
-            guard let cgImage = thumbnail.cgImage else { return nil }
+            return thumbnail.cgImage
         #elseif os(macOS)
-            guard
-                let cgImage = thumbnail.cgImage(
-                    forProposedRect: nil, context: nil, hints: nil)
-            else { return nil }
+            return thumbnail.cgImage(
+                forProposedRect: nil, context: nil, hints: nil)
         #endif
+    }
 
-        return ChatImage.prepare(cgImage, maxPixelSize: pdfRenderPixelSize)
+    /// `ChatImage` downsizes and encodes the bitmap as JPEG for the model and
+    /// the chat history.
+    private static func render(page: PDFPage) -> ChatImage? {
+        guard
+            let image = renderImage(
+                page: page, maxPixelSize: pdfRenderPixelSize)
+        else { return nil }
+        return ChatImage.prepare(image, maxPixelSize: pdfRenderPixelSize)
     }
 }

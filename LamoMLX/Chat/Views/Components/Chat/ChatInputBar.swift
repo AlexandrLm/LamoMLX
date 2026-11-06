@@ -14,7 +14,7 @@ struct ChatInputBar: View {
     @Binding var draft: String
     @FocusState.Binding var isFocused: Bool
     let attachments: [ChatAttachment]
-    /// VL-модели принимают фото и PDF; текстовые — только файлы с текстом.
+    /// VL-модели отправляют фото в энкодер; текстовые читают их через OCR.
     let allowsVisionAttachments: Bool
     let canAttachMoreAttachments: Bool
     let canAttachMoreImages: Bool
@@ -46,9 +46,7 @@ struct ChatInputBar: View {
     }
 
     private var placeholder: String {
-        allowsVisionAttachments
-            ? String(localized: "Сообщение, файл или изображение")
-            : String(localized: "Сообщение или файл")
+        String(localized: "Сообщение, файл или изображение")
     }
 
     private var isActive: Bool { isGenerating || canSend }
@@ -58,20 +56,23 @@ struct ChatInputBar: View {
     }
 
     private var photoSelectionLimit: Int {
-        max(
-            1,
-            min(
-                ChatAttachmentSupport.maxAttachments - attachments.count,
-                ChatAttachmentSupport.maxVisionImages - visionImageCount))
+        let attachmentRoom =
+            ChatAttachmentSupport.maxAttachments - attachments.count
+        // OCR processes one photo at a time, so a text-only model picks one.
+        let imageRoom =
+            allowsVisionAttachments
+            ? ChatAttachmentSupport.maxVisionImages - visionImageCount
+            : 1
+        return max(1, min(attachmentRoom, imageRoom))
     }
 
     private var allowedContentTypes: [UTType] {
-        ChatAttachmentSupport.contentTypes(
-            allowsVision: allowsVisionAttachments)
+        ChatAttachmentSupport.contentTypes()
     }
 
     private var canPickPhoto: Bool {
-        canAttachMoreAttachments && canAttachMoreImages && !isGenerating
+        guard canAttachMoreAttachments, !isGenerating else { return false }
+        return !allowsVisionAttachments || canAttachMoreImages
     }
 
     private var canPickFile: Bool {
@@ -239,37 +240,23 @@ struct ChatInputBar: View {
     // MARK: - Buttons
 
     private var attachButton: some View {
-        Group {
-            if allowsVisionAttachments {
-                Menu {
-                    attachMenuContent
-                } label: {
-                    attachIcon
-                }
-                .menuIndicator(.hidden)
-            } else {
-                Button {
-                    showsFileImporter = true
-                } label: {
-                    attachIcon
-                }
-                .disabled(!canPickFile)
-            }
+        Menu {
+            attachMenuContent
+        } label: {
+            attachIcon
         }
+        .menuIndicator(.hidden)
         .buttonStyle(.plain)
         .floatingGlass(in: Circle(), interactive: true)
         .disabled(
             isGenerating || isProcessingAttachments || !canAttachMoreAttachments)
-        .accessibilityLabel(
-            allowsVisionAttachments
-                ? String(localized: "Прикрепить фото или файл")
-                : String(localized: "Прикрепить файл"))
+        .accessibilityLabel(String(localized: "Прикрепить фото или файл"))
     }
 
     @ViewBuilder
     private var attachMenuContent: some View {
         #if os(iOS)
-            if allowsVisionAttachments, CameraCapture.isAvailable {
+            if CameraCapture.isAvailable {
                 Button {
                     openCamera()
                 } label: {
@@ -281,14 +268,12 @@ struct ChatInputBar: View {
             }
         #endif
 
-        if allowsVisionAttachments {
-            Button {
-                showsPhotoPicker = true
-            } label: {
-                Label(String(localized: "Фото"), systemImage: "photo")
-            }
-            .disabled(!canPickPhoto)
+        Button {
+            showsPhotoPicker = true
+        } label: {
+            Label(String(localized: "Фото"), systemImage: "photo")
         }
+        .disabled(!canPickPhoto)
 
         Button {
             showsFileImporter = true

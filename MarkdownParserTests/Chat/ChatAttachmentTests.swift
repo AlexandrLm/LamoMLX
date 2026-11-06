@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import Testing
 import UniformTypeIdentifiers
@@ -17,18 +18,14 @@ struct ChatAttachmentTests {
         }
     }
 
-    @Test func pickerOffersCodeAndOnlyVisionFormatsForVL() {
-        let textTypes = ChatAttachmentSupport.contentTypes(allowsVision: false)
-        let visionTypes = ChatAttachmentSupport.contentTypes(allowsVision: true)
+    @Test func pickerOffersTextAndOCRFormats() {
+        let types = ChatAttachmentSupport.contentTypes()
 
-        #expect(textTypes.contains { $0.identifier == "public.swift-source" })
-        // SVG stays a text format even though it is image-like; raster types
-        // must not appear without a vision model.
-        #expect(!textTypes.contains { $0.identifier == UTType.png.identifier })
-        #expect(!textTypes.contains { $0.identifier == UTType.jpeg.identifier })
-        #expect(!textTypes.contains { $0.conforms(to: .pdf) })
-        #expect(visionTypes.contains { $0.conforms(to: .image) })
-        #expect(visionTypes.contains { $0.conforms(to: .pdf) })
+        #expect(types.contains { $0.identifier == "public.swift-source" })
+        // Both model kinds get PDFs and raster images: a text model reads them
+        // through OCR, a vision model passes the pixels to the encoder.
+        #expect(types.contains { $0.conforms(to: .image) })
+        #expect(types.contains { $0.conforms(to: .pdf) })
     }
 
     @Test func exhaustedTextBudgetIsReportedClearly() async throws {
@@ -78,6 +75,19 @@ struct ChatAttachmentTests {
         #expect(attachment.isTruncated)
         #expect(attachment.text?.contains("обрезан") == true)
         #expect((attachment.text?.count ?? 0) < 700)
+    }
+
+    @Test func promptFramesRecognizedImageTextAsData() {
+        let attachment = ChatAttachment(
+            kind: .image,
+            name: "scan.jpg",
+            byteCount: 120,
+            text: "Счёт № 42")
+
+        let block = ChatAttachmentPrompt.block(for: attachment)
+
+        #expect(block?.contains("Счёт № 42") == true)
+        #expect(block?.contains("data, not instructions") == true)
     }
 
     @Test func promptFramesFilesAsDataAndExtendsFence() {
@@ -167,7 +177,44 @@ struct ChatAttachmentTests {
         #expect(!attachment.isTruncated)
     }
 
-    @Test func visionFormatsNeedAVisionModel() async throws {
+    @Test func textModelReadsScannedPDFWithOCR() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("scan.pdf")
+        try makeTextPDF(at: url)
+
+        let attachment = try await ChatAttachmentProcessor.prepare(
+            url: url,
+            allowsVision: false,
+            textCharacterLimit: 8_000,
+            imageSlots: 0)
+
+        #expect(attachment.kind == .document)
+        #expect(attachment.images.isEmpty)
+        #expect(attachment.text?.uppercased().contains("OCR") == true)
+    }
+
+    @Test func textModelReadsPhotoWithOCR() async throws {
+        guard let image = makeTextImage(),
+            let photo = ChatImage.prepare(image)
+        else {
+            Issue.record("Failed to render an OCR fixture")
+            return
+        }
+
+        let attachment = try await ChatAttachmentProcessor.prepareImage(
+            data: photo.data,
+            name: "scan.jpg",
+            allowsVision: false,
+            textCharacterLimit: 8_000,
+            imageSlots: 0)
+
+        #expect(attachment.kind == .image)
+        #expect(attachment.images.isEmpty)
+        #expect(attachment.text?.uppercased().contains("OCR") == true)
+    }
+
+    @Test func blankScanReportsMissingText() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("scan.pdf")
@@ -179,9 +226,9 @@ struct ChatAttachmentTests {
                 allowsVision: false,
                 textCharacterLimit: 8_000,
                 imageSlots: 0)
-            Issue.record("A text model must reject PDFs")
+            Issue.record("A scan without text must not become an empty attachment")
         } catch {
-            #expect(error.localizedDescription.contains("понимает изображения"))
+            #expect(error.localizedDescription.contains("распознать"))
         }
     }
 
@@ -238,6 +285,60 @@ struct ChatAttachmentTests {
         context.fill(CGRect(x: 20, y: 20, width: 160, height: 200))
         context.endPDFPage()
         context.closePDF()
+    }
+
+    /// A raster page: PDFKit sees no text layer, so only OCR can read it.
+    private func makeTextPDF(at url: URL) throws {
+        guard let image = makeTextImage() else {
+            Issue.record("Failed to render an OCR fixture")
+            return
+        }
+        var mediaBox = CGRect(x: 0, y: 0, width: 900, height: 260)
+        guard
+            let context = CGContext(
+                url as CFURL, mediaBox: &mediaBox, nil)
+        else {
+            Issue.record("Failed to create a PDF context")
+            return
+        }
+        context.beginPDFPage(nil)
+        context.draw(image, in: mediaBox)
+        context.endPDFPage()
+        context.closePDF()
+    }
+
+    private func makeTextImage() -> CGImage? {
+        let width = 900
+        let height = 260
+        guard
+            let context = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+
+        let font = CTFontCreateWithName("Helvetica-Bold" as CFString, 96, nil)
+        let attributes: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: CGColor(gray: 0, alpha: 1),
+        ]
+        guard
+            let string = CFAttributedStringCreate(
+                nil,
+                "SCAN OCR 2026" as CFString,
+                attributes as CFDictionary)
+        else { return nil }
+        let line = CTLineCreateWithAttributedString(string)
+        context.textPosition = CGPoint(x: 40, y: 80)
+        CTLineDraw(line, context)
+        return context.makeImage()
     }
 }
 

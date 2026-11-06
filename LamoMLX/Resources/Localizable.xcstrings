@@ -234,6 +234,7 @@
       }
     },
     "%@ можно приложить только к модели, которая понимает изображения." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1529,6 +1530,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Response budget"
+          }
+        }
+      }
+    },
+    "В «%@» не удалось распознать текст." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t recognize text in “%@”."
           }
         }
       }
@@ -4435,6 +4446,9 @@
         }
       }
     },
+    "Переключение недоступно, пока модель занята или генерирует ответ." : {
+
+    },
     "Пересоздать" : {
       "localizations" : {
         "en" : {
@@ -4936,6 +4950,7 @@
       }
     },
     "Прикрепить файл" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5996,6 +6011,7 @@
       }
     },
     "Сообщение или файл" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6576,6 +6592,7 @@
       }
     },
     "Уже выбрана" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

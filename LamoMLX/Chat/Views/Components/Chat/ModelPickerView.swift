@@ -10,19 +10,38 @@ struct ModelPickerView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    private var installedFamilies: [ModelFamily] {
-        ModelCatalog.families.filter { family in
-            family.variants.contains { library.isDownloaded($0) }
+    /// Семейство вместе с уже отфильтрованными скачанными вариантами —
+    /// считается один раз за проход body, а не на каждую секцию.
+    private struct InstalledFamily: Identifiable {
+        let family: ModelFamily
+        let variants: [ModelVariant]
+        var id: ModelFamily.ID { family.id }
+    }
+
+    private enum Layout {
+        static let indicatorSize: CGFloat = 16
+        static let rowHorizontalPadding: CGFloat = 13
+        static let rowSpacing: CGFloat = 10
+        /// Отступ разделителя: ровно под текст, а не под индикатор.
+        static let dividerInset = rowHorizontalPadding + indicatorSize + rowSpacing
+    }
+
+    private var installedFamilies: [InstalledFamily] {
+        ModelCatalog.families.compactMap { family in
+            let variants = family.variants.filter { library.isDownloaded($0) }
+            return variants.isEmpty ? nil : InstalledFamily(family: family, variants: variants)
         }
     }
 
     var body: some View {
+        let families = installedFamilies
+
         NavigationStack {
             Group {
-                if installedFamilies.isEmpty {
+                if families.isEmpty {
                     emptyState
                 } else {
-                    installedList
+                    installedList(families)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -47,17 +66,18 @@ struct ModelPickerView: View {
 
     // MARK: - Installed
 
-    private var installedList: some View {
+    private func installedList(_ families: [InstalledFamily]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(String(localized: "Только скачанные модели. Переключение сохраняет диалог."))
+                Text(headerHint)
                     .font(LAMFont.mono(9.5))
                     .foregroundStyle(LAMColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
+                    .animation(.default, value: canSelect)
 
-                ForEach(installedFamilies) { family in
-                    familySection(family)
+                ForEach(families) { item in
+                    familySection(item)
                 }
             }
             .padding(.horizontal, 16)
@@ -69,8 +89,14 @@ struct ModelPickerView: View {
         .scrollIndicators(.hidden)
     }
 
-    private func familySection(_ family: ModelFamily) -> some View {
-        let variants = family.variants.filter { library.isDownloaded($0) }
+    private var headerHint: String {
+        canSelect
+            ? String(localized: "Только скачанные модели. Переключение сохраняет диалог.")
+            : String(localized: "Переключение недоступно, пока модель занята или генерирует ответ.")
+    }
+
+    private func familySection(_ item: InstalledFamily) -> some View {
+        let family = item.family
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -84,7 +110,7 @@ struct ModelPickerView: View {
 
                 Spacer(minLength: 8)
 
-                Text("\(variants.count) / \(family.variants.count)")
+                Text("\(item.variants.count) / \(family.variants.count)")
                     .font(LAMFont.micro(9))
                     .foregroundStyle(LAMColor.textTertiary)
             }
@@ -92,11 +118,11 @@ struct ModelPickerView: View {
 
             CardSurface {
                 VStack(spacing: 0) {
-                    ForEach(Array(variants.enumerated()), id: \.element.id) {
+                    ForEach(Array(item.variants.enumerated()), id: \.element.id) {
                         index, variant in
                         if index > 0 {
                             LAMDivider()
-                                .padding(.leading, 42)
+                                .padding(.leading, Layout.dividerInset)
                         }
 
                         variantRow(variant)
@@ -108,11 +134,12 @@ struct ModelPickerView: View {
 
     private func variantRow(_ variant: ModelVariant) -> some View {
         let isActive = variant.id == model.variant.id
+        let isDimmed = !isActive && !canSelect
 
         return Button {
             select(variant)
         } label: {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: Layout.rowSpacing) {
                 indicator(isActive: isActive)
                     .padding(.top, 1)
 
@@ -125,7 +152,7 @@ struct ModelPickerView: View {
                     Text(variant.note)
                         .font(LAMFont.body(11))
                         .foregroundStyle(LAMColor.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
 
                     Text("\(variant.approximateSize) · \(variant.bits)-bit")
                         .font(LAMFont.micro(9))
@@ -145,19 +172,18 @@ struct ModelPickerView: View {
                         .fixedSize()
                 }
             }
-            .padding(.horizontal, 13)
+            .padding(.horizontal, Layout.rowHorizontalPadding)
             .padding(.vertical, 11)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isActive || !canSelect)
+        // Активная строка не блокируется, чтобы не тускнеть: тап по ней просто закрывает лист.
+        .disabled(isDimmed)
+        .opacity(isDimmed ? 0.45 : 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel(for: variant, isActive: isActive))
-        .accessibilityHint(
-            isActive
-                ? String(localized: "Уже выбрана")
-                : String(localized: "Выбрать эту модель")
-        )
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
+        .accessibilityHint(isActive ? "" : String(localized: "Выбрать эту модель"))
     }
 
     @ViewBuilder
@@ -171,11 +197,11 @@ struct ModelPickerView: View {
                     .fill(LAMColor.onSignal)
                     .frame(width: 5, height: 5)
             }
-            .frame(width: 16, height: 16)
+            .frame(width: Layout.indicatorSize, height: Layout.indicatorSize)
         } else {
             Circle()
                 .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-                .frame(width: 16, height: 16)
+                .frame(width: Layout.indicatorSize, height: Layout.indicatorSize)
         }
     }
 
@@ -202,8 +228,8 @@ struct ModelPickerView: View {
             }
 
             Button(String(localized: "Открыть настройки")) {
-                onOpenSettings()
                 dismiss()
+                onOpenSettings()
             }
             .buttonStyle(LAMPrimaryButtonStyle(compact: true))
             .padding(.top, 2)
@@ -218,7 +244,11 @@ struct ModelPickerView: View {
     }
 
     private func select(_ variant: ModelVariant) {
-        guard canSelect, variant.id != model.variant.id else { return }
+        if variant.id == model.variant.id {
+            dismiss()
+            return
+        }
+        guard canSelect else { return }
         dismiss()
         Task {
             await model.activateVariant(variant)

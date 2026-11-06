@@ -31,16 +31,18 @@ struct ChatSidebarView: View {
         }
         #if os(iOS)
             .background {
-                backdrop.clipShape(
-                    UnevenRoundedRectangle(
-                        bottomTrailingRadius: 30,
-                        topTrailingRadius: 30,
-                        style: .continuous
+                backdrop
+                    .clipShape(
+                        UnevenRoundedRectangle(
+                            bottomTrailingRadius: 30,
+                            topTrailingRadius: 30,
+                            style: .continuous
+                        )
                     )
-                )
+                    .ignoresSafeArea()
             }
         #else
-            .background { backdrop }
+            .background { backdrop.ignoresSafeArea() }
         #endif
         .task(id: query) {
             if query.isEmpty {
@@ -75,7 +77,7 @@ struct ChatSidebarView: View {
 
     /// Ровный фон панели без градиента.
     private var backdrop: some View {
-        LAMColor.sidebar.ignoresSafeArea()
+        LAMColor.sidebar
     }
 
     // MARK: - Header

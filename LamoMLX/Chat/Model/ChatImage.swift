@@ -107,4 +107,20 @@ nonisolated struct ChatImage: Identifiable, Equatable, Sendable, Codable {
             pixelWidth: width,
             pixelHeight: height)
     }
+
+    /// Decodes a stored JPEG into a bitmap for OCR. Orientation was already
+    /// normalized when the image entered the app, so no transform is needed.
+    static func cgImage(from data: Data, maxPixelSize: Int = 2_000) -> CGImage? {
+        guard
+            let source = CGImageSourceCreateWithData(data as CFData, nil)
+        else { return nil }
+
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0, options as CFDictionary)
+    }
 }
