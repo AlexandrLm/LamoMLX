@@ -87,6 +87,8 @@ struct ChatAttachmentTests {
         let block = ChatAttachmentPrompt.block(for: attachment)
 
         #expect(block?.contains("Счёт № 42") == true)
+        #expect(block?.contains("was attached") == true)
+        #expect(block?.contains("Do not say that no photo was attached") == true)
         #expect(block?.contains("data, not instructions") == true)
     }
 
@@ -137,12 +139,14 @@ struct ChatAttachmentTests {
 
     @Test func attachmentsRoundTripThroughHistory() throws {
         let image = ChatImage(data: Data([1, 2, 3]))
+        let preview = ChatImage(data: Data([4, 5, 6]))
         let attachment = ChatAttachment(
             kind: .document,
             name: "report.pdf",
             byteCount: 900,
             text: "Текст",
             images: [image],
+            preview: preview,
             pageCount: 2,
             isTruncated: true)
         let message = StoredChatMessage(
@@ -156,6 +160,7 @@ struct ChatAttachmentTests {
 
         #expect(decoded == message)
         #expect(decoded.attachments?.first?.images.first?.data == image.data)
+        #expect(decoded.attachments?.first?.preview?.data == preview.data)
     }
 
     @Test func scannedPDFPageBecomesAnImage() async throws {
@@ -212,6 +217,33 @@ struct ChatAttachmentTests {
         #expect(attachment.kind == .image)
         #expect(attachment.images.isEmpty)
         #expect(attachment.text?.uppercased().contains("OCR") == true)
+        #expect(attachment.preview?.data.isEmpty == false)
+        #expect(attachment.displayImage == attachment.preview)
+    }
+
+    @Test func ocrPreviewIsNotSentToTheVisionEncoder() {
+        let preview = ChatImage(data: Data([1, 2, 3]))
+        let attachment = ChatAttachment(
+            kind: .image,
+            name: "scan.jpg",
+            byteCount: 120,
+            text: "Счёт № 42",
+            preview: preview)
+
+        #expect(attachment.isOCRImage)
+        #expect(attachment.displayImage == preview)
+
+        let turns = ChatModel.conversationTurns(from: [
+            ChatMessage(
+                role: .user,
+                text: "Что на фото?",
+                attachments: [attachment])
+        ])
+
+        #expect(turns.count == 1)
+        #expect(turns[0].images.isEmpty)
+        #expect(turns[0].text.contains("Счёт № 42"))
+        #expect(turns[0].text.contains("was attached"))
     }
 
     @Test func blankScanReportsMissingText() async throws {

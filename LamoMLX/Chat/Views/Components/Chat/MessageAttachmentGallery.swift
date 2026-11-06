@@ -13,18 +13,18 @@ struct MessageAttachmentGallery: View {
     private var width: CGFloat { max(1, maxWidth) }
 
     private var visualAttachments: [ChatAttachment] {
-        attachments.filter { !$0.images.isEmpty }
+        attachments.filter { $0.displayImage != nil }
     }
 
     private var fileAttachments: [ChatAttachment] {
-        attachments.filter { $0.images.isEmpty }
+        attachments.filter { $0.displayImage == nil }
     }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
             if visualAttachments.count == 1,
                 let attachment = visualAttachments.first,
-                let image = attachment.images.first
+                let image = attachment.displayImage
             {
                 singleMedia(attachment: attachment, image: image)
             } else if !visualAttachments.isEmpty {
@@ -55,6 +55,8 @@ struct MessageAttachmentGallery: View {
 
             if attachment.kind == .document {
                 MessagePDFBadge(attachment: attachment)
+            } else if attachment.isOCRImage {
+                MessageOCRBadge()
             }
         }
         .clipShape(shape)
@@ -102,7 +104,7 @@ private struct MessageMediaGridCell: View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                if let image = attachment.images.first {
+                if let image = attachment.displayImage {
                     ChatImageView(image: image)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -110,6 +112,8 @@ private struct MessageMediaGridCell: View {
             .overlay(alignment: .bottomLeading) {
                 if attachment.kind == .document {
                     MessagePDFBadge(attachment: attachment, compact: true)
+                } else if attachment.isOCRImage {
+                    MessageOCRBadge(compact: true)
                 }
             }
             .clipShape(shape)
@@ -118,6 +122,30 @@ private struct MessageMediaGridCell: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(attachmentAccessibilityLabel(attachment))
             .accessibilityAddTraits(.isImage)
+    }
+}
+
+// MARK: - OCR badge
+
+/// Marks a photo that a text model read through OCR. The image is visible in
+/// the transcript, but the model only received the recognized text.
+private struct MessageOCRBadge: View {
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "text.viewfinder")
+                .font(.system(size: compact ? 8 : 9, weight: .semibold))
+
+            Text("OCR")
+                .font(LAMFont.micro(compact ? 8 : 9))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, compact ? 6 : 8)
+        .padding(.vertical, compact ? 3 : 5)
+        .background(.black.opacity(0.58), in: Capsule())
+        .padding(compact ? 6 : 8)
+        .accessibilityHidden(true)
     }
 }
 

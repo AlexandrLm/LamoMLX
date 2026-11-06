@@ -26,7 +26,9 @@ nonisolated enum ChatTextRecognizer {
         let lines = (request.results ?? []).compactMap {
             $0.topCandidates(1).first?.string
         }
-        guard !lines.isEmpty else { return nil }
-        return lines.joined(separator: "\n")
+        let text = lines.joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        return text
     }
 }

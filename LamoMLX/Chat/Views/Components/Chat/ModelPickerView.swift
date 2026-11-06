@@ -9,12 +9,19 @@ struct ModelPickerView: View {
     let onOpenSettings: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Строка, которую только что выбрали. Галочка переезжает на неё сразу,
+    /// не дожидаясь окончания переключения, и лист закрывается через мгновение:
+    /// выбор виден, а не исчезает вместе с листом.
+    @State private var chosenID: AnyHashable?
 
     /// Семейство вместе с уже отфильтрованными скачанными вариантами —
     /// считается один раз за проход body, а не на каждую секцию.
     private struct InstalledFamily: Identifiable {
         let family: ModelFamily
         let variants: [ModelVariant]
+        let containsActive: Bool
         var id: ModelFamily.ID { family.id }
     }
 
@@ -26,11 +33,22 @@ struct ModelPickerView: View {
         static let dividerInset = rowHorizontalPadding + indicatorSize + rowSpacing
     }
 
+    /// Семейство с активной моделью идёт первым: оно нужнее всего.
     private var installedFamilies: [InstalledFamily] {
-        ModelCatalog.families.compactMap { family in
+        let all = ModelCatalog.families.compactMap { family -> InstalledFamily? in
             let variants = family.variants.filter { library.isDownloaded($0) }
-            return variants.isEmpty ? nil : InstalledFamily(family: family, variants: variants)
+            guard !variants.isEmpty else { return nil }
+            return InstalledFamily(
+                family: family,
+                variants: variants,
+                containsActive: variants.contains { $0.id == model.variant.id }
+            )
         }
+        return all.filter(\.containsActive) + all.filter { !$0.containsActive }
+    }
+
+    private var activeID: AnyHashable {
+        chosenID ?? AnyHashable(model.variant.id)
     }
 
     var body: some View {
@@ -55,11 +73,9 @@ struct ModelPickerView: View {
                     library.refresh()
                 }
         }
-        #if os(iOS)
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-            .presentationBackground(LAMColor.background)
-        #else
+        .sensoryFeedback(.selection, trigger: chosenID)
+        .pickerSheetChrome()
+        #if os(macOS)
             .frame(width: 500, height: 560)
         #endif
     }
@@ -70,7 +86,7 @@ struct ModelPickerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(headerHint)
-                    .font(LAMFont.mono(9.5))
+                    .font(LAMFont.mono(10))
                     .foregroundStyle(LAMColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
@@ -103,7 +119,7 @@ struct ModelPickerView: View {
                 CardSectionLabel(title: family.title)
 
                 Text(family.capability)
-                    .font(LAMFont.micro(8.5))
+                    .font(LAMFont.micro(9.5))
                     .tracking(0.8)
                     .textCase(.uppercase)
                     .foregroundStyle(LAMColor.textTertiary)
@@ -111,7 +127,7 @@ struct ModelPickerView: View {
                 Spacer(minLength: 8)
 
                 Text("\(item.variants.count) / \(family.variants.count)")
-                    .font(LAMFont.micro(9))
+                    .font(LAMFont.micro(10))
                     .foregroundStyle(LAMColor.textTertiary)
             }
             .padding(.horizontal, 4)
@@ -133,7 +149,7 @@ struct ModelPickerView: View {
     }
 
     private func variantRow(_ variant: ModelVariant) -> some View {
-        let isActive = variant.id == model.variant.id
+        let isActive = AnyHashable(variant.id) == activeID
         let isDimmed = !isActive && !canSelect
 
         return Button {
@@ -155,7 +171,7 @@ struct ModelPickerView: View {
                         .lineLimit(2)
 
                     Text("\(variant.approximateSize) · \(variant.bits)-bit")
-                        .font(LAMFont.micro(9))
+                        .font(LAMFont.micro(10))
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                 }
@@ -163,46 +179,47 @@ struct ModelPickerView: View {
                 Spacer(minLength: 0)
 
                 if isActive {
-                    Text(String(localized: "Активна"))
-                        .font(LAMFont.micro(8.5))
-                        .tracking(0.9)
-                        .textCase(.uppercase)
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .padding(.top, 3)
+                    LAMTag(text: String(localized: "Активна"))
                         .fixedSize()
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
             }
             .padding(.horizontal, Layout.rowHorizontalPadding)
             .padding(.vertical, 11)
+            .background(isActive ? LAMColor.textPrimary.opacity(0.04) : Color.clear)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PickerRowStyle())
         // Активная строка не блокируется, чтобы не тускнеть: тап по ней просто закрывает лист.
         .disabled(isDimmed)
         .opacity(isDimmed ? 0.45 : 1)
+        .animation(.snappy(duration: 0.22), value: isActive)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel(for: variant, isActive: isActive))
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
         .accessibilityHint(isActive ? "" : String(localized: "Выбрать эту модель"))
     }
 
+    /// Выбранная модель отмечена галочкой. Лаймовый `signal` на белой карточке
+    /// почти не виден, поэтому заливка берётся из `accent`, а галочка
+    /// подбирается под него: чёрная на лайме, белая на тёмно-зелёном.
     @ViewBuilder
     private func indicator(isActive: Bool) -> some View {
-        if isActive {
-            ZStack {
+        ZStack {
+            if isActive {
                 Circle()
-                    .fill(LAMColor.signal)
+                    .fill(LAMColor.accent)
 
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .heavy))
+                    .foregroundStyle(colorScheme == .dark ? LAMColor.onSignal : Color.white)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            } else {
                 Circle()
-                    .fill(LAMColor.onSignal)
-                    .frame(width: 5, height: 5)
+                    .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
             }
-            .frame(width: Layout.indicatorSize, height: Layout.indicatorSize)
-        } else {
-            Circle()
-                .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-                .frame(width: Layout.indicatorSize, height: Layout.indicatorSize)
         }
+        .frame(width: Layout.indicatorSize, height: Layout.indicatorSize)
     }
 
     // MARK: - Empty
@@ -248,10 +265,20 @@ struct ModelPickerView: View {
             dismiss()
             return
         }
-        guard canSelect else { return }
-        dismiss()
+        // Повторный тап, пока переключение уже началось, ничего не делает.
+        guard canSelect, chosenID == nil else { return }
+
+        withAnimation(.snappy(duration: 0.22)) {
+            chosenID = AnyHashable(variant.id)
+        }
+
         Task {
             await model.activateVariant(variant)
+        }
+        // Лист закрывается чуть позже, чтобы выбор успел показаться.
+        Task {
+            try? await Task.sleep(for: .milliseconds(240))
+            dismiss()
         }
     }
 
@@ -261,6 +288,39 @@ struct ModelPickerView: View {
     ) -> String {
         let state = isActive ? String(localized: "активна") : String(localized: "скачана")
         return String(localized: "\(variant.title), \(variant.approximateSize), \(state)")
+    }
+}
+
+// MARK: - Row style
+
+/// Строка подсвечивается, пока её нажимают: у `.plain` отклика нет совсем.
+private struct PickerRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(LAMColor.textPrimary.opacity(configuration.isPressed ? 0.06 : 0))
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Sheet chrome
+
+private extension View {
+    /// Короткий список умещается в половину экрана, длинный раскрывается. На
+    /// iOS 26 лист остаётся стеклянным; сплошной фон только у старых систем.
+    @ViewBuilder
+    func pickerSheetChrome() -> some View {
+        #if os(iOS)
+            if #available(iOS 26.0, *) {
+                presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            } else {
+                presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(LAMColor.background)
+            }
+        #else
+            self
+        #endif
     }
 }
 

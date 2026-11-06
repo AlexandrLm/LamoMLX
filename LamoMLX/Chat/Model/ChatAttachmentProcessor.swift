@@ -232,11 +232,16 @@ nonisolated enum ChatAttachmentProcessor {
             text +=
                 "\n\n[Текст распознан частично: показано \(clipped.count) из \(recognized.count) символов.]"
         }
+        // The encoder never sees this copy: it exists so the transcript still
+        // shows the photo that produced the OCR text.
+        let preview = ChatImage.prepare(image, maxPixelSize: 640)
         return ChatAttachment(
             kind: .image,
             name: name,
             byteCount: data.count,
             text: text,
+            images: [],
+            preview: preview,
             isTruncated: truncated)
     }
 

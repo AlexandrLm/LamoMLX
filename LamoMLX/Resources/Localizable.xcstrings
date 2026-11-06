@@ -1158,6 +1158,16 @@
         }
       }
     },
+    "OCR" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OCR"
+          }
+        }
+      }
+    },
     "PDF" : {
       "localizations" : {
         "en" : {

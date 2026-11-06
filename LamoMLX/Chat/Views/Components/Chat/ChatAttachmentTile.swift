@@ -57,11 +57,13 @@ struct ChatAttachmentTile: View {
 
     @ViewBuilder
     private var content: some View {
-        if let preview = attachment.images.first {
+        if let preview = attachment.displayImage {
             ZStack(alignment: .bottomLeading) {
                 ChatImageView(image: preview)
                 if attachment.kind == .document {
                     pageBadge
+                } else if attachment.isOCRImage {
+                    ocrBadge
                 }
             }
         } else {
@@ -117,6 +119,22 @@ struct ChatAttachmentTile: View {
             }
             .padding(size == .compact ? 4 : 12)
         }
+    }
+
+    private var ocrBadge: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "text.viewfinder")
+                .font(.system(size: size == .compact ? 8 : 9, weight: .semibold))
+
+            Text("OCR")
+                .font(LAMFont.micro(size == .compact ? 8 : 9))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, size == .compact ? 5 : 7)
+        .padding(.vertical, size == .compact ? 2 : 4)
+        .background(.black.opacity(0.62), in: Capsule())
+        .padding(size == .compact ? 4 : 7)
+        .accessibilityHidden(true)
     }
 
     private var pageBadge: some View {
