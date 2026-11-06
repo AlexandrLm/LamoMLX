@@ -151,6 +151,9 @@ final class ChatModel {
     /// All saved chats, newest first. The open transcript itself lives in
     /// `messages`; a launch always begins with a fresh, unsaved chat.
     var conversations: [StoredConversation] = []
+    /// Lowercased title and message text per chat. Rebuilt after changes so
+    /// the sidebar search does not scan the archive on every body update.
+    @ObservationIgnored var conversationSearchIndex: [UUID: String] = [:]
     var currentConversationID: UUID?
     /// Virtual mini-app folder for the open chat. It survives turns and is
     /// saved with the conversation, while individual files can be replaced
@@ -199,6 +202,7 @@ final class ChatModel {
             ?? true
         searchConfiguration = SearchConfiguration.load()
         conversations = historyStore.load()
+        rebuildConversationSearchIndex()
     }
 
     // MARK: - Derived state

@@ -99,6 +99,10 @@ nonisolated struct ChatHistoryStore: Sendable {
 
     func load() -> [StoredConversation] {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            if let backup = readBackup() {
+                try? backup.data.write(to: fileURL, options: .atomic)
+                return backup.conversations
+            }
             return migrateLegacyConversation()
         }
 
@@ -120,18 +124,25 @@ nonisolated struct ChatHistoryStore: Sendable {
     /// write used to leave the app with an empty history even though a readable
     /// copy existed next to the damaged file.
     private func recoverBackup() -> [StoredConversation] {
+        guard let backup = readBackup() else { return [] }
+        try? backup.data.write(to: fileURL, options: .atomic)
+        return backup.conversations
+    }
+
+    private func readBackup() -> (conversations: [StoredConversation], data: Data)? {
         guard let data = try? Data(contentsOf: backupURL),
             let stored = try? JSONDecoder().decode([StoredConversation].self, from: data)
-        else { return [] }
-        try? data.write(to: fileURL, options: .atomic)
-        return stored.sorted { $0.updatedAt > $1.updatedAt }
+        else { return nil }
+        return (stored.sorted { $0.updatedAt > $1.updatedAt }, data)
     }
 
     func save(_ conversations: [StoredConversation]) {
         let fileManager = FileManager.default
 
         guard !conversations.isEmpty else {
-            backupCurrentFile()
+            // An explicit empty save is different from a lost main file: do
+            // not let `.bak` resurrect chats the user just deleted.
+            try? fileManager.removeItem(at: backupURL)
             try? fileManager.removeItem(at: fileURL)
             return
         }
@@ -155,13 +166,14 @@ nonisolated struct ChatHistoryStore: Sendable {
         fileURL.appendingPathExtension("bak")
     }
 
-    /// Copies the last good file aside before replacing or removing it, so a
-    /// failed write or an accidental empty save keeps the previous state.
+    /// Moves the last good file aside before replacing or removing it. A move
+    /// avoids duplicating the potentially large history; if the new write
+    /// fails, `load()` finds the backup when the main file is absent.
     private func backupCurrentFile() {
         let fileManager = FileManager.default
         guard fileManager.fileExists(atPath: fileURL.path) else { return }
         try? fileManager.removeItem(at: backupURL)
-        try? fileManager.copyItem(at: fileURL, to: backupURL)
+        try? fileManager.moveItem(at: fileURL, to: backupURL)
     }
 
     /// Moves an undecodable file out of the way instead of deleting it, so the

@@ -443,20 +443,19 @@ actor MemoryStore {
 
     func memory(structuredKey: String, excluding id: UUID) throws -> MemoryItem? {
         try database.queue.read { db in
-            let rows = try Row.fetchAll(
+            guard let row = try Row.fetchOne(
                 db,
                 sql: """
                     SELECT * FROM memories
-                    WHERE status = 'active' AND id <> ?
+                    WHERE structured_key = ? AND status = 'active' AND id <> ?
                       AND (expires_at IS NULL OR expires_at > ?)
-                    ORDER BY updated_at DESC
+                    ORDER BY updated_at DESC LIMIT 1
                     """,
-                arguments: [id.uuidString, Date().timeIntervalSince1970])
-            for row in rows {
-                let item = try MemoryRow.memory(row)
-                if item.structuredKey == structuredKey { return item }
-            }
-            return nil
+                arguments: [
+                    structuredKey, id.uuidString, Date().timeIntervalSince1970,
+                ])
+            else { return nil }
+            return try MemoryRow.memory(row)
         }
     }
 
@@ -497,8 +496,8 @@ actor MemoryStore {
                     id, kind, text, normalized_text, subject, predicate, object, tags,
                     project_id, conversation_id, importance, confidence, status,
                     user_pinned, needs_review, created_at, updated_at, last_accessed_at,
-                    expires_at, superseded_by, extraction_version
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    expires_at, superseded_by, extraction_version, structured_key
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
             arguments: StatementArguments(item.arguments))
     }
@@ -511,7 +510,7 @@ actor MemoryStore {
                     object = ?, tags = ?, project_id = ?, conversation_id = ?, importance = ?,
                     confidence = ?, status = ?, user_pinned = ?, needs_review = ?,
                     created_at = ?, updated_at = ?, last_accessed_at = ?, expires_at = ?,
-                    superseded_by = ?, extraction_version = ?
+                    superseded_by = ?, extraction_version = ?, structured_key = ?
                 WHERE id = ?
                 """,
             arguments: StatementArguments(
@@ -649,6 +648,7 @@ extension MemoryItem {
             userPinned ? 1 : 0, needsReview ? 1 : 0, createdAt.timeIntervalSince1970,
             updatedAt.timeIntervalSince1970, lastAccessedAt?.timeIntervalSince1970,
             expiresAt?.timeIntervalSince1970, supersededBy?.uuidString, extractionVersion,
+            structuredKey,
         ]
     }
 }

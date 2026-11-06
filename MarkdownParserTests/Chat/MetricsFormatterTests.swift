@@ -119,6 +119,15 @@ struct MetricsFormatterTests {
         #expect(stats.pressure == .critical)
     }
 
+    @Test func streamingAppendKeepsCachedLengths() {
+        var message = ChatMessage(role: .assistant, text: "a")
+        message.appendText("бв")
+
+        #expect(message.text == "aбв")
+        #expect(message.textCharacterCount == 3)
+        #expect(message.textUTF8Count == 5)
+    }
+
     @Test func lastAnswerReportsToolUse() {
         let activity = ToolActivity(
             id: UUID(),

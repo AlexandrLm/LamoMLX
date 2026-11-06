@@ -186,6 +186,24 @@ struct ChatHistoryTests {
         #expect(store.load() == [second])
     }
 
+    @Test func missingMainFileRestoresBackup() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let first = StoredConversation(title: "Первый")
+        store.save([first])
+        store.save([StoredConversation(title: "Второй")])
+
+        try FileManager.default.removeItem(
+            at: directory.appendingPathComponent("conversations.json"))
+
+        #expect(store.load() == [first])
+        #expect(
+            FileManager.default.fileExists(
+                atPath: directory.appendingPathComponent("conversations.json").path))
+    }
+
     @Test func saveKeepsPreviousFileAsBackup() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

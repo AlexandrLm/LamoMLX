@@ -31,6 +31,10 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     var toolActivities: [ToolActivity]
     /// Files attached to a user message, in the order they were added.
     var attachments: [ChatAttachment]
+    /// Cached lengths keep the metrics screen from rescanning every message
+    /// while an answer streams.
+    private(set) var textCharacterCount: Int
+    private(set) var textUTF8Count: Int
 
     /// Images the vision encoder receives, including rendered PDF pages.
     var visionImages: [ChatImage] {
@@ -54,6 +58,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         self.id = id
         self.role = role
         self.text = text
+        self.textCharacterCount = text.count
+        self.textUTF8Count = text.utf8.count
         self.reasoning = reasoning
         self.errorMessage = errorMessage
         self.isStreaming = isStreaming
@@ -63,5 +69,11 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         self.generatedTokens = generatedTokens
         self.toolActivities = toolActivities
         self.attachments = attachments
+    }
+
+    mutating func appendText(_ chunk: String) {
+        text += chunk
+        textCharacterCount += chunk.count
+        textUTF8Count += chunk.utf8.count
     }
 }

@@ -93,6 +93,28 @@ struct ChatModelTests {
                 == "console.log('manual')")
     }
 
+    @Test func searchIndexFindsTitleAndMessageText() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let model = ChatModel(
+            engine: FakeChatEngine(),
+            historyStore: ChatHistoryStore(directory: directory)
+        )
+        let conversation = StoredConversation(
+            title: "Погода в Москве",
+            messages: [
+                StoredChatMessage(role: "assistant", text: "Сегодня Солнечно", reasoning: "")
+            ]
+        )
+        model.conversations = [conversation]
+        model.rebuildConversationSearchIndex()
+
+        #expect(model.conversationIDs(matching: "москве") == [conversation.id])
+        #expect(model.conversationIDs(matching: "СОЛНЕЧНО") == [conversation.id])
+        #expect(model.conversationIDs(matching: "дождь").isEmpty)
+    }
+
     @Test func conversationTurnsCarryAssistantSources() {
         let activity = ToolActivity(
             id: UUID(),

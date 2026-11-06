@@ -179,7 +179,6 @@ extension ChatModel {
             var pendingReasoning = ""
             var pendingText = ""
             var lastFlush = clock.now
-            var lastLiveProjectScanLength = 0
             var lastLiveProjectFenceCount = 0
             // Tracked instead of reading `message.text.count`: counting
             // grapheme clusters is O(n), and the flush interval is consulted
@@ -187,10 +186,11 @@ extension ChatModel {
             var visibleCharacters = 0
 
             /// A chat-mode answer can create the first project before the turn
-            /// ends. Parse only when a fence appears or the visible text has
-            /// grown by 256 characters, so streaming does not reparse every
-            /// chunk. Agent file writes are deliberately excluded: the bar
-            /// appears from the answer text, not from a completed tool call.
+            /// ends. Rebuild only when the fence set changes: while the same
+            /// open block grows, the live project's files cannot change shape.
+            /// The final answer is parsed again when the turn commits. Agent
+            /// file writes are excluded: the bar appears from the answer text,
+            /// not from a completed tool call.
             @MainActor func scanForLiveProjectIfNeeded() {
                 guard runtime == nil,
                     self.miniAppProject == nil,
@@ -202,13 +202,11 @@ extension ChatModel {
                 // `components(separatedBy:)` would copy the whole answer into
                 // substrings; this only walks bytes and counts fences.
                 let fences = ChatModel.fenceCount(in: text)
-                guard fences > 0,
-                    (fences != lastLiveProjectFenceCount
-                        || visibleCharacters - lastLiveProjectScanLength >= 256)
-                else { return }
+                guard fences > 0, fences != lastLiveProjectFenceCount else {
+                    return
+                }
 
                 lastLiveProjectFenceCount = fences
-                lastLiveProjectScanLength = visibleCharacters
                 guard
                     let project = MiniAppProject.updated(
                         from: text, existing: nil)
@@ -355,7 +353,7 @@ extension ChatModel {
 
     func append(_ chunk: String, to id: UUID) {
         guard let index = messageIndex(id) else { return }
-        messages[index].text += chunk
+        messages[index].appendText(chunk)
     }
 
     func setErrorMessage(_ message: String, for id: UUID) {

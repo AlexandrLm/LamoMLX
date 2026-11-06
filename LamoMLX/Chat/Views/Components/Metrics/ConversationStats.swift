@@ -45,8 +45,8 @@ nonisolated struct ConversationStats: Equatable {
         var speeds: [Double] = []
 
         for message in messages {
-            characters += message.text.count
-            let messageBytes = message.text.utf8.count
+            characters += message.textCharacterCount
+            let messageBytes = message.textUTF8Count
             bytes += messageBytes
             switch message.role {
             case .user:
@@ -75,7 +75,8 @@ nonisolated struct ConversationStats: Equatable {
             self.lastAnswerTokens = max(0, tokens)
             self.lastAnswerTokensAreExact = true
         } else if let lastAnswer {
-            self.lastAnswerTokens = MetricsFormatter.estimatedTokens(text: lastAnswer.text)
+            self.lastAnswerTokens = MetricsFormatter.estimatedTokens(
+                utf8Bytes: lastAnswer.textUTF8Count)
             self.lastAnswerTokensAreExact = false
         } else {
             self.lastAnswerTokens = nil

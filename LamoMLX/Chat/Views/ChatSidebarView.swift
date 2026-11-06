@@ -270,15 +270,15 @@ struct ChatSidebarView: View {
 
     private var groups: [ConversationGroup] {
         let needle = activeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matches = model.conversations
-            .sorted { $0.updatedAt > $1.updatedAt }
-            .filter { conversation in
-                guard !needle.isEmpty else { return true }
-                return conversation.title.localizedCaseInsensitiveContains(needle)
-                    || conversation.messages.contains { message in
-                        message.text.localizedCaseInsensitiveContains(needle)
-                    }
-            }
+        // `conversations` is kept newest-first by load/persist/delete; sorting
+        // it again on every body was redundant. Search uses the cached index.
+        let matches: [StoredConversation]
+        if needle.isEmpty {
+            matches = model.conversations
+        } else {
+            let ids = model.conversationIDs(matching: needle)
+            matches = model.conversations.filter { ids.contains($0.id) }
+        }
 
         var order: [String] = []
         var buckets: [String: [StoredConversation]] = [:]

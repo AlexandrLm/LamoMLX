@@ -480,7 +480,7 @@ final class MemoryController {
         return vector
     }
 
-    private struct SemanticSelection {
+    private struct SemanticSelection: Sendable {
         var queryVector: [Float]
         var factVectors: [UUID: [Float]]
         var chunkVectors: [UUID: [Float]]
@@ -540,10 +540,20 @@ final class MemoryController {
 
         let facts = (try? await store.activeEmbeddings(space: space)) ?? [:]
         let chunks = (try? await store.activeChunkEmbeddings(space: space)) ?? [:]
+        return await Self.centeredSelection(
+            rawVector: rawVector, facts: facts, chunks: chunks)
+    }
+
+    /// Mean-pooled contextual vectors are strongly anisotropic: unrelated
+    /// sentences sit around 0.95 cosine. Subtracting the space centroid is what
+    /// makes the shared relevance floor meaningful. `nonisolated async` keeps
+    /// the loop over every vector off the main actor.
+    nonisolated private static func centeredSelection(
+        rawVector: [Float],
+        facts: [UUID: [Float]],
+        chunks: [UUID: [Float]]
+    ) async -> SemanticSelection? {
         let all = Array(facts.values) + Array(chunks.values)
-        // Mean-pooled contextual vectors are strongly anisotropic: unrelated
-        // sentences sit around 0.95 cosine. Subtracting the space centroid is
-        // what makes the shared relevance floor meaningful.
         guard all.count >= 8, let centroid = MemoryVectorCodec.centroid(all),
             let queryVector = MemoryVectorCodec.centered(rawVector, centroid: centroid)
         else { return nil }

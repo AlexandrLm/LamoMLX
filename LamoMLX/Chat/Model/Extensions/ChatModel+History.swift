@@ -176,6 +176,7 @@ extension ChatModel {
         }
 
         conversations.removeAll { $0.id == id }
+        conversationSearchIndex[id] = nil
         scheduleHistoryWrite()
         await flushHistory()
         await memory.removeConversationChunks(conversationID: id)
@@ -228,6 +229,8 @@ extension ChatModel {
             conversations[index].miniApp = miniAppProject
             conversations[index].agentMode = agentMode.rawValue
             conversations[index].updatedAt = now
+            conversationSearchIndex[id] = Self.searchText(
+                title: conversations[index].title, messages: stored)
         } else {
             let id = UUID()
             currentConversationID = id
@@ -249,10 +252,41 @@ extension ChatModel {
                     agentMode: agentMode.rawValue
                 )
             )
+            conversationSearchIndex[id] = Self.searchText(
+                title: title, messages: stored)
         }
 
         conversations.sort { $0.updatedAt > $1.updatedAt }
         scheduleHistoryWrite()
+    }
+
+    /// IDs whose cached title or message text contains `needle`. The index is
+    /// lowercased once, not per keystroke; previews and old chats included.
+    func conversationIDs(matching needle: String) -> Set<UUID> {
+        let query = needle.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return Set(conversations.map(\.id)) }
+        return Set(
+            conversationSearchIndex.compactMap { id, text in
+                text.contains(query) ? id : nil
+            })
+    }
+
+    /// Rebuilds the cache after loading history from disk.
+    func rebuildConversationSearchIndex() {
+        var index: [UUID: String] = [:]
+        index.reserveCapacity(conversations.count)
+        for conversation in conversations {
+            // A duplicated id in a hand-edited file must not crash startup.
+            index[conversation.id] = Self.searchText(
+                title: conversation.title, messages: conversation.messages)
+        }
+        conversationSearchIndex = index
+    }
+
+    private static func searchText(
+        title: String, messages: [StoredChatMessage]
+    ) -> String {
+        (title + "\n" + messages.map(\.text).joined(separator: "\n")).lowercased()
     }
 
     /// Queues the latest snapshot behind any earlier hand-off. The write itself

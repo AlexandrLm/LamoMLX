@@ -176,6 +176,33 @@ nonisolated enum MemoryMigrations {
                 PRAGMA user_version = 2;
                 """)
         }
+        migrator.registerMigration("v3") { db in
+            try db.execute(
+                sql: "ALTER TABLE memories ADD COLUMN structured_key TEXT")
+            try db.execute(
+                sql: "CREATE INDEX idx_memories_structured_key ON memories(structured_key)")
+
+            // Cyrillic lowercasing is unreliable in SQLite, so normalize the
+            // existing rows in Swift and store the result for direct lookup.
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT id, subject, predicate FROM memories
+                    WHERE subject IS NOT NULL AND predicate IS NOT NULL
+                    """)
+            for row in rows {
+                guard let id = try row.decode(String?.self, forColumn: "id"),
+                    let subject = try row.decode(String?.self, forColumn: "subject"),
+                    let predicate = try row.decode(String?.self, forColumn: "predicate")
+                else { continue }
+                let key = "\(subject.lowercased())|\(predicate.lowercased())"
+                try db.execute(
+                    sql: "UPDATE memories SET structured_key = ? WHERE id = ?",
+                    arguments: [key, id])
+            }
+            try db.execute(sql: "PRAGMA user_version = 3")
+        }
+
         return migrator
     }()
 }
