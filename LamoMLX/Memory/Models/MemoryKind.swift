@@ -23,8 +23,8 @@ nonisolated enum MemoryStatus: String, Codable, CaseIterable, Sendable {
 
 nonisolated enum MemoryEmbeddingProviderID: String, Codable, CaseIterable, Sendable {
     case embeddingGemma = "embedding_gemma"
-    /// Reserved for a future NaturalLanguage fallback. The current indexing and
-    /// retrieval paths only read and write EmbeddingGemma spaces.
+    /// System contextual embeddings, used only when the Gemma checkpoint is
+    /// absent. Stored in separate script-specific spaces.
     case naturalLanguage = "natural_language"
 }
 

@@ -5,7 +5,9 @@ import Testing
 
 @MainActor
 struct MemoryControllerTests {
-    private func makeController() throws -> (MemoryController, URL) {
+    private func makeController(
+        embeddingModelID: String = MemoryEmbeddingModel.repositoryID
+    ) throws -> (MemoryController, URL) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXMemoryTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(
@@ -13,7 +15,7 @@ struct MemoryControllerTests {
         let settings = MemorySettings(
             maxActiveMemories: 2_000,
             retentionDays: 180,
-            embeddingModelID: MemoryEmbeddingModel.repositoryID)
+            embeddingModelID: embeddingModelID)
         let controller = MemoryController(
             engine: SilentEngine(),
             historyStore: ChatHistoryStore(directory: directory),
@@ -75,6 +77,55 @@ struct MemoryControllerTests {
         let results = await controller.search(query: "MLX")
         #expect(results.count == 2)
         #expect(results.allSatisfy { $0.kind == .conversation })
+    }
+
+    @Test func naturalLanguageFallbackFindsParaphraseWithoutKeywordOverlap() async throws {
+        guard let model = NaturalLanguageEmbedder.model(for: .russian) else { return }
+        // A fake Gemma id guarantees the fallback path even on a machine with
+        // the real checkpoint cached.
+        let (controller, directory) = try makeController(
+            embeddingModelID: "test/no-gemma-checkpoint")
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = try MemoryStore(directory: directory)
+        let texts = [
+            "Пользователь предпочитает краткие ответы",
+            "Проект использует MLX для локального инференса",
+            "Обсуждали локальный инференс на устройстве",
+            "Пользователь работает над iOS-приложением",
+            "Встреча с командой перенесена на пятницу",
+            "Пользователь любит тёмную тему",
+            "Сервер развёрнут в европейском регионе",
+            "Пользователь любит короткие ответы",
+            "Запуск модели без сервера",
+            "Пользователь работает над приложением для iPhone",
+        ]
+        let targetText = "Пользователь любит короткие ответы"
+        var targetID: UUID?
+        for text in texts {
+            let item = MemoryItem(kind: .semantic, text: text)
+            if text == targetText { targetID = item.id }
+            try await store.insert(item, sources: [])
+        }
+        guard let targetID else { return }
+
+        controller.handleEngineReady()
+        var space: MemoryEmbeddingSpace?
+        for _ in 0..<200 {
+            space = try? await store.activeSpace(
+                for: .naturalLanguage,
+                modelID: model.id,
+                dim: model.dimension,
+                version: NaturalLanguageEmbedder.spaceVersion)
+            if let space, space.readyCount >= texts.count { break }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(space?.readyCount == texts.count)
+        #expect(try await store.searchFTS("Пиши покороче").isEmpty)
+        #expect(try await store.searchChunksFTS("Пиши покороче").isEmpty)
+
+        let results = await controller.search(query: "Пиши покороче", limit: 5)
+        #expect(results.contains { $0.id == targetID && $0.kind == .fact })
     }
 
     @Test func clearAllRemovesFactsChunksAndJobs() async throws {

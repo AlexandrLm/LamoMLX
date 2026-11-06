@@ -149,6 +149,30 @@ nonisolated enum MemoryVectorCodec {
         return vector.map { $0 * scale }
     }
 
+    /// Mean of a set of vectors in one space. Contextual embeddings are
+    /// strongly anisotropic, so retrieval subtracts this centroid before
+    /// comparing them.
+    static func centroid(_ vectors: [[Float]]) -> [Float]? {
+        guard let first = vectors.first, !first.isEmpty else { return nil }
+        var sum = [Double](repeating: 0, count: first.count)
+        var count = 0
+        for vector in vectors where vector.count == first.count {
+            for index in vector.indices {
+                sum[index] += Double(vector[index])
+            }
+            count += 1
+        }
+        guard count > 0 else { return nil }
+        return sum.map { Float($0 / Double(count)) }
+    }
+
+    /// Removes the shared direction and normalizes again, which makes a fixed
+    /// cosine floor meaningful for NaturalLanguage vectors.
+    static func centered(_ vector: [Float], centroid: [Float]) -> [Float]? {
+        guard vector.count == centroid.count else { return nil }
+        return normalized(zip(vector, centroid).map { $0 - $1 })
+    }
+
     static func cosine(_ lhs: [Float], _ rhs: [Float]) -> Float {
         guard lhs.count == rhs.count, !lhs.isEmpty else { return 0 }
         var dot: Float = 0

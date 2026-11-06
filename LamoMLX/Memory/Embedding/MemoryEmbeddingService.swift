@@ -78,7 +78,7 @@ actor MemoryEmbeddingService {
         guard container == nil else { return }
         #if os(iOS)
             // The text encoder peaks around 700 MB. Refuse to load it when the
-            // app's remaining budget is too small; FTS/NL still work.
+            // app's remaining budget is too small; FTS still works.
             let available = os_proc_available_memory()
             if available > 0, available < 1_100_000_000 {
                 throw MemoryError.unavailable(

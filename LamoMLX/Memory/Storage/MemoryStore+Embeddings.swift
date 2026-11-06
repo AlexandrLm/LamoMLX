@@ -230,15 +230,32 @@ extension MemoryStore {
                     expected, ready, space.provider.rawValue, space.modelID, space.dim,
                     space.version,
                 ])
-            try db.execute(
-                sql: """
-                    UPDATE memory_embedding_spaces SET status = 'retired'
-                    WHERE provider = ? AND status = 'active'
-                      AND NOT (model_id = ? AND dim = ? AND version = ?)
-                    """,
-                arguments: [
-                    space.provider.rawValue, space.modelID, space.dim, space.version,
-                ])
+            // Gemma has one active space per provider. NaturalLanguage keeps
+            // one active space per script model, so a new Latin space must not
+            // retire the Cyrillic one.
+            if space.provider == .naturalLanguage {
+                try db.execute(
+                    sql: """
+                        UPDATE memory_embedding_spaces SET status = 'retired'
+                        WHERE provider = ? AND status = 'active' AND model_id = ?
+                          AND NOT (dim = ? AND version = ?)
+                        """,
+                    arguments: [
+                        space.provider.rawValue, space.modelID, space.dim,
+                        space.version,
+                    ])
+            } else {
+                try db.execute(
+                    sql: """
+                        UPDATE memory_embedding_spaces SET status = 'retired'
+                        WHERE provider = ? AND status = 'active'
+                          AND NOT (model_id = ? AND dim = ? AND version = ?)
+                        """,
+                    arguments: [
+                        space.provider.rawValue, space.modelID, space.dim,
+                        space.version,
+                    ])
+            }
             try db.execute(
                 sql: """
                     UPDATE memory_embedding_spaces

@@ -47,10 +47,12 @@ final class MemoryController {
     @ObservationIgnored private let historyStore: ChatHistoryStore
     @ObservationIgnored private let store: MemoryStore?
     @ObservationIgnored private let embedding: MemoryEmbeddingService
+    @ObservationIgnored private let naturalLanguage: NaturalLanguageEmbedder
     @ObservationIgnored private let cache = MemoryEmbeddingCache()
     @ObservationIgnored private var jobTask: Task<Void, Never>?
     @ObservationIgnored private var idleUnloadTask: Task<Void, Never>?
     @ObservationIgnored private var backfillInFlight = false
+    @ObservationIgnored private var naturalLanguageBackfillStarted = false
     /// Fire-and-forget indexing. `clearAll` cancels and awaits these before
     /// wiping, so a queued write cannot land after the deletion.
     @ObservationIgnored private var backgroundTasks: [UUID: Task<Void, Never>] = [:]
@@ -73,12 +75,14 @@ final class MemoryController {
         engine: any InferenceEngineProtocol,
         historyStore: ChatHistoryStore,
         settings: MemorySettings = .load(),
-        embedding: MemoryEmbeddingService = .shared
+        embedding: MemoryEmbeddingService = .shared,
+        naturalLanguage: NaturalLanguageEmbedder = .shared
     ) {
         self.engine = engine
         self.historyStore = historyStore
         self.settings = settings.sanitized()
         self.embedding = embedding
+        self.naturalLanguage = naturalLanguage
         self.store = try? MemoryStore(directory: historyStore.directory)
 
         if store == nil {
@@ -120,6 +124,13 @@ final class MemoryController {
 
     var isAvailable: Bool { store != nil }
 
+    /// NaturalLanguage is a fallback for a missing checkpoint, never for an
+    /// unloaded one. The file check is authoritative even if `embeddingState`
+    /// is stale after an external deletion.
+    private var isPrimaryEmbeddingAvailable: Bool {
+        MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+    }
+
     func updateSettings(_ newValue: MemorySettings) {
         let previous = settings
         settings = newValue.sanitized()
@@ -151,9 +162,23 @@ final class MemoryController {
     /// ~600–700 MB beside LFM3.
     func handleEngineReady() {
         resumePendingJobs()
+        scheduleNaturalLanguageBackfill()
         Task { [weak self] in
             await self?.backfillHistory()
             await self?.consolidateIfNeeded()
+        }
+    }
+
+    /// One full pass per launch is only needed while the Gemma checkpoint is
+    /// absent. Later turns embed their own facts and chunks.
+    private func scheduleNaturalLanguageBackfill() {
+        guard !naturalLanguageBackfillStarted, !isPrimaryEmbeddingAvailable,
+            let store, !NaturalLanguageEmbedder.availableModels().isEmpty
+        else { return }
+        naturalLanguageBackfillStarted = true
+        runBackground { [weak self] in
+            guard let self else { return }
+            await self.indexNaturalLanguage(store: store)
         }
     }
 
@@ -167,6 +192,7 @@ final class MemoryController {
         idleUnloadTask?.cancel()
         idleUnloadTask = nil
         Task { await embedding.unload() }
+        Task { await naturalLanguage.unload() }
         cache.removeAll()
         embeddingState =
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
@@ -177,6 +203,7 @@ final class MemoryController {
         idleUnloadTask?.cancel()
         idleUnloadTask = nil
         Task { await embedding.handleMemoryPressure() }
+        Task { await naturalLanguage.unload() }
         cache.removeAll()
         embeddingState =
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
@@ -214,6 +241,7 @@ final class MemoryController {
 
     func downloadEmbeddingModel() async {
         guard !MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID) else {
+            await naturalLanguage.unload()
             await loadEmbedderIfPossible()
             return
         }
@@ -229,6 +257,8 @@ final class MemoryController {
                     self?.embeddingDownloadProgress = value
                 }
             }
+            // Gemma is present now; NL must not stay loaded or be used.
+            await naturalLanguage.unload()
             embeddingState = .loading
             await loadEmbedderIfPossible()
             if embeddingState == .ready {
@@ -241,7 +271,8 @@ final class MemoryController {
     }
 
     /// Removes the downloaded checkpoint and its vectors. Facts and chunks
-    /// themselves survive and stay searchable through FTS5.
+    /// themselves survive and stay searchable through FTS5; without the
+    /// checkpoint the NaturalLanguage index is rebuilt from scratch.
     func deleteEmbeddingModel() async {
         await embedding.unload()
         cache.removeAll()
@@ -255,9 +286,18 @@ final class MemoryController {
         }
         if let store {
             _ = try? await store.deleteEmbeddings(provider: .embeddingGemma)
+            // Vectors accumulated while Gemma was absent are no longer
+            // trustworthy after edits made with Gemma; rebuild them.
+            _ = try? await store.deleteEmbeddings(provider: .naturalLanguage)
         }
         embeddingState = .notDownloaded
         await refreshStats()
+        if let store {
+            runBackground { [weak self] in
+                guard let self else { return }
+                await self.indexNaturalLanguage(store: store)
+            }
+        }
     }
 
     func unloadEmbeddingModel() async {
@@ -303,27 +343,20 @@ final class MemoryController {
             var chunkVectors: [UUID: [Float]] = [:]
             var queryVector: [Float]?
 
-            // A tool call must not load the 600–700 MB encoder into a live
-            // generation. Vectors are used only when indexing already left the
-            // model ready; otherwise the keyword channel answers.
-            if embeddingState == .ready,
-                let space = try await store.activeSpace(
-                    for: .embeddingGemma,
-                    modelID: settings.embeddingModelID,
-                    dim: MemorySettings.embeddingDimension)
+            // A tool call never downloads or loads the 600–700 MB checkpoint.
+            // Gemma is used only when indexing already left it ready. NL is a
+            // fallback for a missing checkpoint, not for an unloaded one.
+            if let selection = await semanticSelection(
+                for: cleaned, store: store)
             {
-                queryVector = try? await cachedQueryVector(
-                    cleaned, space: space, kind: .embeddingGemma)
-                if queryVector != nil {
-                    for item in try await store.activeMemories(limit: 5_000, now: now) {
-                        factsByID[item.id] = item
-                    }
-                    for chunk in try await store.chunks(limit: 5_000) {
-                        chunksByID[chunk.id] = chunk
-                    }
-                    factVectors = try await store.activeEmbeddings(space: space)
-                    chunkVectors = try await store.activeChunkEmbeddings(space: space)
-                    touchEmbedding()
+                queryVector = selection.queryVector
+                factVectors = selection.factVectors
+                chunkVectors = selection.chunkVectors
+                for item in try await store.activeMemories(limit: 5_000, now: now) {
+                    factsByID[item.id] = item
+                }
+                for chunk in try await store.chunks(limit: 5_000) {
+                    chunksByID[chunk.id] = chunk
                 }
             }
 
@@ -414,6 +447,83 @@ final class MemoryController {
         return vector
     }
 
+    private struct SemanticSelection {
+        var queryVector: [Float]
+        var factVectors: [UUID: [Float]]
+        var chunkVectors: [UUID: [Float]]
+    }
+
+    /// Prefers EmbeddingGemma, then the system NaturalLanguage models. Returns
+    /// nil when neither channel has vectors, leaving FTS5 alone.
+    private func semanticSelection(
+        for query: String, store: MemoryStore
+    ) async -> SemanticSelection? {
+        guard !isPrimaryEmbeddingAvailable else {
+            guard embeddingState == .ready,
+                let space = try? await store.activeSpace(
+                    for: .embeddingGemma,
+                    modelID: settings.embeddingModelID,
+                    dim: MemorySettings.embeddingDimension),
+                let vector = try? await cachedQueryVector(
+                    query, space: space, kind: .embeddingGemma)
+            else { return nil }
+            let facts = (try? await store.activeEmbeddings(space: space)) ?? [:]
+            let chunks = (try? await store.activeChunkEmbeddings(space: space)) ?? [:]
+            touchEmbedding()
+            return SemanticSelection(
+                queryVector: vector, factVectors: facts, chunkVectors: chunks)
+        }
+        return await naturalLanguageSelection(for: query, store: store)
+    }
+
+    private func naturalLanguageSelection(
+        for query: String, store: MemoryStore
+    ) async -> SemanticSelection? {
+        guard !isPrimaryEmbeddingAvailable else { return nil }
+        guard let language = NaturalLanguageEmbedder.language(for: query),
+            let model = NaturalLanguageEmbedder.model(for: language),
+            let space = try? await store.activeSpace(
+                for: .naturalLanguage,
+                modelID: model.id,
+                dim: model.dimension,
+                version: NaturalLanguageEmbedder.spaceVersion)
+        else { return nil }
+
+        let key = MemoryEmbeddingCache.key(
+            provider: .naturalLanguage, modelID: space.modelID,
+            dim: space.dim, version: space.version,
+            kind: .query, text: query)
+        let rawVector: [Float]
+        if let cached = cache.value(for: key) {
+            rawVector = cached
+        } else {
+            let embeddings = await naturalLanguage.embed([query])
+            guard let embedding = embeddings.first ?? nil,
+                embedding.model.id == space.modelID
+            else { return nil }
+            rawVector = embedding.vector
+            cache.insert(rawVector, for: key)
+        }
+
+        let facts = (try? await store.activeEmbeddings(space: space)) ?? [:]
+        let chunks = (try? await store.activeChunkEmbeddings(space: space)) ?? [:]
+        let all = Array(facts.values) + Array(chunks.values)
+        // Mean-pooled contextual vectors are strongly anisotropic: unrelated
+        // sentences sit around 0.95 cosine. Subtracting the space centroid is
+        // what makes the shared relevance floor meaningful.
+        guard all.count >= 8, let centroid = MemoryVectorCodec.centroid(all),
+            let queryVector = MemoryVectorCodec.centered(rawVector, centroid: centroid)
+        else { return nil }
+        return SemanticSelection(
+            queryVector: queryVector,
+            factVectors: facts.compactMapValues {
+                MemoryVectorCodec.centered($0, centroid: centroid)
+            },
+            chunkVectors: chunks.compactMapValues {
+                MemoryVectorCodec.centered($0, centroid: centroid)
+            })
+    }
+
     private func touchEmbedding() {
         embeddingState = .ready
         scheduleIdleUnload()
@@ -472,6 +582,7 @@ final class MemoryController {
                 // ready; an explicit rebuild loads it otherwise.
                 await self.indexChunksIfNeeded(
                     store: store, allowPrimaryLoad: false)
+                await self.indexNaturalLanguageChunks(store: store, ids: [chunk.id])
             }
             self.scheduleStatsRefresh()
         }
@@ -549,6 +660,7 @@ final class MemoryController {
         if !inserted.isEmpty, generation == self.generation {
             await indexChunksIfNeeded(
                 store: store, allowPrimaryLoad: force)
+            await indexNaturalLanguageChunks(store: store, ids: inserted)
         }
         await refreshStats()
         return inserted.count
@@ -570,6 +682,7 @@ final class MemoryController {
             deletedConversations.removeAll()
             cache.removeAll()
             await embedding.unload()
+            await naturalLanguage.unload()
             embeddingState =
                 MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
                 ? .downloaded : .notDownloaded
@@ -644,6 +757,7 @@ final class MemoryController {
                     await indexIfNeeded(store: store, allowLoad: true)
                     await indexChunksIfNeeded(
                         store: store, allowPrimaryLoad: true)
+                    await indexNaturalLanguage(store: store)
                 }
                 guard generation == self.generation else { return }
                 try await store.finishJob(job.id)
@@ -731,6 +845,7 @@ final class MemoryController {
             !MemoryPrivacyFilter.isSensitive(candidate.text)
         }
         guard !accepted.isEmpty else { return }
+        var changedMemoryIDs: [UUID] = []
 
         let primarySpace = try? await store.activeSpace(
             for: .embeddingGemma,
@@ -798,6 +913,7 @@ final class MemoryController {
             case .insert, .insertNeedsReview:
                 if case .insertNeedsReview = decision { item.needsReview = true }
                 _ = try? await store.insert(item, sources: [source])
+                changedMemoryIDs.append(item.id)
                 if let primarySpace, let vector {
                     _ = try? await store.storeEmbedding(
                         memoryID: item.id, space: primarySpace, vector: vector)
@@ -813,6 +929,7 @@ final class MemoryController {
                 existing.confidence = max(existing.confidence, item.confidence)
                 existing.updatedAt = Date()
                 _ = try? await store.update(existing)
+                changedMemoryIDs.append(existingID)
                 var mergedSource = source
                 mergedSource.memoryID = existingID
                 _ = try? await store.addSource(mergedSource)
@@ -826,6 +943,7 @@ final class MemoryController {
                 _ = try? await store.setStatus(
                     .superseded, id: existingID, supersededBy: item.id)
                 _ = try? await store.insert(item, sources: [source])
+                changedMemoryIDs.append(item.id)
                 if let primarySpace, let vector {
                     _ = try? await store.storeEmbedding(
                         memoryID: item.id, space: primarySpace, vector: vector)
@@ -837,6 +955,8 @@ final class MemoryController {
         guard isCurrent(generation) else { return }
         try? await store.refreshSpaceCounts()
         await indexIfNeeded(store: store, allowLoad: false)
+        await indexNaturalLanguageMemories(store: store, ids: changedMemoryIDs)
+
         await enforceLimit(store: store)
         await refreshStats()
     }
@@ -910,6 +1030,146 @@ final class MemoryController {
         }
     }
 
+    /// Keeps the system-model index current. It runs only while the Gemma
+    /// checkpoint is absent; with Gemma installed the NL index is neither
+    /// built nor read.
+    private func indexNaturalLanguage(
+        store: MemoryStore,
+        memoryIDs: [UUID]? = nil,
+        chunkIDs: [UUID]? = nil
+    ) async {
+        await indexNaturalLanguageMemories(store: store, ids: memoryIDs)
+        await indexNaturalLanguageChunks(store: store, ids: chunkIDs)
+    }
+
+    private func indexNaturalLanguageMemories(
+        store: MemoryStore, ids: [UUID]? = nil
+    ) async {
+        guard !Task.isCancelled, !isPrimaryEmbeddingAvailable else { return }
+        let models = NaturalLanguageEmbedder.availableModels()
+        guard !models.isEmpty else { return }
+
+        let items: [MemoryItem]
+        if let ids {
+            var fetched: [MemoryItem] = []
+            for id in ids {
+                if let item = try? await store.memory(id: id) { fetched.append(item) }
+            }
+            items = fetched.filter { $0.status == .active }
+        } else {
+            items = (try? await store.activeMemories(limit: 5_000)) ?? []
+        }
+        guard !items.isEmpty else { return }
+        let grouped = Dictionary(grouping: items) {
+            NaturalLanguageEmbedder.model(forText: $0.text)?.id
+        }
+
+        for model in models {
+            guard !Task.isCancelled else { return }
+            guard let candidates = grouped[model.id], !candidates.isEmpty else { continue }
+            do {
+                let space = try await store.beginSpace(
+                    provider: .naturalLanguage,
+                    modelID: model.id,
+                    dim: model.dimension,
+                    version: NaturalLanguageEmbedder.spaceVersion)
+                let pending: [MemoryItem]
+                if ids == nil {
+                    let missing = Set(try await store.missingActiveMemoryIDs(space: space))
+                    pending = candidates.filter { missing.contains($0.id) }
+                } else {
+                    pending = candidates
+                }
+                guard !pending.isEmpty else {
+                    try await store.activateSpace(space, requireComplete: false)
+                    continue
+                }
+                for start in stride(
+                    from: 0, to: pending.count, by: MemoryEmbeddingRecipe.maxBatchSize)
+                {
+                    try Task.checkCancellation()
+                    let end = min(
+                        start + MemoryEmbeddingRecipe.maxBatchSize, pending.count)
+                    let batch = Array(pending[start..<end])
+                    let vectors = await naturalLanguage.embed(batch.map(\.text))
+                    for (item, result) in zip(batch, vectors) {
+                        guard let result, result.model.id == model.id else { continue }
+                        try await store.storeEmbedding(
+                            memoryID: item.id, space: space, vector: result.vector)
+                    }
+                }
+                try await store.refreshSpaceCounts()
+                try await store.activateSpace(space, requireComplete: false)
+            } catch is CancellationError {
+                return
+            } catch {
+                log(error)
+            }
+        }
+    }
+
+    private func indexNaturalLanguageChunks(
+        store: MemoryStore, ids: [UUID]? = nil
+    ) async {
+        guard !Task.isCancelled, !isPrimaryEmbeddingAvailable else { return }
+        let models = NaturalLanguageEmbedder.availableModels()
+        guard !models.isEmpty else { return }
+
+        let chunks: [ConversationChunk]
+        if let ids {
+            chunks = (try? await store.chunks(ids: ids)) ?? []
+        } else {
+            chunks = (try? await store.chunks(limit: 5_000)) ?? []
+        }
+        guard !chunks.isEmpty else { return }
+        let grouped = Dictionary(grouping: chunks) {
+            NaturalLanguageEmbedder.model(forText: $0.text)?.id
+        }
+
+        for model in models {
+            guard !Task.isCancelled else { return }
+            guard let candidates = grouped[model.id], !candidates.isEmpty else { continue }
+            do {
+                let space = try await store.beginSpace(
+                    provider: .naturalLanguage,
+                    modelID: model.id,
+                    dim: model.dimension,
+                    version: NaturalLanguageEmbedder.spaceVersion)
+                let pending: [ConversationChunk]
+                if ids == nil {
+                    let missing = Set(try await store.missingChunkIDs(space: space))
+                    pending = candidates.filter { missing.contains($0.id) }
+                } else {
+                    pending = candidates
+                }
+                guard !pending.isEmpty else {
+                    try await store.activateSpace(space, requireComplete: false)
+                    continue
+                }
+                for start in stride(
+                    from: 0, to: pending.count, by: MemoryEmbeddingRecipe.maxBatchSize)
+                {
+                    try Task.checkCancellation()
+                    let end = min(
+                        start + MemoryEmbeddingRecipe.maxBatchSize, pending.count)
+                    let batch = Array(pending[start..<end])
+                    let vectors = await naturalLanguage.embed(batch.map(\.text))
+                    for (chunk, result) in zip(batch, vectors) {
+                        guard let result, result.model.id == model.id else { continue }
+                        try await store.storeChunkEmbedding(
+                            chunkID: chunk.id, space: space, vector: result.vector)
+                    }
+                }
+                try await store.refreshSpaceCounts()
+                try await store.activateSpace(space, requireComplete: false)
+            } catch is CancellationError {
+                return
+            } catch {
+                log(error)
+            }
+        }
+    }
+
     /// Explicit reindex request from the memory screen. Fills whatever is
     /// missing in the current space; a changed model/dimension starts a new
     /// building space and switches only after it is complete.
@@ -919,6 +1179,7 @@ final class MemoryController {
         defer { isWorking = false }
         await indexIfNeeded(store: store, allowLoad: true)
         await indexChunksIfNeeded(store: store, allowPrimaryLoad: true)
+        await indexNaturalLanguage(store: store)
         await refreshStats()
     }
 
@@ -935,6 +1196,7 @@ final class MemoryController {
 
         do {
             try await store.deleteEmbeddings(provider: .embeddingGemma)
+            try await store.deleteEmbeddings(provider: .naturalLanguage)
             cache.removeAll()
         } catch {
             log(error)
@@ -943,6 +1205,7 @@ final class MemoryController {
 
         await indexIfNeeded(store: store, allowLoad: true)
         await indexChunksIfNeeded(store: store, allowPrimaryLoad: true)
+        await indexNaturalLanguage(store: store)
         await refreshStats()
     }
 
@@ -1089,6 +1352,7 @@ final class MemoryController {
         _ = try? await store.deleteEmbeddings(memoryID: updated.id)
         _ = try? await store.update(updated)
         await indexIfNeeded(store: store, allowLoad: true)
+        await indexNaturalLanguageMemories(store: store, ids: [updated.id])
         await refreshStats()
     }
 

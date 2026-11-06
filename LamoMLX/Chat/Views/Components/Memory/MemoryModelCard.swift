@@ -37,7 +37,7 @@ struct MemoryModelCard: View {
             }
             Button(String(localized: "Отмена"), role: .cancel) {}
         } message: {
-            Text(String(localized: "Воспоминания и фрагменты останутся и продолжат искаться через FTS5. Эмбеддинги не будут создаваться до повторного скачивания."))
+            Text(String(localized: "Воспоминания и фрагменты останутся. Поиск продолжат FTS5 и NaturalLanguage, если он доступен."))
         }
         .confirmationDialog(
             String(localized: "Пересоздать индекс памяти?"),
@@ -286,7 +286,7 @@ struct MemoryModelCard: View {
         case .unavailable:
             String(localized: "База памяти не открылась. Семантический поиск недоступен.")
         case .notDownloaded:
-            String(localized: "Без модели останется только FTS5. Скачайте её один раз — эмбеддинги будут создаваться офлайн.")
+            String(localized: "Без модели остаются FTS5 и NaturalLanguage. Скачайте её один раз — дальше всё работает офлайн.")
         case .downloaded:
             String(localized: "Загрузится при явной переиндексации. Во время чата модель эмбеддингов не занимает память.")
         case .loading:
