@@ -76,7 +76,7 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
 
 /// JSON-backed history of all conversations. Older builds kept a single
 /// `conversation.json`; that file is imported once and removed.
-nonisolated struct ChatHistoryStore {
+nonisolated struct ChatHistoryStore: Sendable {
     /// Shared directory for app data (`Application Support/LamoMLX` or a test
     /// temporary directory). Memory uses the same root for `memory.sqlite`.
     let directory: URL

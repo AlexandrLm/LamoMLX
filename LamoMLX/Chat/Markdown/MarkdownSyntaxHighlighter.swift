@@ -44,14 +44,22 @@ enum MarkdownSyntaxHighlighter {
 
 @MainActor
 enum MarkdownHighlightCache {
-    private static var values: [String: AttributedString] = [:]
-    private static var order: [String] = []
+    /// Same reasoning as `MarkdownInlineCache`: the source string is shared
+    /// with the key rather than copied into an interpolated one. A growing
+    /// code block is re-looked-up on every flush.
+    private struct Key: Hashable {
+        let language: String?
+        let code: String
+    }
+
+    private static var values: [Key: AttributedString] = [:]
+    private static var order: [Key] = []
     private static let limit = 80
 
     /// Streaming rebuilds the same growing code block many times; completed
     /// blocks are reused instead of rescanned.
     static func attributed(_ code: String, language: String?) -> AttributedString {
-        let key = "\(language ?? "")|\(code)"
+        let key = Key(language: language, code: code)
         if let cached = values[key] { return cached }
 
         let value = MarkdownSyntaxHighlighter.attributed(code, language: language)

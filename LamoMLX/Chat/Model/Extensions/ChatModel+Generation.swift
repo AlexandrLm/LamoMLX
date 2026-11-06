@@ -181,6 +181,10 @@ extension ChatModel {
             var lastFlush = clock.now
             var lastLiveProjectScanLength = 0
             var lastLiveProjectFenceCount = 0
+            // Tracked instead of reading `message.text.count`: counting
+            // grapheme clusters is O(n), and the flush interval is consulted
+            // for every streamed chunk.
+            var visibleCharacters = 0
 
             /// A chat-mode answer can create the first project before the turn
             /// ends. Parse only when a fence appears or the visible text has
@@ -191,18 +195,20 @@ extension ChatModel {
                 guard runtime == nil,
                     self.miniAppProject == nil,
                     self.agentLiveProject == nil,
-                    let index = self.messages.firstIndex(where: { $0.id == assistantID })
+                    let index = self.messageIndex(assistantID)
                 else { return }
 
                 let text = self.messages[index].text
-                let fences = text.components(separatedBy: "```").count - 1
+                // `components(separatedBy:)` would copy the whole answer into
+                // substrings; this only walks bytes and counts fences.
+                let fences = ChatModel.fenceCount(in: text)
                 guard fences > 0,
                     (fences != lastLiveProjectFenceCount
-                        || text.count - lastLiveProjectScanLength >= 256)
+                        || visibleCharacters - lastLiveProjectScanLength >= 256)
                 else { return }
 
                 lastLiveProjectFenceCount = fences
-                lastLiveProjectScanLength = text.count
+                lastLiveProjectScanLength = visibleCharacters
                 guard
                     let project = MiniAppProject.updated(
                         from: text, existing: nil)
@@ -216,6 +222,7 @@ extension ChatModel {
                     pendingReasoning = ""
                 }
                 if !pendingText.isEmpty {
+                    visibleCharacters += pendingText.count
                     self.append(pendingText, to: assistantID)
                     pendingText = ""
                     scanForLiveProjectIfNeeded()
@@ -227,8 +234,7 @@ extension ChatModel {
                 // Long answers make Markdown parsing more expensive; backing
                 // off to 80 ms keeps the tail from dominating the frame.
                 let interval: Duration =
-                    (self.messages.last?.text.count ?? 0) > 4_000
-                    ? .milliseconds(80) : .milliseconds(40)
+                    visibleCharacters > 4_000 ? .milliseconds(80) : .milliseconds(40)
                 guard lastFlush.duration(to: now) >= interval else { return }
                 flush()
                 lastFlush = now
@@ -317,6 +323,27 @@ extension ChatModel {
         guard generationTask != nil else { return }
         isStopping = true
         generationTask?.cancel()
+    }
+
+    /// Counts triple-backtick fences without splitting the answer into
+    /// substrings. Only the change matters to the live-project scan, so a
+    /// run-based count is enough: every three consecutive backticks start one
+    /// fence, and a longer closing marker still counts once.
+    private static func fenceCount(in text: String) -> Int {
+        var count = 0
+        var run = 0
+        for byte in text.utf8 {
+            guard byte == 0x60 else {
+                run = 0
+                continue
+            }
+            run += 1
+            if run == 3 {
+                count += 1
+                run = 0
+            }
+        }
+        return count
     }
 
     /// The streaming assistant is almost always the last message, so check it

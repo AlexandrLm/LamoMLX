@@ -327,10 +327,21 @@ final class MemoryController {
         do {
             let factHits = try await store.searchFTS(cleaned, limit: 200, now: now)
             let chunkHits = try await store.searchChunksFTS(cleaned, limit: 200)
-            let keywordFacts = Dictionary(
-                uniqueKeysWithValues: factHits.map { ($0.memory.id, $0.rawBM25) })
-            let keywordChunks = Dictionary(
-                uniqueKeysWithValues: chunkHits.map { ($0.chunk.id, $0.rawBM25) })
+            // Built with a loop instead of `uniqueKeysWithValues`: a duplicated
+            // FTS row must not crash the tool, it should just take the best
+            // keyword score.
+            var keywordFacts: [UUID: Double] = [:]
+            for hit in factHits {
+                keywordFacts[hit.memory.id] = min(
+                    keywordFacts[hit.memory.id] ?? .greatestFiniteMagnitude,
+                    hit.rawBM25)
+            }
+            var keywordChunks: [UUID: Double] = [:]
+            for hit in chunkHits {
+                keywordChunks[hit.chunk.id] = min(
+                    keywordChunks[hit.chunk.id] ?? .greatestFiniteMagnitude,
+                    hit.rawBM25)
+            }
 
             // Start with FTS hits and union them with vector candidates. Replacing
             // keyword hits with the newest 5k chunks used to make an older excerpt
@@ -360,66 +371,19 @@ final class MemoryController {
                 }
             }
 
-            func score(
-                id: UUID,
-                rawKeyword: Double?,
-                vectors: [UUID: [Float]]
-            ) -> Double {
-                guard let queryVector, let vector = vectors[id],
-                    queryVector.count == vector.count
-                else {
-                    return MemorySearchRanking.score(
-                        semantic: nil, keyword: rawKeyword)
-                }
-                return MemorySearchRanking.score(
-                    semantic: MemoryVectorCodec.cosine(queryVector, vector),
-                    keyword: rawKeyword)
-            }
-
-            let facts = Array(factsByID.values)
-            let chunks = Array(chunksByID.values)
-            var results: [MemorySearchResult] = []
-            results.reserveCapacity(facts.count + chunks.count)
-            for item in facts {
-                let value = score(
-                    id: item.id,
-                    rawKeyword: keywordFacts[item.id],
-                    vectors: factVectors)
-                let adjusted = MemorySearchRanking.adjust(
-                    value,
-                    importance: item.importance,
-                    ageDays: now.timeIntervalSince(item.updatedAt) / 86_400,
-                    halfLife: item.kind == .episodic ? 30 : 180)
-                guard adjusted > 0 else { continue }
-                results.append(
-                    MemorySearchResult(
-                        id: item.id,
-                        kind: .fact,
-                        text: item.text,
-                        createdAt: item.updatedAt,
-                        conversationID: item.conversationID,
-                        score: adjusted))
-            }
-            for chunk in chunks {
-                let value = score(
-                    id: chunk.id,
-                    rawKeyword: keywordChunks[chunk.id],
-                    vectors: chunkVectors)
-                let adjusted = MemorySearchRanking.adjust(
-                    value,
-                    ageDays: now.timeIntervalSince(chunk.createdAt) / 86_400,
-                    halfLife: 180)
-                guard adjusted > 0 else { continue }
-                results.append(
-                    MemorySearchResult(
-                        id: chunk.id,
-                        kind: .conversation,
-                        text: chunk.text,
-                        createdAt: chunk.createdAt,
-                        conversationID: chunk.conversationID,
-                        score: adjusted))
-            }
-            let selected = MemorySearchRanking.diversify(results, limit: limit)
+            // Ranking is pure work over up to every indexed vector. Keep it
+            // off the main actor so a tool call cannot stall the transcript
+            // while the answer is still streaming.
+            let selected = await Self.rank(
+                facts: factsByID,
+                chunks: chunksByID,
+                keywordFacts: keywordFacts,
+                keywordChunks: keywordChunks,
+                factVectors: factVectors,
+                chunkVectors: chunkVectors,
+                queryVector: queryVector,
+                now: now,
+                limit: limit)
             let accessed = selected.filter { $0.kind == .fact }.map(\.id)
             if !accessed.isEmpty {
                 try? await store.markAccessed(accessed)
@@ -429,6 +393,75 @@ final class MemoryController {
             log(error)
             return []
         }
+    }
+
+    /// Merges keyword and vector candidates into one ranked list.
+    /// `nonisolated async` on purpose: the cosine loop walks every available
+    /// vector and must run on the cooperative pool, not on the main actor.
+    nonisolated private static func rank(
+        facts: [UUID: MemoryItem],
+        chunks: [UUID: ConversationChunk],
+        keywordFacts: [UUID: Double],
+        keywordChunks: [UUID: Double],
+        factVectors: [UUID: [Float]],
+        chunkVectors: [UUID: [Float]],
+        queryVector: [Float]?,
+        now: Date,
+        limit: Int
+    ) async -> [MemorySearchResult] {
+        func score(id: UUID, rawKeyword: Double?, vectors: [UUID: [Float]]) -> Double {
+            guard let queryVector, let vector = vectors[id],
+                queryVector.count == vector.count
+            else {
+                return MemorySearchRanking.score(semantic: nil, keyword: rawKeyword)
+            }
+            return MemorySearchRanking.score(
+                semantic: MemoryVectorCodec.cosine(queryVector, vector),
+                keyword: rawKeyword)
+        }
+
+        var results: [MemorySearchResult] = []
+        results.reserveCapacity(facts.count + chunks.count)
+        for item in facts.values {
+            let value = score(
+                id: item.id,
+                rawKeyword: keywordFacts[item.id],
+                vectors: factVectors)
+            let adjusted = MemorySearchRanking.adjust(
+                value,
+                importance: item.importance,
+                ageDays: now.timeIntervalSince(item.updatedAt) / 86_400,
+                halfLife: item.kind == .episodic ? 30 : 180)
+            guard adjusted > 0 else { continue }
+            results.append(
+                MemorySearchResult(
+                    id: item.id,
+                    kind: .fact,
+                    text: item.text,
+                    createdAt: item.updatedAt,
+                    conversationID: item.conversationID,
+                    score: adjusted))
+        }
+        for chunk in chunks.values {
+            let value = score(
+                id: chunk.id,
+                rawKeyword: keywordChunks[chunk.id],
+                vectors: chunkVectors)
+            let adjusted = MemorySearchRanking.adjust(
+                value,
+                ageDays: now.timeIntervalSince(chunk.createdAt) / 86_400,
+                halfLife: 180)
+            guard adjusted > 0 else { continue }
+            results.append(
+                MemorySearchResult(
+                    id: chunk.id,
+                    kind: .conversation,
+                    text: chunk.text,
+                    createdAt: chunk.createdAt,
+                    conversationID: chunk.conversationID,
+                    score: adjusted))
+        }
+        return MemorySearchRanking.diversify(results, limit: limit)
     }
 
     private func cachedQueryVector(
@@ -622,7 +655,10 @@ final class MemoryController {
             if force { isWorking = previousWorking }
         }
 
-        let conversations = historyStore.load()
+        let historyStore = self.historyStore
+        let conversations = await Task.detached(priority: .utility) {
+            historyStore.load()
+        }.value
         let generation = self.generation
         var inserted: [UUID] = []
         for conversation in conversations {
@@ -784,21 +820,58 @@ final class MemoryController {
             let payload = try? JSONDecoder().decode(
                 MemoryExtractionJobPayload.self, from: data)
         else { return }
-        let stored = historyStore.load().first { $0.id == payload.conversationID }
-        guard let stored else { return }
-        guard !deletedConversations.contains(payload.conversationID) else { return }
-        activeExtractionConversationID = payload.conversationID
+        // Decoding the whole history (base64 images included) is heavy and
+        // used to run on the main actor for every extraction job. Only the
+        // selected messages and the quote map come back to this actor.
+        let historyStore = self.historyStore
+        let conversationID = payload.conversationID
+        let messageIDs = payload.messageIDs
+        let prepared = await Task.detached(priority: .utility) {
+            Self.extractionInput(
+                store: historyStore,
+                conversationID: conversationID,
+                messageIDs: messageIDs)
+        }.value
+        guard let prepared else { return }
+        guard !deletedConversations.contains(conversationID) else { return }
+        activeExtractionConversationID = conversationID
         defer {
-            if activeExtractionConversationID == payload.conversationID {
+            if activeExtractionConversationID == conversationID {
                 activeExtractionConversationID = nil
             }
         }
         try Task.checkCancellation()
+        let restored = prepared.messages
+        let messageIDsByQuote = prepared.messageIDsByQuote
+        let candidates = try await MemoryExtractor(engine: engine).extract(from: restored)
+        await save(
+            candidates,
+            conversationID: conversationID,
+            messageIDsByQuote: messageIDsByQuote,
+            expectedGeneration: expectedGeneration)
+    }
+
+    // MARK: - Saving candidates
+
+    /// Stores every extracted fact and its embedding. There is no review or
+    /// prompt path: duplicates are still consolidated so repeated facts do not
+    /// fill the database.
+    /// Reads the stored conversation off the main actor and keeps only what
+    /// the extraction pass needs: the selected messages and the quote-to-id
+    /// map used for provenance.
+    nonisolated private static func extractionInput(
+        store: ChatHistoryStore,
+        conversationID: UUID,
+        messageIDs: [UUID]
+    ) -> (messages: [ChatMessage], messageIDsByQuote: [String: UUID])? {
+        guard let stored = store.load().first(where: { $0.id == conversationID })
+        else { return nil }
+
         var byID: [UUID: StoredChatMessage] = [:]
         for message in stored.messages {
             if let id = message.id { byID[id] = message }
         }
-        var selected = payload.messageIDs.compactMap { byID[$0] }
+        var selected = messageIDs.compactMap { byID[$0] }
         if selected.isEmpty {
             selected = Array(stored.messages.suffix(6))
         }
@@ -815,19 +888,9 @@ final class MemoryController {
             messageIDsByQuote[text] = message.id
             messageIDsByQuote[MemoryTextNormalizer.normalize(text)] = message.id
         }
-        let candidates = try await MemoryExtractor(engine: engine).extract(from: restored)
-        await save(
-            candidates,
-            conversationID: payload.conversationID,
-            messageIDsByQuote: messageIDsByQuote,
-            expectedGeneration: expectedGeneration)
+        return (restored, messageIDsByQuote)
     }
 
-    // MARK: - Saving candidates
-
-    /// Stores every extracted fact and its embedding. There is no review or
-    /// prompt path: duplicates are still consolidated so repeated facts do not
-    /// fill the database.
     private func save(
         _ candidates: [MemoryExtractionCandidate],
         conversationID: UUID?,
