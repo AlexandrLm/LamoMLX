@@ -22,10 +22,6 @@ struct ChatInputBar: View {
     let attachmentNotice: String?
     let isGenerating: Bool
     let isStopping: Bool
-    let agentMode: AgentMode
-    let showsAgentModeSwitch: Bool
-    let canChangeAgentMode: Bool
-    let onSetAgentMode: (AgentMode) -> Void
     let canSend: Bool
     let maxWidth: CGFloat
     let onAddImage: (Data) -> Void
@@ -219,46 +215,6 @@ struct ChatInputBar: View {
         .onTapGesture { isFocused = true }
     }
 
-    // MARK: - Agent mode
-
-    /// Mode picker inside the attachment menu. The mode is sticky per
-    /// conversation and is only changeable while the model is idle.
-    @ViewBuilder
-    private var agentModeMenuItems: some View {
-        Section {
-            ForEach(AgentMode.allCases, id: \.self) { mode in
-                Button {
-                    onSetAgentMode(mode)
-                } label: {
-                    HStack {
-                        Label(title(for: mode), systemImage: symbol(for: mode))
-                        Spacer()
-                        if agentMode == mode {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-                .disabled(!canChangeAgentMode)
-            }
-        } header: {
-            Text(String(localized: "Режим агента"))
-        }
-    }
-
-    private func title(for mode: AgentMode) -> String {
-        switch mode {
-        case .chat: return String(localized: "Чат")
-        case .code: return String(localized: "Агент")
-        }
-    }
-
-    private func symbol(for mode: AgentMode) -> String {
-        switch mode {
-        case .chat: return "bubble.left"
-        case .code: return "chevron.left.forwardslash.chevron.right"
-        }
-    }
-
     // MARK: - Attachments
 
     private var attachmentStrip: some View {
@@ -284,7 +240,7 @@ struct ChatInputBar: View {
 
     private var attachButton: some View {
         Group {
-            if allowsVisionAttachments || showsAgentModeSwitch {
+            if allowsVisionAttachments {
                 Menu {
                     attachMenuContent
                 } label: {
@@ -303,8 +259,7 @@ struct ChatInputBar: View {
         .buttonStyle(.plain)
         .floatingGlass(in: Circle(), interactive: true)
         .disabled(
-            isGenerating || isProcessingAttachments
-                || (!canAttachMoreAttachments && !showsAgentModeSwitch))
+            isGenerating || isProcessingAttachments || !canAttachMoreAttachments)
         .accessibilityLabel(
             allowsVisionAttachments
                 ? String(localized: "Прикрепить фото или файл")
@@ -313,10 +268,6 @@ struct ChatInputBar: View {
 
     @ViewBuilder
     private var attachMenuContent: some View {
-        if showsAgentModeSwitch {
-            agentModeMenuItems
-        }
-
         #if os(iOS)
             if allowsVisionAttachments, CameraCapture.isAvailable {
                 Button {
