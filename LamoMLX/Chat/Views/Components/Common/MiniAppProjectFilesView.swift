@@ -5,7 +5,6 @@ import SwiftUI
 struct MiniAppProjectFilesView: View {
     @Bindable var model: ChatModel
 
-    @Environment(\.dismiss) private var dismiss
     @State private var selectedPath: String?
 
     private var project: MiniAppProject? {
@@ -40,9 +39,7 @@ struct MiniAppProjectFilesView: View {
             .toolbar {
                 if selectedFile == nil {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "Готово")) {
-                            dismiss()
-                        }
+                        SheetCloseButton()
                     }
                 }
             }

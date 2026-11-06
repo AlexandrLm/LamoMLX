@@ -31,7 +31,7 @@ struct ModelPickerView: View {
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
-                .doneToolbar()
+                .sheetCloseToolbar()
                 .task {
                     library.refresh()
                 }

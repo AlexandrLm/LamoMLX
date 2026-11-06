@@ -55,7 +55,7 @@ struct SettingsView: View {
                     Text(library.errorMessage ?? String(localized: "Неизвестная ошибка."))
                 }
         }
-        .doneToolbar()
+        .sheetCloseToolbar()
         .onDisappear {
             model.flushSettingsSave()
             model.applySettingsIfNeeded()

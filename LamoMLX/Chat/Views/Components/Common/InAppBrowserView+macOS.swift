@@ -254,7 +254,9 @@ import Combine
 
         private func watch<Value>(_ keyPath: KeyPath<WKWebView, Value>) -> NSKeyValueObservation {
             webView.observe(keyPath, options: [.new]) { [weak self] _, _ in
-                Task { @MainActor in self?.sync() }
+                Task { @MainActor [weak self] in
+                    self?.sync()
+                }
             }
         }
 
