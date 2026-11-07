@@ -59,7 +59,10 @@ nonisolated enum ChatAttachmentProcessor {
     private static let maxScannedPages = 40
     private static let pageTextThreshold = 24
     private static let pdfRenderPixelSize = 1_280
-    private static let ocrPagePixelSize = 2_000
+    /// Scanned pages need more pixels than a vision preview: small print on an
+    /// A4 page is around 200 DPI at this size, which is where Vision starts
+    /// reading footnotes and table cells reliably.
+    private static let ocrPagePixelSize = 2_600
 
     static func prepare(
         url: URL,
@@ -103,7 +106,7 @@ nonisolated enum ChatAttachmentProcessor {
                 textCharacterLimit: textCharacterLimit,
                 imageSlots: imageSlots)
         case .document:
-            return try prepareDocument(
+            return try await prepareDocument(
                 url: url,
                 byteCount: byteCount,
                 characterLimit: textCharacterLimit,
@@ -221,7 +224,8 @@ nonisolated enum ChatAttachmentProcessor {
         guard let image = ChatImage.cgImage(from: data) else {
             throw ChatAttachmentError.unreadable(name)
         }
-        guard let recognized = ChatTextRecognizer.recognizeText(in: image) else {
+        guard let recognized = await ChatTextRecognizer.recognizeText(in: image)
+        else {
             throw ChatAttachmentError.noRecognizedText(name)
         }
 
@@ -253,7 +257,7 @@ nonisolated enum ChatAttachmentProcessor {
         characterLimit: Int,
         allowsVision: Bool,
         imageSlots: Int
-    ) throws -> ChatAttachment {
+    ) async throws -> ChatAttachment {
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
         let limit = ChatAttachmentSupport.maxDocumentBytes
         guard data.count <= limit else {
@@ -320,29 +324,39 @@ nonisolated enum ChatAttachmentProcessor {
                 } else {
                     truncated = true
                 }
-            } else if hasTextBudget,
-                let image = renderImage(
-                    page: page, maxPixelSize: ocrPagePixelSize),
-                let recognized = ChatTextRecognizer.recognizeText(in: image)
-            {
-                sawText = true
-                appendPageText(
-                    recognized,
-                    pageNumber: index + 1,
-                    ocr: true,
-                    textLimit: textLimit,
-                    used: &used,
-                    blocks: &blocks,
-                    truncated: &truncated)
-            } else if !pageText.isEmpty, hasTextBudget {
-                appendPageText(
-                    pageText,
-                    pageNumber: index + 1,
-                    ocr: false,
-                    textLimit: textLimit,
-                    used: &used,
-                    blocks: &blocks,
-                    truncated: &truncated)
+            } else if hasTextBudget {
+                let recognized: String?
+                if let image = renderImage(
+                    page: page, maxPixelSize: ocrPagePixelSize)
+                {
+                    recognized = await ChatTextRecognizer.recognizeDocument(
+                        in: image)
+                } else {
+                    recognized = nil
+                }
+
+                if let recognized {
+                    sawText = true
+                    appendPageText(
+                        recognized,
+                        pageNumber: index + 1,
+                        ocr: true,
+                        textLimit: textLimit,
+                        used: &used,
+                        blocks: &blocks,
+                        truncated: &truncated)
+                } else if !pageText.isEmpty {
+                    appendPageText(
+                        pageText,
+                        pageNumber: index + 1,
+                        ocr: false,
+                        textLimit: textLimit,
+                        used: &used,
+                        blocks: &blocks,
+                        truncated: &truncated)
+                } else {
+                    truncated = true
+                }
             } else {
                 truncated = true
             }
@@ -408,7 +422,10 @@ nonisolated enum ChatAttachmentProcessor {
         let longest = max(bounds.width, bounds.height)
         guard longest > 0 else { return nil }
 
-        let scale = min(2, CGFloat(maxPixelSize) / longest)
+        // A 2× cap kept an A4 page at roughly 144 DPI. Four times the longest
+        // side lets OCR use the full 2600 px budget without huge pages
+        // allocating unbounded bitmaps.
+        let scale = min(4, CGFloat(maxPixelSize) / longest)
         let size = CGSize(
             width: max(1, bounds.width * scale),
             height: max(1, bounds.height * scale))

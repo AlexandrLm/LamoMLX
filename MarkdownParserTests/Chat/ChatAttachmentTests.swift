@@ -197,6 +197,7 @@ struct ChatAttachmentTests {
         #expect(attachment.kind == .document)
         #expect(attachment.images.isEmpty)
         #expect(attachment.text?.uppercased().contains("OCR") == true)
+        #expect(attachment.text?.contains("2026") == true)
     }
 
     @Test func textModelReadsPhotoWithOCR() async throws {
@@ -217,8 +218,36 @@ struct ChatAttachmentTests {
         #expect(attachment.kind == .image)
         #expect(attachment.images.isEmpty)
         #expect(attachment.text?.uppercased().contains("OCR") == true)
+        #expect(attachment.text?.contains("2026") == true)
         #expect(attachment.preview?.data.isEmpty == false)
         #expect(attachment.displayImage == attachment.preview)
+    }
+
+    @Test func russianPhotoTextIsRecognized() async {
+        // A distinctive Cyrillic word avoids the Т/Е/К/С/Т ↔ T/E/K/C/T
+        // homoglyph trap: plain "ТЕКСТ" is legitimately read as Latin.
+        guard let image = makeTextImage("ПРИВЕТ 2026") else {
+            Issue.record("Failed to render an OCR fixture")
+            return
+        }
+
+        let recognized = await ChatTextRecognizer.recognizeText(in: image)
+
+        #expect(recognized?.contains("2026") == true)
+        #expect(recognized?.uppercased().contains("ПРИВЕТ") == true)
+    }
+
+    @Test func scannedTableKeepsRows() async {
+        guard let image = makeTableImage() else {
+            Issue.record("Failed to render a table fixture")
+            return
+        }
+
+        let recognized = await ChatTextRecognizer.recognizeDocument(in: image)
+
+        #expect(recognized?.contains("NAME | ROLE") == true)
+        #expect(recognized?.contains("ANNA | DESIGN") == true)
+        #expect(recognized?.contains("IVAN | CODE") == true)
     }
 
     @Test func ocrPreviewIsNotSentToTheVisionEncoder() {
@@ -339,7 +368,57 @@ struct ChatAttachmentTests {
         context.closePDF()
     }
 
-    private func makeTextImage() -> CGImage? {
+    private func makeTableImage() -> CGImage? {
+        let width = 1200
+        let height = 500
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.setStrokeColor(CGColor(gray: 0, alpha: 1))
+        context.setLineWidth(3)
+        for y in [80, 200, 320, 440] {
+            context.move(to: CGPoint(x: 40, y: y))
+            context.addLine(to: CGPoint(x: 1160, y: y))
+        }
+        for x in [40, 420, 800, 1160] {
+            context.move(to: CGPoint(x: x, y: 80))
+            context.addLine(to: CGPoint(x: x, y: 440))
+        }
+        context.strokePath()
+
+        let font = CTFontCreateWithName("Helvetica" as CFString, 44, nil)
+        let attributes: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: CGColor(gray: 0, alpha: 1),
+        ]
+        let rows = [
+            ["NAME", "ROLE", "SCORE"],
+            ["ANNA", "DESIGN", "10"],
+            ["IVAN", "CODE", "20"],
+        ]
+        let columns: [CGFloat] = [55, 435, 815]
+        let lines: [CGFloat] = [360, 240, 120]
+        for (row, values) in rows.enumerated() {
+            for (column, value) in values.enumerated() {
+                guard
+                    let string = CFAttributedStringCreate(
+                        nil, value as CFString, attributes as CFDictionary)
+                else { continue }
+                context.textPosition = CGPoint(x: columns[column], y: lines[row])
+                CTLineDraw(CTLineCreateWithAttributedString(string), context)
+            }
+        }
+        return context.makeImage()
+    }
+
+    private func makeTextImage(_ text: String = "SCAN OCR 2026") -> CGImage? {
         let width = 900
         let height = 260
         guard
@@ -364,7 +443,7 @@ struct ChatAttachmentTests {
         guard
             let string = CFAttributedStringCreate(
                 nil,
-                "SCAN OCR 2026" as CFString,
+                text as CFString,
                 attributes as CFDictionary)
         else { return nil }
         let line = CTLineCreateWithAttributedString(string)
