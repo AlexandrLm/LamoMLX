@@ -68,20 +68,23 @@ struct ChatImageTests {
         #expect(turns[0].images == [image.data])
     }
 
+    /// A text checkpoint attaches a photo asynchronously through OCR, so the
+    /// composer keeps no pixels at all. Only the vision checkpoint stores the
+    /// prepared image synchronously.
     @MainActor
-    @Test func onlyTheVisionVariantAcceptsImages() throws {
+    @Test func visionVariantKeepsImagePixels() throws {
         let model = ChatModel(engine: PreviewInferenceEngine())
         let png = try makePNG(width: 64, height: 64)
 
-        model.variant = .fourBit
-        model.attachImage(png)
-        #expect(model.pendingAttachments.isEmpty)
-
         model.variant = .visionOptiQ4Bit
         model.attachImage(png)
-        #expect(model.pendingAttachments.count == 1)
 
-        model.removePendingAttachment(model.pendingAttachments[0].id)
+        #expect(model.pendingAttachments.count == 1)
+        let attachment = try #require(model.pendingAttachments.first)
+        #expect(attachment.kind == .image)
+        #expect(attachment.images.count == 1)
+
+        model.removePendingAttachment(attachment.id)
         #expect(model.pendingAttachments.isEmpty)
     }
 

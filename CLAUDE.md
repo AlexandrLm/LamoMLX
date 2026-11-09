@@ -60,8 +60,6 @@ LamoMLX.app/Contents/MacOS/LamoMLX --memory-smoke-test
 
 В DEBUG также можно выбрать вариант модели через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`). Код smoke-тестов живёт в `LamoMLX/Diagnostics`.
 
-`todo.md` — живой аудит-бэклог проекта; перед крупным рефакторингом стоит свериться с ним.
-
 ## Архитектура
 
 Поток управления: SwiftUI Views → `ChatModel` (`@MainActor`, `@Observable`) → `InferenceEngineProtocol` → actor `InferenceEngine` → MLXLLM/MLXVLM.
