@@ -76,7 +76,8 @@ extension MemoryStore {
     func storeEmbedding(
         memoryID: UUID,
         space: MemoryEmbeddingSpace,
-        vector: [Float]
+        vector: [Float],
+        contentHash: String? = nil
     ) throws {
         guard vector.count == space.dim else {
             throw MemoryError.invalidEmbedding(
@@ -85,19 +86,37 @@ extension MemoryStore {
         guard let normalized = MemoryVectorCodec.normalized(vector) else {
             throw MemoryError.invalidEmbedding("vector contains no finite direction")
         }
+        let resolvedHash: String
+        if let contentHash {
+            resolvedHash = contentHash
+        } else {
+            guard let text = try database.queue.read({ db in
+                try String.fetchOne(
+                    db,
+                    sql: "SELECT text FROM memories WHERE id = ?",
+                    arguments: [memoryID.uuidString])
+            }) else {
+                throw MemoryError.unavailable("memory not found while storing embedding")
+            }
+            resolvedHash = MemoryContentHash.hash(text)
+        }
         let now = Date().timeIntervalSince1970
         try database.queue.write { db in
             try db.execute(
                 sql: """
                     INSERT INTO memory_embeddings
-                        (memory_id, provider, model_id, dim, version, vector, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (memory_id, provider, model_id, dim, version, vector,
+                         created_at, updated_at, content_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(memory_id, provider, model_id, dim, version)
-                    DO UPDATE SET vector = excluded.vector, updated_at = excluded.updated_at
+                    DO UPDATE SET vector = excluded.vector,
+                                  content_hash = excluded.content_hash,
+                                  updated_at = excluded.updated_at
                     """,
                 arguments: [
                     memoryID.uuidString, space.provider.rawValue, space.modelID, space.dim,
                     space.version, MemoryVectorCodec.encode(normalized), now, now,
+                    resolvedHash,
                 ])
             // Counters are refreshed once per batch by the controller. Doing it
             // per vector made an initial 2k-memory index O(n²) COUNT queries.
@@ -146,6 +165,7 @@ extension MemoryStore {
                     WHERE m.status = 'active'
                       AND (m.expires_at IS NULL OR m.expires_at > ?)
                       AND e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
+                      AND (e.content_hash = '' OR e.content_hash = m.content_hash)
                     """,
                 arguments: [
                     now.timeIntervalSince1970, space.provider.rawValue, space.modelID,
@@ -177,6 +197,7 @@ extension MemoryStore {
                           SELECT 1 FROM memory_embeddings e
                           WHERE e.memory_id = m.id
                             AND e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
+                            AND (e.content_hash = '' OR e.content_hash = m.content_hash)
                       )
                     """,
                 arguments: [
@@ -211,6 +232,7 @@ extension MemoryStore {
                     WHERE m.status = 'active'
                       AND (m.expires_at IS NULL OR m.expires_at > ?)
                       AND e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
+                      AND (e.content_hash = '' OR e.content_hash = m.content_hash)
                     """,
                 arguments: [
                     now, space.provider.rawValue, space.modelID, space.dim, space.version,
@@ -271,6 +293,61 @@ extension MemoryStore {
         }
     }
 
+    /// Counts vectors that no longer describe their document. Legacy rows with
+    /// an empty hash are treated as current so a migration does not force a
+    /// full reindex. A mismatch is repaired by the normal missing-vector pass.
+    func staleVectorCount(
+        space: MemoryEmbeddingSpace? = nil, now: Date = Date()
+    ) throws -> Int {
+        try database.queue.read { db in
+            var memoryConditions = [
+                "m.status = 'active'",
+                "(m.expires_at IS NULL OR m.expires_at > ?)",
+                "e.content_hash <> ''",
+                "e.content_hash <> m.content_hash",
+            ]
+            var memoryArguments: [any DatabaseValueConvertible?] = [
+                now.timeIntervalSince1970
+            ]
+            var chunkConditions = [
+                "e.content_hash <> ''",
+                "e.content_hash <> c.content_hash",
+            ]
+            var chunkArguments: [any DatabaseValueConvertible?] = []
+            if let space {
+                let fragment = "e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?"
+                memoryConditions.append(fragment)
+                memoryArguments.append(space.provider.rawValue)
+                memoryArguments.append(space.modelID)
+                memoryArguments.append(space.dim)
+                memoryArguments.append(space.version)
+                chunkConditions.append(fragment)
+                chunkArguments.append(space.provider.rawValue)
+                chunkArguments.append(space.modelID)
+                chunkArguments.append(space.dim)
+                chunkArguments.append(space.version)
+            }
+
+            let memoryCount = try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM memories m
+                    JOIN memory_embeddings e ON e.memory_id = m.id
+                    WHERE \(memoryConditions.joined(separator: " AND "))
+                    """,
+                arguments: StatementArguments(memoryArguments)) ?? 0
+            let chunkCount = try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM conversation_chunks c
+                    JOIN chunk_embeddings e ON e.chunk_id = c.id
+                    WHERE \(chunkConditions.joined(separator: " AND "))
+                    """,
+                arguments: StatementArguments(chunkArguments)) ?? 0
+            return memoryCount + chunkCount
+        }
+    }
+
     func deleteEmbeddings(memoryID: UUID) throws {
         try database.queue.write { db in
             try db.execute(
@@ -325,6 +402,7 @@ extension MemoryStore {
                     WHERE m.status = 'active'
                       AND (m.expires_at IS NULL OR m.expires_at > ?)
                       AND e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
+                      AND (e.content_hash = '' OR e.content_hash = m.content_hash)
                     """,
                 arguments: [now, provider, modelID, dim, version]) ?? 0
             // Language-specific spaces cover only the memories in that

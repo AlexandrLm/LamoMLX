@@ -239,7 +239,12 @@ GPU-ядра. Для честного сравнения запускайте м
   а не отдельные таблицы.
 - **Хранилище:** отдельная `memory.sqlite` в `Application Support/LamoMLX`,
   история чатов остаётся в JSON. Используются транзакции, FTS5 и версионированные
-  пространства эмбеддингов.
+  пространства эмбеддингов. Документ и его вектор хранят `content_hash`: после
+  правки текста старый вектор не участвует в поиске и переиндексируется.
+- **Компоненты:** `MemoryController` остаётся фасадом, а чтение, выбор
+  эмбеддинг-канала, индексацию, планирование извлечения и health-снимок ведут
+  `MemoryRetriever`, `MemoryEmbeddingRouter`, `MemoryIndexer`,
+  `MemoryExtractionScheduler` и `MemoryHealth`.
 - **Поиск:** `search_memory` вызывает `MemoryController.search` и отдаёт
   модели до пяти фактов и фрагментов прошлых диалогов под маркером данных.
   Перед вопросом модель получает короткую политику: искать архив при вопросах
@@ -330,7 +335,9 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 - `LamoMLX/Chat/Markdown` — парсер блоков, inline-разметка, кэш стриминга и
   рендер Markdown.
 - `LamoMLX/Memory` — доменные модели, GRDB-хранилище, FTS5, эмбеддинги,
-  извлечение, приватность и фасад `MemoryController` с поиском.
+  извлечение, приватность, фасад `MemoryController`, `MemoryRetriever`,
+  `MemoryEmbeddingRouter`, `MemoryIndexer`, `MemoryExtractionScheduler` и
+  `MemoryHealth`.
 - `LamoMLX/Inference/Engine` — `InferenceEngine`, протокол движка, события,
   настройки генерации, ходы диалога и энергопрофилирование.
 - `LamoMLX/Inference/Models` — каталог вариантов, проверка HF-кэша, загрузка

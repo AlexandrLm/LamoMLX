@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 struct SettingsMemoryView: View {
     let model: ChatModel
+    @State private var health: MemoryHealth?
 
     private var memory: MemoryController { model.memory }
 
@@ -12,6 +13,9 @@ struct SettingsMemoryView: View {
                 heroCard
                 storageCard
                 statsCard
+                if let health {
+                    healthCard(health)
+                }
                 navigationCard
                 MemoryModelCard(model: model)
                 if let error = memory.lastError {
@@ -23,6 +27,7 @@ struct SettingsMemoryView: View {
             await memory.refreshStats()
             await memory.backfillHistory()
             await memory.consolidateIfNeeded()
+            health = await memory.health()
         }
     }
 
@@ -113,6 +118,52 @@ struct SettingsMemoryView: View {
                     .foregroundStyle(LAMColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func healthCard(_ health: MemoryHealth) -> some View {
+        SettingsCard(
+            title: String(localized: "Диагностика"),
+            icon: "stethoscope",
+            subtitle: nil
+        ) {
+            HStack(spacing: 12) {
+                metric(String(localized: "В очереди"), health.pendingJobs)
+                metric(String(localized: "Ошибка"), health.failedJobs)
+            }
+
+            LAMDivider()
+
+            Text(
+                String(
+                    localized: "Режим поиска: \(modeLabel(health.embeddingMode))"))
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(LAMColor.textSecondary)
+
+            Text(String(localized: "Устаревшие векторы: \(health.staleVectors)"))
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(health.staleVectors > 0 ? LAMColor.warning : LAMColor.textSecondary)
+
+            if let last = health.lastSearch {
+                Text(String(localized: "Последний поиск: \(modeLabel(last.mode))"))
+                    .font(LAMFont.mono(10.5))
+                    .foregroundStyle(LAMColor.textSecondary)
+                Text(String(localized: "Кандидатов: \((last.keywordCandidates + last.vectorCandidates).formatted())"))
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.textTertiary)
+                Text(String(localized: "Выбрано: \(last.selected.formatted())"))
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.textTertiary)
+            }
+        }
+    }
+
+    private func modeLabel(_ mode: MemoryEmbeddingMode) -> String {
+        switch mode {
+        case .embeddingGemma: "EmbeddingGemma"
+        case .naturalLanguage: "NaturalLanguage"
+        case .keywordOnly: "FTS5"
+        case .unavailable: "—"
         }
     }
 

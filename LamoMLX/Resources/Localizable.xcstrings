@@ -7081,6 +7081,66 @@
           }
         }
       }
+    },
+    "Диагностика" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics"
+          }
+        }
+      }
+    },
+    "Режим поиска: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search mode: %@"
+          }
+        }
+      }
+    },
+    "Устаревшие векторы: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stale vectors: %lld"
+          }
+        }
+      }
+    },
+    "Последний поиск: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last search: %@"
+          }
+        }
+      }
+    },
+    "Кандидатов: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Candidates: %@"
+          }
+        }
+      }
+    },
+    "Выбрано: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

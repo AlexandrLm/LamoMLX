@@ -25,13 +25,15 @@ extension MemoryStore {
                 try db.execute(
                     sql: """
                         INSERT OR IGNORE INTO conversation_chunks
-                            (id, conversation_id, message_ids, text, normalized_text, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?)
+                            (id, conversation_id, message_ids, text, normalized_text,
+                             created_at, content_hash)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
                         """,
                     arguments: [
                         chunk.id.uuidString, chunk.conversationID.uuidString, messageJSON,
                         chunk.text, chunk.normalizedText,
                         chunk.createdAt.timeIntervalSince1970,
+                        MemoryContentHash.hash(chunk.text),
                     ])
                 guard db.changesCount > 0 else { continue }
                 inserted.append(chunk.id)
@@ -280,7 +282,8 @@ extension MemoryStore {
     func storeChunkEmbedding(
         chunkID: UUID,
         space: MemoryEmbeddingSpace,
-        vector: [Float]
+        vector: [Float],
+        contentHash: String? = nil
     ) throws {
         guard vector.count == space.dim else {
             throw MemoryError.invalidEmbedding(
@@ -289,19 +292,37 @@ extension MemoryStore {
         guard let normalized = MemoryVectorCodec.normalized(vector) else {
             throw MemoryError.invalidEmbedding("vector contains no finite direction")
         }
+        let resolvedHash: String
+        if let contentHash {
+            resolvedHash = contentHash
+        } else {
+            guard let text = try database.queue.read({ db in
+                try String.fetchOne(
+                    db,
+                    sql: "SELECT text FROM conversation_chunks WHERE id = ?",
+                    arguments: [chunkID.uuidString])
+            }) else {
+                throw MemoryError.unavailable("chunk not found while storing embedding")
+            }
+            resolvedHash = MemoryContentHash.hash(text)
+        }
         let now = Date().timeIntervalSince1970
         try database.queue.write { db in
             try db.execute(
                 sql: """
                     INSERT INTO chunk_embeddings
-                        (chunk_id, provider, model_id, dim, version, vector, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (chunk_id, provider, model_id, dim, version, vector,
+                         created_at, updated_at, content_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(chunk_id, provider, model_id, dim, version)
-                    DO UPDATE SET vector = excluded.vector, updated_at = excluded.updated_at
+                    DO UPDATE SET vector = excluded.vector,
+                                  content_hash = excluded.content_hash,
+                                  updated_at = excluded.updated_at
                     """,
                 arguments: [
                     chunkID.uuidString, space.provider.rawValue, space.modelID, space.dim,
                     space.version, MemoryVectorCodec.encode(normalized), now, now,
+                    resolvedHash,
                 ])
         }
     }
@@ -317,6 +338,7 @@ extension MemoryStore {
                     FROM conversation_chunks c
                     JOIN chunk_embeddings e ON e.chunk_id = c.id
                     WHERE e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
+                      AND (e.content_hash = '' OR e.content_hash = c.content_hash)
                     LIMIT ?
                     """,
                 arguments: [
@@ -346,6 +368,7 @@ extension MemoryStore {
                         SELECT 1 FROM chunk_embeddings e
                         WHERE e.chunk_id = c.id
                           AND e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
+                          AND (e.content_hash = '' OR e.content_hash = c.content_hash)
                     )
                     ORDER BY c.created_at DESC
                     LIMIT ?

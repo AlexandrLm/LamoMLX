@@ -128,6 +128,27 @@ struct MemoryControllerTests {
         #expect(results.contains { $0.id == targetID && $0.kind == .fact })
     }
 
+    @Test func searchRecordsKeywordDiagnosticsAndHealth() async throws {
+        let (controller, directory) = try makeController(
+            embeddingModelID: "test/no-gemma-checkpoint")
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = try MemoryStore(directory: directory)
+        try await store.insert(
+            MemoryItem(kind: .semantic, text: "Проект использует MLX"),
+            sources: [])
+
+        let results = await controller.search(query: "MLX")
+        #expect(!results.isEmpty)
+        #expect(controller.lastSearchDiagnostics?.mode == .keywordOnly)
+        #expect(controller.lastSearchDiagnostics?.query == "MLX")
+
+        let health = await controller.health()
+        #expect(health.storeAvailable)
+        #expect(health.lastSearch?.query == "MLX")
+        #expect(health.pendingJobs == controller.stats.pendingJobs)
+    }
+
     @Test func clearAllRemovesFactsChunksAndJobs() async throws {
         let (controller, directory) = try makeController()
         defer { try? FileManager.default.removeItem(at: directory) }

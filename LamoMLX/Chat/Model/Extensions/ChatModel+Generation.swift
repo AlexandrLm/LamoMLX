@@ -240,11 +240,15 @@ extension ChatModel {
 
             // Memory is a passive store: it never adds a block to the prompt.
             // The tool reads it through this closure, so the engine never opens
-            // the database and only sees the tool result.
-            let memorySearch: MemorySearchProvider = {
-                [memory = self.memory] query, limit in
-                await memory.search(query: query, limit: limit)
-            }
+            // the database and only sees the tool result. A missing database
+            // removes the tool instead of advertising a channel that cannot
+            // return anything.
+            let memorySearch: MemorySearchProvider? =
+                self.memory.isAvailable
+                ? { [memory = self.memory] query, limit in
+                    await memory.search(query: query, limit: limit)
+                }
+                : nil
 
             // The engine owns the final order of the turn's data and question.
             let turn = PromptComposition.Turn(

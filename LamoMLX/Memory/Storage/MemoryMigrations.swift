@@ -203,6 +203,21 @@ nonisolated enum MemoryMigrations {
             try db.execute(sql: "PRAGMA user_version = 3")
         }
 
+        migrator.registerMigration("v4") { db in
+            // Embeddings remember which text produced them. A text edit changes
+            // the hash, so retrieval can ignore the old vector until the
+            // indexer replaces it.
+            try db.execute(
+                sql: "ALTER TABLE memories ADD COLUMN content_hash TEXT NOT NULL DEFAULT ''")
+            try db.execute(
+                sql: "ALTER TABLE conversation_chunks ADD COLUMN content_hash TEXT NOT NULL DEFAULT ''")
+            try db.execute(
+                sql: "ALTER TABLE memory_embeddings ADD COLUMN content_hash TEXT NOT NULL DEFAULT ''")
+            try db.execute(
+                sql: "ALTER TABLE chunk_embeddings ADD COLUMN content_hash TEXT NOT NULL DEFAULT ''")
+            try db.execute(sql: "PRAGMA user_version = 4")
+        }
+
         return migrator
     }()
 }

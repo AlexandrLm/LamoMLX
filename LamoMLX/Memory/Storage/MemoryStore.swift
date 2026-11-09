@@ -21,8 +21,9 @@ actor MemoryStore {
     // MARK: - Writes
 
     func insert(_ item: MemoryItem, sources: [MemorySource]) throws {
+        let contentHash = MemoryContentHash.hash(item.text)
         try database.queue.write { db in
-            try Self.insertMemory(db, item)
+            try Self.insertMemory(db, item, contentHash: contentHash)
             for source in sources {
                 try Self.insertSource(db, source)
             }
@@ -32,8 +33,9 @@ actor MemoryStore {
     }
 
     func update(_ item: MemoryItem) throws {
+        let contentHash = MemoryContentHash.hash(item.text)
         try database.queue.write { db in
-            try Self.updateMemory(db, item)
+            try Self.updateMemory(db, item, contentHash: contentHash)
             try Self.replaceFTS(db, item: item)
             try Self.refreshSpaceCounts(db)
         }
@@ -489,20 +491,30 @@ actor MemoryStore {
 
     // MARK: - Row SQL
 
-    private static func insertMemory(_ db: Database, _ item: MemoryItem) throws {
+    private static func insertMemory(
+        _ db: Database, _ item: MemoryItem, contentHash: String
+    ) throws {
+        var arguments = item.arguments
+        arguments.append(contentHash)
         try db.execute(
             sql: """
                 INSERT INTO memories (
                     id, kind, text, normalized_text, subject, predicate, object, tags,
                     project_id, conversation_id, importance, confidence, status,
                     user_pinned, needs_review, created_at, updated_at, last_accessed_at,
-                    expires_at, superseded_by, extraction_version, structured_key
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    expires_at, superseded_by, extraction_version, structured_key,
+                    content_hash
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-            arguments: StatementArguments(item.arguments))
+            arguments: StatementArguments(arguments))
     }
 
-    private static func updateMemory(_ db: Database, _ item: MemoryItem) throws {
+    private static func updateMemory(
+        _ db: Database, _ item: MemoryItem, contentHash: String
+    ) throws {
+        var arguments = Array(item.arguments.dropFirst())
+        arguments.append(contentHash)
+        arguments.append(item.id.uuidString)
         try db.execute(
             sql: """
                 UPDATE memories SET
@@ -510,11 +522,11 @@ actor MemoryStore {
                     object = ?, tags = ?, project_id = ?, conversation_id = ?, importance = ?,
                     confidence = ?, status = ?, user_pinned = ?, needs_review = ?,
                     created_at = ?, updated_at = ?, last_accessed_at = ?, expires_at = ?,
-                    superseded_by = ?, extraction_version = ?, structured_key = ?
+                    superseded_by = ?, extraction_version = ?, structured_key = ?,
+                    content_hash = ?
                 WHERE id = ?
                 """,
-            arguments: StatementArguments(
-                Array(item.arguments.dropFirst()) + [item.id.uuidString]))
+            arguments: StatementArguments(arguments))
     }
 
     private static func insertSource(_ db: Database, _ source: MemorySource) throws {
