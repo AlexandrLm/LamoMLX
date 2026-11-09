@@ -3,7 +3,7 @@ import GRDB
 
 /// Owns the SQLite queue for `memory.sqlite`. Corrupt or superseded files are
 /// moved aside instead of deleted, mirroring `ChatHistoryStore`'s quarantine.
-nonisolated final class MemoryDatabase {
+nonisolated final class MemoryDatabase: Sendable {
     let queue: DatabaseQueue
     let directory: URL
     let fileURL: URL

@@ -82,40 +82,46 @@ struct MarkdownParserTests {
 
     // MARK: - Rules and headings
 
-    @Test func rulesAreNotLists() {
+    @Test func rulesAreNotLists() throws {
         let blocks = MarkdownParser.parse("* * *\n\n---\n\n- пункт")
         #expect(blocks.count == 3)
-        if case .rule = blocks[0].kind {} else {
+        let first = try #require(blocks.first)
+        let second = try #require(blocks.dropFirst().first)
+        let third = try #require(blocks.dropFirst(2).first)
+        if case .rule = first.kind {} else {
             Issue.record("Expected a rule for * * *")
         }
-        if case .rule = blocks[1].kind {} else {
+        if case .rule = second.kind {} else {
             Issue.record("Expected a rule for ---")
         }
-        if case .bulletList(let items) = blocks[2].kind {
+        if case .bulletList(let items) = third.kind {
             #expect(items.count == 1)
         } else {
             Issue.record("Expected a bullet list for - пункт")
         }
     }
 
-    @Test func headingsNeedASpace() {
+    @Test func headingsNeedASpace() throws {
         let blocks = MarkdownParser.parse("# H1\n###### H6\n#no")
         #expect(blocks.count == 3)
-        guard case .heading(let firstLevel, let firstText) = blocks[0].kind else {
+        let first = try #require(blocks.first)
+        let second = try #require(blocks.dropFirst().first)
+        let third = try #require(blocks.dropFirst(2).first)
+        guard case .heading(let firstLevel, let firstText) = first.kind else {
             Issue.record("Expected H1")
             return
         }
         #expect(firstLevel == 1)
         #expect(firstText == "H1")
 
-        guard case .heading(let lastLevel, let lastText) = blocks[1].kind else {
+        guard case .heading(let lastLevel, let lastText) = second.kind else {
             Issue.record("Expected H6")
             return
         }
         #expect(lastLevel == 6)
         #expect(lastText == "H6")
 
-        guard case .paragraph(let text) = blocks[2].kind else {
+        guard case .paragraph(let text) = third.kind else {
             Issue.record("Expected #no to stay a paragraph")
             return
         }

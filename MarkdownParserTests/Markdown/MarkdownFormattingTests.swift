@@ -34,18 +34,20 @@ struct MarkdownFormattingTests {
 
     // MARK: - Headings
 
-    @Test func setextHeadingsAreRecognized() {
+    @Test func setextHeadingsAreRecognized() throws {
         let blocks = MarkdownParser.parse("Title\n===\n\nSubtitle\n---")
         #expect(blocks.count == 2)
 
-        guard case .heading(let firstLevel, let firstText) = blocks[0].kind else {
+        let first = try #require(blocks.first)
+        let second = try #require(blocks.dropFirst().first)
+        guard case .heading(let firstLevel, let firstText) = first.kind else {
             Issue.record("Expected a setext H1")
             return
         }
         #expect(firstLevel == 1)
         #expect(firstText == "Title")
 
-        guard case .heading(let secondLevel, let secondText) = blocks[1].kind else {
+        guard case .heading(let secondLevel, let secondText) = second.kind else {
             Issue.record("Expected a setext H2")
             return
         }

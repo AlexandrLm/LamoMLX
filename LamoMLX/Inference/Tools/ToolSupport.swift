@@ -178,6 +178,18 @@ nonisolated enum ToolSupport {
 
 /// Per-task delegate: checks every redirect hop before it is followed and
 /// cancels the task once the body grows past the cap.
+nonisolated private final class RedirectCompletion: @unchecked Sendable {
+    private let handler: (URLRequest?) -> Void
+
+    init(_ handler: @escaping (URLRequest?) -> Void) {
+        self.handler = handler
+    }
+
+    func call(_ request: URLRequest?) {
+        handler(request)
+    }
+}
+
 private final class SafeFetchDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let maxBytes: Int
     private let lock = NSLock()
@@ -216,9 +228,13 @@ private final class SafeFetchDelegate: NSObject, URLSessionDataDelegate, @unchec
             return
         }
 
+        // The completion handler is not Sendable, but URLSession expects it to
+        // be callable from any queue exactly once. Box it so the redirect
+        // check can resolve the new host off the delegate queue.
+        let completion = RedirectCompletion(completionHandler)
         Task {
             let isPublic = await NetworkSafety.isPublicHost(host)
-            completionHandler(isPublic ? request : nil)
+            completion.call(isPublic ? request : nil)
         }
     }
 

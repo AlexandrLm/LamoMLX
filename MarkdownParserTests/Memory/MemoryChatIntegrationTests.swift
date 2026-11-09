@@ -40,10 +40,10 @@ struct MemoryChatIntegrationTests {
 
         // The chunk index runs in its own task after finishStreaming.
         for _ in 0..<20 {
-            if await memory.stats.chunks > 0 { break }
+            if memory.stats.chunks > 0 { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
-        #expect(await memory.stats.chunks == 1)
+        #expect(memory.stats.chunks == 1)
 
         let prompt = try #require(engine.lastPrompt)
         #expect(prompt.contains("[USER REQUEST]\nрасскажи про краткие ответы"))
@@ -59,7 +59,7 @@ struct MemoryChatIntegrationTests {
     }
 }
 
-private final class RecordingEngine: InferenceEngineProtocol, @unchecked Sendable {
+nonisolated private final class RecordingEngine: InferenceEngineProtocol, @unchecked Sendable {
     private let lock = NSLock()
     private var storedPrompt: String?
 

@@ -195,7 +195,9 @@ nonisolated enum NetworkSafety {
                     NI_NUMERICHOST
                 ) == 0
             {
-                let text = String(cString: name)
+                let text = String(
+                    decoding: name.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) },
+                    as: UTF8.self)
                 addresses.append(text.split(separator: "%").first.map(String.init) ?? text)
             }
             pointer = info.pointee.ai_next

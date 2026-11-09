@@ -15,7 +15,7 @@
 
         func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {}
 
-        func stream(
+        nonisolated func stream(
             prompt: String, images: [Data]
         ) -> AsyncThrowingStream<InferenceEvent, Error> {
             AsyncThrowingStream { continuation in

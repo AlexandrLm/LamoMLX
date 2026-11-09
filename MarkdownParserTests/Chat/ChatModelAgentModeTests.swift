@@ -184,6 +184,12 @@ struct ChatModelAgentModeTests {
         await model.generationTask?.value
 
         let id = try #require(model.currentConversationID)
+        // The switch is ignored while the model is busy, and settings applied
+        // after the turn can still be in flight when the task returns.
+        for _ in 0..<50 {
+            if !model.isBusy { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
         model.setAgentMode(.code)
         await model.flushHistory()
         #expect(store.load().first?.agentMode == AgentMode.code.rawValue)
@@ -332,7 +338,7 @@ struct ChatModelAgentModeTests {
 // MARK: - Fakes
 
 /// Thread-safe record of the last turn the engine received.
-private final class AgentEngineRecorder: @unchecked Sendable {
+nonisolated private final class AgentEngineRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var storedTurn: PromptComposition.Turn?
     private var storedRuntime: AgentRuntimeSession?

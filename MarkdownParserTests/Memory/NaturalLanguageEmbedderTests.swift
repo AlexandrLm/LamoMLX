@@ -21,17 +21,16 @@ struct NaturalLanguageEmbedderTests {
         #expect(models.allSatisfy { $0.dimension > 0 && $0.maximumSequenceLength > 0 })
     }
 
-    @Test func embeddingsArePooledAndNormalized() async {
+    @Test func embeddingsArePooledAndNormalized() async throws {
         guard NaturalLanguageEmbedder.model(for: .russian) != nil else { return }
         let embeddings = await NaturalLanguageEmbedder.shared.embed([
             "Пользователь предпочитает краткие ответы",
             "   ",
         ])
         #expect(embeddings.count == 2)
-        guard let first = embeddings[0] else {
-            Issue.record("NaturalLanguage assets exist but embedding failed")
-            return
-        }
+        let first = try #require(
+            embeddings.first ?? nil,
+            "NaturalLanguage assets exist but embedding failed")
         #expect(first.vector.count == first.model.dimension)
         let norm = sqrt(first.vector.reduce(0) { $0 + $1 * $1 })
         #expect(abs(norm - 1) < 0.001)
@@ -40,7 +39,7 @@ struct NaturalLanguageEmbedderTests {
 
     /// Raw mean-pooled vectors are anisotropic; this checks the centering
     /// transform that retrieval applies before using the shared cosine floor.
-    @Test func centeringSeparatesRelatedTextFromUnrelatedText() async {
+    @Test func centeringSeparatesRelatedTextFromUnrelatedText() async throws {
         guard NaturalLanguageEmbedder.model(for: .russian) != nil else { return }
         let texts = [
             "Пользователь предпочитает краткие ответы",
@@ -56,13 +55,19 @@ struct NaturalLanguageEmbedderTests {
         ]
         let embeddings = await NaturalLanguageEmbedder.shared.embed(texts)
         let vectors = embeddings.compactMap { $0?.vector }
-        guard vectors.count == texts.count,
-            let centroid = MemoryVectorCodec.centroid(vectors),
-            let relatedA = MemoryVectorCodec.centered(vectors[0], centroid: centroid),
-            let relatedB = MemoryVectorCodec.centered(vectors[7], centroid: centroid),
-            let unrelatedA = MemoryVectorCodec.centered(vectors[0], centroid: centroid),
-            let unrelatedB = MemoryVectorCodec.centered(vectors[1], centroid: centroid)
-        else { return }
+        try #require(vectors.count == texts.count)
+        let centroid = try #require(MemoryVectorCodec.centroid(vectors))
+        let firstVector = try #require(vectors.first)
+        let secondVector = try #require(vectors.dropFirst().first)
+        let relatedBVector = try #require(vectors.dropFirst(7).first)
+        let relatedA = try #require(
+            MemoryVectorCodec.centered(firstVector, centroid: centroid))
+        let relatedB = try #require(
+            MemoryVectorCodec.centered(relatedBVector, centroid: centroid))
+        let unrelatedA = try #require(
+            MemoryVectorCodec.centered(firstVector, centroid: centroid))
+        let unrelatedB = try #require(
+            MemoryVectorCodec.centered(secondVector, centroid: centroid))
 
         let related = MemoryVectorCodec.cosine(relatedA, relatedB)
         let unrelated = MemoryVectorCodec.cosine(unrelatedA, unrelatedB)

@@ -21,9 +21,11 @@ struct AgentWorkspaceTests {
 
         let manifest = workspace.manifest()
         #expect(manifest.map(\.path) == ["index.html", "app.js"])
-        #expect(manifest[0].isEntry)
-        #expect(manifest[0].lineCount == 1)
-        #expect(!manifest[1].isEntry)
+        let entry = try #require(manifest.first)
+        let other = try #require(manifest.dropFirst().first)
+        #expect(entry.isEntry)
+        #expect(entry.lineCount == 1)
+        #expect(!other.isEntry)
     }
 
     @Test func emptyProjectHasAnEmptyManifest() {

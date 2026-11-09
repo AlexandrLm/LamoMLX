@@ -245,9 +245,7 @@ extension ChatModel {
             // return anything.
             let memorySearch: MemorySearchProvider? =
                 self.memory.isAvailable
-                ? { [memory = self.memory] query, limit in
-                    await memory.search(query: query, limit: limit)
-                }
+                ? Self.memorySearchProvider(for: self.memory)
                 : nil
 
             // The engine owns the final order of the turn's data and question.
@@ -346,6 +344,15 @@ extension ChatModel {
             }
         }
         return count
+    }
+
+    /// Builds the engine's memory lookup outside the main actor. The closure
+    /// must be `nonisolated @Sendable`, and only `await` hops back because
+    /// `MemoryController` is main-actor isolated.
+    nonisolated static func memorySearchProvider(
+        for memory: MemoryController
+    ) -> MemorySearchProvider {
+        { query, limit in await memory.search(query: query, limit: limit) }
     }
 
     /// The streaming assistant is almost always the last message, so check it

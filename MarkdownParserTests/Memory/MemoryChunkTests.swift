@@ -4,7 +4,7 @@ import Testing
 @testable import LamoMLX
 
 struct ConversationChunkBuilderTests {
-    @Test func groupsTurnsAndResumesAtTheNextUserMessage() {
+    @Test func groupsTurnsAndResumesAtTheNextUserMessage() throws {
         let conversation = StoredConversation(
             title: "Тест",
             messages: [
@@ -18,13 +18,15 @@ struct ConversationChunkBuilderTests {
             for: conversation, startingAt: 0)
         #expect(first.chunks.count == 2)
         #expect(first.processedCount == 4)
-        #expect(first.chunks[0].text.contains("User: Первый вопрос"))
-        #expect(first.chunks[0].text.contains("Assistant: Первый ответ"))
+        let firstChunk = try #require(first.chunks.first)
+        #expect(firstChunk.text.contains("User: Первый вопрос"))
+        #expect(firstChunk.text.contains("Assistant: Первый ответ"))
 
         let resumed = ConversationChunkBuilder.storedChunks(
             for: conversation, startingAt: 2)
         #expect(resumed.chunks.count == 1)
-        #expect(resumed.chunks[0].text.contains("Второй вопрос"))
+        let resumedChunk = try #require(resumed.chunks.first)
+        #expect(resumedChunk.text.contains("Второй вопрос"))
         #expect(resumed.processedCount == 4)
     }
 

@@ -166,10 +166,13 @@ struct MarkdownBlockView: View {
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(minWidth: 22, alignment: .trailing)
         } else {
+            // `alignmentGuide` runs in a Sendable closure, so read the
+            // main-actor property first and capture the value.
+            let lift = bulletLift
             bullet(depth: item.depth)
                 .frame(width: 12, height: 12)
                 .alignmentGuide(.firstTextBaseline) { d in
-                    d.height / 2 + bulletLift
+                    d.height / 2 + lift
                 }
         }
     }

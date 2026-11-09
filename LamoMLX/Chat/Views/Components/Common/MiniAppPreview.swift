@@ -242,10 +242,9 @@ private enum MiniAppWebViewFactory {
 private final class MiniAppNavigationGuard: NSObject, WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
-        decidePolicyFor navigationAction: WKNavigationAction,
-        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
-    ) {
+        decidePolicyFor navigationAction: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
         let scheme = navigationAction.request.url?.scheme?.lowercased()
-        decisionHandler(scheme == nil || scheme == "about" ? .allow : .cancel)
+        return scheme == nil || scheme == "about" ? .allow : .cancel
     }
 }

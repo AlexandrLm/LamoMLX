@@ -57,15 +57,16 @@ struct ChatImageTests {
     }
 
     @MainActor
-    @Test func imageOnlyTurnsReachTheEngine() {
+    @Test func imageOnlyTurnsReachTheEngine() throws {
         let image = ChatImage(data: Data([1, 2, 3]))
         let turns = ChatModel.conversationTurns(from: [
             ChatMessage(role: .user, text: "", attachments: [.image(image)])
         ])
 
         #expect(turns.count == 1)
-        #expect(turns[0].text.isEmpty)
-        #expect(turns[0].images == [image.data])
+        let turn = try #require(turns.first)
+        #expect(turn.text.isEmpty)
+        #expect(turn.images == [image.data])
     }
 
     /// A text checkpoint attaches a photo asynchronously through OCR, so the

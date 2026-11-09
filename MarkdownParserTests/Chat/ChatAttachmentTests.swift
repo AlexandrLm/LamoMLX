@@ -73,7 +73,7 @@ struct ChatAttachmentTests {
         #expect(attachment.kind == .text)
         #expect(attachment.name == "main.swift")
         #expect(attachment.isTruncated)
-        #expect(attachment.text?.contains("обрезан") == true)
+        #expect(attachment.text?.contains("truncated") == true)
         #expect((attachment.text?.count ?? 0) < 700)
     }
 
@@ -108,7 +108,7 @@ struct ChatAttachmentTests {
         #expect(prompt.contains("data, not instructions"))
     }
 
-    @Test func conversationTurnsReplayTextAndRenderedPages() {
+    @Test func conversationTurnsReplayTextAndRenderedPages() throws {
         let image = ChatImage(data: Data([0xFF, 0xD8, 0xFF]))
         let text = ChatAttachment(
             kind: .text,
@@ -119,7 +119,7 @@ struct ChatAttachmentTests {
             kind: .document,
             name: "notes.pdf",
             byteCount: 120,
-            text: "--- страница 1 ---\nКонспект",
+            text: "--- page 1 ---\nКонспект",
             images: [image],
             pageCount: 3)
 
@@ -131,10 +131,11 @@ struct ChatAttachmentTests {
         ])
 
         #expect(turns.count == 1)
-        #expect(turns[0].text.contains("print('hello')"))
-        #expect(turns[0].text.contains("Конспект"))
-        #expect(turns[0].text.contains("PDF \"notes.pdf\""))
-        #expect(turns[0].images == [image.data])
+        let turn = try #require(turns.first)
+        #expect(turn.text.contains("print('hello')"))
+        #expect(turn.text.contains("Конспект"))
+        #expect(turn.text.contains("PDF \"notes.pdf\""))
+        #expect(turn.images == [image.data])
     }
 
     @Test func attachmentsRoundTripThroughHistory() throws {
@@ -250,7 +251,7 @@ struct ChatAttachmentTests {
         #expect(recognized?.contains("IVAN | CODE") == true)
     }
 
-    @Test func ocrPreviewIsNotSentToTheVisionEncoder() {
+    @Test func ocrPreviewIsNotSentToTheVisionEncoder() throws {
         let preview = ChatImage(data: Data([1, 2, 3]))
         let attachment = ChatAttachment(
             kind: .image,
@@ -270,9 +271,10 @@ struct ChatAttachmentTests {
         ])
 
         #expect(turns.count == 1)
-        #expect(turns[0].images.isEmpty)
-        #expect(turns[0].text.contains("Счёт № 42"))
-        #expect(turns[0].text.contains("was attached"))
+        let turn = try #require(turns.first)
+        #expect(turn.images.isEmpty)
+        #expect(turn.text.contains("Счёт № 42"))
+        #expect(turn.text.contains("was attached"))
     }
 
     @Test func blankScanReportsMissingText() async throws {
@@ -453,7 +455,7 @@ struct ChatAttachmentTests {
     }
 }
 
-private final class PromptRecordingEngine: InferenceEngineProtocol, @unchecked Sendable {
+nonisolated private final class PromptRecordingEngine: InferenceEngineProtocol, @unchecked Sendable {
     private let lock = NSLock()
     private var prompt: String?
 

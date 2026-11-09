@@ -3,7 +3,7 @@ import Testing
 @testable import LamoMLX
 
 struct AgentFileChangeTests {
-    @Test func summarizesAddedAndModifiedFiles() {
+    @Test func summarizesAddedAndModifiedFiles() throws {
         let result = AgentRunResult(
             baseline: [
                 "app.js": "one\ntwo\n",
@@ -17,15 +17,17 @@ struct AgentFileChangeTests {
         let changes = result.changes()
 
         #expect(changes.map(\.path) == ["app.js", "styles.css"])
-        #expect(changes[0].status == .modified)
-        #expect(changes[0].addedLines == 1)
-        #expect(changes[0].removedLines == 1)
-        #expect(changes[1].status == .added)
-        #expect(changes[1].addedLines == 1)
-        #expect(changes[1].removedLines == 0)
+        let modified = try #require(changes.first)
+        let added = try #require(changes.dropFirst().first)
+        #expect(modified.status == .modified)
+        #expect(modified.addedLines == 1)
+        #expect(modified.removedLines == 1)
+        #expect(added.status == .added)
+        #expect(added.addedLines == 1)
+        #expect(added.removedLines == 0)
     }
 
-    @Test func aConflictIsLabelledAndKeepsProposedCounts() {
+    @Test func aConflictIsLabelledAndKeepsProposedCounts() throws {
         let result = AgentRunResult(
             baseline: ["app.js": "old\n"],
             changed: ["app.js": "agent\n"])
@@ -33,8 +35,9 @@ struct AgentFileChangeTests {
         let changes = result.changes(conflicts: ["app.js"])
 
         #expect(changes.count == 1)
-        #expect(changes[0].status == .conflict)
-        #expect(changes[0].addedLines == 1)
-        #expect(changes[0].removedLines == 1)
+        let conflict = try #require(changes.first)
+        #expect(conflict.status == .conflict)
+        #expect(conflict.addedLines == 1)
+        #expect(conflict.removedLines == 1)
     }
 }

@@ -113,7 +113,7 @@ struct AgentFileToolsTests {
             ["path": "js/app.js", "old": "1", "new": "2"],
             context: ctx)
         #expect(patch.text == "Patched js/app.js.")
-        #expect(await ctx.snapshot()["js/app.js"] == "let a = 2\n")
+        #expect(ctx.snapshot()["js/app.js"] == "let a = 2\n")
     }
 
     @Test func patchRequiresAnEarlierRead() async {
@@ -140,7 +140,7 @@ struct AgentFileToolsTests {
             context: ctx)
         #expect(!second.isError)
         #expect(second.text.contains("Already applied"))
-        #expect(await ctx.snapshot()["app.js"] == "b")
+        #expect(ctx.snapshot()["app.js"] == "b")
     }
 
     @Test func readingAfterAPatchReturnsFreshContent() async {
@@ -185,7 +185,7 @@ struct AgentFileToolsTests {
             .patchFile, ["path": "app.js", "old": "alpha\n", "new": ""],
             context: ctx)
         #expect(deletion.text == "Patched app.js.")
-        #expect(await ctx.snapshot()["app.js"] == "x\nx\nx\n")
+        #expect(ctx.snapshot()["app.js"] == "x\nx\nx\n")
     }
 
     @Test func searchFilesFindsLinesAndFiltersByPrefix() async {

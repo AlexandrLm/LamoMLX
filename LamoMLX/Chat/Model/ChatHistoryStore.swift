@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// One message as written to disk. Streaming-only flags are not persisted.
 nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
@@ -156,9 +157,8 @@ nonisolated struct ChatHistoryStore: Sendable {
             backupCurrentFile()
             try data.write(to: fileURL, options: .atomic)
         } catch {
-            #if DEBUG
-                print("HISTORY: failed to save conversations: \(error)")
-            #endif
+            AppLog.history.error(
+                "Failed to save conversations: \(error, privacy: .public)")
         }
     }
 

@@ -58,7 +58,8 @@ struct VisionProcessorTests {
             tokens, imageTokenId: imageToken, frames: frames, mergeSize: 2)
 
         #expect(expanded.count == 5 + (64 / 4 - 1) + (32 / 4 - 1))
-        #expect(expanded[0] == 7)
+        let first = try #require(expanded.first)
+        #expect(first == 7)
         #expect(expanded[1 ..< 17].allSatisfy { $0 == imageToken })
         #expect(expanded[17] == 8)
         #expect(expanded[18 ..< 26].allSatisfy { $0 == imageToken })
@@ -115,8 +116,9 @@ struct VisionProcessorTests {
 
         #expect(plan.rowOffset == 64)
         #expect(plan.frames.count == 1)
-        #expect(plan.frames[0].h == 8)
-        #expect(plan.frames[0].w == 8)
+        let frame = try #require(plan.frames.first)
+        #expect(frame.h == 8)
+        #expect(frame.w == 8)
     }
 
     @Test func splitBeforeTheFirstImageKeepsEveryFrame() throws {

@@ -145,7 +145,9 @@ nonisolated struct BenchmarkDevice: Codable, Equatable, Hashable, Sendable {
                 sysctlbyname(
                     "machdep.cpu.brand_string", &buffer, &size, nil, 0) == 0
             else { return nil }
-            let value = String(cString: buffer)
+            let value = String(
+                decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) },
+                as: UTF8.self)
             return value.isEmpty ? nil : value
         #else
             return nil

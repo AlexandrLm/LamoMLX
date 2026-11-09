@@ -13,6 +13,9 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// The checkpoint the live session was built from, so a second `load`
     /// cannot silently keep an older model.
     private var loadedModelID: String?
+    /// Settings the live session was built from. `clear` rebuilds the session
+    /// instead of sending a non-Sendable `ChatSession` off the actor.
+    private var sessionSettings: GenerationSettings?
     private var isGenerating = false
     /// A utility completion (memory extraction) currently owns the container.
     /// An interactive stream uses this flag to preempt it instead of waiting
@@ -72,6 +75,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                 self.container = container
                 self.session = makeSession(
                     container: container, settings: settings, history: history)
+                self.sessionSettings = settings
                 self.loadedModelID = model.id
                 return
             }
@@ -103,6 +107,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         }
         self.container = container
         self.session = makeSession(container: container, settings: settings, history: history)
+        self.sessionSettings = settings
         self.loadedModelID = model.id
     }
 
@@ -115,6 +120,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         guard let container else { throw InferenceError.notLoaded }
         contextTokens = settings.contextTokens
         session = makeSession(container: container, settings: settings, history: history)
+        sessionSettings = settings
     }
 
     /// Applies a settings toggle without reloading the weights. The flag is
@@ -289,13 +295,13 @@ actor InferenceEngine: InferenceEngineProtocol {
                         call.function.name, repeated: true)
                     let repeatDetail: String
                     if !allowed {
-                        repeatDetail = "лимит вызовов на этот ответ"
+                        repeatDetail = String(localized: "лимит вызовов на этот ответ")
                     } else if repeats > 1 {
-                        repeatDetail = "повторный вызов отклонён"
+                        repeatDetail = String(localized: "повторный вызов отклонён")
                     } else if cached.result == nil {
-                        repeatDetail = "\(detail) · ошибка уже получена"
+                        repeatDetail = String(localized: "\(detail) · ошибка уже получена")
                     } else {
-                        repeatDetail = "\(detail) · из кэша"
+                        repeatDetail = String(localized: "\(detail) · из кэша")
                     }
                     let state: ToolActivity.State =
                         cached.result != nil && allowed ? .finished : .failed
@@ -356,7 +362,7 @@ actor InferenceEngine: InferenceEngineProtocol {
                             ToolActivity(
                                 id: activityID,
                                 name: call.function.name,
-                                detail: "лимит вызовов на этот ответ",
+                                detail: String(localized: "лимит вызовов на этот ответ"),
                                 state: .failed
                             )
                         )
@@ -660,13 +666,21 @@ actor InferenceEngine: InferenceEngineProtocol {
     func clear() async {
         // Waiting keeps a clear from being silently skipped mid-generation.
         await waitUntilIdle()
-        await session?.clear()
+        guard session != nil, let container, let settings = sessionSettings else {
+            return
+        }
+        // Rebuilding replaces the KV cache and history while keeping the
+        // loaded weights. Calling `await session.clear()` would send a
+        // non-Sendable `ChatSession` outside the actor, and actor reentrancy
+        // during that await could touch it concurrently.
+        session = makeSession(container: container, settings: settings, history: [])
     }
 
     func unload() async {
         // Dropping the session while decoding would corrupt MLX state.
         await waitUntilIdle()
         session = nil
+        sessionSettings = nil
         container = nil
         loadedModelID = nil
         // MLX keeps a pool of GPU buffers outside Swift's object graph; dropping

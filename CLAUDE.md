@@ -39,7 +39,7 @@ xcodebuild test \
   -only-testing:'MarkdownParserTests/MarkdownParserTests/unterminatedFenceIsCode()'
 ```
 
-В Xcode это `Product → Test` (⌘U). Линтера и CI в репозитории нет.
+В Xcode это `Product → Test` (⌘U). Линтера нет; CI (`.github/workflows/ci.yml`) собирает macOS и iOS Simulator и гоняет `MarkdownParserTests` на macOS.
 
 DEBUG smoke-тесты запускаются из собранного приложения, сами вызывают `exit()` и проверяют то, что не покрыто юнит-тестами:
 

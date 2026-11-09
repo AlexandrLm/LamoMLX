@@ -149,10 +149,10 @@ nonisolated enum ChatAttachmentProcessor {
         var text = clipped
         if truncated {
             if byteCapped {
-                text += "\n\n[Файл большой; показано начало.]"
+                text += "\n\n[Large file; only the beginning is shown.]"
             } else {
                 text +=
-                    "\n\n[Файл обрезан: показано \(clipped.count) из \(source.count) символов.]"
+                    "\n\n[File truncated: showing \(clipped.count) of \(source.count) characters.]"
             }
         }
 
@@ -234,7 +234,7 @@ nonisolated enum ChatAttachmentProcessor {
         var text = clipped
         if truncated {
             text +=
-                "\n\n[Текст распознан частично: показано \(clipped.count) из \(recognized.count) символов.]"
+                "\n\n[Text partially recognized: showing \(clipped.count) of \(recognized.count) characters.]"
         }
         // The encoder never sees this copy: it exists so the transcript still
         // shows the photo that produced the OCR text.
@@ -394,7 +394,7 @@ nonisolated enum ChatAttachmentProcessor {
         truncated: inout Bool
     ) {
         let header =
-            "\n--- страница \(pageNumber)\(ocr ? " (OCR)" : "") ---\n"
+            "\n--- page \(pageNumber)\(ocr ? " (OCR)" : "") ---\n"
         let available = textLimit - used - header.count
         if available <= 32 {
             truncated = true
@@ -406,7 +406,7 @@ nonisolated enum ChatAttachmentProcessor {
         } else {
             blocks.append(
                 header + String(pageText.prefix(available))
-                    + "\n[Страница обрезана]")
+                    + "\n[Page truncated]")
             used = textLimit
             truncated = true
         }

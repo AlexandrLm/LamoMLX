@@ -173,6 +173,26 @@
         }
       }
     },
+    "%@ · из кэша" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · from cache"
+          }
+        }
+      }
+    },
+    "%@ · ошибка уже получена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · error already received"
+          }
+        }
+      }
+    },
     "%@ · ссылки" : {
       "localizations" : {
         "en" : {
@@ -1142,6 +1162,16 @@
         }
       }
     },
+    "OCR" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OCR"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "en" : {
@@ -1154,16 +1184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ОК"
-          }
-        }
-      }
-    },
-    "OCR" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OCR"
           }
         }
       }
@@ -1970,6 +1990,16 @@
         }
       }
     },
+    "Выбрано: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected: %@"
+          }
+        }
+      }
+    },
     "Выбрать все" : {
       "localizations" : {
         "en" : {
@@ -2176,6 +2206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J"
+          }
+        }
+      }
+    },
+    "Диагностика" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics"
           }
         }
       }
@@ -2980,6 +3020,16 @@
         }
       }
     },
+    "Кандидатов: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Candidates: %@"
+          }
+        }
+      }
+    },
     "Карточка на Hugging Face" : {
       "localizations" : {
         "en" : {
@@ -3106,6 +3156,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Active limit"
+          }
+        }
+      }
+    },
+    "лимит вызовов на этот ответ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "call limit for this answer"
           }
         }
       }
@@ -4457,7 +4517,14 @@
       }
     },
     "Переключение недоступно, пока модель занята или генерирует ответ." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching is unavailable while the model is busy or generating an answer."
+          }
+        }
+      }
     },
     "Пересоздать" : {
       "localizations" : {
@@ -4555,6 +4622,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry response"
+          }
+        }
+      }
+    },
+    "повторный вызов отклонён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "repeated call declined"
           }
         }
       }
@@ -4855,6 +4932,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last response ≈"
+          }
+        }
+      }
+    },
+    "Последний поиск: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last search: %@"
           }
         }
       }
@@ -5266,6 +5353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent mode"
+          }
+        }
+      }
+    },
+    "Режим поиска: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search mode: %@"
           }
         }
       }
@@ -6682,6 +6779,16 @@
         }
       }
     },
+    "Устаревшие векторы: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stale vectors: %lld"
+          }
+        }
+      }
+    },
     "Файл" : {
       "localizations" : {
         "en" : {
@@ -7078,66 +7185,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "Диагностика" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostics"
-          }
-        }
-      }
-    },
-    "Режим поиска: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search mode: %@"
-          }
-        }
-      }
-    },
-    "Устаревшие векторы: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stale vectors: %lld"
-          }
-        }
-      }
-    },
-    "Последний поиск: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last search: %@"
-          }
-        }
-      }
-    },
-    "Кандидатов: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Candidates: %@"
-          }
-        }
-      }
-    },
-    "Выбрано: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selected: %@"
           }
         }
       }

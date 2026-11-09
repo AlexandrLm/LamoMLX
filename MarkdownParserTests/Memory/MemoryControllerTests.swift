@@ -72,7 +72,7 @@ struct MemoryControllerTests {
 
         let inserted = await controller.backfillHistory(force: true)
         #expect(inserted == 2)
-        #expect(await controller.stats.indexedConversations == 2)
+        #expect(controller.stats.indexedConversations == 2)
 
         let results = await controller.search(query: "MLX")
         #expect(results.count == 2)
@@ -166,9 +166,9 @@ struct MemoryControllerTests {
             MemoryJob(kind: .embeddingBuild, payload: "{}"))
 
         await controller.clearAll()
-        #expect(await controller.stats.total == 0)
-        #expect(await controller.stats.chunks == 0)
-        #expect(await controller.stats.pendingJobs == 0)
+        #expect(controller.stats.total == 0)
+        #expect(controller.stats.chunks == 0)
+        #expect(controller.stats.pendingJobs == 0)
     }
 
     @Test func markReviewedClearsTheFlagWithoutTouchingTheText() async throws {

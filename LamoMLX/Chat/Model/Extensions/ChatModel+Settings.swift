@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 extension ChatModel {
     /// Persists the values immediately. The live session is rebuilt when
@@ -102,9 +103,8 @@ extension ChatModel {
                 }
             } catch {
                 // Keep the flag; the next load or completed answer can retry.
-                #if DEBUG
-                    print("SETTINGS: failed to apply: \(error)")
-                #endif
+                AppLog.settings.error(
+                    "Failed to apply settings: \(error, privacy: .public)")
             }
         }
     }

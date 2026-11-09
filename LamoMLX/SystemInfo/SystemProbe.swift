@@ -27,7 +27,8 @@ nonisolated enum SystemProbe {
             }
             guard result == KERN_SUCCESS else { return nil }
             let pages = Int(stats.free_count)
-            return pages * Int(vm_page_size)
+            // `vm_page_size` is a mutable global; `sysconf` is the safe read.
+            return pages * sysconf(_SC_PAGESIZE)
         #else
             return nil
         #endif
