@@ -73,33 +73,10 @@ struct AgentChangesView: View {
     }
 
     private var discardedBanner: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(LAMColor.warning)
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                        .fill(LAMColor.warning.opacity(0.12))
-                )
-
-            Text(String(localized: "Изменения не применены"))
-                .font(LAMFont.label(11.5))
-                .foregroundStyle(LAMColor.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-        }
-        .padding(9)
-        .background(
-            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                .fill(LAMColor.warning.opacity(0.08))
+        LAMBanner(
+            role: .warning,
+            message: String(localized: "Изменения не применены")
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                .strokeBorder(LAMColor.warning.opacity(0.25), lineWidth: 0.75)
-        )
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Rows

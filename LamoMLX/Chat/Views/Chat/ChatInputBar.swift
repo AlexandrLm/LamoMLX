@@ -175,14 +175,11 @@ struct ChatInputBar: View {
             }
 
             if let attachmentNotice {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 9))
-                    Text(attachmentNotice)
-                        .font(LAMFont.micro(10))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(LAMColor.warning)
+                LAMBanner(
+                    role: .warning,
+                    message: attachmentNotice,
+                    style: .inline
+                )
                 .padding(.horizontal, 18)
                 .padding(.top, 10)
                 .transition(.opacity.combined(with: .move(edge: .top)))

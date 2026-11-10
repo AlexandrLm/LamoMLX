@@ -10,7 +10,7 @@ nonisolated enum GenerationDraft {
     }
 
     static func decimal(_ value: Float) -> String {
-        Double(value).formatted(.number.precision(.fractionLength(1)))
+        LAMFormat.decimal(Double(value))
     }
 
     /// True when any numeric parameter differs from the defaults. The system

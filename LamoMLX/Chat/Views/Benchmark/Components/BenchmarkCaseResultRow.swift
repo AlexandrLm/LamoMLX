@@ -16,7 +16,7 @@ struct BenchmarkCaseResultRow: View {
                     Spacer(minLength: 6)
 
                     Text(
-                        String(localized: "\(result.durationSeconds.formatted(.number.precision(.fractionLength(1)))) с")
+                        String(localized: "\(LAMFormat.decimal(result.durationSeconds)) с")
                     )
                     .font(LAMFont.micro(9.5))
                     .foregroundStyle(LAMColor.textTertiary)
@@ -27,12 +27,12 @@ struct BenchmarkCaseResultRow: View {
                     Text(result.category.title.uppercased())
                     if result.timeToFirstToken > 0 {
                         Text(
-                            String(localized: "TTFT \(result.timeToFirstToken.formatted(.number.precision(.fractionLength(1)))) с")
+                            String(localized: "TTFT \(LAMFormat.decimal(result.timeToFirstToken)) с")
                         )
                     }
                     if result.tokensPerSecond > 0 {
                         Text(
-                            String(localized: "\(result.tokensPerSecond.formatted(.number.precision(.fractionLength(1)))) ток/с")
+                            String(localized: "\(LAMFormat.decimal(result.tokensPerSecond)) ток/с")
                         )
                     }
                 }

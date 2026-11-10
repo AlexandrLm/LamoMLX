@@ -84,7 +84,7 @@ struct MemoryItemRow: View {
         Text(
             String(
                 localized:
-                    "важность \(item.importance.formatted(.number.precision(.fractionLength(1))))"
+                    "важность \(LAMFormat.decimal(item.importance))"
             )
         )
         .font(LAMFont.micro(9))
@@ -119,9 +119,9 @@ struct MemoryItemRow: View {
     /// printing it always would crowd the metadata line.
     private var dateLabel: String {
         if Calendar.current.isDate(item.updatedAt, equalTo: .now, toGranularity: .year) {
-            return item.updatedAt.formatted(.dateTime.day().month(.abbreviated))
+            return LAMFormat.dayMonth(item.updatedAt)
         }
-        return item.updatedAt.formatted(.dateTime.day().month(.abbreviated).year())
+        return LAMFormat.dayMonthYear(item.updatedAt)
     }
 }
 

@@ -168,7 +168,7 @@ struct BenchmarkRunSection: View {
         if runner.isLoadingModel {
             return String(
                 localized:
-                    "Загрузка модели… \(runner.modelLoadProgress.formatted(.percent.precision(.fractionLength(0))))"
+                    "Загрузка модели… \(LAMFormat.percent(runner.modelLoadProgress))"
             )
         }
         if runner.currentCaseTitle.isEmpty {

@@ -78,10 +78,13 @@ struct AgentWorkspaceHeader: View {
     }
 
     private var undoButton: some View {
-        Button {
+        LAMIconButton(
+            label: String(localized: "Отменить правки агента"),
+            isEnabled: !workspace.isDirty
+        ) {
             workspace.undoAgentChanges()
             onOpenChanges()
-        } label: {
+        } icon: {
             Image(systemName: "arrow.uturn.backward")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(LAMColor.textSecondary)
@@ -89,13 +92,8 @@ struct AgentWorkspaceHeader: View {
                 .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
                 .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
                 .contentShape(Capsule())
-                .iconHitTarget()
         }
-        .buttonStyle(.plain)
-        .disabled(workspace.isDirty)
         .opacity(workspace.isDirty ? 0.4 : 1)
-        .help(String(localized: "Отменить правки агента"))
-        .accessibilityLabel(String(localized: "Отменить правки агента"))
     }
 
     private var changesButton: some View {
@@ -146,19 +144,16 @@ struct AgentWorkspaceHeader: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
 
-            Button {
+            LAMIconButton(label: String(localized: "Запустить мини-приложение")) {
                 workspace.showPreview()
-            } label: {
+            } icon: {
                 Image(systemName: "play.fill")
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(LAMColor.onSignal)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(LAMColor.signal))
                     .contentShape(Circle())
-                    .iconHitTarget()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
         .disabled(workspace.project?.isRunnable != true)
         .opacity(workspace.project?.isRunnable == true ? 1 : 0.4)

@@ -66,7 +66,11 @@ struct MiniAppProjectBar: View {
 
             Spacer(minLength: 8)
 
-            Button(action: onOpenProject) {
+            LAMIconButton(
+                label: String(localized: "Файлы проекта"),
+                isEnabled: !isStaged,
+                action: onOpenProject
+            ) {
                 Image(systemName: "folder")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(LAMColor.textSecondary)
@@ -74,13 +78,8 @@ struct MiniAppProjectBar: View {
                     .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
                     .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
                     .contentShape(Capsule())
-                    .iconHitTarget()
             }
-            .buttonStyle(.plain)
-            .disabled(isStaged)
             .opacity(isStaged ? 0.4 : 1)
-            .help(String(localized: "Файлы проекта"))
-            .accessibilityLabel(String(localized: "Файлы проекта"))
 
             Button {
                 previewPage = project.page()

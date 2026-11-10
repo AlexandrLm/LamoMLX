@@ -56,7 +56,7 @@ struct LAMBadge: View {
         switch fill {
         case .none: .clear
         case .solid(let color): color
-        case .tinted(let color): color.opacity(0.10)
+        case .tinted(let color): LAMColor.wash(color)
         }
     }
 
@@ -142,6 +142,7 @@ import SwiftUI
 /// breathes. The pulse is a repeating animation, so SwiftUI does not
 /// re-evaluate the body every frame.
 struct LAMSignalDot: View {
+    var color: Color = LAMColor.accent
     var diameter: CGFloat = 6
     var pulses = false
 
@@ -153,7 +154,7 @@ struct LAMSignalDot: View {
         let phase = (pulses && !reduceMotion) ? (bright ? 1.0 : 0.0) : 1.0
 
         Circle()
-            .fill(LAMColor.accent)
+            .fill(color)
             .frame(width: diameter, height: diameter)
             .opacity(shown ? 0.45 + 0.55 * phase : 0)
             .scaleEffect(shown ? 0.82 + 0.18 * phase : 0.01)

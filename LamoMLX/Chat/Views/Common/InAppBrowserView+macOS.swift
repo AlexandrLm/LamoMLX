@@ -141,7 +141,7 @@ import Combine
             isEnabled: Bool = true,
             action: @escaping () -> Void
         ) -> some View {
-            Button(action: action) {
+            LAMIconButton(label: title, isEnabled: isEnabled, action: action) {
                 Image(systemName: systemImage)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(
@@ -150,10 +150,6 @@ import Combine
                     .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .disabled(!isEnabled)
-            .help(title)
-            .accessibilityLabel(title)
         }
 
         /// Тонкая линия загрузки поверх разделителя.

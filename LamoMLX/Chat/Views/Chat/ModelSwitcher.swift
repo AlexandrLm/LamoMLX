@@ -16,7 +16,11 @@ struct ModelSwitcher: View {
 
         Button(action: onTap) {
             HStack(spacing: 6) {
-                StatusDot(color: dotColor, isActive: style.isActive)
+                LAMSignalDot(
+                    color: dotColor,
+                    diameter: 5,
+                    pulses: style.isActive
+                )
 
                 Text(modelTitle)
                     .font(LAMFont.label(12))
@@ -40,11 +44,19 @@ struct ModelSwitcher: View {
                     .font(.system(size: 7.5, weight: .bold))
                     .foregroundStyle(LAMColor.textTertiary)
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
             .lamAnimation(.easeOut(duration: 0.22), value: caption)
             .lamAnimation(.easeOut(duration: 0.22), value: dotColor)
             .contentShape(Capsule())
         }
-        .buttonStyle(ModelSwitcherButtonStyle())
+        .buttonStyle(
+            LAMPressableStyle(
+                shape: .capsule,
+                highlight: LAMColor.surfaceMuted,
+                animation: .easeOut(duration: 0.16)
+            )
+        )
         .lamAnimation(.smooth(duration: 0.28), value: model.variant.id)
         #if os(macOS)
             .keyboardShortcut("k", modifiers: .command)
@@ -68,7 +80,7 @@ struct ModelSwitcher: View {
 
         switch model.phase {
         case .downloading(let progress):
-            return progress.formatted(.percent.precision(.fractionLength(0)))
+            return LAMFormat.percent(progress)
         case .loading:
             return String(localized: "загрузка")
         case .failed:
@@ -76,50 +88,5 @@ struct ModelSwitcher: View {
         case .idle, .ready:
             return nil
         }
-    }
-}
-
-/// Quiet press feedback for the title control: no chrome until touched.
-private struct ModelSwitcherButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background {
-                Capsule()
-                    .fill(LAMColor.surfaceMuted.opacity(configuration.isPressed ? 1 : 0))
-            }
-            .contentShape(Capsule())
-            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
-    }
-}
-
-// MARK: - Status dot
-
-/// Маленькая точка статуса; во время работы мягко пульсирует.
-struct StatusDot: View {
-    let color: Color
-    let isActive: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Group {
-            if isActive, !reduceMotion {
-                Circle()
-                    .fill(color)
-                    .phaseAnimator([0.35, 1.0]) { content, phase in
-                        content
-                            .opacity(phase)
-                            .scaleEffect(0.7 + 0.3 * phase)
-                    } animation: { _ in
-                        .easeInOut(duration: 0.7)
-                    }
-            } else {
-                Circle().fill(color)
-            }
-        }
-        .frame(width: 5, height: 5)
-        .accessibilityHidden(true)
     }
 }

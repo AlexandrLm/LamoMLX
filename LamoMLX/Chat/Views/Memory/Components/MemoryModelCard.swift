@@ -271,7 +271,7 @@ struct MemoryModelCard: View {
 
     private var downloadPercent: String? {
         guard let progress = memory.embeddingDownloadProgress else { return nil }
-        return progress.formatted(.percent.precision(.fractionLength(0)))
+        return LAMFormat.percent(progress)
     }
 
     private var note: String {

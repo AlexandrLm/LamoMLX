@@ -108,18 +108,15 @@ struct AgentCodeEditorView: View {
             }
             .buttonStyle(.plain)
 
-            Button {
+            LAMIconButton(label: String(localized: "Закрыть")) {
                 onClose(path)
-            } label: {
+            } icon: {
                 Image(systemName: "xmark")
                     .font(.system(size: 7, weight: .bold))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 18, height: 24)
                     .contentShape(Rectangle())
-                    .iconHitTarget()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Закрыть"))
         }
         .background(shape.fill(isSelected ? LAMColor.background : Color.clear))
         .overlay(
@@ -205,17 +202,17 @@ struct AgentCodeEditorView: View {
             .buttonStyle(LAMPrimaryButtonStyle(compact: true))
             .disabled(!workspace.canSave)
 
-            Button(action: onPreview) {
+            LAMIconButton(
+                label: String(localized: "Запустить мини-приложение"),
+                action: onPreview
+            ) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(LAMColor.onSignal)
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(LAMColor.signal))
                     .contentShape(Circle())
-                    .iconHitTarget()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

@@ -103,14 +103,14 @@ struct BenchmarkResultsSection: View {
                     stats.longContextDecodeTokensPerSecond.formatted(
                         .number.precision(.fractionLength(1))),
                     MetricsFormatter.bytes(stats.peakMemoryBytes),
-                    stats.loadSeconds.formatted(.number.precision(.fractionLength(1)))
+                    LAMFormat.decimal(stats.loadSeconds)
                 )
             )
             if let energy = stats.energyJoules {
                 lines.append(
                     String(
                         format: String(localized: "  энергия %@ Дж · разброс %@"),
-                        energy.formatted(.number.precision(.fractionLength(1))),
+                        LAMFormat.decimal(energy),
                         stats.decodeVariability.formatted(
                             .percent.precision(.fractionLength(0)))
                     )

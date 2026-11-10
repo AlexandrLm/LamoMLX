@@ -42,7 +42,13 @@ struct ConversationRow: View {
             )
             .contentShape(shape)
         }
-        .buttonStyle(ConversationRowButtonStyle())
+        .buttonStyle(
+            LAMPressableStyle(
+                shape: .rounded(10),
+                highlight: LAMColor.textPrimary.opacity(0.07),
+                scale: 0.985
+            )
+        )
         // Наведение работает и на macOS, и на iPad с указателем.
         .onHover { isHovering = $0 }
         .opacity(isEnabled ? 1 : 0.5)
@@ -68,19 +74,6 @@ struct ConversationRow: View {
         if isCurrent { return LAMColor.surface }
         if isHovering { return LAMColor.textPrimary.opacity(0.05) }
         return .clear
-    }
-}
-
-/// Нажатие: лёгкое затемнение и сжатие, без смены раскладки.
-private struct ConversationRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(LAMColor.textPrimary.opacity(configuration.isPressed ? 0.07 : 0))
-            }
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

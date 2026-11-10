@@ -94,8 +94,8 @@ nonisolated enum MetricsFormatter {
             return String(localized: "<1 мДж")
         }
         if millijoules < 999.5 {
-            let amount = Int(millijoules.rounded())
-                .formatted(.number.locale(locale))
+            let amount = LAMFormat.decimal(
+                Int(millijoules.rounded()), locale: locale)
             return String(localized: "\(amount) мДж")
         }
 

@@ -189,8 +189,10 @@ struct ModelPickerView: View {
             .padding(.vertical, 11)
             .background(isActive ? LAMColor.textPrimary.opacity(0.04) : Color.clear)
             .contentShape(Rectangle())
-        }
-        .buttonStyle(PickerRowStyle())
+        }                        .buttonStyle(
+                            LAMPressableStyle(
+                                highlight: LAMColor.textPrimary.opacity(0.06))
+                        )
         // Активная строка не блокируется, чтобы не тускнеть: тап по ней просто закрывает лист.
         .disabled(isDimmed)
         .opacity(isDimmed ? 0.45 : 1)
@@ -293,15 +295,6 @@ struct ModelPickerView: View {
 }
 
 // MARK: - Row style
-
-/// Строка подсвечивается, пока её нажимают: у `.plain` отклика нет совсем.
-private struct PickerRowStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(LAMColor.textPrimary.opacity(configuration.isPressed ? 0.06 : 0))
-            .lamAnimation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
-}
 
 // MARK: - Sheet chrome
 

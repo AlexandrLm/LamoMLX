@@ -71,7 +71,7 @@ struct ModelFamilyDetailView: View {
         SettingsHeroStatus(
             label: String(
                 localized:
-                    "Скачивание \(progress.formatted(.percent.precision(.fractionLength(0))))"
+                    "Скачивание \(LAMFormat.percent(progress))"
             ),
             tint: LAMColor.textPrimary,
             isActive: true

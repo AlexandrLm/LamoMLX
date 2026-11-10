@@ -34,7 +34,7 @@ struct GenerationMemoryPanel: View {
             Text(
                 String(
                     localized:
-                        "\(usedShare.formatted(.percent.precision(.fractionLength(0)))) из \(ByteSizeFormatter.label(physicalMemory))"
+                        "\(LAMFormat.percent(usedShare)) из \(ByteSizeFormatter.label(physicalMemory))"
                 )
             )
             .font(.system(.footnote, design: .monospaced, weight: .medium))

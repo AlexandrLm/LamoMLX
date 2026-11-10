@@ -82,17 +82,16 @@ struct SettingsRowHeader<Trailing: View>: View {
             Spacer(minLength: 8)
 
             if !isDefault, let onReset {
-                Button(action: onReset) {
+                LAMIconButton(
+                    label: String(localized: "Вернуть значение по умолчанию"),
+                    action: onReset
+                ) {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(LAMColor.textTertiary)
                         .frame(width: 22, height: 22)
                         .contentShape(Rectangle())
-                        .iconHitTarget()
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "Вернуть значение по умолчанию"))
-                .accessibilityLabel(String(localized: "Вернуть значение по умолчанию"))
             }
 
             trailing

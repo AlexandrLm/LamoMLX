@@ -95,9 +95,5 @@ struct ModelDownloadBanner: View {
 private func bannerChrome<Content: View>(
     @ViewBuilder content: () -> Content
 ) -> some View {
-    content()
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lamPanel(cornerRadius: 10)
+    LAMBannerShell(content: content)
 }

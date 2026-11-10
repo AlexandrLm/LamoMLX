@@ -53,6 +53,13 @@ enum LAMColor {
     /// Links use the signal only on black; on paper they stay black and rely
     /// on the underline for affordance.
     static let link = Color(light: 0x000000, dark: 0xC7FF00)
+
+    /// Canonical tinted wash for status chips and banners. Badges use 10% with
+    /// a 30% border, banner panels a softer 8% with a 25% border; keeping the
+    /// numbers here stops every call site from inventing its own opacity.
+    static func wash(_ tint: Color, _ strength: Double = 0.10) -> Color {
+        tint.opacity(strength)
+    }
 }
 
 // Dynamic colors are resolved by SwiftUI on its own renderer thread, not on

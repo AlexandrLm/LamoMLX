@@ -76,22 +76,19 @@ struct SidebarSearchBar: View {
             .submitLabel(.search)
             .onSubmit { isSearchFocused = false }
 
-            Button {
+            LAMIconButton(label: String(localized: "Закрыть поиск")) {
                 query = ""
                 isSearchFocused = false
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
                     isSearching = false
                 }
-            } label: {
+            } icon: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 30, height: 30)
                     .contentShape(Circle())
-                    .iconHitTarget()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Закрыть поиск"))
         }
         .padding(.leading, 16)
         .padding(.trailing, 10)

@@ -120,7 +120,7 @@ struct ChatSidebarView: View {
         case .downloading(let progress):
             return String(
                 localized:
-                    "загрузка \(progress.formatted(.percent.precision(.fractionLength(0))))"
+                    "загрузка \(LAMFormat.percent(progress))"
             )
         case .loading:
             return String(localized: "загрузка")
@@ -327,7 +327,7 @@ struct ChatSidebarView: View {
         case 8...30:
             return String(localized: "Предыдущие 30 дней")
         default:
-            let text = date.formatted(.dateTime.month(.wide).year())
+            let text = LAMFormat.monthYear(date)
             return text.prefix(1).uppercased() + text.dropFirst()
         }
     }

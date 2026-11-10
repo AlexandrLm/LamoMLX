@@ -167,7 +167,7 @@ struct BenchmarkResultRow: View {
                 Label(
                     String(
                         localized:
-                            "разброс \(result.stats.decodeVariability.formatted(.percent.precision(.fractionLength(0))))"
+                            "разброс \(LAMFormat.percent(result.stats.decodeVariability))"
                     ),
                     systemImage: "waveform.path.ecg"
                 )
@@ -175,7 +175,7 @@ struct BenchmarkResultRow: View {
 
             if let energy = result.stats.energyJoules {
                 Label(
-                    String(localized: "\(energy.formatted(.number.precision(.fractionLength(1)))) Дж"),
+                    String(localized: "\(LAMFormat.decimal(energy)) Дж"),
                     systemImage: "bolt"
                 )
             }
@@ -272,7 +272,7 @@ struct BenchmarkResultRow: View {
 
     private func value(_ number: Double, digits: Int = 1) -> String {
         guard number > 0 else { return "—" }
-        return number.formatted(.number.precision(.fractionLength(digits)))
+        return LAMFormat.decimal(number, digits: digits)
     }
 
 }

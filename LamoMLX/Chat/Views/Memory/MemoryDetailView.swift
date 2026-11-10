@@ -190,7 +190,7 @@ struct MemoryDetailView: View {
                 Text(title)
                     .font(LAMFont.body(14))
                 Spacer()
-                Text(value.wrappedValue.formatted(.number.precision(.fractionLength(1))))
+                Text(LAMFormat.decimal(value.wrappedValue))
                     .font(LAMFont.data(11))
                     .foregroundStyle(LAMColor.textSecondary)
             }

@@ -7,24 +7,16 @@ struct SheetCloseButton: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Button {
+        LAMIconButton(label: String(localized: "Закрыть")) {
             dismiss()
-        } label: {
+        } icon: {
             Image(systemName: "xmark")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(width: 30, height: 30)
-                #if os(iOS)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                #else
-                    .contentShape(Circle())
-                #endif
+                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
         .keyboardShortcut(.cancelAction)
-        .help(String(localized: "Закрыть"))
-        .accessibilityLabel(String(localized: "Закрыть"))
     }
 }
 

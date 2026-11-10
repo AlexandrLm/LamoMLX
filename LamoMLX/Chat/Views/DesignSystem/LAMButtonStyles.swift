@@ -27,6 +27,49 @@ struct LAMPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Press feedback for custom tappable surfaces: an optional tinted backdrop,
+/// a small scale and opacity change, all gated by Reduce Motion. Replaces the
+/// per-view `ButtonStyle` copies that used to repeat this by hand.
+struct LAMPressableStyle: ButtonStyle {
+    enum Shape {
+        case none
+        case rounded(CGFloat)
+        case capsule
+        case circle
+    }
+
+    var shape: Shape = .none
+    var highlight: Color?
+    var scale: CGFloat = 1
+    var pressedOpacity: Double = 1
+    var animation: Animation = .easeOut(duration: 0.12)
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background { backdrop(pressed: configuration.isPressed) }
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(configuration.isPressed ? pressedOpacity : 1)
+            .lamAnimation(animation, value: configuration.isPressed)
+    }
+
+    @ViewBuilder
+    private func backdrop(pressed: Bool) -> some View {
+        if let highlight {
+            switch shape {
+            case .none:
+                highlight.opacity(pressed ? 1 : 0)
+            case .rounded(let radius):
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(highlight.opacity(pressed ? 1 : 0))
+            case .capsule:
+                Capsule().fill(highlight.opacity(pressed ? 1 : 0))
+            case .circle:
+                Circle().fill(highlight.opacity(pressed ? 1 : 0))
+            }
+        }
+    }
+}
+
 struct LAMSecondaryButtonStyle: ButtonStyle {
     var compact = false
 

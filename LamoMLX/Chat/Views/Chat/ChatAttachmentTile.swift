@@ -220,16 +220,13 @@ struct ChatAttachmentTile: View {
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(AttachmentRemoveButtonStyle())
+        .buttonStyle(
+            LAMPressableStyle(
+                scale: 0.9,
+                pressedOpacity: 0.85,
+                animation: .snappy(duration: 0.12)
+            )
+        )
         .accessibilityLabel(String(localized: "Удалить вложение"))
-    }
-}
-
-private struct AttachmentRemoveButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.9 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.snappy(duration: 0.12), value: configuration.isPressed)
     }
 }

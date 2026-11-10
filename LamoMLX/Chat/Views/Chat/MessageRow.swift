@@ -210,7 +210,7 @@ struct MessageRow: View {
     }
 
     private func speedCaption(_ tokensPerSecond: Double) -> String {
-        let speed = tokensPerSecond.formatted(.number.precision(.fractionLength(1)))
+        let speed = LAMFormat.decimal(tokensPerSecond)
         if let generated = message.generatedTokens, generated > 0 {
             return String(localized: "\(speed) ТОК/С · \(generated) ТОКЕНОВ")
         }
@@ -315,17 +315,16 @@ private struct MessageActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        LAMIconButton(label: label, pressScale: 0.88) {
+            action()
+        } icon: {
             Image(systemName: systemImage)
                 .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(LAMColor.textTertiary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
-                .iconHitTarget()
         }
-        .buttonStyle(MessageActionStyle())
-        .accessibilityLabel(label)
-        .help(label)
     }
 }
 
@@ -336,42 +335,26 @@ private struct CopyAction: View {
     @State private var copied = false
 
     var body: some View {
-        Button {
+        LAMIconButton(
+            label: copied
+                ? String(localized: "Скопировано") : String(localized: "Копировать"),
+            pressScale: 0.88
+        ) {
             Clipboard.copy(text)
             copied = true
             Task {
                 try? await Task.sleep(for: .seconds(1.4))
                 copied = false
             }
-        } label: {
+        } icon: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
                 .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(
+                    copied ? LAMColor.textPrimary : LAMColor.textTertiary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
-                .iconHitTarget()
         }
-        .buttonStyle(MessageActionStyle(isHighlighted: copied))
-        .animation(.snappy(duration: 0.2), value: copied)
-        .sensoryFeedback(.success, trigger: copied) { _, new in new }
-        .accessibilityLabel(
-            copied ? String(localized: "Скопировано") : String(localized: "Копировать")
-        )
-        .help(String(localized: "Копировать"))
-    }
-}
-
-private struct MessageActionStyle: ButtonStyle {
-    var isHighlighted = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(
-                isHighlighted || configuration.isPressed
-                    ? LAMColor.textPrimary : LAMColor.textTertiary
-            )
-            .scaleEffect(configuration.isPressed ? 0.88 : 1)
-            .animation(.snappy(duration: 0.14), value: configuration.isPressed)
     }
 }
 

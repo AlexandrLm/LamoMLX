@@ -199,9 +199,12 @@ struct ModelRow: View {
     }
 
     private var deleteButton: some View {
-        Button(role: .destructive) {
-            onDelete()
-        } label: {
+        LAMIconButton(
+            label: String(localized: "Удалить \(variant.title)"),
+            role: .destructive,
+            isEnabled: canDelete,
+            action: onDelete
+        ) {
             Image(systemName: "trash")
                 .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(
@@ -210,10 +213,6 @@ struct ModelRow: View {
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .disabled(!canDelete)
-        .help(String(localized: "Удалить \(variant.title)"))
-        .accessibilityLabel(String(localized: "Удалить \(variant.title)"))
     }
 
     @ViewBuilder
@@ -257,7 +256,7 @@ struct ModelRow: View {
 
     private var percentLabel: String {
         if case .downloading(let progress) = state {
-            return progress.formatted(.percent.precision(.fractionLength(0)))
+            return LAMFormat.percent(progress)
         }
         return ""
     }
