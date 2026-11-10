@@ -3,8 +3,8 @@ import SwiftUI
 /// Sampling, output length and context budget for the next answers. Controls
 /// are grouped by what they affect: response variety, answer size, memory.
 ///
-/// The sections live in `SettingsGenerationView+Hero`, `+Output` and `+Memory`
-/// so each file stays small; members they share are declared here.
+/// The screen only composes the cards; each card owns its own section and
+/// receives the draft it edits.
 struct SettingsGenerationView: View {
     @Binding var draft: GenerationSettings
     let weightsBytes: Int
@@ -13,38 +13,38 @@ struct SettingsGenerationView: View {
         SettingsScreen(title: String(localized: "Генерация")) {
             VStack(spacing: 10) {
                 hero
-                samplingCard
-                outputCard
+                GenerationSamplingCard(draft: $draft)
+                GenerationOutputCard(draft: $draft, weightsBytes: weightsBytes)
             }
         }
     }
 
-    // MARK: - Shared state
+    // MARK: - Hero
 
-    var defaults: GenerationSettings { .defaults }
-
-    var isCustomized: Bool {
-        let base = defaults
-        return !isSame(draft.temperature, base.temperature)
-            || !isSame(draft.topP, base.topP)
-            || draft.topK != base.topK
-            || !isSame(draft.repetitionPenalty, base.repetitionPenalty)
-            || draft.maxTokens != base.maxTokens
-            || draft.contextTokens != base.contextTokens
+    private var isCustomized: Bool {
+        GenerationDraft.isCustomized(draft)
     }
 
-    func decimal(_ value: Float) -> String {
-        Double(value).formatted(.number.precision(.fractionLength(1)))
-    }
-
-    func isSame(_ lhs: Float, _ rhs: Float) -> Bool {
-        abs(lhs - rhs) < 0.0001
-    }
-
-    /// Keeps the prompt when the numeric settings go back to their defaults.
-    func resetSettings() {
-        var reset = GenerationSettings.defaults
-        reset.systemPrompt = draft.systemPrompt
-        draft = reset
+    private var hero: some View {
+        SettingsHeroCard(
+            eyebrow: String(localized: "Генерация"),
+            title: String(localized: "Характер ответов"),
+            summary:
+                String(localized: "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте."),
+            status: SettingsHeroStatus(
+                label: isCustomized ? String(localized: "Изменены") : String(localized: "По умолчанию"),
+                tint: isCustomized ? LAMColor.textPrimary : LAMColor.textSecondary,
+                isActive: isCustomized
+            )
+        ) {
+            LAMTag(text: "T \(GenerationDraft.decimal(draft.temperature))")
+                .fixedSize()
+            LAMTag(text: "top-p \(GenerationDraft.decimal(draft.topP))")
+                .fixedSize()
+            LAMTag(text: String(localized: "\(draft.maxTokens.formatted()) ток."))
+                .fixedSize()
+            LAMTag(text: "\(draft.contextTokens / 1024)K")
+                .fixedSize()
+        }
     }
 }

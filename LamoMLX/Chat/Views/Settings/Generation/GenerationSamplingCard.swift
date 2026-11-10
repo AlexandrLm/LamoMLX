@@ -1,17 +1,17 @@
 import SwiftUI
 
-extension SettingsGenerationView {
-    // MARK: - Sampling
+/// Response variety: the profile picker and the four sampling controls.
+struct GenerationSamplingCard: View {
+    @Binding var draft: GenerationSettings
 
-    var activeCharacter: GenerationCharacter? {
-        GenerationCharacter.allCases.first { $0.matches(draft) }
-    }
+    private var defaults: GenerationSettings { GenerationDraft.defaults }
 
-    var samplingCard: some View {
+    var body: some View {
         SettingsCard(
             title: String(localized: "Сэмплинг"),
             icon: "dial.medium",
-            subtitle: "T \(decimal(draft.temperature)) · top-p \(decimal(draft.topP))"
+            subtitle:
+                "T \(GenerationDraft.decimal(draft.temperature)) · top-p \(GenerationDraft.decimal(draft.topP))"
         ) {
             profilePicker
 
@@ -27,7 +27,7 @@ extension SettingsGenerationView {
 
             SliderRow(
                 title: String(localized: "Температура"),
-                valueText: decimal(draft.temperature),
+                valueText: GenerationDraft.decimal(draft.temperature),
                 value: temperatureBinding,
                 range: 0...2,
                 step: 0.05,
@@ -35,10 +35,11 @@ extension SettingsGenerationView {
                 help: SettingsHelp(
                     title: String(localized: "Температура"),
                     text: String(
-                        localized: "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(temperatureTone)."
+                        localized:
+                            "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
                     )
                 ),
-                isDefault: isSame(draft.temperature, defaults.temperature),
+                isDefault: GenerationDraft.isSame(draft.temperature, defaults.temperature),
                 onReset: { draft.temperature = defaults.temperature }
             )
 
@@ -46,7 +47,7 @@ extension SettingsGenerationView {
 
             SliderRow(
                 title: "Top-p",
-                valueText: decimal(draft.topP),
+                valueText: GenerationDraft.decimal(draft.topP),
                 value: topPBinding,
                 range: 0.1...1,
                 step: 0.05,
@@ -55,7 +56,7 @@ extension SettingsGenerationView {
                     title: "Top-p",
                     text: String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.")
                 ),
-                isDefault: isSame(draft.topP, defaults.topP),
+                isDefault: GenerationDraft.isSame(draft.topP, defaults.topP),
                 onReset: { draft.topP = defaults.topP }
             )
 
@@ -80,7 +81,7 @@ extension SettingsGenerationView {
 
             SliderRow(
                 title: String(localized: "Штраф за повторы"),
-                valueText: decimal(draft.repetitionPenalty),
+                valueText: GenerationDraft.decimal(draft.repetitionPenalty),
                 value: repetitionBinding,
                 range: 1...1.5,
                 step: 0.05,
@@ -89,7 +90,7 @@ extension SettingsGenerationView {
                     title: String(localized: "Штраф за повторы"),
                     text: String(localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво.")
                 ),
-                isDefault: isSame(
+                isDefault: GenerationDraft.isSame(
                     draft.repetitionPenalty,
                     defaults.repetitionPenalty
                 ),
@@ -100,7 +101,11 @@ extension SettingsGenerationView {
 
     // MARK: - Profile
 
-    var profilePicker: some View {
+    private var activeCharacter: GenerationCharacter? {
+        GenerationCharacter.allCases.first { $0.matches(draft) }
+    }
+
+    private var profilePicker: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center, spacing: 8) {
                 CardSectionLabel(title: String(localized: "Профиль ответа"))
@@ -129,11 +134,10 @@ extension SettingsGenerationView {
                     characterButton(character)
                 }
             }
-
         }
     }
 
-    func characterButton(_ character: GenerationCharacter) -> some View {
+    private func characterButton(_ character: GenerationCharacter) -> some View {
         let isSelected = character.matches(draft)
 
         return Button {
@@ -200,31 +204,24 @@ extension SettingsGenerationView {
 
     // MARK: - Bindings
 
-    var temperatureBinding: Binding<Double> {
+    private var temperatureBinding: Binding<Double> {
         Binding(
             get: { Double(draft.temperature) },
             set: { draft.temperature = Float($0) }
         )
     }
 
-    var topPBinding: Binding<Double> {
+    private var topPBinding: Binding<Double> {
         Binding(
             get: { Double(draft.topP) },
             set: { draft.topP = Float($0) }
         )
     }
 
-    var repetitionBinding: Binding<Double> {
+    private var repetitionBinding: Binding<Double> {
         Binding(
             get: { Double(draft.repetitionPenalty) },
             set: { draft.repetitionPenalty = Float($0) }
         )
-    }
-
-    var temperatureTone: String {
-        if draft.temperature < 0.35 { return String(localized: "почти без вариативности") }
-        if draft.temperature < 0.8 { return String(localized: "умеренное разнообразие") }
-        if draft.temperature < 1.3 { return String(localized: "заметное разнообразие") }
-        return String(localized: "сильная случайность")
     }
 }
