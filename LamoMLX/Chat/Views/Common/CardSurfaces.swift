@@ -1,0 +1,221 @@
+import SwiftUI
+
+/// Uppercase caption above a card title: a small status indicator, the label
+/// and an optional trailing pill.
+struct CardEyebrow<Leading: View, Trailing: View>: View {
+    let label: String
+    private let leading: Leading
+    private let trailing: Trailing
+
+    init(
+        label: String,
+        @ViewBuilder leading: () -> Leading,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.label = label
+        self.leading = leading()
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                leading
+
+                Text(label)
+                    .font(.system(.caption2, design: .monospaced, weight: .medium))
+                    .tracking(1.2)
+                    .textCase(.uppercase)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            trailing
+                .layoutPriority(1)
+        }
+    }
+}
+import SwiftUI
+
+/// One visual language for the settings and metrics sheets: flat panels with
+/// a hairline border. No shadows, gradients or glass.
+struct CardSurface<Content: View>: View {
+    var cornerRadius: CGFloat = LAMRadius.card
+    let content: Content
+
+    init(cornerRadius: CGFloat = LAMRadius.card, @ViewBuilder content: () -> Content) {
+        self.cornerRadius = cornerRadius
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(LAMColor.surface)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
+            }
+    }
+}
+
+struct CardHeader: View {
+    let title: String
+    let icon: String?
+    let subtitle: String?
+
+    init(title: String, icon: String? = nil, subtitle: String? = nil) {
+        self.title = title
+        self.icon = icon
+        self.subtitle = subtitle
+    }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .frame(width: 15)
+            }
+
+            Text(title)
+                .font(.system(.subheadline, weight: .medium))
+                .foregroundStyle(LAMColor.textPrimary)
+
+            Spacer(minLength: 8)
+
+            if let subtitle {
+                Text(subtitle)
+                    .font(.system(.caption2, design: .monospaced))
+                    .tracking(0.4)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Small caption that splits a dense card into scannable groups.
+struct CardSectionLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.system(.caption2, design: .monospaced, weight: .medium))
+            .tracking(1.3)
+            .textCase(.uppercase)
+            .foregroundStyle(LAMColor.textTertiary)
+    }
+}
+
+extension Color {
+    /// Page background behind cards.
+    static var screenBackground: Color { LAMColor.background }
+}
+import SwiftUI
+
+/// Card shell with a header and an optional footnote. Metrics and benchmark
+/// screens share it; only padding and inner spacing vary.
+struct InfoCard<Content: View>: View {
+    let title: String
+    let icon: String?
+    let subtitle: String?
+    let footer: String?
+    let padding: CGFloat
+    let contentSpacing: CGFloat?
+    private let content: Content
+
+    init(
+        title: String,
+        icon: String? = nil,
+        subtitle: String? = nil,
+        footer: String? = nil,
+        padding: CGFloat = 16,
+        contentSpacing: CGFloat? = 12,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.icon = icon
+        self.subtitle = subtitle
+        self.footer = footer
+        self.padding = padding
+        self.contentSpacing = contentSpacing
+        self.content = content()
+    }
+
+    var body: some View {
+        CardSurface {
+            VStack(alignment: .leading, spacing: 14) {
+                CardHeader(title: title, icon: icon, subtitle: subtitle)
+
+                if let contentSpacing {
+                    VStack(spacing: contentSpacing) {
+                        content
+                    }
+                } else {
+                    content
+                }
+
+                if let footer {
+                    VStack(alignment: .leading, spacing: 12) {
+                        LAMDivider()
+
+                        Text(footer)
+                            .font(LAMFont.mono(9.5))
+                            .foregroundStyle(LAMColor.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(padding)
+        }
+    }
+}
+import SwiftUI
+
+/// Muted rounded panel used inside cards for secondary information. It keeps
+/// the background and hairline border in one place instead of repeating the
+/// same `RoundedRectangle` pair in every row.
+struct LAMPanelModifier: ViewModifier {
+    var cornerRadius: CGFloat = 10
+    var fill: Color = LAMColor.surfaceMuted
+    var border: Color? = LAMColor.border
+    var borderWidth: CGFloat = 0.75
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(fill)
+            }
+            .overlay {
+                if let border {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(border, lineWidth: borderWidth)
+                }
+            }
+    }
+}
+
+extension View {
+    func lamPanel(
+        cornerRadius: CGFloat = 10,
+        fill: Color = LAMColor.surfaceMuted,
+        border: Color? = LAMColor.border,
+        borderWidth: CGFloat = 0.75
+    ) -> some View {
+        modifier(
+            LAMPanelModifier(
+                cornerRadius: cornerRadius,
+                fill: fill,
+                border: border,
+                borderWidth: borderWidth
+            )
+        )
+    }
+}

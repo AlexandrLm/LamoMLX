@@ -25,8 +25,7 @@ nonisolated enum ChatAttachmentError: LocalizedError {
             return String(
                 localized: "Формат файла «\(name)» не поддерживается.")
         case .tooLarge(let name, let limit):
-            let size = ByteCountFormatter.string(
-                fromByteCount: Int64(limit), countStyle: .file)
+            let size = ByteSizeFormatter.file(limit)
             return String(localized: "Файл «\(name)» больше \(size).")
         case .unreadable(let name):
             return String(localized: "Не удалось прочитать «\(name)».")

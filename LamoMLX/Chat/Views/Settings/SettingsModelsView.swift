@@ -159,7 +159,7 @@ struct SettingsModelsView: View {
 
     private var librarySizeLabel: String {
         guard downloadedBytes > 0 else { return String(localized: "пусто") }
-        return "≈ \(MemorySizeFormatter.label(downloadedBytes))"
+        return "≈ \(ByteSizeFormatter.label(downloadedBytes))"
     }
 
     private var familyCountLabel: String {

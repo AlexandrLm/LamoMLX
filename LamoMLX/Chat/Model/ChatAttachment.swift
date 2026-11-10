@@ -90,7 +90,7 @@ nonisolated struct ChatAttachment: Identifiable, Equatable, Sendable, Codable {
     }
 
     var byteCaption: String {
-        ByteCountFormatter.string(fromByteCount: Int64(byteCount), countStyle: .file)
+        ByteSizeFormatter.file(byteCount)
     }
 
 }

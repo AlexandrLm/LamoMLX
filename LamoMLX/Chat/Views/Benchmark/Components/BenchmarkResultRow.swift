@@ -152,7 +152,7 @@ struct BenchmarkResultRow: View {
             statTile(
                 icon: "memorychip",
                 title: "MLX",
-                value: MemorySizeFormatter.label(
+                value: ByteSizeFormatter.label(
                     result.stats.peakMemoryBytes,
                     unknownWhenEmpty: true
                 ),

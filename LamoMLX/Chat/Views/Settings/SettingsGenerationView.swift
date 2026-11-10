@@ -275,7 +275,7 @@ struct SettingsGenerationView: View {
 
                 Spacer(minLength: 8)
 
-                Text("KV ≈ \(MemorySizeFormatter.label(draft.estimatedKVCacheBytes))")
+                Text("KV ≈ \(ByteSizeFormatter.label(draft.estimatedKVCacheBytes))")
                     .font(LAMFont.mono(9))
                     .foregroundStyle(LAMColor.textSecondary)
                     .monospacedDigit()
@@ -292,7 +292,7 @@ struct SettingsGenerationView: View {
 
                 Spacer(minLength: 8)
 
-                Text("≈ \(MemorySizeFormatter.label(estimatedTotalBytes))")
+                Text("≈ \(ByteSizeFormatter.label(estimatedTotalBytes))")
                     .font(LAMFont.mono(9.5))
                     .foregroundStyle(LAMColor.textSecondary)
                     .monospacedDigit()
@@ -505,7 +505,7 @@ struct SettingsGenerationView: View {
                 Text(
                     String(
                         localized:
-                            "\(usedShare.formatted(.percent.precision(.fractionLength(0)))) из \(MemorySizeFormatter.label(physicalMemory))"
+                            "\(usedShare.formatted(.percent.precision(.fractionLength(0)))) из \(ByteSizeFormatter.label(physicalMemory))"
                     )
                 )
                 .font(.system(.footnote, design: .monospaced, weight: .medium))
@@ -557,7 +557,7 @@ struct SettingsGenerationView: View {
                 .font(LAMFont.mono(9))
                 .foregroundStyle(LAMColor.textTertiary)
 
-            Text(MemorySizeFormatter.label(value))
+            Text(ByteSizeFormatter.label(value))
                 .font(LAMFont.mono(9))
                 .foregroundStyle(LAMColor.textSecondary)
         }
@@ -640,11 +640,11 @@ struct SettingsGenerationView: View {
         let physical = Int(ProcessInfo.processInfo.physicalMemory)
         if physical > 0, total > physical / 2 {
             return
-                String(localized: "Веса и KV-кэш ≈ \(MemorySizeFormatter.label(total)) — больше половины памяти устройства (\(MemorySizeFormatter.label(physical))). Приложение может быть остановлено системой.")
+                String(localized: "Веса и KV-кэш ≈ \(ByteSizeFormatter.label(total)) — больше половины памяти устройства (\(ByteSizeFormatter.label(physical))). Приложение может быть остановлено системой.")
         }
         if draft.estimatedKVCacheBytes > 1_500_000_000 {
             return
-                String(localized: "KV-кэш займёт примерно \(MemorySizeFormatter.label(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.")
+                String(localized: "KV-кэш займёт примерно \(ByteSizeFormatter.label(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.")
         }
         return nil
     }
