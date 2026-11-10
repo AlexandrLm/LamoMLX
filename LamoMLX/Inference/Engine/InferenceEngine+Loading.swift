@@ -1,0 +1,172 @@
+import Foundation
+
+import MLX
+import MLXLLM
+import MLXLMCommon
+import MLXVLM
+
+extension InferenceEngine {
+    // MARK: - Loading
+
+    func load(
+        model: ModelVariant,
+        settings: GenerationSettings,
+        history: [ConversationTurn],
+        toolsEnabled: Bool,
+        progress: @Sendable @escaping (Double) -> Void
+    ) async throws {
+        if let loadedModelID {
+            guard loadedModelID == model.id else {
+                throw InferenceError.alreadyLoaded
+            }
+            // Same weights: rebuild the session with the new parameters and
+            // history instead of returning as if they had been applied.
+            self.toolsEnabled = toolsEnabled
+            contextTokens = settings.contextTokens
+            try await apply(settings: settings, history: history)
+            return
+        }
+        self.toolsEnabled = toolsEnabled
+        contextTokens = settings.contextTokens
+
+        // The default buffer pool is sized for a desktop GPU. Phones have far
+        // less headroom, so keep the reusable buffer cache small.
+        #if os(iOS)
+            Memory.cacheLimit = 64 * 1024 * 1024
+        #endif
+
+        #if DEBUG
+            // A developer build can point the vision smoke test at an already
+            // downloaded checkpoint instead of the Hugging Face cache.
+            if model.supportsImages,
+                let directory = ProcessInfo.processInfo.environment["LAMOMLX_VL_MODEL_DIR"],
+                !directory.isEmpty
+            {
+                let container = try await LFM3VLFactory.shared.loadContainer(
+                    from: URL(fileURLWithPath: directory),
+                    using: HuggingFaceTokenizerLoader())
+                self.container = container
+                self.session = makeSession(
+                    container: container, settings: settings, history: history)
+                self.sessionSettings = settings
+                self.loadedModelID = model.id
+                return
+            }
+        #endif
+
+        let configuration = ModelConfiguration(
+            id: model.id,
+            defaultPrompt: "Hello!"
+        )
+        let reportProgress: @Sendable (Progress) -> Void = { update in
+            progress(min(max(update.fractionCompleted, 0), 1))
+        }
+
+        let container: ModelContainer
+        if model.supportsImages {
+            container = try await LFM3VLFactory.shared.loadContainer(
+                from: HubDownloader(),
+                using: HuggingFaceTokenizerLoader(),
+                configuration: configuration,
+                progressHandler: reportProgress
+            )
+        } else {
+            container = try await loadModelContainer(
+                from: HubDownloader(),
+                using: HuggingFaceTokenizerLoader(),
+                configuration: configuration,
+                progressHandler: reportProgress
+            )
+        }
+        self.container = container
+        self.session = makeSession(container: container, settings: settings, history: history)
+        self.sessionSettings = settings
+        self.loadedModelID = model.id
+    }
+
+    /// Rebuilds the session with new sampling parameters. The model weights
+    /// stay loaded; only the KV cache and chat history are replaced.
+    func apply(settings: GenerationSettings, history: [ConversationTurn]) async throws {
+        // A stop is cooperative: the stream may still be unwinding when the UI
+        // asks for a rebuild, so wait instead of failing with `.busy`.
+        await waitUntilIdle()
+        guard let container else { throw InferenceError.notLoaded }
+        contextTokens = settings.contextTokens
+        session = makeSession(container: container, settings: settings, history: history)
+        sessionSettings = settings
+    }
+
+    /// Applies a settings toggle without reloading the weights. The flag is
+    /// always updated; the live session is only touched when no stream owns it.
+    /// The next generation re-applies `session.tools` from the flag anyway.
+    func setToolsEnabled(_ enabled: Bool) async {
+        toolsEnabled = enabled
+        guard !isGenerating else { return }
+        session?.tools = PromptComposition.toolSchemas(enabled: enabled)
+    }
+
+    func setAutoReadLinksEnabled(_ enabled: Bool) async {
+        autoReadLinksEnabled = enabled
+    }
+
+    func setSearchConfiguration(_ configuration: SearchConfiguration) async {
+        searchConfiguration = configuration.sanitized
+    }
+
+    func makeSession(
+        container: ModelContainer,
+        settings: GenerationSettings,
+        history: [ConversationTurn]
+    ) -> ChatSession {
+        ChatSession(
+            container,
+            instructions: PromptComposition.instructions(settings),
+            history: PromptComposition.history(history),
+            generateParameters: makeParameters(settings),
+            // Let the processor's smart resize pick the reference grid. A fixed
+            // square would upscale small photos and discard resolution from
+            // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
+            processing: UserInput.Processing(
+                maxPixels: PromptComposition.imageMaxPixels),
+            tools: PromptComposition.toolSchemas(enabled: toolsEnabled)
+        )
+    }
+
+    /// Keep an automatically read page under roughly a quarter of a small
+    /// context; the exact tradeoff is characters, not tokens.
+    var autoLinkCharacterLimit: Int {
+        max(1_000, min(3_500, contextTokens * 2 / 3))
+    }
+
+    /// Maps the MLX completion report into the app's own value type so the
+    /// protocol and UI stay independent of MLX.
+    nonisolated static func inferenceInfo(
+        from info: GenerateCompletionInfo
+    ) -> InferenceInfo {
+        InferenceInfo(
+            tokensPerSecond: info.tokensPerSecond,
+            generatedTokens: info.generationTokenCount,
+            stopReason: {
+                switch info.stopReason {
+                case .stop: return .stop
+                case .length: return .length
+                case .cancelled: return .cancelled
+                }
+            }()
+        )
+    }
+
+    private func makeParameters(_ settings: GenerationSettings) -> GenerateParameters {
+        // Reasoning and the answer share this budget, so leave room for a
+        // long thought plus a full reply.
+        GenerateParameters(
+            maxTokens: settings.maxTokens,
+            maxKVSize: settings.contextTokens,
+            temperature: settings.temperature,
+            topP: settings.topP,
+            topK: settings.topK,
+            repetitionPenalty: settings.repetitionPenalty,
+            repetitionContextSize: 64
+        )
+    }
+}
