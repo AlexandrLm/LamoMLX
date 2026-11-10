@@ -50,7 +50,7 @@ struct PromptCompositionTests {
         let with = PromptComposition.Turn(text: "Какой у меня проект?")
             .prompt(memoryToolAvailable: true)
         #expect(with.contains("search_memory"))
-        #expect(with.contains("Do this even when they do not mention memory"))
+        #expect(with.contains("Never call it for greetings"))
         #expect(with.hasSuffix("[USER REQUEST]\nКакой у меня проект?"))
 
         let hint = try #require(with.range(of: "[MEMORY TOOL]"))

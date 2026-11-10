@@ -193,11 +193,13 @@ nonisolated enum PromptComposition {
     /// saved content into the prompt. A small model rarely calls a tool just
     /// from its JSON description, so the policy sits next to the request.
     static let memoryToolHint =
-        "[MEMORY TOOL] If this request may depend on the user's own history — "
-        + "their projects, preferences, people, past events or earlier decisions — "
-        + "call search_memory now, before answering. Do this even when they do not "
-        + "mention memory; never ask permission. Use a short keyword query. Skip it "
-        + "only for general knowledge or tasks unrelated to the user."
+        "[MEMORY TOOL] Call search_memory only when the request itself names or "
+        + "clearly implies the user's own history — a project, person, place, "
+        + "preference, earlier decision or past event. Never call it for greetings, "
+        + "small talk, questions about you or what you can do, general knowledge or "
+        + "current events. If a direct answer does not need personal context, do not "
+        + "search. Use a short query with the concrete topic, never the whole "
+        + "message, and never ask permission."
 
     /// The current user turn, kept structured so the blocks can be ordered in
     /// one place instead of being concatenated at the call site.

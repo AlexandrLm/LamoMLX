@@ -78,6 +78,13 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
 /// JSON-backed history of all conversations. Older builds kept a single
 /// `conversation.json`; that file is imported once and removed.
 nonisolated struct ChatHistoryStore: Sendable {
+    /// Serializes reads and writes across actors, threads and store copies.
+    /// `save` moves the live file aside before writing the new one; a reader
+    /// that slipped into that window used to see the backup as the latest
+    /// history and could even write the stale snapshot back. The lock is
+    /// recursive because a first load can save a migrated legacy chat.
+    private static let ioLock = NSRecursiveLock()
+
     /// Shared directory for app data (`Application Support/LamoMLX` or a test
     /// temporary directory). Memory uses the same root for `memory.sqlite`.
     let directory: URL
@@ -99,6 +106,9 @@ nonisolated struct ChatHistoryStore: Sendable {
     }
 
     func load() -> [StoredConversation] {
+        Self.ioLock.lock()
+        defer { Self.ioLock.unlock() }
+
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             if let backup = readBackup() {
                 try? backup.data.write(to: fileURL, options: .atomic)
@@ -138,6 +148,9 @@ nonisolated struct ChatHistoryStore: Sendable {
     }
 
     func save(_ conversations: [StoredConversation]) {
+        Self.ioLock.lock()
+        defer { Self.ioLock.unlock() }
+
         let fileManager = FileManager.default
 
         guard !conversations.isEmpty else {
