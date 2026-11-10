@@ -88,7 +88,7 @@ nonisolated enum MetricsFormatter {
 
     static func energy(_ joules: Double?, locale: Locale = .current) -> String {
         guard let joules, joules.isFinite, joules >= 0 else { return "—" }
-        if joules == 0 { return String(localized: "0 \(String(localized: "мДж"))") }
+        if joules == 0 { return String(localized: "0 мДж") }
 
         let millijoules = joules * 1000
         if millijoules < 1 {
@@ -97,14 +97,14 @@ nonisolated enum MetricsFormatter {
         if millijoules < 999.5 {
             let amount = Int(millijoules.rounded())
                 .formatted(.number.locale(locale))
-            return String(localized: "\(amount) \(String(localized: "мДж"))")
+            return String(localized: "\(amount) мДж")
         }
 
         let fractionDigits = joules < 10 ? 2 : 1
         let amount = joules.formatted(
             .number.precision(.fractionLength(fractionDigits)).locale(locale)
         )
-        return String(localized: "\(amount) \(String(localized: "Дж"))")
+        return String(localized: "\(amount) Дж")
     }
 
     static func batteryLevel(_ level: Double?) -> String {

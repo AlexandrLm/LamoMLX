@@ -44,8 +44,10 @@ struct MetricsVitalsCard: View {
                     title: String(localized: "KV-кэш"),
                     value: "≈ \(MetricsFormatter.bytes(stats.estimatedKVCacheBytes))",
                     icon: "internaldrive",
-                    detail: "\(String(localized: "до")) "
-                        + MetricsFormatter.bytes(stats.maxKVCacheBytes)
+                    detail: String(
+                        localized:
+                            "до \(MetricsFormatter.bytes(stats.maxKVCacheBytes))"
+                    )
                 )
 
                 MetricTile(
@@ -78,7 +80,9 @@ struct MetricsVitalsCard: View {
         guard let memory else {
             return String(localized: "модель не загружена")
         }
-        return "\(String(localized: "пик")) \(MetricsFormatter.bytes(memory.peakMemory))"
+        return String(
+            localized: "пик \(MetricsFormatter.bytes(memory.peakMemory))"
+        )
     }
 
     private var energyDetail: String {
@@ -87,8 +91,10 @@ struct MetricsVitalsCard: View {
         }
         #if os(iOS)
             if turnEnergy?.batteryDeltaPoints != nil {
-                return "\(String(localized: "Батарея")) "
-                    + MetricsFormatter.batteryDelta(turnEnergy?.batteryDeltaPoints)
+                return String(
+                    localized:
+                        "Батарея \(MetricsFormatter.batteryDelta(turnEnergy?.batteryDeltaPoints))"
+                )
             }
         #endif
         return String(localized: "последний ответ")

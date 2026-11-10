@@ -1464,16 +1464,6 @@
         }
       }
     },
-    "Батарея" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Battery"
-          }
-        }
-      }
-    },
     "без изменений" : {
       "localizations" : {
         "en" : {
@@ -1730,16 +1720,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weights and KV cache ≈ %@ — more than half of the device memory (%@). The app may be stopped by the system."
-          }
-        }
-      }
-    },
-    "весов" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "weights"
           }
         }
       }
@@ -2203,16 +2183,6 @@
         }
       }
     },
-    "Дж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "J"
-          }
-        }
-      }
-    },
     "Диагностика" : {
       "localizations" : {
         "en" : {
@@ -2249,16 +2219,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Long context"
-          }
-        }
-      }
-    },
-    "до" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "up to"
           }
         }
       }
@@ -3269,16 +3229,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Math"
-          }
-        }
-      }
-    },
-    "мДж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mJ"
           }
         }
       }
@@ -4568,16 +4518,6 @@
         }
       }
     },
-    "пик" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "peak"
-          }
-        }
-      }
-    },
     "По заданиям" : {
       "localizations" : {
         "en" : {
@@ -5828,16 +5768,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloading %@"
-          }
-        }
-      }
-    },
-    "Скачивание" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading"
           }
         }
       }
@@ -7200,6 +7130,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
+          }
+        }
+      }
+    },
+    "0 мДж" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 mJ"
+          }
+        }
+      }
+    },
+    "%@ мДж" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mJ"
+          }
+        }
+      }
+    },
+    "%@ · %@ весов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ weights"
+          }
+        }
+      }
+    },
+    "до %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up to %@"
+          }
+        }
+      }
+    },
+    "пик %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "peak %@"
+          }
+        }
+      }
+    },
+    "Батарея %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery %@"
           }
         }
       }

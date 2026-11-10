@@ -43,8 +43,10 @@ struct MetricsHeaderCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(
-                "\(MetricsFormatter.layers(layers)) · "
-                    + "\(MetricsFormatter.bytes(weightsBytes)) \(String(localized: "весов"))"
+                String(
+                    localized:
+                        "\(MetricsFormatter.layers(layers)) · \(MetricsFormatter.bytes(weightsBytes)) весов"
+                )
             )
             .font(.system(.caption2, design: .monospaced))
             .foregroundStyle(LAMColor.textTertiary)
