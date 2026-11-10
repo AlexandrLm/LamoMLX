@@ -89,9 +89,8 @@ struct AgentWorkspaceHeader: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(width: 30, height: 30)
-                .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
-                .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
                 .contentShape(Capsule())
+                .floatingGlass(in: Capsule(), interactive: true)
         }
         .opacity(workspace.isDirty ? 0.4 : 1)
     }
@@ -113,9 +112,8 @@ struct AgentWorkspaceHeader: View {
             .foregroundStyle(showsConflicts ? LAMColor.warning : LAMColor.textSecondary)
             .frame(height: 30)
             .padding(.horizontal, 8)
-            .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
-            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
             .contentShape(Capsule())
+            .floatingGlass(in: Capsule(), interactive: true)
             .iconHitTarget()
         }
         .buttonStyle(.plain)
@@ -138,8 +136,8 @@ struct AgentWorkspaceHeader: View {
                 .foregroundStyle(LAMColor.onSignal)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(LAMColor.signal))
                 .contentShape(Capsule())
+                .floatingGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
@@ -151,8 +149,8 @@ struct AgentWorkspaceHeader: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(LAMColor.onSignal)
                     .frame(width: 30, height: 30)
-                    .background(Circle().fill(LAMColor.signal))
                     .contentShape(Circle())
+                    .floatingGlass(in: Circle(), tint: LAMColor.signal, interactive: true)
             }
         }
         .disabled(workspace.project?.isRunnable != true)

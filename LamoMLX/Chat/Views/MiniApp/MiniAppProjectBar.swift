@@ -105,8 +105,7 @@ struct MiniAppProjectBar: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(shape.fill(LAMColor.surface))
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .floatingGlass(in: shape)
         .accessibilityElement(children: .contain)
         .miniAppPreview(isPresented: $showsPreview, page: previewPage)
     }
