@@ -74,6 +74,7 @@ struct MiniAppProjectBar: View {
                     .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
                     .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
                     .contentShape(Capsule())
+                    .iconHitTarget()
             }
             .buttonStyle(.plain)
             .disabled(isStaged)

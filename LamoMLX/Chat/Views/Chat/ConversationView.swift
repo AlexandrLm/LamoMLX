@@ -38,6 +38,7 @@ struct ConversationView: View {
     /// Links tapped inside the answer stay in the app, so sources remain easy
     /// to check without losing the conversation.
     @State private var browserDestination: BrowserDestination?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Files in chat mode and the full agent workspace in code mode.
     @State private var projectSheet: ProjectSheet?
 
@@ -99,8 +100,8 @@ struct ConversationView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.25), value: showsEmptyState)
-            .animation(.easeOut(duration: 0.2), value: model.pendingPrompt != nil)
+            .lamAnimation(.easeOut(duration: 0.25), value: showsEmptyState)
+            .lamAnimation(.easeOut(duration: 0.2), value: model.pendingPrompt != nil)
             .scrollTargetLayout()
             .frame(maxWidth: columnWidth)
             .onGeometryChange(for: CGFloat.self) { geometry in
@@ -137,7 +138,7 @@ struct ConversationView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.85)))
             }
         }
-        .animation(.snappy(duration: 0.22), value: showsJumpButton)
+        .lamAnimation(.snappy(duration: 0.22), value: showsJumpButton)
         .onChange(of: model.messages.count) { _, _ in
             // A sent turn appends the user message and the empty assistant
             // placeholder together. The assistant streaming into it must not
@@ -331,7 +332,7 @@ struct ConversationView: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.2), value: model.isGenerating)
+        .lamAnimation(.snappy(duration: 0.2), value: model.isGenerating)
         .accessibilityLabel(String(localized: "Прокрутить вниз"))
     }
 
@@ -378,7 +379,7 @@ struct ConversationView: View {
         showsJumpButton = false
         answerAnchorID = nil
 
-        if animated {
+        if animated, !reduceMotion {
             withAnimation(.smooth(duration: 0.3)) {
                 scrollPosition.scrollTo(edge: .bottom)
             }

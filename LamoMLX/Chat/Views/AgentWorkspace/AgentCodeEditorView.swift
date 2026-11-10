@@ -116,6 +116,7 @@ struct AgentCodeEditorView: View {
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 18, height: 24)
                     .contentShape(Rectangle())
+                    .iconHitTarget()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Закрыть"))
@@ -211,6 +212,7 @@ struct AgentCodeEditorView: View {
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(LAMColor.signal))
                     .contentShape(Circle())
+                    .iconHitTarget()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))

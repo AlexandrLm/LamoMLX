@@ -10,6 +10,7 @@ struct ModelPickerView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Строка, которую только что выбрали. Галочка переезжает на неё сразу,
     /// не дожидаясь окончания переключения, и лист закрывается через мгновение:
@@ -90,7 +91,7 @@ struct ModelPickerView: View {
                     .foregroundStyle(LAMColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
-                    .animation(.default, value: canSelect)
+                    .lamAnimation(.default, value: canSelect)
 
                 ForEach(families) { item in
                     familySection(item)
@@ -193,7 +194,7 @@ struct ModelPickerView: View {
         // Активная строка не блокируется, чтобы не тускнеть: тап по ней просто закрывает лист.
         .disabled(isDimmed)
         .opacity(isDimmed ? 0.45 : 1)
-        .animation(.snappy(duration: 0.22), value: isActive)
+        .lamAnimation(.snappy(duration: 0.22), value: isActive)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel(for: variant, isActive: isActive))
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
@@ -268,7 +269,7 @@ struct ModelPickerView: View {
         // Повторный тап, пока переключение уже началось, ничего не делает.
         guard canSelect, chosenID == nil else { return }
 
-        withAnimation(.snappy(duration: 0.22)) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
             chosenID = AnyHashable(variant.id)
         }
 
@@ -298,7 +299,7 @@ private struct PickerRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(LAMColor.textPrimary.opacity(configuration.isPressed ? 0.06 : 0))
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .lamAnimation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

@@ -88,6 +88,7 @@ import Combine
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "Поделиться"))
+                .accessibilityLabel(String(localized: "Поделиться"))
 
                 toolbarButton("safari", title: String(localized: "Открыть в Safari")) {
                     browser.openInSafari()
@@ -117,10 +118,12 @@ import Combine
                         Image(systemName: "lock.fill")
                             .font(.system(size: 8, weight: .semibold))
                             .foregroundStyle(LAMColor.textTertiary)
+                            .accessibilityLabel(String(localized: "Защищённое соединение"))
                     } else {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 8, weight: .semibold))
                             .foregroundStyle(LAMColor.warning)
+                            .accessibilityLabel(String(localized: "Соединение без шифрования"))
                     }
 
                     Text(host)

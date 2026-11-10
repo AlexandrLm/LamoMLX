@@ -89,6 +89,7 @@ struct AgentWorkspaceHeader: View {
                 .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
                 .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
                 .contentShape(Capsule())
+                .iconHitTarget()
         }
         .buttonStyle(.plain)
         .disabled(workspace.isDirty)
@@ -117,6 +118,7 @@ struct AgentWorkspaceHeader: View {
             .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
             .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
             .contentShape(Capsule())
+            .iconHitTarget()
         }
         .buttonStyle(.plain)
         .help(String(localized: "Изменения"))
@@ -153,6 +155,7 @@ struct AgentWorkspaceHeader: View {
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(LAMColor.signal))
                     .contentShape(Circle())
+                    .iconHitTarget()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))

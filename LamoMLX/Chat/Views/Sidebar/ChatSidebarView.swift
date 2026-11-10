@@ -163,6 +163,9 @@ struct ChatSidebarView: View {
         }
         .buttonStyle(.plain)
         .floatingGlass(in: Circle(), interactive: true)
+        #if os(macOS)
+            .keyboardShortcut(",", modifiers: .command)
+        #endif
         .accessibilityLabel(String(localized: "Настройки"))
     }
 
@@ -184,7 +187,7 @@ struct ChatSidebarView: View {
         .floatingGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
         .disabled(model.isBusy)
         .opacity(model.isBusy ? 0.4 : 1)
-        .animation(.easeOut(duration: 0.2), value: model.isBusy)
+        .lamAnimation(.easeOut(duration: 0.2), value: model.isBusy)
         .accessibilityLabel(String(localized: "Новый чат"))
     }
 
@@ -228,7 +231,7 @@ struct ChatSidebarView: View {
         // Прокрутка не выходит за рамки списка: без этого строки уезжали под
         // home-индикатор и в скруглённый угол панели.
         .clipped()
-        .animation(.snappy(duration: 0.25), value: model.conversations.count)
+        .lamAnimation(.snappy(duration: 0.25), value: model.conversations.count)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SidebarSearchBar(
                 query: $query,
@@ -265,6 +268,15 @@ struct ChatSidebarView: View {
                 Label("Удалить", systemImage: "trash")
             }
         }
+        #if os(iOS)
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button(role: .destructive) {
+                    askToDelete(conversation)
+                } label: {
+                    Label("Удалить", systemImage: "trash")
+                }
+            }
+        #endif
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 

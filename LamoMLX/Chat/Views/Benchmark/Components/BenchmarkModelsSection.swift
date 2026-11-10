@@ -155,7 +155,7 @@ struct BenchmarkModelsSection: View {
 
     private var activeBadge: some View {
         Text(String(localized: "Активна"))
-            .font(.system(size: 8, weight: .medium, design: .monospaced))
+            .font(LAMFont.micro(8))
             .tracking(0.6)
             .textCase(.uppercase)
             .foregroundStyle(LAMColor.textSecondary)
@@ -167,7 +167,7 @@ struct BenchmarkModelsSection: View {
 
     private var measuredBadge: some View {
         Text(String(localized: "Измерена"))
-            .font(.system(size: 8, weight: .medium, design: .monospaced))
+            .font(LAMFont.micro(8))
             .tracking(0.6)
             .textCase(.uppercase)
             .foregroundStyle(LAMColor.accent)

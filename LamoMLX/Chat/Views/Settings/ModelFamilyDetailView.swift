@@ -158,6 +158,41 @@ struct ModelFamilyDetailView: View {
                             showsDeleteConfirmation = true
                         }
                     )
+                    .contextMenu {
+                        if interactionEnabled,
+                            library.isDownloaded(variant),
+                            variant.id != model.variant.id
+                        {
+                            Button {
+                                select(variant)
+                            } label: {
+                                Label(
+                                    String(localized: "Выбрать"),
+                                    systemImage: "checkmark.circle")
+                            }
+                        }
+
+                        if canStartDownload, !library.hasCachedData(variant) {
+                            Button {
+                                library.download(variant)
+                            } label: {
+                                Label(
+                                    String(localized: "Скачать"),
+                                    systemImage: "arrow.down.circle")
+                            }
+                        }
+
+                        if library.hasCachedData(variant) {
+                            Button(role: .destructive) {
+                                pendingDeletion = variant
+                                showsDeleteConfirmation = true
+                            } label: {
+                                Label(
+                                    String(localized: "Удалить"),
+                                    systemImage: "trash")
+                            }
+                        }
+                    }
                 }
             }
 

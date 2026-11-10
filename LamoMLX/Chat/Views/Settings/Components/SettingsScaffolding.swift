@@ -88,6 +88,7 @@ struct SettingsRowHeader<Trailing: View>: View {
                         .foregroundStyle(LAMColor.textTertiary)
                         .frame(width: 22, height: 22)
                         .contentShape(Rectangle())
+                        .iconHitTarget()
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "Вернуть значение по умолчанию"))
@@ -166,6 +167,7 @@ struct SettingsInfoButton: View {
                 .background(Circle().fill(LAMColor.surfaceMuted))
                 .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
                 .contentShape(Circle())
+                .iconHitTarget()
         }
         .buttonStyle(.plain)
         .help(help.title)

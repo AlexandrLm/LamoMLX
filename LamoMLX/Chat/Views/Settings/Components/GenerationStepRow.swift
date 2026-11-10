@@ -73,6 +73,7 @@ struct StepButton: View {
                 .foregroundStyle(enabled ? LAMColor.textPrimary : LAMColor.textTertiary)
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
+                .iconHitTarget()
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

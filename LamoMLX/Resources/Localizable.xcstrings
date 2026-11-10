@@ -88,6 +88,7 @@
       }
     },
     "%@ " : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -129,6 +130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@ · suite %@"
+          }
+        }
+      }
+    },
+    "%@ · %@ весов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ weights"
           }
         }
       }
@@ -249,6 +260,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ of %@"
+          }
+        }
+      }
+    },
+    "%@ мДж" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mJ"
           }
         }
       }
@@ -966,11 +987,22 @@
       }
     },
     "0 %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "0 %@"
+          }
+        }
+      }
+    },
+    "0 мДж" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 mJ"
           }
         }
       }
@@ -1460,6 +1492,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The score is the number of passed tasks. Decode excludes prefill; TTFT is the median and p90 over %lld runs, and the spread shows throttling. Results are tied to the device and suite version and persist between runs."
+          }
+        }
+      }
+    },
+    "Батарея %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Battery %@"
           }
         }
       }
@@ -2223,6 +2265,16 @@
         }
       }
     },
+    "до %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up to %@"
+          }
+        }
+      }
+    },
     "Дождитесь завершения текущей работы модели." : {
       "localizations" : {
         "en" : {
@@ -2419,6 +2471,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pin important memories in their detail view."
+          }
+        }
+      }
+    },
+    "Выбрать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use"
+          }
+        }
+      }
+    },
+    "Защищённое соединение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure connection"
+          }
+        }
+      }
+    },
+    "Открепить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        }
+      }
+    },
+    "Соединение без шифрования" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unencrypted connection"
           }
         }
       }
@@ -4518,6 +4610,16 @@
         }
       }
     },
+    "пик %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "peak %@"
+          }
+        }
+      }
+    },
     "По заданиям" : {
       "localizations" : {
         "en" : {
@@ -4629,7 +4731,14 @@
       }
     },
     "Поделиться" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
     },
     "Поделиться результатами" : {
       "localizations" : {
@@ -7130,66 +7239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "0 мДж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0 mJ"
-          }
-        }
-      }
-    },
-    "%@ мДж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ mJ"
-          }
-        }
-      }
-    },
-    "%@ · %@ весов" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ weights"
-          }
-        }
-      }
-    },
-    "до %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "up to %@"
-          }
-        }
-      }
-    },
-    "пик %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "peak %@"
-          }
-        }
-      }
-    },
-    "Батарея %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Battery %@"
           }
         }
       }

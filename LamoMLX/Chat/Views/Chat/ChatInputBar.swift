@@ -37,7 +37,6 @@ struct ChatInputBar: View {
     @State private var showsCamera = false
     @State private var sendTick = 0
     @Namespace private var glassNamespace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let control: CGFloat = 44
 
@@ -100,11 +99,11 @@ struct ChatInputBar: View {
                 }
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.72), value: isActive)
-        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: attachments.count)
-        .animation(.easeOut(duration: 0.22), value: isFocused)
-        .animation(.easeOut(duration: 0.3), value: isGenerating)
-        .animation(.easeOut(duration: 0.2), value: attachmentNotice)
+        .lamAnimation(.spring(response: 0.45, dampingFraction: 0.72), value: isActive)
+        .lamAnimation(.spring(response: 0.38, dampingFraction: 0.82), value: attachments.count)
+        .lamAnimation(.easeOut(duration: 0.22), value: isFocused)
+        .lamAnimation(.easeOut(duration: 0.3), value: isGenerating)
+        .lamAnimation(.easeOut(duration: 0.2), value: attachmentNotice)
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -332,7 +331,7 @@ struct ChatInputBar: View {
             interactive: true
         )
         .disabled(isGenerating ? isStopping : !canSend)
-        .animation(.snappy(duration: 0.2), value: isStopping)
+        .lamAnimation(.snappy(duration: 0.2), value: isStopping)
         .accessibilityLabel(isGenerating ? String(localized: "Остановить") : String(localized: "Отправить"))
     }
 

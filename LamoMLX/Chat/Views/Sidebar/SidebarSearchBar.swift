@@ -6,6 +6,8 @@ struct SidebarSearchBar: View {
     @Binding var isSearching: Bool
     @FocusState.Binding var isSearchFocused: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         GlassGroup(spacing: 8) {
             Group {
@@ -14,7 +16,9 @@ struct SidebarSearchBar: View {
                         .transition(.opacity)
                 } else {
                     Button {
-                        withAnimation(.snappy(duration: 0.28)) { isSearching = true }
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                            isSearching = true
+                        }
                     } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 17, weight: .regular))
@@ -24,6 +28,9 @@ struct SidebarSearchBar: View {
                     }
                     .buttonStyle(.plain)
                     .transition(.opacity)
+                    #if os(macOS)
+                        .keyboardShortcut("f", modifiers: .command)
+                    #endif
                     .accessibilityLabel(String(localized: "Поиск по чатам"))
                 }
             }
@@ -35,14 +42,16 @@ struct SidebarSearchBar: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 10)
-        .animation(.snappy(duration: 0.28), value: isSearching)
+        .lamAnimation(.snappy(duration: 0.28), value: isSearching)
         .onChange(of: isSearching) { _, searching in
             if searching { isSearchFocused = true }
         }
         .onChange(of: isSearchFocused) { _, focused in
             // Фокус ушёл, а запроса нет: сворачиваем обратно в кнопку.
             if !focused, query.isEmpty, isSearching {
-                withAnimation(.snappy(duration: 0.28)) { isSearching = false }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                    isSearching = false
+                }
             }
         }
     }
@@ -70,13 +79,16 @@ struct SidebarSearchBar: View {
             Button {
                 query = ""
                 isSearchFocused = false
-                withAnimation(.snappy(duration: 0.28)) { isSearching = false }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                    isSearching = false
+                }
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 30, height: 30)
                     .contentShape(Circle())
+                    .iconHitTarget()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Закрыть поиск"))

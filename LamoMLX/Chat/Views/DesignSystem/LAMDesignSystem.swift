@@ -143,14 +143,15 @@ enum LAMFont {
     }
 
     /// Explicit point sizes ignore Dynamic Type on their own, so every face is
-    /// scaled through the body text style. Nothing drops below the 10 pt floor:
-    /// micro labels are already the smallest legible size in the brand.
+    /// scaled through the body text style. Nothing drops below the 11 pt floor,
+    /// the HIG minimum for legible copy: micro labels that ask for less are
+    /// lifted to it instead of shrinking the interface.
     private static func scaled(
         _ size: CGFloat,
         weight: Font.Weight = .regular,
         design: Font.Design = .default
     ) -> Font {
-        let clamped = max(size, 10)
+        let clamped = max(size, 11)
 
         #if os(iOS)
             let scaledSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: clamped)

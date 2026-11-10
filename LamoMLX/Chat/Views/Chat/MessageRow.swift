@@ -321,6 +321,7 @@ private struct MessageActionButton: View {
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
+                .iconHitTarget()
         }
         .buttonStyle(MessageActionStyle())
         .accessibilityLabel(label)
@@ -348,6 +349,7 @@ private struct CopyAction: View {
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
+                .iconHitTarget()
         }
         .buttonStyle(MessageActionStyle(isHighlighted: copied))
         .animation(.snappy(duration: 0.2), value: copied)

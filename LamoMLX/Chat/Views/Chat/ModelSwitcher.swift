@@ -40,12 +40,15 @@ struct ModelSwitcher: View {
                     .font(.system(size: 7.5, weight: .bold))
                     .foregroundStyle(LAMColor.textTertiary)
             }
-            .animation(.easeOut(duration: 0.22), value: caption)
-            .animation(.easeOut(duration: 0.22), value: dotColor)
+            .lamAnimation(.easeOut(duration: 0.22), value: caption)
+            .lamAnimation(.easeOut(duration: 0.22), value: dotColor)
             .contentShape(Capsule())
         }
         .buttonStyle(ModelSwitcherButtonStyle())
-        .animation(.smooth(duration: 0.28), value: model.variant.id)
+        .lamAnimation(.smooth(duration: 0.28), value: model.variant.id)
+        #if os(macOS)
+            .keyboardShortcut("k", modifiers: .command)
+        #endif
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Модель \(model.variant.title), \(style.label)"))
         .accessibilityHint(String(localized: "Выбрать другую модель"))

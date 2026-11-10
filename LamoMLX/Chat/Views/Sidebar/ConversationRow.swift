@@ -46,9 +46,9 @@ struct ConversationRow: View {
         // Наведение работает и на macOS, и на iPad с указателем.
         .onHover { isHovering = $0 }
         .opacity(isEnabled ? 1 : 0.5)
-        .animation(.easeOut(duration: 0.14), value: isHovering)
-        .animation(.snappy(duration: 0.22), value: isCurrent)
-        .animation(.easeOut(duration: 0.2), value: isEnabled)
+        .lamAnimation(.easeOut(duration: 0.14), value: isHovering)
+        .lamAnimation(.snappy(duration: 0.22), value: isCurrent)
+        .lamAnimation(.easeOut(duration: 0.2), value: isEnabled)
     }
 
     /// Индикатор растёт из точки, когда чат становится открытым. `accent`

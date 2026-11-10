@@ -120,6 +120,32 @@ struct MemoryListView: View {
                             MemoryItemRow(item: item)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                Task {
+                                    await model.memory.setPinned(
+                                        !item.userPinned, id: item.id)
+                                    await reload(reset: true)
+                                }
+                            } label: {
+                                Label(
+                                    item.userPinned
+                                        ? String(localized: "Открепить")
+                                        : String(localized: "Закрепить"),
+                                    systemImage: item.userPinned ? "pin.slash" : "pin")
+                            }
+
+                            Button(role: .destructive) {
+                                Task {
+                                    await model.memory.delete(id: item.id)
+                                    await reload(reset: true)
+                                }
+                            } label: {
+                                Label(
+                                    String(localized: "Удалить"),
+                                    systemImage: "trash")
+                            }
+                        }
 
                         if item.id != items.last?.id {
                             LAMDivider()
