@@ -26,38 +26,10 @@ struct SettingsCard<Content: View>: View {
     var body: some View {
         CardSurface {
             VStack(alignment: .leading, spacing: 14) {
-                header
+                CardHeader(title: title, icon: icon, subtitle: subtitle, info: info)
                 content
             }
             .padding(16)
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: 7) {
-            Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 15)
-
-            Text(title)
-                .font(.system(.subheadline, weight: .medium))
-                .foregroundStyle(LAMColor.textPrimary)
-
-            if let info {
-                SettingsInfoButton(help: info, side: 16)
-            }
-
-            Spacer(minLength: 8)
-
-            if let subtitle {
-                Text(subtitle)
-                    .font(.system(.caption2, design: .monospaced))
-                    .tracking(0.4)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
         }
     }
 }

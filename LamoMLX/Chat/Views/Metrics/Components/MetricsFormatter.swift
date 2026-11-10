@@ -71,12 +71,11 @@ nonisolated enum MetricsFormatter {
     // MARK: - Values
 
     /// Nil means "not available"; zero is a real reading and formats as zero.
+    /// Byte formatting itself lives in `ByteSizeFormatter` so settings,
+    /// benchmark and metrics screens cannot drift apart.
     static func bytes(_ value: Int?, locale: Locale = .current) -> String {
         guard let value else { return "—" }
-        let bytes = max(0, value)
-        return Int64(bytes).formatted(
-            .byteCount(style: .memory).locale(locale)
-        )
+        return ByteSizeFormatter.label(value, locale: locale)
     }
 
     static func speed(_ tokensPerSecond: Double?, locale: Locale = .current) -> String {

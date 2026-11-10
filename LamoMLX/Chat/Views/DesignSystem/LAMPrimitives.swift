@@ -1,20 +1,46 @@
 import SwiftUI
 
-/// Outlined technical tag. Used for model facts and capability labels.
-struct LAMTag: View {
+/// One uppercase capsule for facts, counts and states. `.outline` is quiet,
+/// `.filled` adds the muted surface used inside dense rows.
+struct LAMBadge: View {
+    enum Style {
+        case outline
+        case filled
+    }
+
     let text: String
+    var tint: Color = LAMColor.textSecondary
+    var style: Style = .outline
+    var borderTint: Color = LAMColor.border
 
     var body: some View {
         Text(text)
             .font(LAMFont.micro(10))
             .tracking(0.7)
             .textCase(.uppercase)
-            .foregroundStyle(LAMColor.textSecondary)
+            .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
+            .background {
+                switch style {
+                case .outline: Color.clear
+                case .filled: LAMColor.surfaceMuted
+                }
+            }
+            .clipShape(Capsule())
             .overlay(
-                Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75)
+                Capsule().strokeBorder(borderTint, lineWidth: 0.75)
             )
+            .fixedSize(horizontal: true, vertical: false)
+    }
+}
+
+/// Outlined technical tag. Used for model facts and capability labels.
+struct LAMTag: View {
+    let text: String
+
+    var body: some View {
+        LAMBadge(text: text)
     }
 }
 import SwiftUI

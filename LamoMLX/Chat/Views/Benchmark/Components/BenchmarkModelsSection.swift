@@ -154,27 +154,15 @@ struct BenchmarkModelsSection: View {
     }
 
     private var activeBadge: some View {
-        Text(String(localized: "Активна"))
-            .font(LAMFont.micro(8))
-            .tracking(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(LAMColor.textSecondary)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-            .fixedSize()
+        LAMBadge(text: String(localized: "Активна"))
     }
 
     private var measuredBadge: some View {
-        Text(String(localized: "Измерена"))
-            .font(LAMFont.micro(8))
-            .tracking(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(LAMColor.accent)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .overlay(Capsule().strokeBorder(LAMColor.accent.opacity(0.4), lineWidth: 0.75))
-            .fixedSize()
+        LAMBadge(
+            text: String(localized: "Измерена"),
+            tint: LAMColor.accent,
+            borderTint: LAMColor.accent.opacity(0.4)
+        )
     }
 
     private func toggle(_ variant: ModelVariant) {

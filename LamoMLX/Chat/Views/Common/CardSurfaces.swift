@@ -63,15 +63,24 @@ struct CardSurface<Content: View>: View {
     }
 }
 
+/// The one card header. `InfoCard`, `SettingsCard` and the hero card build on
+/// it, so icon size, title face and the trailing caption cannot drift apart.
 struct CardHeader: View {
     let title: String
     let icon: String?
     let subtitle: String?
+    let info: SettingsHelp?
 
-    init(title: String, icon: String? = nil, subtitle: String? = nil) {
+    init(
+        title: String,
+        icon: String? = nil,
+        subtitle: String? = nil,
+        info: SettingsHelp? = nil
+    ) {
         self.title = title
         self.icon = icon
         self.subtitle = subtitle
+        self.info = info
     }
 
     var body: some View {
@@ -87,6 +96,10 @@ struct CardHeader: View {
                 .font(.system(.subheadline, weight: .medium))
                 .foregroundStyle(LAMColor.textPrimary)
 
+            if let info {
+                SettingsInfoButton(help: info, side: 16)
+            }
+
             Spacer(minLength: 8)
 
             if let subtitle {
@@ -95,6 +108,7 @@ struct CardHeader: View {
                     .tracking(0.4)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
     }

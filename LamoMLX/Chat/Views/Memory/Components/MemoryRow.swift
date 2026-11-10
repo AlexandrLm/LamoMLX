@@ -138,37 +138,6 @@ struct MemoryEmptyState: View {
     let message: String
 
     var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(LAMColor.surfaceMuted)
-                    .frame(width: 68, height: 68)
-
-                Circle()
-                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                    .frame(width: 68, height: 68)
-
-                Image(systemName: "brain")
-                    .font(.system(size: 23, weight: .medium))
-                    .foregroundStyle(LAMColor.textSecondary)
-            }
-            .accessibilityHidden(true)
-
-            VStack(spacing: 6) {
-                Text(title)
-                    .font(.system(.headline))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(message)
-                    .font(.system(.footnote))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 380)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-        .padding(.horizontal, 24)
+        EmptyStateCard(icon: "brain", title: title, message: message)
     }
 }
