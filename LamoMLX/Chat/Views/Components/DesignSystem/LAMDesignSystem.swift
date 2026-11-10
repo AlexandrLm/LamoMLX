@@ -55,8 +55,12 @@ enum LAMColor {
     static let link = Color(light: 0x000000, dark: 0xC7FF00)
 }
 
+// Dynamic colors are resolved by SwiftUI on its own renderer thread, not on
+// the main actor. With default main-actor isolation the provider closures would
+// otherwise inherit `@MainActor` and trap as soon as UIKit asks for a color off
+// the main thread, so the whole chain stays `nonisolated`.
 extension Color {
-    init(hex: UInt32) {
+    nonisolated init(hex: UInt32) {
         self.init(
             .sRGB,
             red: Double((hex >> 16) & 0xFF) / 255,
@@ -66,7 +70,7 @@ extension Color {
         )
     }
 
-    init(light: UInt32, dark: UInt32) {
+    nonisolated init(light: UInt32, dark: UInt32) {
         #if os(iOS)
             self.init(
                 uiColor: UIColor { traits in
@@ -89,7 +93,7 @@ extension Color {
 
 #if os(iOS)
     private extension UIColor {
-        convenience init(lamHex hex: UInt32) {
+        nonisolated convenience init(lamHex hex: UInt32) {
             self.init(
                 red: CGFloat((hex >> 16) & 0xFF) / 255,
                 green: CGFloat((hex >> 8) & 0xFF) / 255,
@@ -100,7 +104,7 @@ extension Color {
     }
 #elseif os(macOS)
     private extension NSColor {
-        convenience init(lamHex hex: UInt32) {
+        nonisolated convenience init(lamHex hex: UInt32) {
             self.init(
                 srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
                 green: CGFloat((hex >> 8) & 0xFF) / 255,
