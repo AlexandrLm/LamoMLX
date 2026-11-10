@@ -32,15 +32,15 @@ struct SamplingShapeView: View {
 
                 Spacer(minLength: 8)
 
-                Text("\(data.retainedCount)/\(data.candidateCount)")
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .monospacedDigit()
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(LAMColor.surfaceMuted, in: Capsule())
-                    .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-                    .fixedSize()
+                LAMBadge(
+                    text: "\(data.retainedCount)/\(data.candidateCount)",
+                    fill: .solid(LAMColor.surfaceMuted),
+                    borderTint: .clear,
+                    size: .compact,
+                    uppercase: false,
+                    tracking: 0
+                )
+                .monospacedDigit()
             }
 
             HStack(alignment: .bottom, spacing: 3) {

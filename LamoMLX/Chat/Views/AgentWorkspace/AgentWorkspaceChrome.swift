@@ -23,14 +23,17 @@ struct AgentSectionHeader<Accessory: View>: View {
             CardSectionLabel(title: title)
 
             if let count {
-                Text(verbatim: "\(count)")
-                    .font(LAMFont.micro(8.5))
-                    .monospacedDigit()
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(LAMColor.surfaceMuted))
-                    .accessibilityHidden(true)
+                LAMBadge(
+                    text: "\(count)",
+                    tint: LAMColor.textTertiary,
+                    fill: .solid(LAMColor.surfaceMuted),
+                    borderTint: .clear,
+                    size: .compact,
+                    uppercase: false,
+                    tracking: 0
+                )
+                .monospacedDigit()
+                .accessibilityHidden(true)
             }
 
             Spacer(minLength: 8)

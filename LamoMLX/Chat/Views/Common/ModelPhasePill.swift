@@ -53,22 +53,12 @@ struct ModelPhasePill: View {
     let style: ModelPhaseStyle
 
     var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(style.dot)
-                .frame(width: 4, height: 4)
-
-            Text(style.label)
-                .font(.system(.caption2, design: .monospaced, weight: .medium))
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .lineLimit(1)
-        }
-        .foregroundStyle(style.text)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(style.fill, in: Capsule())
-        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        .fixedSize(horizontal: true, vertical: false)
+        LAMBadge(
+            text: style.label,
+            tint: style.text,
+            fill: .solid(style.fill),
+            leading: .dot(style.dot),
+            tracking: 0.8
+        )
     }
 }

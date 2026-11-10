@@ -1,37 +1,86 @@
 import SwiftUI
 
-/// One uppercase capsule for facts, counts and states. `.outline` is quiet,
-/// `.filled` adds the muted surface used inside dense rows.
+/// The single capsule for facts, counts and states: an optional dot or icon,
+/// uppercase technical text and one of three fills. Interactive pills use the
+/// button styles instead; this one is read-only by design.
 struct LAMBadge: View {
-    enum Style {
-        case outline
-        case filled
+    enum Fill {
+        case none
+        case solid(Color)
+        /// Ten-percent tint with a matching border, for status words.
+        case tinted(Color)
+    }
+
+    enum Size {
+        case compact
+        case regular
+    }
+
+    enum Leading {
+        case none
+        case dot(Color)
+        case icon(String)
     }
 
     let text: String
     var tint: Color = LAMColor.textSecondary
-    var style: Style = .outline
+    var fill: Fill = .none
     var borderTint: Color = LAMColor.border
+    var leading: Leading = .none
+    var size: Size = .regular
+    var uppercase = true
+    var tracking: CGFloat = 0.7
 
     var body: some View {
-        Text(text)
-            .font(LAMFont.micro(10))
-            .tracking(0.7)
-            .textCase(.uppercase)
-            .foregroundStyle(tint)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background {
-                switch style {
-                case .outline: Color.clear
-                case .filled: LAMColor.surfaceMuted
-                }
-            }
-            .clipShape(Capsule())
-            .overlay(
-                Capsule().strokeBorder(borderTint, lineWidth: 0.75)
-            )
-            .fixedSize(horizontal: true, vertical: false)
+        HStack(spacing: leadingSpacing) {
+            leadingSymbol
+
+            Text(text)
+                .font(LAMFont.micro(10))
+                .tracking(tracking)
+                .textCase(uppercase ? .uppercase : nil)
+                .lineLimit(1)
+        }
+        .foregroundStyle(tint)
+        .padding(.horizontal, size == .compact ? 6 : 8)
+        .padding(.vertical, size == .compact ? 2 : 4)
+        .background(backgroundFill)
+        .clipShape(Capsule())
+        .overlay(
+            Capsule().strokeBorder(borderTint, lineWidth: 0.75)
+        )
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var backgroundFill: Color {
+        switch fill {
+        case .none: .clear
+        case .solid(let color): color
+        case .tinted(let color): color.opacity(0.10)
+        }
+    }
+
+    private var leadingSpacing: CGFloat {
+        switch leading {
+        case .none: 0
+        case .dot: 5
+        case .icon: 3
+        }
+    }
+
+    @ViewBuilder
+    private var leadingSymbol: some View {
+        switch leading {
+        case .none:
+            EmptyView()
+        case .dot(let color):
+            Circle()
+                .fill(color)
+                .frame(width: 4, height: 4)
+        case .icon(let name):
+            Image(systemName: name)
+                .font(.system(size: 8, weight: .bold))
+        }
     }
 }
 

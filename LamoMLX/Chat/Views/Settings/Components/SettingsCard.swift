@@ -106,22 +106,12 @@ struct SettingsHeroCard<Chips: View>: View {
     }
 
     private func statusPill(_ status: SettingsHeroStatus) -> some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(status.isActive ? LAMColor.accent : LAMColor.textTertiary)
-                .frame(width: 4, height: 4)
-
-            Text(status.label)
-                .font(.system(.caption2, design: .monospaced, weight: .medium))
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .lineLimit(1)
-        }
-        .foregroundStyle(status.tint)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(LAMColor.surfaceMuted, in: Capsule())
-        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        .fixedSize(horizontal: true, vertical: false)
+        LAMBadge(
+            text: status.label,
+            tint: status.tint,
+            fill: .solid(LAMColor.surfaceMuted),
+            leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
+            tracking: 0.8
+        )
     }
 }

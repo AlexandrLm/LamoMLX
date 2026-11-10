@@ -199,17 +199,12 @@ struct MetricsHeaderCard: View {
         icon: String,
         tint: Color
     ) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(.caption2, weight: .medium))
-            Text(title)
-                .font(.system(.caption2, design: .monospaced))
-        }
-        .foregroundStyle(tint)
-        .lineLimit(1)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        .fixedSize(horizontal: true, vertical: false)
+        LAMBadge(
+            text: title,
+            tint: tint,
+            leading: .icon(icon),
+            uppercase: false,
+            tracking: 0
+        )
     }
 }

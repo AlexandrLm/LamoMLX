@@ -176,18 +176,14 @@ struct AgentChangesView: View {
     }
 
     private func statusBadge(_ status: AgentFileChange.Status) -> some View {
-        Text(label(status))
-            .font(LAMFont.micro(7.5))
-            .tracking(0.4)
-            .foregroundStyle(badgeColor(status))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(badgeColor(status).opacity(0.10)))
-            .overlay(
-                Capsule().strokeBorder(
-                    badgeColor(status).opacity(0.30),
-                    lineWidth: 0.75)
-            )
+        LAMBadge(
+            text: label(status),
+            tint: badgeColor(status),
+            fill: .tinted(badgeColor(status)),
+            borderTint: badgeColor(status).opacity(0.30),
+            size: .compact,
+            tracking: 0.4
+        )
     }
 
     private func label(_ status: AgentFileChange.Status) -> String {

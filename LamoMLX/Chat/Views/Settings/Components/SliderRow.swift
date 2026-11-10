@@ -23,16 +23,15 @@ struct SliderRow: View {
                 isDefault: isDefault,
                 onReset: onReset
             ) {
-                Text(valueText)
-                    .font(.system(.caption, design: .monospaced, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(LAMColor.surfaceMuted, in: Capsule())
-                    .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-                    .fixedSize()
+                LAMBadge(
+                    text: valueText,
+                    tint: LAMColor.textPrimary,
+                    fill: .solid(LAMColor.surfaceMuted),
+                    uppercase: false,
+                    tracking: 0
+                )
+                .monospacedDigit()
+                .contentTransition(.numericText())
             }
 
             Slider(value: $value, in: range, step: step)

@@ -101,14 +101,17 @@ struct AgentRunLogView: View {
 
                 Spacer(minLength: 4)
 
-                Text(verbatim: "\(group.activities.count)")
-                    .font(LAMFont.micro(8))
-                    .monospacedDigit()
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(LAMColor.surfaceMuted))
-                    .accessibilityHidden(true)
+                LAMBadge(
+                    text: "\(group.activities.count)",
+                    tint: LAMColor.textTertiary,
+                    fill: .solid(LAMColor.surfaceMuted),
+                    borderTint: .clear,
+                    size: .compact,
+                    uppercase: false,
+                    tracking: 0
+                )
+                .monospacedDigit()
+                .accessibilityHidden(true)
             }
             .padding(.horizontal, 2)
 

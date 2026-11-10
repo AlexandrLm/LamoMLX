@@ -134,20 +134,12 @@ struct ModelRow: View {
     @ViewBuilder
     private var badges: some View {
         if variant.isRecommended {
-            HStack(spacing: 3) {
-                Circle()
-                    .fill(LAMColor.accent)
-                    .frame(width: 3.5, height: 3.5)
-
-                Text(String(localized: "Рекомендуем"))
-                    .font(LAMFont.micro(8))
-                    .tracking(0.3)
-            }
-            .foregroundStyle(LAMColor.textSecondary)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-            .fixedSize()
+            LAMBadge(
+                text: String(localized: "Рекомендуем"),
+                leading: .dot(LAMColor.accent),
+                size: .compact,
+                tracking: 0.3
+            )
         }
 
         if variant.isHeavy {
@@ -196,20 +188,14 @@ struct ModelRow: View {
     }
 
     private var activeBadge: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 7, weight: .bold))
-
-            Text(String(localized: "Активна"))
-                .font(LAMFont.micro(8))
-                .tracking(0.4)
-                .textCase(.uppercase)
-        }
-        .foregroundStyle(LAMColor.onSignal)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(LAMColor.signal, in: Capsule())
-        .fixedSize()
+        LAMBadge(
+            text: String(localized: "Активна"),
+            tint: LAMColor.onSignal,
+            fill: .solid(LAMColor.signal),
+            borderTint: .clear,
+            leading: .icon("checkmark"),
+            tracking: 0.4
+        )
     }
 
     private var deleteButton: some View {

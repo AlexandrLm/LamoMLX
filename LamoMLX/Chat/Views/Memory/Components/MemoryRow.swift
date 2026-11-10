@@ -4,22 +4,14 @@ struct MemoryKindBadge: View {
     let kind: MemoryKind
 
     var body: some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(kind == .semantic ? LAMColor.accent : LAMColor.warning)
-                .frame(width: 4, height: 4)
-
-            Text(kind == .semantic ? String(localized: "факт") : String(localized: "событие"))
-                .font(LAMFont.micro(9))
-                .tracking(0.8)
-                .textCase(.uppercase)
-        }
-        .foregroundStyle(kind == .semantic ? LAMColor.textSecondary : LAMColor.warning)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(LAMColor.surfaceMuted, in: Capsule())
-        .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        .fixedSize(horizontal: true, vertical: false)
+        LAMBadge(
+            text: kind == .semantic
+                ? String(localized: "факт") : String(localized: "событие"),
+            tint: kind == .semantic ? LAMColor.textSecondary : LAMColor.warning,
+            fill: .solid(LAMColor.surfaceMuted),
+            leading: .dot(kind == .semantic ? LAMColor.accent : LAMColor.warning),
+            tracking: 0.8
+        )
     }
 }
 
