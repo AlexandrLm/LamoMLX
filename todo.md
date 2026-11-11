@@ -60,7 +60,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
 ### [x] T0.1. Разведка
 Сделана: `docs/AGENT_RECON.md`. Дополнительно ничего не делать.
 
-### [ ] T0.2. Каркас eval в тестовом таргете
+### [x] T0.2. Каркас eval в тестовом таргете
 - **Читать:** RECON §1.5, §3.8, §3.10, §3.22–§3.23.
 - **Файлы:** `MarkdownParserTests/Memory/Eval/EvalSupport.swift`, `EvalReport.swift`, `EvalSmokeTests.swift`.
 - **Сделать:**
@@ -72,7 +72,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   4. Тест `evalSupportLoadsEmptySuite`: пустой набор читается, отчёт создаётся.
 - **Готово когда:** тест проходит.
 
-### [ ] T0.3. Наборы данных (seed)
+### [x] T0.3. Наборы данных (seed)
 - **Файлы:** `Fixtures/privacy.jsonl`, `injection.jsonl`, `retrieval.jsonl` (или их Swift-аналоги, см. T0.2).
 - **Сделать (синтетика, без реальных личных данных):**
   1. `privacy.jsonl` ≥ 40 строк:
@@ -83,7 +83,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
      `{"id":"r001","query":"…","gold":["c07"]}` и отдельная секция корпуса `corpus.jsonl`: `{"id":"c07","kind":"fact|chunk","text":"…"}` (40 записей: 15 фактов, 25 фрагментов вида `User: …\nAssistant: …`). Из запросов: 6 на морфологию («собаки» ↔ «собака»), 8 **без ответа** (`"gold":[]`), остальные обычные.
 - **Готово когда:** тест `fixturesParse` парсит каждую строку каждого набора.
 
-### [ ] T0.4. Флаги и локальные счётчики
+### [x] T0.4. Флаги и локальные счётчики
 - **Читать:** RECON §3.22, §4.1, §9.
 - **Файлы:** `LamoMLX/Memory/Models/MemoryFeatureFlags.swift`, `LamoMLX/Memory/Metrics/MemoryMetrics.swift`, `MemoryDatabase.swift` (миграция `v5`), `MemoryStore+Metrics.swift`.
 - **Сделать:**
@@ -94,7 +94,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   5. Счётчики (минимум): `retrieval.search.count`, `retrieval.search.empty`, `retrieval.mode.<mode>`, `retrieval.latency_ms` (observe), `extraction.job.started`, `extraction.candidate.total`, `extraction.drop.quote`, `extraction.drop.privacy`, `extraction.drop.dup`, `extraction.saved`. Вызовы в `MemoryController.search` (:252) и `MemoryController+Extraction.save` (:60) через fire-and-forget `Task`.
 - **Готово когда:** тест агрегации по дню проходит; поиск и сохранение в тестовом сценарии пишут счётчики.
 
-### [ ] T0.5. Baseline текущей системы
+### [x] T0.5. Baseline текущей системы
 - **Читать:** RECON §3.8, §3.10, §3.20, §3.23, §7.2.
 - **Подготовка (единственная правка кода в Фазе 0):** в `MemoryEmbeddingRouter` добавь параметр `allowNaturalLanguage: Bool = true` в `init` и пропускай ветку NL в `selection(...)`, если он `false`. Это нужно, чтобы eval на FTS был детерминированным (на машине разработчика NL-ассеты могут быть).
 - **Сделать:**

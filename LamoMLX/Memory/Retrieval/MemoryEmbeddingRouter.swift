@@ -27,15 +27,20 @@ final class MemoryEmbeddingRouter {
     private let embedding: MemoryEmbeddingService
     private let naturalLanguage: NaturalLanguageEmbedder
     private let cache: MemoryEmbeddingCache
+    /// Eval runs disable the NL fallback so a machine with installed system
+    /// assets still measures the same keyword-only path everywhere.
+    private let allowNaturalLanguage: Bool
 
     init(
         embedding: MemoryEmbeddingService,
         naturalLanguage: NaturalLanguageEmbedder,
-        cache: MemoryEmbeddingCache
+        cache: MemoryEmbeddingCache,
+        allowNaturalLanguage: Bool = true
     ) {
         self.embedding = embedding
         self.naturalLanguage = naturalLanguage
         self.cache = cache
+        self.allowNaturalLanguage = allowNaturalLanguage
     }
 
     func selection(
@@ -49,6 +54,7 @@ final class MemoryEmbeddingRouter {
             return await primarySelection(
                 for: query, store: store, modelID: primaryModelID)
         }
+        guard allowNaturalLanguage else { return nil }
         return await naturalLanguageSelection(
             for: query, store: store, primaryModelID: primaryModelID)
     }

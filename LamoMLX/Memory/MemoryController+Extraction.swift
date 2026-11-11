@@ -73,8 +73,17 @@ extension MemoryController {
         let accepted = candidates.filter { candidate in
             !MemoryPrivacyFilter.isSensitive(candidate.text)
         }
-        guard !accepted.isEmpty else { return }
+        let droppedForPrivacy = candidates.count - accepted.count
+        guard !accepted.isEmpty else {
+            recordExtractionMetrics(
+                candidates: candidates.count,
+                droppedForPrivacy: droppedForPrivacy,
+                duplicates: 0, saved: 0)
+            return
+        }
         var changedMemoryIDs: [UUID] = []
+        var duplicateCandidates = 0
+        var savedCandidates = 0
 
         let primarySpace = try? await store.activeSpace(
             for: .embeddingGemma,
@@ -117,6 +126,7 @@ extension MemoryController {
             let vector = candidateVectors[index]
 
             let exact = (try? await store.memory(normalizedText: item.normalizedText)) ?? nil
+            if exact?.status == .active { duplicateCandidates += 1 }
             let structured: MemoryItem?
             if let key = item.structuredKey {
                 structured =
@@ -143,6 +153,7 @@ extension MemoryController {
                 if case .insertNeedsReview = decision { item.needsReview = true }
                 _ = try? await store.insert(item, sources: [source])
                 changedMemoryIDs.append(item.id)
+                savedCandidates += 1
                 if let primarySpace, let vector {
                     _ = try? await store.storeEmbedding(
                         memoryID: item.id, space: primarySpace, vector: vector)
@@ -172,6 +183,7 @@ extension MemoryController {
                     .superseded, id: existingID, supersededBy: item.id)
                 _ = try? await store.insert(item, sources: [source])
                 changedMemoryIDs.append(item.id)
+                savedCandidates += 1
                 if let primarySpace, let vector {
                     _ = try? await store.storeEmbedding(
                         memoryID: item.id, space: primarySpace, vector: vector)
@@ -186,7 +198,28 @@ extension MemoryController {
         await indexer?.indexNaturalLanguage(memoryIDs: changedMemoryIDs)
 
         await enforceLimit(store: store)
+        recordExtractionMetrics(
+            candidates: candidates.count,
+            droppedForPrivacy: droppedForPrivacy,
+            duplicates: duplicateCandidates,
+            saved: savedCandidates)
         await refreshStats()
+    }
+
+    private func recordExtractionMetrics(
+        candidates: Int,
+        droppedForPrivacy: Int,
+        duplicates: Int,
+        saved: Int
+    ) {
+        let metrics = self.metrics
+        Task {
+            await metrics.recordExtraction(
+                candidates: candidates,
+                droppedForPrivacy: droppedForPrivacy,
+                duplicates: duplicates,
+                saved: saved)
+        }
     }
 
     private func closestMemory(

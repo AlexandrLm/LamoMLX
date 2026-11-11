@@ -89,6 +89,8 @@ extension MemoryController {
             }
         }
         try Task.checkCancellation()
+        let metrics = self.metrics
+        Task { await metrics.inc("extraction.job.started") }
         let restored = prepared.messages
         let messageIDsByQuote = prepared.messageIDsByQuote
         let candidates = try await MemoryExtractor(engine: engine).extract(from: restored)

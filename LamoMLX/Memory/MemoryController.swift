@@ -49,6 +49,9 @@ final class MemoryController {
     @ObservationIgnored let store: MemoryStore?
     @ObservationIgnored let embedding: MemoryEmbeddingService
     @ObservationIgnored let naturalLanguage: NaturalLanguageEmbedder
+    /// Buffered local counters. The controller owns one instance so tests and
+    /// multiple controllers never share a buffer or a destination store.
+    @ObservationIgnored let metrics: MemoryMetrics
     @ObservationIgnored let cache = MemoryEmbeddingCache()
     @ObservationIgnored private let router: MemoryEmbeddingRouter
     @ObservationIgnored let extractionScheduler = MemoryExtractionScheduler()
@@ -108,7 +111,9 @@ final class MemoryController {
         self.naturalLanguage = naturalLanguage
         self.router = MemoryEmbeddingRouter(
             embedding: embedding, naturalLanguage: naturalLanguage, cache: cache)
-        self.store = try? MemoryStore(directory: historyStore.directory)
+        let openedStore = try? MemoryStore(directory: historyStore.directory)
+        self.store = openedStore
+        self.metrics = MemoryMetrics(store: openedStore)
 
         if store == nil {
             embeddingState = .unavailable
@@ -262,6 +267,11 @@ extension MemoryController {
             primaryReady: embeddingState == .ready,
             primaryModelID: settings.embeddingModelID)
         lastSearchDiagnostics = response.diagnostics
+        let metrics = self.metrics
+        Task {
+            await metrics.recordSearch(
+                response.diagnostics, resultCount: response.results.count)
+        }
         if response.diagnostics.mode == .embeddingGemma {
             touchEmbedding()
         }

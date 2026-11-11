@@ -76,7 +76,7 @@ struct MemoryVectorFreshnessTests {
         #expect(try await store.staleVectorCount(space: space) == 0)
     }
 
-    @Test func migrationAddsContentHashColumnsAndFinishesAtVersionFour() async throws {
+    @Test func migrationAddsContentHashColumnsAndFinishesAtVersionFive() async throws {
         let store = try MemoryStore.inMemory()
         for table in [
             "memories", "conversation_chunks", "memory_embeddings", "chunk_embeddings",
@@ -89,7 +89,7 @@ struct MemoryVectorFreshnessTests {
         let version = try await store.database.queue.read { db in
             try Int.fetchOne(db, sql: "PRAGMA user_version")
         }
-        #expect(version == 4)
+        #expect(version == 5)
     }
 }
 

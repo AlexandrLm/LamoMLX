@@ -340,6 +340,22 @@ nonisolated enum MemoryMigrations {
             try db.execute(sql: "PRAGMA user_version = 4")
         }
 
+        migrator.registerMigration("v5") { db in
+            // Local, privacy-safe counters: a day key plus numeric aggregates.
+            try db.execute(sql: """
+                CREATE TABLE IF NOT EXISTS metrics_daily (
+                    day   TEXT NOT NULL,
+                    key   TEXT NOT NULL,
+                    count INTEGER NOT NULL DEFAULT 0,
+                    sum   REAL NOT NULL DEFAULT 0,
+                    max   REAL NOT NULL DEFAULT 0,
+                    PRIMARY KEY(day, key)
+                );
+
+                PRAGMA user_version = 5;
+                """)
+        }
+
         return migrator
     }()
 }

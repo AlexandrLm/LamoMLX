@@ -283,7 +283,7 @@ struct MemorySearchRankingTests {
 
 /// The controller must work without MLX in unit tests; extraction is not
 /// exercised here, so completions return an empty string.
-private final class SilentEngine: InferenceEngineProtocol {
+final class SilentEngine: InferenceEngineProtocol {
     func load(
         model: ModelVariant,
         settings: GenerationSettings,
