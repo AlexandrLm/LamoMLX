@@ -1,0 +1,66 @@
+{
+  "source": {
+    "baseCommit": "5a21094a07a569b811f194993f90961852b006dc",
+    "workingTree": true
+  },
+  "ftsV1": {
+    "date": "2026-11-29T16:06:30Z",
+    "failures": [
+      "miss r007: gold c07, got c16",
+      "miss r017: gold c21,c22, got c31,c18",
+      "miss r019: gold c09, got ",
+      "miss r020: gold c14, got ",
+      "false_positive r022: c01",
+      "false_positive r025: c39",
+      "false_positive r026: c08",
+      "false_positive r027: c01",
+      "false_positive r028: c13"
+    ],
+    "gitCommit": "unknown",
+    "metrics": {
+      "answered_queries": 29,
+      "corpus.chunks": 25,
+      "corpus.facts": 15,
+      "empty_rate_on_no_answer": 0.375,
+      "false_positive_rate_on_no_answer": 0.625,
+      "morphology_queries": 6,
+      "morphology_recall": 0.5,
+      "mrr": 0.6896551724137931,
+      "no_answer_queries": 8,
+      "precision@5": 0.325,
+      "queries": 37,
+      "recall@5": 0.8620689655172413
+    },
+    "suite": "retrieval-fts-v1"
+  },
+  "ftsV2": {
+    "date": "2026-11-29T16:06:30Z",
+    "failures": [
+      "miss r004: gold c04, got c21,c18,c25,c34,c38",
+      "miss r020: gold c14, got ",
+      "false_positive r022: c01",
+      "false_positive r023: c13",
+      "false_positive r025: c39,c01",
+      "false_positive r026: c08",
+      "false_positive r027: c01",
+      "false_positive r028: c13",
+      "false_positive r029: c21,c10"
+    ],
+    "gitCommit": "unknown",
+    "metrics": {
+      "answered_queries": 29,
+      "corpus.chunks": 25,
+      "corpus.facts": 15,
+      "empty_rate_on_no_answer": 0.125,
+      "false_positive_rate_on_no_answer": 0.875,
+      "morphology_queries": 6,
+      "morphology_recall": 1,
+      "mrr": 0.7155172413793104,
+      "no_answer_queries": 8,
+      "precision@5": 0.27184466019417475,
+      "queries": 37,
+      "recall@5": 0.9310344827586207
+    },
+    "suite": "retrieval-fts-v2"
+  }
+}

@@ -1,33 +1,42 @@
 import Foundation
 
+nonisolated struct MemoryExtractionOutcome: Sendable {
+    var candidates: [MemoryExtractionCandidate]
+    /// Candidates discarded because their quote came from an assistant reply
+    /// (or from nowhere). Recorded as `extraction.drop.quote`.
+    var droppedQuotes: Int
+}
+
 /// Runs one utility completion on the already-loaded LFM3 and turns the output
 /// into validated candidates. It never touches the primary chat session.
 nonisolated struct MemoryExtractor {
     let engine: any InferenceEngineProtocol
 
-    func extract(from messages: [ChatMessage]) async throws -> [MemoryExtractionCandidate] {
-        let relevant = messages.filter { message in
-            !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    func extract(from messages: [ChatMessage]) async throws -> MemoryExtractionOutcome {
+        let input = MemoryExtractionPrompt.prepare(messages)
+        guard !input.userMessages.isEmpty else {
+            return MemoryExtractionOutcome(candidates: [], droppedQuotes: 0)
         }
-        guard relevant.contains(where: { $0.role == .user }) else { return [] }
         let output = try await engine.complete(
-            prompt: MemoryExtractionPrompt.prompt(for: relevant),
+            prompt: MemoryExtractionPrompt.prompt(for: input.transcript),
             maxTokens: MemoryExtraction.maxTokens)
         let parsed = MemoryExtractionParser.parse(output)
-        return parsed.filter { candidate in
-            // Automatic extraction never stores sensitive categories, even
-            // when the model ignored the instruction.
-            guard !MemoryPrivacyFilter.isSensitive(candidate.text) else { return false }
-            guard !MemoryPrivacyFilter.isSensitive(candidate.quote) else { return false }
-            // The quote must exist in the turn it claims to summarize. Compare
-            // normalized text so punctuation and whitespace differences do not
-            // reject a genuine quote.
-            let quote = MemoryTextNormalizer.normalize(candidate.quote)
-            guard !quote.isEmpty else { return false }
-            return relevant.contains { message in
-                MemoryTextNormalizer.normalize(message.text).contains(quote)
-            }
+        let sources = input.userMessages.map { message in
+            (
+                id: message.id,
+                text: message.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            )
         }
+        let candidates = parsed.compactMap { candidate -> MemoryExtractionCandidate? in
+            guard let source = sources.first(where: { $0.text.contains(candidate.quote) })
+            else { return nil }
+            var grounded = candidate
+            grounded.sourceMessageID = source.id
+            return grounded
+        }
+
+        return MemoryExtractionOutcome(
+            candidates: candidates, droppedQuotes: parsed.count - candidates.count)
     }
 }
 import Foundation

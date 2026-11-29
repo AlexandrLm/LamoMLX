@@ -27,7 +27,7 @@ actor MemoryStore {
             for source in sources {
                 try Self.insertSource(db, source)
             }
-            try Self.replaceFTS(db, item: item)
+            try MemoryFTSMirror.replaceFact(db, item: item)
             try Self.refreshSpaceCounts(db)
         }
     }
@@ -36,8 +36,37 @@ actor MemoryStore {
         let contentHash = MemoryContentHash.hash(item.text)
         try database.queue.write { db in
             try Self.updateMemory(db, item, contentHash: contentHash)
-            try Self.replaceFTS(db, item: item)
+            guard db.changesCount > 0 else { return }
+            try MemoryFTSMirror.replaceFact(db, item: item)
             try Self.refreshSpaceCounts(db)
+        }
+    }
+
+    /// Rechecks deliberate deletion inside the write transaction. The
+    /// consolidation decision may have been made before the user deleted a fact.
+    func saveExtracted(
+        _ item: MemoryItem, source: MemorySource,
+        decision: MemoryDeduplicationDecision, tombstoneKey: String
+    ) throws -> MemoryExtractionWrite {
+        let hash = MemoryContentHash.hash(item.text)
+        return try database.queue.write { db in
+            guard try !Self.isTombstoned(db, key: tombstoneKey) else {
+                return .tombstoned
+            }
+            switch decision {
+            case .merge:
+                try Self.updateMemory(db, item, contentHash: hash)
+                guard db.changesCount > 0 else { return .missing }
+            case .supersede(let existingID):
+                try Self.insertMemory(db, item, contentHash: hash)
+                try Self.setStatus(db, .superseded, id: existingID, supersededBy: item.id)
+            case .insert, .insertNeedsReview:
+                try Self.insertMemory(db, item, contentHash: hash)
+            }
+            try Self.insertSource(db, source)
+            try MemoryFTSMirror.replaceFact(db, item: item)
+            try Self.refreshSpaceCounts(db)
+            return .stored
         }
     }
 
@@ -150,31 +179,39 @@ actor MemoryStore {
 
     func setStatus(_ status: MemoryStatus, id: UUID, supersededBy: UUID? = nil) throws {
         try database.queue.write { db in
-            try db.execute(
-                sql: """
-                    UPDATE memories
-                    SET status = ?, superseded_by = ?, updated_at = ?
-                    WHERE id = ?
-                    """,
-                arguments: [
-                    status.rawValue, supersededBy?.uuidString,
-                    Date().timeIntervalSince1970, id.uuidString,
-                ])
+            try Self.setStatus(db, status, id: id, supersededBy: supersededBy)
             try Self.refreshSpaceCounts(db)
         }
+    }
+
+    private static func setStatus(
+        _ db: Database, _ status: MemoryStatus, id: UUID, supersededBy: UUID?
+    ) throws {
+        try db.execute(
+            sql: """
+                UPDATE memories
+                SET status = ?, superseded_by = ?, updated_at = ?
+                WHERE id = ?
+                """,
+            arguments: [
+                status.rawValue, supersededBy?.uuidString,
+                Date().timeIntervalSince1970, id.uuidString,
+            ])
     }
 
     /// Deletes a memory and its provenance/vectors. Returns the number of rows
     /// removed so the UI can report a cascade.
     @discardableResult
-    func delete(id: UUID) throws -> Int {
+    func delete(id: UUID, rememberDeletion: Bool = false) throws -> Int {
         try database.queue.write { db in
-            let exists = try Int.fetchOne(
-                db, sql: "SELECT COUNT(*) FROM memories WHERE id = ?",
-                arguments: [id.uuidString]) ?? 0
-            guard exists > 0 else { return 0 }
-            try db.execute(
-                sql: "DELETE FROM memories_fts WHERE memory_id = ?", arguments: [id.uuidString])
+            guard let normalized = try String.fetchOne(
+                db, sql: "SELECT normalized_text FROM memories WHERE id = ?",
+                arguments: [id.uuidString])
+            else { return 0 }
+            if rememberDeletion {
+                try Self.addTombstone(db, key: MemoryContentHash.hash(normalized))
+            }
+            try MemoryFTSMirror.deleteFacts(db, ids: [id.uuidString])
             try db.execute(sql: "DELETE FROM memories WHERE id = ?", arguments: [id.uuidString])
             try Self.refreshSpaceCounts(db)
             return 1
@@ -187,11 +224,14 @@ actor MemoryStore {
             try db.execute(sql: "DELETE FROM memory_embeddings")
             try db.execute(sql: "DELETE FROM memory_embedding_spaces")
             try db.execute(sql: "DELETE FROM memory_jobs")
-            try db.execute(sql: "DELETE FROM memories_fts")
+            try MemoryFTSMirror.deleteAllFacts(db)
             try db.execute(sql: "DELETE FROM memories")
-            try db.execute(sql: "DELETE FROM chunks_fts")
+            try MemoryFTSMirror.deleteAllChunks(db)
             try db.execute(sql: "DELETE FROM conversation_chunks")
             try db.execute(sql: "DELETE FROM conversation_index_state")
+            // The user asked for a clean slate; forgotten facts may be
+            // extracted again.
+            try db.execute(sql: "DELETE FROM tombstone")
         }
         database.vacuum()
     }
@@ -214,13 +254,7 @@ actor MemoryStore {
                     WHERE conversation_id = ? AND status IN ('pending', 'running')
                     """,
                 arguments: [conversationID.uuidString])
-            try db.execute(
-                sql: """
-                    DELETE FROM chunks_fts WHERE chunk_id IN (
-                        SELECT id FROM conversation_chunks WHERE conversation_id = ?
-                    )
-                    """,
-                arguments: [conversationID.uuidString])
+            try MemoryFTSMirror.deleteChunks(db, conversationID: conversationID)
             try db.execute(
                 sql: "DELETE FROM conversation_chunks WHERE conversation_id = ?",
                 arguments: [conversationID.uuidString])
@@ -235,8 +269,7 @@ actor MemoryStore {
                     sql: "SELECT COUNT(*) FROM memory_sources WHERE memory_id = ?",
                     arguments: [rawID]) ?? 0
                 guard remaining == 0 else { continue }
-                try db.execute(
-                    sql: "DELETE FROM memories_fts WHERE memory_id = ?", arguments: [rawID])
+                try MemoryFTSMirror.deleteFacts(db, ids: [rawID])
                 try db.execute(sql: "DELETE FROM memories WHERE id = ?", arguments: [rawID])
                 deleted += 1
             }
@@ -462,29 +495,50 @@ actor MemoryStore {
     }
 
     /// Full-text search over active memories. The caller owns ranking.
-    func searchFTS(_ query: String, limit: Int = 100, now: Date = Date()) throws
-        -> [MemorySearchHit]
-    {
-        let match = MemoryFTS.matchQuery(for: query)
-        guard !match.isEmpty else { return [] }
+    func searchFTS(
+        _ query: String,
+        limit: Int = 100,
+        now: Date = Date(),
+        useFTS2: Bool? = nil
+    ) throws -> [MemorySearchHit] {
+        try searchFTS(
+            matches: MemoryFTS.matchQueries(for: query),
+            limit: limit, now: now,
+            useFTS2: useFTS2 ?? MemoryFeatureFlags.current.ftsV2Read).hits
+    }
+
+    func searchFTS(
+        matches: (strict: String, relaxed: String),
+        limit: Int,
+        now: Date,
+        useFTS2: Bool
+    ) throws -> (hits: [MemorySearchHit], usedRelaxed: Bool) {
+        guard limit > 0, !matches.strict.isEmpty else { return ([], false) }
+        let table = useFTS2 ? "memories_fts2" : "memories_fts"
+        let bm25 =
+            useFTS2
+            ? "bm25(memories_fts2, 0.0, 1.0, 0.3)"
+            : "bm25(memories_fts, 0.0, 1.0, 1.0, 0.3)"
         return try database.queue.read { db in
-            let rows = try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT m.*, bm25(memories_fts, 0.0, 1.0, 1.0, 0.3) AS bm25_score
-                    FROM memories_fts
-                    JOIN memories m ON m.id = memories_fts.memory_id
-                    WHERE memories_fts MATCH ?
-                      AND m.status = 'active'
-                      AND (m.expires_at IS NULL OR m.expires_at > ?)
-                    ORDER BY bm25_score
-                    LIMIT ?
-                    """,
-                arguments: [match, now.timeIntervalSince1970, limit])
-            return try rows.map { row in
-                MemorySearchHit(
-                    memory: try MemoryRow.memory(row),
-                    rawBM25: (try? row.decode(Double.self, forColumn: "bm25_score")) ?? 0)
+            try MemoryFTS.search(matches, limit: limit, id: \.memory.id) { match in
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT m.*, \(bm25) AS bm25_score
+                        FROM \(table)
+                        JOIN memories m ON m.id = \(table).memory_id
+                        WHERE \(table) MATCH ?
+                          AND m.status = 'active'
+                          AND (m.expires_at IS NULL OR m.expires_at > ?)
+                        ORDER BY bm25_score, m.id
+                        LIMIT ?
+                        """,
+                    arguments: [match, now.timeIntervalSince1970, limit])
+                return try rows.map { row in
+                    MemorySearchHit(
+                        memory: try MemoryRow.memory(row),
+                        rawBM25: (try? row.decode(Double.self, forColumn: "bm25_score")) ?? 0)
+                }
             }
         }
     }
@@ -558,21 +612,12 @@ actor MemoryStore {
             ])
     }
 
-    /// The FTS table is standalone (not external content), so every write is
-    /// mirrored explicitly. `MemoryStoreTests` checks for drift.
-    private static func replaceFTS(_ db: Database, item: MemoryItem) throws {
-        try db.execute(
-            sql: "DELETE FROM memories_fts WHERE memory_id = ?", arguments: [item.id.uuidString])
-        try db.execute(
-            sql: """
-                INSERT INTO memories_fts (memory_id, text, normalized_text, tags)
-                VALUES (?, ?, ?, ?)
-                """,
-            arguments: [
-                item.id.uuidString, item.text, item.normalizedText,
-                item.tags.joined(separator: " "),
-            ])
-    }
+}
+
+nonisolated enum MemoryExtractionWrite: Equatable, Sendable {
+    case stored
+    case tombstoned
+    case missing
 }
 
 /// A decoded FTS hit; `rawBM25` is negative and smaller is better.
@@ -632,7 +677,7 @@ nonisolated enum MemoryRow {
         return UUID(uuidString: raw)
     }
 
-    nonisolated private static func tags(_ raw: String) -> [String] {
+    nonisolated static func tags(_ raw: String) -> [String] {
         guard let data = raw.data(using: .utf8),
             let values = try? JSONDecoder().decode([String].self, from: data)
         else { return [] }

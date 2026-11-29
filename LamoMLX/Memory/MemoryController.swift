@@ -3,6 +3,10 @@ import HuggingFace
 import Observation
 import os
 
+#if os(iOS)
+    import UIKit
+#endif
+
 /// One hit returned by the passive memory store. The memory tool wraps these
 /// results as external data before they reach the model.
 nonisolated struct MemorySearchResult: Identifiable, Equatable, Sendable {
@@ -32,6 +36,7 @@ final class MemoryController {
         case downloaded
         case loading
         case ready
+        case lowMemory
         case failed(String)
     }
 
@@ -59,7 +64,7 @@ final class MemoryController {
 
     @ObservationIgnored lazy var retriever: MemoryRetriever? = {
         guard let store else { return nil }
-        return MemoryRetriever(store: store, router: router)
+        return MemoryRetriever(store: store, router: router, metrics: metrics)
     }()
 
     @ObservationIgnored lazy var indexer: MemoryIndexer? = {
@@ -93,6 +98,8 @@ final class MemoryController {
     @ObservationIgnored var generation = 0
     #if os(macOS)
         @ObservationIgnored private var memoryPressureSource: DispatchSourceMemoryPressure?
+    #elseif os(iOS)
+        @ObservationIgnored private var memoryPressureTask: Task<Void, Never>?
     #endif
 
     let idleUnloadDelay: Duration = .seconds(75)
@@ -136,6 +143,14 @@ final class MemoryController {
             }
             source.resume()
             memoryPressureSource = source
+        #elseif os(iOS)
+            memoryPressureTask = Task { @MainActor [weak self] in
+                let warnings = NotificationCenter.default.notifications(
+                    named: UIApplication.didReceiveMemoryWarningNotification)
+                for await _ in warnings.map({ _ in () }) {
+                    self?.handleMemoryPressure()
+                }
+            }
         #endif
 
         Task { [weak self] in
@@ -147,6 +162,8 @@ final class MemoryController {
     deinit {
         #if os(macOS)
             memoryPressureSource?.cancel()
+        #elseif os(iOS)
+            memoryPressureTask?.cancel()
         #endif
     }
 
@@ -266,11 +283,15 @@ extension MemoryController {
             now: now,
             primaryReady: embeddingState == .ready,
             primaryModelID: settings.embeddingModelID)
-        lastSearchDiagnostics = response.diagnostics
+        var diagnostics = response.diagnostics
+        if diagnostics.mode == .keywordOnly {
+            diagnostics.keywordReason = MemoryKeywordReason.from(embeddingState)
+        }
+        lastSearchDiagnostics = diagnostics
         let metrics = self.metrics
         Task {
             await metrics.recordSearch(
-                response.diagnostics, resultCount: response.results.count)
+                diagnostics, resultCount: response.results.count)
         }
         if response.diagnostics.mode == .embeddingGemma {
             touchEmbedding()

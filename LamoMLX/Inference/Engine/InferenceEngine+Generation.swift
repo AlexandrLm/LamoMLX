@@ -77,16 +77,18 @@ extension InferenceEngine {
         let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
         let searchConfig = searchConfiguration
+        let networkToolsEnabled = toolsEnabled
         let isCodeTurn = runtime != nil
         session.tools =
             runtime?.profile.toolSet.schemas
-            ?? PromptComposition.toolSchemas(enabled: toolsEnabled)
+            ?? PromptComposition.toolSchemas(
+                network: networkToolsEnabled, memory: memorySearch != nil)
         if let runtime {
             // File tools own their budget and must not be cached by the network
             // loop guard: local reads are cheap and a patch invalidates a read.
             session.toolDispatch = Self.runtimeToolDispatch(
                 runtime: runtime, continuation: continuation)
-        } else if toolsEnabled {
+        } else if networkToolsEnabled || memorySearch != nil {
             session.toolDispatch = { call in
                 let activityID = UUID()
                 let detail = AgentTools.detail(for: call)
@@ -183,6 +185,7 @@ extension InferenceEngine {
                     let result = try await AgentTools.execute(
                         call,
                         configuration: searchConfig,
+                        networkToolsEnabled: networkToolsEnabled,
                         memorySearch: memorySearch)
                     AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
                     await loopGuard.record(signature, result: result)
@@ -227,7 +230,7 @@ extension InferenceEngine {
         // it never lands after the request. Scan only the typed text, not the
         // attachment or memory blocks, so their URLs are not auto-read.
         var externalLink: PromptComposition.LinkContent?
-        if !isCodeTurn, toolsEnabled, autoReadLinksEnabled,
+        if !isCodeTurn, networkToolsEnabled, autoReadLinksEnabled,
             let link = AgentTools.firstURL(in: turn.text)
         {
             let activityID = UUID()
@@ -308,7 +311,7 @@ extension InferenceEngine {
 
         let effectivePrompt = turn.prompt(
             externalLink: externalLink,
-            memoryToolAvailable: !isCodeTurn && toolsEnabled && memorySearch != nil)
+            memoryToolAvailable: !isCodeTurn && memorySearch != nil)
         let userImages = PromptComposition.images(from: images)
 
         do {

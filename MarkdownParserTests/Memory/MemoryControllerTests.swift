@@ -50,6 +50,27 @@ struct MemoryControllerTests {
             })
     }
 
+    /// A checkpoint that exists on disk but is not loaded must not turn the
+    /// search into a silent lexical fallback: the diagnostics carry the reason.
+    @Test func downloadedCheckpointKeepsSearchLexical() async throws {
+        let (controller, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = try MemoryStore(directory: directory)
+        let fact = MemoryItem(kind: .semantic, text: "Пользователь выбрал MLX")
+        try await store.insert(
+            fact,
+            sources: [MemorySource(memoryID: fact.id, quote: fact.text)])
+
+        controller.embeddingState = .downloaded
+        let results = await controller.search(query: "MLX")
+        #expect(!results.isEmpty)
+
+        let diagnostics = try #require(controller.lastSearchDiagnostics)
+        #expect(diagnostics.mode == .keywordOnly)
+        #expect(diagnostics.keywordReason == .notLoaded)
+    }
+
     @Test func backfillIndexesEveryConversationWithoutSettings() async throws {
         let (controller, directory) = try makeController()
         defer { try? FileManager.default.removeItem(at: directory) }

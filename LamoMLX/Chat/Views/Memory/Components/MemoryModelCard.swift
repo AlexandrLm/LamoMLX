@@ -148,7 +148,7 @@ struct MemoryModelCard: View {
             ("exclamationmark.triangle", LAMColor.warning)
         case .notDownloaded:
             ("arrow.down.circle", LAMColor.accent)
-        case .downloaded:
+        case .downloaded, .lowMemory:
             ("info.circle", LAMColor.textTertiary)
         case .loading:
             ("hourglass", LAMColor.accent)
@@ -180,7 +180,7 @@ struct MemoryModelCard: View {
                 }
             }
 
-        case .downloaded, .loading, .ready:
+        case .downloaded, .loading, .ready, .lowMemory:
             VStack(spacing: 0) {
                 MemoryActionRow(
                     title: String(localized: "Переиндексировать память"),
@@ -262,7 +262,7 @@ struct MemoryModelCard: View {
         switch memory.embeddingState {
         case .unavailable: return String(localized: "недоступна")
         case .notDownloaded: return String(localized: "не скачана")
-        case .downloaded: return String(localized: "скачана")
+        case .downloaded, .lowMemory: return String(localized: "скачана")
         case .loading: return String(localized: "загрузка")
         case .ready: return String(localized: "готова")
         case .failed: return String(localized: "ошибка")
@@ -280,7 +280,7 @@ struct MemoryModelCard: View {
             String(localized: "База памяти не открылась. Семантический поиск недоступен.")
         case .notDownloaded:
             String(localized: "Без модели остаются FTS5 и NaturalLanguage. Скачайте её один раз — дальше всё работает офлайн.")
-        case .downloaded:
+        case .downloaded, .lowMemory:
             String(localized: "Загрузится при явной переиндексации. Во время чата модель эмбеддингов не занимает память.")
         case .loading:
             String(localized: "Модель загружается. Чат не блокируется: текст уже сохраняется.")

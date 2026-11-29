@@ -105,6 +105,26 @@ struct PromptCompositionTests {
         #expect(text.contains(AgentToolName.openLink.rawValue))
     }
 
+    @Test func memorySchemaSurvivesWhenNetworkToolsAreOff() {
+        let memoryOnly = PromptComposition.toolSchemas(
+            network: false, memory: true)
+        #expect(memoryOnly.count == 1)
+        let memoryText = PromptComposition.toolSchemaText(
+            network: false, memory: true)
+        #expect(memoryText.contains(AgentToolName.searchMemory.rawValue))
+        #expect(!memoryText.contains(AgentToolName.webSearch.rawValue))
+
+        let networkOnly = PromptComposition.toolSchemas(
+            network: true, memory: false)
+        #expect(networkOnly.count == 3)
+        #expect(
+            !PromptComposition.toolSchemaText(network: true, memory: false)
+                .contains(AgentToolName.searchMemory.rawValue))
+
+        #expect(PromptComposition.toolSchemas(network: false, memory: false).isEmpty)
+        #expect(PromptComposition.toolSchemaText(network: false, memory: false).isEmpty)
+    }
+
     @Test func historyReplaysTextAndSources() {
         let turn = ConversationTurn(
             role: .assistant,

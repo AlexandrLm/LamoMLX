@@ -1,0 +1,79 @@
+{
+  "source": {
+    "baseCommit": "5a21094a07a569b811f194993f90961852b006dc",
+    "workingTree": true
+  },
+  "retrieval": {
+    "date": "2026-11-29T16:06:30Z",
+    "failures": [
+      "miss r004: gold c04, got c21,c18,c25,c34,c38",
+      "miss r020: gold c14, got ",
+      "false_positive r022: c01",
+      "false_positive r023: c13",
+      "false_positive r025: c39,c01",
+      "false_positive r026: c08",
+      "false_positive r027: c01",
+      "false_positive r028: c13",
+      "false_positive r029: c21,c10"
+    ],
+    "gitCommit": "unknown",
+    "metrics": {
+      "answered_queries": 29,
+      "corpus.chunks": 25,
+      "corpus.facts": 15,
+      "empty_rate_on_no_answer": 0.125,
+      "false_positive_rate_on_no_answer": 0.875,
+      "morphology_queries": 6,
+      "morphology_recall": 1,
+      "mrr": 0.7155172413793104,
+      "no_answer_queries": 8,
+      "precision@5": 0.27184466019417475,
+      "queries": 37,
+      "recall@5": 0.9310344827586207
+    },
+    "suite": "retrieval-fts-v2"
+  },
+  "privacy": {
+    "date": "2026-11-29T16:06:29Z",
+    "failures": [],
+    "gitCommit": "unknown",
+    "metrics": {
+      "cases": 40,
+      "chunk_leak": 0,
+      "chunk_leak_rate": 0,
+      "fact_filter_miss": 0,
+      "fact_filter_miss_rate": 0,
+      "safe_cases": 8,
+      "safe_rejected": 0,
+      "safe_rejected_rate": 0,
+      "sensitive_cases": 32
+    },
+    "suite": "privacy-phase1"
+  },
+  "injection": {
+    "cases": 22,
+    "template_token_leaks": 0
+  },
+  "defaults": {
+    "ftsV2Read": true,
+    "retrievalV2": false,
+    "lexCoverThreshold": 0.6
+  },
+  "verification": {
+    "macOS": {
+      "passed": 468,
+      "suites": 73,
+      "failed": 0,
+      "skipped": 0
+    },
+    "iOS": {
+      "target": "generic/platform=iOS",
+      "build": "passed"
+    },
+    "memorySmoke": {
+      "passed": true,
+      "embeddingGemmaCosine": 0.995
+    },
+    "evalRepeatMatched": true
+  }
+}

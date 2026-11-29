@@ -69,8 +69,7 @@ extension MemoryController {
                 MemoryExtractionJobPayload.self, from: data)
         else { return }
         // Decoding the whole history (base64 images included) is heavy and
-        // used to run on the main actor for every extraction job. Only the
-        // selected messages and the quote map come back to this actor.
+        // used to run on the main actor for every extraction job.
         let historyStore = self.historyStore
         let conversationID = payload.conversationID
         let messageIDs = payload.messageIDs
@@ -91,13 +90,11 @@ extension MemoryController {
         try Task.checkCancellation()
         let metrics = self.metrics
         Task { await metrics.inc("extraction.job.started") }
-        let restored = prepared.messages
-        let messageIDsByQuote = prepared.messageIDsByQuote
-        let candidates = try await MemoryExtractor(engine: engine).extract(from: restored)
+        let outcome = try await MemoryExtractor(engine: engine).extract(from: prepared)
         await save(
-            candidates,
+            outcome.candidates,
             conversationID: conversationID,
-            messageIDsByQuote: messageIDsByQuote,
+            droppedForQuote: outcome.droppedQuotes,
             expectedGeneration: expectedGeneration)
     }
 }

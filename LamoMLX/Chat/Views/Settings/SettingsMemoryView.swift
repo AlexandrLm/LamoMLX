@@ -136,7 +136,9 @@ struct SettingsMemoryView: View {
 
             Text(
                 String(
-                    localized: "Режим поиска: \(modeLabel(health.embeddingMode))"))
+                    localized:
+                        "Поиск: \(searchModeLabel(health.embeddingMode, reason: health.keywordReason))")
+            )
                 .font(LAMFont.mono(10.5))
                 .foregroundStyle(LAMColor.textSecondary)
 
@@ -164,6 +166,34 @@ struct SettingsMemoryView: View {
         case .naturalLanguage: "NaturalLanguage"
         case .keywordOnly: "FTS5"
         case .unavailable: "—"
+        }
+    }
+
+    private func searchModeLabel(
+        _ mode: MemoryEmbeddingMode,
+        reason: MemoryKeywordReason?
+    ) -> String {
+        switch mode {
+        case .embeddingGemma, .naturalLanguage:
+            String(localized: "гибридный")
+        case .keywordOnly:
+            if let reason {
+                String(localized: "по ключевым словам (\(keywordReasonLabel(reason)))")
+            } else {
+                String(localized: "по ключевым словам")
+            }
+        case .unavailable:
+            String(localized: "недоступен")
+        }
+    }
+
+    private func keywordReasonLabel(_ reason: MemoryKeywordReason) -> String {
+        switch reason {
+        case .notDownloaded: String(localized: "модель не скачана")
+        case .notLoaded: String(localized: "модель не загружена")
+        case .loadFailed: String(localized: "ошибка загрузки")
+        case .lowMemory: String(localized: "мало памяти")
+        case .disabled: String(localized: "отключён")
         }
     }
 

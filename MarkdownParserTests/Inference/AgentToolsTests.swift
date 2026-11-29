@@ -88,11 +88,24 @@ struct AgentToolsTests {
         let result = try await AgentTools.execute(
             makeCall(AgentToolName.searchMemory.rawValue, ["query": "чай"]),
             configuration: .defaults,
+            networkToolsEnabled: false,
             memorySearch: { _, _ in [hit] })
 
         #expect(result.trust == .externalData)
         #expect(result.promptText.contains("EXTERNAL DATA"))
         #expect(result.promptText.contains("зелёный чай"))
+    }
+
+    @Test func networkToolsAreBlockedDuringAMemoryOnlyTurn() async throws {
+        for name in [AgentToolName.webSearch, .openLink, .weather] {
+            do {
+                _ = try await AgentTools.execute(
+                    makeCall(name.rawValue), configuration: .defaults, networkToolsEnabled: false)
+                Issue.record("Expected the disabled tool to be rejected")
+            } catch ToolFailure.toolDisabled(let disabled) {
+                #expect(disabled == name.rawValue)
+            }
+        }
     }
 
     @Test func memorySearchWithoutProviderReturnsTrustedNotice() async throws {

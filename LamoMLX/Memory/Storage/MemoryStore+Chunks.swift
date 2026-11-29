@@ -25,24 +25,21 @@ extension MemoryStore {
                 try db.execute(
                     sql: """
                         INSERT OR IGNORE INTO conversation_chunks
-                            (id, conversation_id, message_ids, text, normalized_text,
-                             created_at, content_hash)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                            (id, conversation_id, message_ids, text, user_text,
+                             assistant_text, normalized_text, created_at,
+                             content_hash, seq)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                     arguments: [
                         chunk.id.uuidString, chunk.conversationID.uuidString, messageJSON,
-                        chunk.text, chunk.normalizedText,
+                        chunk.text, chunk.userText, chunk.assistantText,
+                        chunk.normalizedText,
                         chunk.createdAt.timeIntervalSince1970,
-                        MemoryContentHash.hash(chunk.text),
+                        MemoryContentHash.hash(chunk.text), chunk.seq,
                     ])
                 guard db.changesCount > 0 else { continue }
                 inserted.append(chunk.id)
-                try db.execute(
-                    sql: """
-                        INSERT INTO chunks_fts (chunk_id, text, normalized_text)
-                        VALUES (?, ?, ?)
-                        """,
-                    arguments: [chunk.id.uuidString, chunk.text, chunk.normalizedText])
+                try MemoryFTSMirror.insertChunk(db, chunk: chunk)
             }
             if !inserted.isEmpty {
                 _ = try Self.pruneChunks(
@@ -84,7 +81,7 @@ extension MemoryStore {
                         SELECT id,
                                ROW_NUMBER() OVER (
                                    PARTITION BY conversation_id
-                                   ORDER BY created_at DESC, id DESC
+                                   ORDER BY seq DESC, created_at DESC, id DESC
                                ) AS position
                         FROM conversation_chunks
                     ) WHERE position > ?
@@ -95,7 +92,7 @@ extension MemoryStore {
                 db,
                 sql: """
                     SELECT id FROM conversation_chunks
-                    ORDER BY created_at DESC, id DESC
+                    ORDER BY created_at DESC, seq DESC, id DESC
                     LIMIT -1 OFFSET ?
                     """,
                 arguments: [totalLimit]))
@@ -111,9 +108,7 @@ extension MemoryStore {
             let placeholders = Array(repeating: "?", count: batch.count)
                 .joined(separator: ",")
             let arguments = StatementArguments(batch)
-            try db.execute(
-                sql: "DELETE FROM chunks_fts WHERE chunk_id IN (\(placeholders))",
-                arguments: arguments)
+            try MemoryFTSMirror.deleteChunks(db, ids: batch)
             try db.execute(
                 sql: "DELETE FROM conversation_chunks WHERE id IN (\(placeholders))",
                 arguments: arguments)
@@ -124,13 +119,7 @@ extension MemoryStore {
 
     func deleteChunks(conversationID: UUID) throws {
         try database.queue.write { db in
-            try db.execute(
-                sql: """
-                    DELETE FROM chunks_fts WHERE chunk_id IN (
-                        SELECT id FROM conversation_chunks WHERE conversation_id = ?
-                    )
-                    """,
-                arguments: [conversationID.uuidString])
+            try MemoryFTSMirror.deleteChunks(db, conversationID: conversationID)
             try db.execute(
                 sql: "DELETE FROM conversation_chunks WHERE conversation_id = ?",
                 arguments: [conversationID.uuidString])
@@ -146,14 +135,8 @@ extension MemoryStore {
     func deleteChunks(conversationID: UUID, containingMessageIndex index: Int) throws {
         let pattern = "%\"index-\(index)\"%"
         try database.queue.write { db in
-            try db.execute(
-                sql: """
-                    DELETE FROM chunks_fts WHERE chunk_id IN (
-                        SELECT id FROM conversation_chunks
-                        WHERE conversation_id = ? AND message_ids LIKE ?
-                    )
-                    """,
-                arguments: [conversationID.uuidString, pattern])
+            try MemoryFTSMirror.deleteChunks(
+                db, conversationID: conversationID, containingMessageIndex: index)
             try db.execute(
                 sql: """
                     DELETE FROM conversation_chunks
@@ -248,25 +231,46 @@ extension MemoryStore {
         }
     }
 
-    func searchChunksFTS(_ query: String, limit: Int = 200) throws -> [ChunkSearchHit] {
-        let match = MemoryFTS.matchQuery(for: query)
-        guard !match.isEmpty else { return [] }
+    func searchChunksFTS(
+        _ query: String,
+        limit: Int = 200,
+        useFTS2: Bool? = nil
+    ) throws -> [ChunkSearchHit] {
+        try searchChunksFTS(
+            matches: MemoryFTS.matchQueries(for: query), limit: limit,
+            useFTS2: useFTS2 ?? MemoryFeatureFlags.current.ftsV2Read).hits
+    }
+
+    func searchChunksFTS(
+        matches: (strict: String, relaxed: String),
+        limit: Int,
+        useFTS2: Bool
+    ) throws -> (hits: [ChunkSearchHit], usedRelaxed: Bool) {
+        guard limit > 0, !matches.strict.isEmpty else { return ([], false) }
+        let table = useFTS2 ? "chunks_fts2" : "chunks_fts"
+        // The user's own words weigh three times the assistant's answer.
+        let bm25 =
+            useFTS2
+            ? "bm25(chunks_fts2, 0.0, 3.0, 1.0)"
+            : "bm25(chunks_fts, 0.0, 1.0, 1.0)"
         return try database.queue.read { db in
-            let rows = try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT c.*, bm25(chunks_fts, 0.0, 1.0, 1.0) AS bm25_score
-                    FROM chunks_fts
-                    JOIN conversation_chunks c ON c.id = chunks_fts.chunk_id
-                    WHERE chunks_fts MATCH ?
-                    ORDER BY bm25_score
-                    LIMIT ?
-                    """,
-                arguments: [match, limit])
-            return try rows.map { row in
-                ChunkSearchHit(
-                    chunk: try MemoryRow.chunk(row),
-                    rawBM25: (try? row.decode(Double.self, forColumn: "bm25_score")) ?? 0)
+            try MemoryFTS.search(matches, limit: limit, id: \.chunk.id) { match in
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT c.*, \(bm25) AS bm25_score
+                        FROM \(table)
+                        JOIN conversation_chunks c ON c.id = \(table).chunk_id
+                        WHERE \(table) MATCH ?
+                        ORDER BY bm25_score, c.id
+                        LIMIT ?
+                        """,
+                    arguments: [match, limit])
+                return try rows.map { row in
+                    ChunkSearchHit(
+                        chunk: try MemoryRow.chunk(row),
+                        rawBM25: (try? row.decode(Double.self, forColumn: "bm25_score")) ?? 0)
+                }
             }
         }
     }
@@ -391,9 +395,12 @@ extension MemoryRow {
             conversationID: try uuid(row, "conversation_id"),
             messageIDs: messageIDs,
             text: try row.decode(String.self, forColumn: "text"),
+            userText: try row.decode(String.self, forColumn: "user_text"),
+            assistantText: try row.decode(String.self, forColumn: "assistant_text"),
             normalizedText: try row.decode(String.self, forColumn: "normalized_text"),
             createdAt: Date(
                 timeIntervalSince1970: try row.decode(
-                    Double.self, forColumn: "created_at")))
+                    Double.self, forColumn: "created_at")),
+            seq: try row.decode(Int.self, forColumn: "seq"))
     }
 }

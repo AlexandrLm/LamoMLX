@@ -108,9 +108,11 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
 
 ## Фаза 1. Быстрые победы
 
+Завершена. Проверки и решение по флагам записаны в [AGENT_NOTES.md](docs/AGENT_NOTES.md). Итоговые числа собраны в [after-phase1.json](docs/eval/after-phase1.json).
+
 Порядок строгий. После каждой задачи сравни метрики с baseline.
 
-### [ ] T1.1. Развязать `search_memory` и сетевые инструменты
+### [x] T1.1. Развязать `search_memory` и сетевые инструменты
 - **Читать:** RECON §3.31, §3.32, §8 Q5, §9.6–9.7, §10.7.
 - **Факты:** `PromptComposition.toolSchemas(enabled:)` (:140) возвращает весь `AgentTools.schemas` или `[]`; `session.tools` выставляется в `InferenceEngine+Generation.swift:81–83`; подсказка памяти включается условием `toolsEnabled && memorySearch != nil` (:332); `memorySearch` создаётся в `ChatModel+Generation.swift:246–249`.
 - **Сделать:**
@@ -121,7 +123,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   5. Лимиты в `AgentToolPolicy` не менять.
 - **Готово когда:** тесты: (network=false, memory=true) → в схемах только `search_memory`; (network=true, memory=false) → без `search_memory`; (false,false) → пусто.
 
-### [ ] T1.2. Порядок и вытеснение фрагментов (`seq`)
+### [x] T1.2. Порядок и вытеснение фрагментов (`seq`)
 - **Читать:** RECON §3.15, §3.23, §8 Q4, §10.14–15.
 - **Факты:** `message_ids` имеет вид `["index-N", …]`; при backfill `created_at = conversation.updatedAt` для всех чанков чата; **у сообщений нет собственного времени** (в `StoredChatMessage` нет даты), поэтому `occurred_at` не вводим.
 - **Сделать:**
@@ -131,7 +133,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   4. `ConversationChunk` получает `var seq: Int` со значением по умолчанию `0` в `init`, чтобы существующие вызовы компилировались.
 - **Готово когда:** тест: 600 чанков одного чата с одинаковым `created_at`, лимит 500 → удалены ровно 100 с наименьшим `seq`.
 
-### [ ] T1.3. Redactor для фрагментов и очистка уже сохранённого
+### [x] T1.3. Redactor для фрагментов и очистка уже сохранённого
 - **Читать:** RECON §3.15, §3.20, §10.2, §7.1.
 - **Факты:** единственная точка сборки текста чанка — `ConversationChunkBuilder.make(conversationID:entries:createdAt:)` (private, :38–172); живые и backfill-чанки идут через неё; `MemoryPrivacyFilter.containsPaymentCard` — private; в фильтре уже есть `longDigitPattern` `\b\d{11,}\b`.
 - **Сделать:**
@@ -141,7 +143,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   4. **Очистка существующих данных.** Миграция `v7_redact_chunks`: пройти по `conversation_chunks`, применить `redact` к `text`, пересчитать `normalized_text` (`MemoryTextNormalizer.normalize`) и `content_hash` (`MemoryContentHash.hash`), обновить `chunks_fts` для изменённых строк (DELETE + INSERT по `chunk_id`), удалить `chunk_embeddings` изменённых чанков. Идемпотентно (повторный запуск ничего не меняет).
 - **Готово когда:** `PrivacyBaselineEval`: `chunk_leak` по карте/числу/e-mail/секретам = 0; `safe_rejected` не вырос; тест на миграцию очистки.
 
-### [ ] T1.4. Исключение из бэкапа
+### [x] T1.4. Исключение из бэкапа
 - **Читать:** RECON §4.2, §4.4.
 - **Факты:** по умолчанию файлы приложения на iOS уже имеют класс защиты «до первой разблокировки» (`completeUntilFirstUserAuthentication`). Основная ценность задачи — исключение из бэкапа. Явная установка класса защиты — страховка, но не новая защита.
 - **Сделать:**
@@ -150,7 +152,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   3. Идемпотентно. **Не трогать каталог `LamoMLX` целиком** (там `conversations.json`).
 - **Готово когда:** тест на macOS: после открытия файла `isExcludedFromBackup == true`.
 
-### [ ] T1.5a. Стоп-слова и префиксы
+### [x] T1.5a. Стоп-слова и префиксы
 - **Читать:** RECON §3.9, §3.30, §7.2.
 - **Факты:** в `MemorySearchTool` уже есть `private static let stopWords`, `hasContentWords`, `relaxedQuery`; `MemoryFTS.matchQuery` берёт токены ≥ 2 символов, ≤ 12, формат `"tok"* OR …`.
 - **Сделать:**
@@ -159,7 +161,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   3. `MemoryRetriever.search` при пустом match-запросе возвращает пустой ответ без обращения к БД, счётчик `retrieval.search.empty`.
 - **Готово когда:** тесты построителя: «как дела» → ""; токен «на» не получает `*`; «собаки породы» → два токена с `*`. Eval: запиши Δ `false_positive_rate_on_no_answer` и `recall@5`.
 
-### [ ] T1.6. Двухпроходный запрос
+### [x] T1.6. Двухпроходный запрос
 - **Читать:** RECON §3.9, §3.22, §7.2.
 - **Сделать:**
   1. `MemoryFTS.matchQueries(for:) -> (strict: String, relaxed: String)`: `strict` — `AND` по ≤ 4 самым длинным (запасной критерий «редкости», без `fts5vocab`) информативным токенам; `relaxed` — прежний `OR` по ≤ 12.
@@ -167,7 +169,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   3. Старый `matchQuery(for:)` оставь (используется в других местах: `MemoryStore.swift:467`, `:302`, `MemoryStore+Chunks.swift:253`).
 - **Готово когда:** тест: запрос из 3 слов ранжирует документ с двумя редкими словами выше документа с одним общим. Eval без регрессии `recall@5`.
 
-### [ ] T1.7. Раздельные колонки user/assistant у фрагментов
+### [x] T1.7. Раздельные колонки user/assistant у фрагментов
 - **Читать:** RECON §3.15, §3.23, §4.1 (v2), §10.14.
 - **Сделать:**
   1. Миграция `v8`: `ALTER TABLE conversation_chunks ADD COLUMN user_text TEXT NOT NULL DEFAULT ''` и `assistant_text TEXT NOT NULL DEFAULT ''`; заполни существующие строки в Swift разбором `text` по меткам строк `User:` / `Assistant:` (если разбор не удался: `user_text = text`).
@@ -175,7 +177,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   3. `insertChunks` пишет колонки. Колонку `text` и `chunks_fts` пока не менять.
 - **Готово когда:** тест: чанк из двух сообщений даёт непустые обе колонки; миграция на старых строках идемпотентна.
 
-### [ ] T1.8. Централизовать зеркалирование FTS (без изменения поведения)
+### [x] T1.8. Централизовать зеркалирование FTS (без изменения поведения)
 - **Читать:** RECON §4.3.
 - **Факты:** FTS-таблицы standalone, зеркалирование вручную в ~12 местах (список в §4.3).
 - **Сделать:**
@@ -184,12 +186,12 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   3. `grep -rn "memories_fts\|chunks_fts" LamoMLX/` после правки должен находить SQL только внутри `MemoryFTSMirror`, `MemoryDatabase` (миграции) и запросов поиска.
 - **Готово когда:** все существующие тесты (`MemoryStoreTests` проверяет дрейф FTS) проходят.
 
-### [ ] T1.9a. Русский стеммер (отдельно, без БД)
+### [x] T1.9a. Русский стеммер (отдельно, без БД)
 - **Файлы:** `LamoMLX/Memory/Retrieval/RussianStemmer.swift`, тесты.
 - **Сделать:** `nonisolated enum RussianStemmer { static func stem(_ word: String) -> String }`: Snowball-стеммер русского (регионы RV/R1/R2; шаги: perfective gerund → reflexive → adjectival/verb/noun → «и» → derivational → superlative/«нн»). Применяется только к токенам из кириллицы длиной ≥ 4, приведённым к нижнему регистру, «ё» → «е». Остальные токены возвращаются как есть.
 - **Готово когда:** тесты: «собака/собаки/собаку/собаке» → один стем; «читалка/читалку/читалки» → один стем; «проект/проекты/проекта» → один стем; английские слова и числа неизменны; пустая строка безопасна.
 
-### [ ] T1.9b. Кастомный FTS5-токенайзер `lamo_ru_en`
+### [x] T1.9b. Кастомный FTS5-токенайзер `lamo_ru_en`
 - **Читать:** RECON §8 Q2 (GRDB 7.12.0: `FTS5WrapperTokenizer` есть, `.custom` нет).
 - **Факты:** регистрация — `db.add(tokenizer: T.Type)` на соединении; дескриптор — `T.tokenizerDescriptor(arguments:)`; соединение создаётся в `MemoryDatabase.openQueue` (:60) с `Configuration.prepareDatabase`.
 - **Сделать:**
@@ -200,7 +202,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
 - **Готово когда:** тест проходит; старые FTS-таблицы (`unicode61`) работают как раньше.
 - **Если `FTS5WrapperTokenizer` не заводится за две попытки:** запасной путь B: хранить стеммированную копию текста в отдельной колонке при записи и стеммировать запрос тем же кодом. Запиши выбор в `AGENT_NOTES.md` и спроси пользователя.
 
-### [ ] T1.10. FTS v2: новые таблицы, двойная запись, перестроение
+### [x] T1.10. FTS v2: новые таблицы, двойная запись, перестроение
 - **Читать:** RECON §4.1 (v1, v2), §4.3.
 - **Сделать:**
   1. Миграция `v9`: `memories_fts2(memory_id UNINDEXED, text, tags)` и `chunks_fts2(chunk_id UNINDEXED, user_text, assistant_text)`, оба `tokenize='lamo_ru_en'`, `prefix='3 4'`. Старые таблицы остаются.
@@ -209,11 +211,13 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   4. `MemoryStore.searchFTS` / `searchChunksFTS` получают источник по флагу `MemoryFeatureFlags.current.ftsV2Read`: `false` → старые таблицы; `true` → v2 с `bm25(memories_fts2, 0.0, 1.0, 0.3)` и `bm25(chunks_fts2, 0.0, 3.0, 1.0)` (реплика пользователя весит втрое больше ответа).
 - **Готово когда:** тест на дрейф: после операций вставка/удаление/`deleteAll` содержимое v1 и v2 согласовано по набору id; eval с `ftsV2Read = true` не хуже baseline по `recall@5`, а запросы на морфологию находят gold. Сохрани `after-T1.10.json`.
 
-### [ ] T1.11. Включить `ftsV2Read` по результату
+### [x] T1.11. Включить `ftsV2Read` по результату
 - **Сделать:** прогнать eval с флагом ON/OFF; если `recall@5` не ниже baseline минус 0.02 и морфологические запросы находят gold, сделай `ftsV2Read` по умолчанию `true`. Иначе оставь `false` и запиши причину.
 - **Готово когда:** решение и цифры в `AGENT_NOTES.md`.
 
-### [ ] T1.12. RRF и калиброванный отказ (за флагом `retrievalV2`)
+### [x] T1.12. RRF и калиброванный отказ (за флагом `retrievalV2`)
+
+Реализация и подбор порога завершены. Флаг оставлен выключенным по умолчанию из-за снижения полноты при пороге 0,6.
 - **Читать:** RECON §3.8, §3.9, §7.3 (функция `rank` и `MemorySearchRanking` целиком).
 - **Факты:** `rank(...)` получает `keywordFacts/keywordChunks: [UUID: Double]` (raw BM25, **меньше = лучше**, отрицательные) и векторы; `MemorySearchRanking.score` — старая формула.
 - **Сделать:**
@@ -225,7 +229,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   6. **Подбор порога.** Eval-тест перебирает `lexCoverThreshold ∈ {0.3,0.4,0.5,0.6,0.7}` и сохраняет таблицу `precision / recall@5 / false_positive_rate_on_no_answer` в `threshold-sweep.json`. Выбери максимум `recall@5` при `false_positive_rate_on_no_answer ≤ 0.10`; зафиксируй значение как дефолт.
 - **Готово когда:** юнит-тесты на `fuse` и на `lexCover`; eval при `retrievalV2 = true`: `false_positive_rate_on_no_answer ≤ 0.10` и `recall@5` не ниже baseline минус 0.03. Включи `retrievalV2` по умолчанию, только если условия выполнены.
 
-### [ ] T1.13. Формат результата инструмента
+### [x] T1.13. Формат результата инструмента
 - **Читать:** RECON §3.30, §6.4.
 - **Факты:** `emptyNotice` уже есть («No stored memories match this query…»), его **не менять**; `formatted(_ results:)` режет текст до 600 символов через `ToolSupport.shortened`.
 - **Сделать:**
@@ -234,7 +238,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   3. К `dataNotice` добавить фразу: «If the data is not enough, do not invent details.»
 - **Готово когда:** тесты: окно вокруг совпадения; нейтрализация `<|im_start|>`; существующие `MemorySearchToolTests` проходят. На `injection.jsonl` ни одна строка выдачи не содержит `<|`.
 
-### [ ] T1.14. Tombstone
+### [x] T1.14. Tombstone
 - **Читать:** RECON §3.22, §3.2, §7.4, §7.5.
 - **Сделать:**
   1. Миграция `v10`: `tombstone(key TEXT PRIMARY KEY, created_at REAL NOT NULL)`.
@@ -244,7 +248,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   5. `MemoryStore.deleteAll` (:184) очищает `tombstone`.
 - **Готово когда:** тест: сохранить факт → удалить пользователем → повторный кандидат с тем же текстом отброшен; после `deleteAll` проходит.
 
-### [ ] T1.15. Источник извлечения и вход под 2048
+### [x] T1.15. Источник извлечения и вход под 2048
 - **Читать:** RECON §3.2, §3.12–3.14, §7.1, §8 Q1, §10.3, §10.12.
 - **Факты:** в `ChatMessage` ролей только `user`/`assistant`, текст инструментов и вложений в `text` не попадает; извлечение берёт до 6 сообщений; окно `transcript` — 12; `extractionInput` fallback — `suffix(6)` без фильтра; `maxKVSize` извлечения 2048, а вход до 6000 символов + system ≈ 1400 символов.
 - **Сделать:**
@@ -255,7 +259,7 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
 - **Готово когда:** тесты: факт только из реплики ассистента не сохраняется; факт из реплики пользователя сохраняется; транскрипт ≤ 2800 символов и содержит последние реплики.
 - Альтернативу (поднять `maxKVSize` до 4096) **не делать**, это решение пользователя.
 
-### [ ] T1.16. Видимый режим поиска
+### [x] T1.16. Видимый режим поиска
 - **Читать:** RECON §3.1, §3.6, §3.8, §3.10, §8 Q10.
 - **Факты:** уже есть `MemorySearchDiagnostics.mode: MemoryEmbeddingMode` (`embeddingGemma/naturalLanguage/keywordOnly/unavailable`), `MemoryController.EmbeddingState`, карточка «Диагностика» в `SettingsMemoryView`.
 - **Сделать:**
@@ -265,12 +269,12 @@ xcodebuild test ... -only-testing:MarkdownParserTests/<ИмяСьюта> CODE_SI
   4. Поведение поиска не менять.
 - **Готово когда:** тест: при `embeddingState == .downloaded` (скачана, не загружена) режим `.keywordOnly`, причина `notLoaded`.
 
-### [ ] T1.17. Память при нехватке на iOS
+### [x] T1.17. Память при нехватке на iOS
 - **Читать:** RECON §10.10.
 - **Сделать:** на iOS подписаться на `UIApplication.didReceiveMemoryWarningNotification` (под `#if os(iOS)`) и вызывать `handleMemoryPressure()`. Подписку держать в `MemoryController`, снимать в `deinit`/остановке.
 - **Готово когда:** сборка проходит на macOS (ветка iOS под `#if`); iOS-сборка, если доступна SDK-цель, компилируется (`xcodebuild build -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`).
 
-### [ ] T1.18. Итог Фазы 1
+### [x] T1.18. Итог Фазы 1
 - **Сделать:**
   1. Прогнать все eval, сохранить `after-phase1.json`.
   2. В `AGENT_NOTES.md` таблица «baseline → после»: `recall@5`, `mrr`, `false_positive_rate_on_no_answer`, `chunk_leak`, `fact_filter_miss`, `safe_rejected`, число тестов.

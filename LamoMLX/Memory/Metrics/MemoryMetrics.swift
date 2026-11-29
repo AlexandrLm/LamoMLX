@@ -85,17 +85,24 @@ actor MemoryMetrics {
             inc("retrieval.search.empty")
         }
         inc("retrieval.mode.\(diagnostics.mode.rawValue)")
+        if let reason = diagnostics.keywordReason {
+            inc("retrieval.keyword.reason.\(reason.rawValue)")
+        }
         observe("retrieval.latency_ms", value: diagnostics.duration * 1_000)
     }
 
     func recordExtraction(
         candidates: Int,
+        droppedForQuote: Int,
         droppedForPrivacy: Int,
+        tombstoned: Int,
         duplicates: Int,
         saved: Int
     ) {
         inc("extraction.candidate.total", by: candidates)
+        inc("extraction.drop.quote", by: droppedForQuote)
         inc("extraction.drop.privacy", by: droppedForPrivacy)
+        inc("extraction.drop.tombstone", by: tombstoned)
         inc("extraction.drop.dup", by: duplicates)
         inc("extraction.saved", by: saved)
     }

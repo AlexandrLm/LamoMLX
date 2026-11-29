@@ -265,6 +265,7 @@ nonisolated enum ToolFailure: LocalizedError {
     case responseTooLarge
     case unsupportedContent(String)
     case unknownTool(String)
+    case toolDisabled(String)
 
     /// Transient failures are retried once. A 403 is a policy decision and is
     /// deliberately not retried.
@@ -306,6 +307,8 @@ nonisolated enum ToolFailure: LocalizedError {
             return String(localized: "Формат страницы не поддерживается: \(type).")
         case .unknownTool(let name):
             return String(localized: "Неизвестный инструмент: \(name).")
+        case .toolDisabled(let name):
+            return String(localized: "Инструмент отключён: \(name).")
         }
     }
 }

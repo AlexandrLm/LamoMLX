@@ -48,6 +48,72 @@ struct ConversationChunkBuilderTests {
         #expect(empty == nil)
     }
 
+    @Test func chunkKeepsRoleColumnsSeparate() throws {
+        let chunk = try #require(
+            ConversationChunkBuilder.liveChunk(
+                conversationID: UUID(),
+                messages: [
+                    ChatMessage(role: .user, text: "Вопрос"),
+                    ChatMessage(role: .assistant, text: "Ответ"),
+                ]))
+        #expect(chunk.userText == "Вопрос")
+        #expect(chunk.assistantText == "Ответ")
+    }
+
+    @Test func roleColumnBackfillIsIdempotent() async throws {
+        let store = try MemoryStore.inMemory()
+        let chunkID = UUID()
+        let text = "User: привет\nAssistant: здравствуй"
+        try await store.database.queue.write { db in
+            try db.execute(
+                sql: """
+                    INSERT INTO conversation_chunks
+                        (id, conversation_id, message_ids, text, normalized_text,
+                         created_at, content_hash, seq)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                arguments: [
+                    chunkID.uuidString, UUID().uuidString, #"["index-0"]"#, text,
+                    MemoryTextNormalizer.normalize(text), 1_000,
+                    MemoryContentHash.hash(text), 0,
+                ])
+        }
+
+        let first = try await store.database.queue.write { db in
+            try MemoryMigrations.fillChunkRoleColumns(db)
+        }
+        #expect(first == 1)
+        let chunk = try #require(try await store.chunk(id: chunkID))
+        #expect(chunk.userText == "привет")
+        #expect(chunk.assistantText == "здравствуй")
+
+        let second = try await store.database.queue.write { db in
+            try MemoryMigrations.fillChunkRoleColumns(db)
+        }
+        #expect(second == 0)
+    }
+
+    @Test func pruningRemovesLowestSequenceWithinOneConversation() async throws {
+        let store = try MemoryStore.inMemory()
+        let conversationID = UUID()
+        let createdAt = Date(timeIntervalSince1970: 1_000_000)
+        let chunks = (0..<600).map { index in
+            ConversationChunk(
+                conversationID: conversationID,
+                messageIDs: ["index-\(index)"],
+                text: "turn \(index)",
+                createdAt: createdAt)
+        }
+
+        let inserted = try await store.insertChunks(chunks)
+        #expect(inserted.count == 600)
+
+        let remaining = try await store.chunks(limit: 1_000)
+        #expect(remaining.count == ConversationChunkBuilder.maxChunksPerConversation)
+        #expect(remaining.map(\.seq).min() == 100)
+        #expect(remaining.map(\.seq).max() == 599)
+    }
+
     @Test func backfillDoesNotLoopWhenThereIsNothingToIndex() {
         let conversation = StoredConversation(
             title: "Пусто",

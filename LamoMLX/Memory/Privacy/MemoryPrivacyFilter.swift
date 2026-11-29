@@ -36,24 +36,8 @@ nonisolated enum MemoryPrivacyFilter {
             reason: "minor"),
     ]
 
-    private static let cardPattern = try? NSRegularExpression(
-        pattern: #"\b(?:\d[ -]*?){13,19}\b"#)
-    private static let longDigitPattern = try? NSRegularExpression(pattern: #"\b\d{11,}\b"#)
-
     static func isSensitive(_ text: String) -> Bool {
-        for rule in rules {
-            if text.range(of: rule.pattern, options: .regularExpression) != nil {
-                return true
-            }
-        }
-        if containsPaymentCard(text) { return true }
-        if let longDigitPattern,
-            longDigitPattern.firstMatch(
-                in: text, range: NSRange(text.startIndex..., in: text)) != nil
-        {
-            return true
-        }
-        return false
+        reason(for: text) != nil
     }
 
     static func reason(for text: String) -> String? {
@@ -61,7 +45,7 @@ nonisolated enum MemoryPrivacyFilter {
         where text.range(of: rule.pattern, options: .regularExpression) != nil {
             return rule.reason
         }
-        return containsPaymentCard(text) ? "financial" : nil
+        return MemoryRedactor.reason(for: text)
     }
 
     /// Removes controls and prompt-injection framing, enforces the 3...500
@@ -87,28 +71,25 @@ nonisolated enum MemoryPrivacyFilter {
     }
 
     /// Luhn check keeps arbitrary long IDs from being treated as card numbers
-    /// while still catching a pasted PAN.
-    private static func containsPaymentCard(_ text: String) -> Bool {
-        guard let cardPattern else { return false }
-        let range = NSRange(text.startIndex..., in: text)
-        for match in cardPattern.matches(in: text, range: range) {
-            guard let matchRange = Range(match.range, in: text) else { continue }
-            let digits = text[matchRange].filter(\.isNumber)
-            guard digits.count >= 13, digits.count <= 19 else { continue }
-            var sum = 0
-            let reversed = digits.reversed().compactMap(\.wholeNumberValue)
-            for (index, digit) in reversed.enumerated() {
-                // From the right, every second digit (starting with the one
-                // before the check digit) is doubled.
-                if !index.isMultiple(of: 2) {
-                    let doubled = digit * 2
-                    sum += doubled > 9 ? doubled - 9 : doubled
-                } else {
-                    sum += digit
-                }
+    /// while still catching a pasted PAN. Shared with `MemoryRedactor` so the
+    /// filter and the mask agree on what a card is.
+    static func isValidCardNumber(_ digits: String) -> Bool {
+        let reversed = digits.reversed().compactMap(\.wholeNumberValue)
+        guard (13...19).contains(reversed.count), reversed.count == digits.count,
+            reversed.allSatisfy({ (0...9).contains($0) })
+        else { return false }
+        var sum = 0
+        for (index, digit) in reversed.enumerated() {
+            // From the right, every second digit (starting with the one
+            // before the check digit) is doubled.
+            if !index.isMultiple(of: 2) {
+                let doubled = digit * 2
+                sum += doubled > 9 ? doubled - 9 : doubled
+            } else {
+                sum += digit
             }
-            if sum.isMultiple(of: 10) { return true }
         }
-        return false
+        return sum.isMultiple(of: 10)
     }
+
 }

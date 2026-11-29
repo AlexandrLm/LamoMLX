@@ -19,17 +19,13 @@ extension MemoryController {
 
     // MARK: - Saving candidates
 
-    /// Stores every extracted fact and its embedding. There is no review or
-    /// prompt path: duplicates are still consolidated so repeated facts do not
-    /// fill the database.
-    /// Reads the stored conversation off the main actor and keeps only what
-    /// the extraction pass needs: the selected messages and the quote-to-id
-    /// map used for provenance.
+    /// Reads the stored conversation off the main actor and selects the
+    /// messages the extraction pass needs.
     nonisolated static func extractionInput(
         store: ChatHistoryStore,
         conversationID: UUID,
         messageIDs: [UUID]
-    ) -> (messages: [ChatMessage], messageIDsByQuote: [String: UUID])? {
+    ) -> [ChatMessage]? {
         guard let stored = store.load().first(where: { $0.id == conversationID })
         else { return nil }
 
@@ -37,33 +33,34 @@ extension MemoryController {
         for message in stored.messages {
             if let id = message.id { byID[id] = message }
         }
-        var selected = messageIDs.compactMap { byID[$0] }
-        if selected.isEmpty {
-            selected = Array(stored.messages.suffix(6))
+        var selected = messageIDs.compactMap { byID[$0] }.filter {
+            !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
-        let restored = selected.map { message in
+        if selected.isEmpty {
+            // Mirror the scheduler: blank placeholders would otherwise take
+            // slots from real turns.
+            let relevant = stored.messages.filter {
+                !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            selected = Array(relevant.suffix(6))
+        }
+        return selected.map { message in
             ChatMessage(
                 id: message.id ?? UUID(),
                 role: message.role == "user" ? .user : .assistant,
                 text: message.text)
         }
-        var messageIDsByQuote: [String: UUID] = [:]
-        for message in restored {
-            let text = message.text
-            guard !text.isEmpty else { continue }
-            messageIDsByQuote[text] = message.id
-            messageIDsByQuote[MemoryTextNormalizer.normalize(text)] = message.id
-        }
-        return (restored, messageIDsByQuote)
     }
 
     func save(
         _ candidates: [MemoryExtractionCandidate],
         conversationID: UUID?,
         messageIDsByQuote: [String: UUID] = [:],
+        droppedForQuote: Int = 0,
         expectedGeneration: Int? = nil
     ) async {
-        guard !Task.isCancelled, let store, !candidates.isEmpty else { return }
+        guard !Task.isCancelled, let store, !candidates.isEmpty || droppedForQuote > 0
+        else { return }
         let generation = expectedGeneration ?? self.generation
         guard isCurrent(generation) else { return }
         if let conversationID, deletedConversations.contains(conversationID) {
@@ -71,17 +68,23 @@ extension MemoryController {
         }
 
         let accepted = candidates.filter { candidate in
-            !MemoryPrivacyFilter.isSensitive(candidate.text)
+            ![
+                candidate.text, candidate.quote, candidate.subject, candidate.predicate,
+                candidate.object,
+            ].contains(where: MemoryPrivacyFilter.isSensitive)
         }
         let droppedForPrivacy = candidates.count - accepted.count
         guard !accepted.isEmpty else {
             recordExtractionMetrics(
-                candidates: candidates.count,
+                candidates: candidates.count + droppedForQuote,
+                droppedForQuote: droppedForQuote,
                 droppedForPrivacy: droppedForPrivacy,
+                tombstoned: 0,
                 duplicates: 0, saved: 0)
             return
         }
         var changedMemoryIDs: [UUID] = []
+        var tombstonedCandidates = 0
         var duplicateCandidates = 0
         var savedCandidates = 0
 
@@ -125,6 +128,14 @@ extension MemoryController {
                 needsReview: candidate.confidence < 0.5)
             let vector = candidateVectors[index]
 
+            // A manually deleted fact stays forgotten even when the same
+            // sentence is extracted again.
+            let tombstoneKey = MemoryContentHash.hash(item.normalizedText)
+            if (try? await store.isTombstoned(tombstoneKey)) == true {
+                tombstonedCandidates += 1
+                continue
+            }
+
             let exact = (try? await store.memory(normalizedText: item.normalizedText)) ?? nil
             if exact?.status == .active { duplicateCandidates += 1 }
             let structured: MemoryItem?
@@ -140,55 +151,48 @@ extension MemoryController {
 
             let decision = MemoryConsolidator.decide(
                 candidate: item, exact: exact, structured: structured, closest: closest)
-            let source = MemorySource(
+            var source = MemorySource(
                 memoryID: item.id,
                 conversationID: conversationID,
-                messageID: messageIDsByQuote[candidate.quote]
+                messageID: candidate.sourceMessageID ?? messageIDsByQuote[candidate.quote]
                     ?? messageIDsByQuote[MemoryTextNormalizer.normalize(candidate.quote)],
                 quote: candidate.quote)
 
-            guard isCurrent(generation) else { return }
-            switch decision {
-            case .insert, .insertNeedsReview:
-                if case .insertNeedsReview = decision { item.needsReview = true }
-                _ = try? await store.insert(item, sources: [source])
-                changedMemoryIDs.append(item.id)
-                savedCandidates += 1
-                if let primarySpace, let vector {
-                    _ = try? await store.storeEmbedding(
-                        memoryID: item.id, space: primarySpace, vector: vector)
-                    existingVectors[item.id] = vector
-                }
-            case .merge(let existingID):
+            if case .insertNeedsReview = decision {
+                item.needsReview = true
+            }
+            if case .merge(let existingID) = decision {
                 guard var existing = try? await store.memory(id: existingID) else { continue }
-                guard isCurrent(generation) else { return }
                 existing.text = MemoryConsolidator.mergedText(existing, item)
                 existing.normalizedText = MemoryTextNormalizer.normalize(existing.text)
                 existing.tags = MemoryConsolidator.mergedTags(existing, item)
                 existing.importance = max(existing.importance, item.importance)
                 existing.confidence = max(existing.confidence, item.confidence)
                 existing.updatedAt = Date()
-                _ = try? await store.update(existing)
-                changedMemoryIDs.append(existingID)
-                var mergedSource = source
-                mergedSource.memoryID = existingID
-                _ = try? await store.addSource(mergedSource)
+                item = existing
+                source.memoryID = existingID
+            }
+            guard isCurrent(generation) else { return }
+
+            let write = try? await store.saveExtracted(
+                item, source: source, decision: decision, tombstoneKey: tombstoneKey)
+            if write == .tombstoned {
+                tombstonedCandidates += 1
+            }
+            guard write == .stored else { continue }
+            changedMemoryIDs.append(item.id)
+            if case .merge = decision {
                 // The candidate vector describes the shorter candidate text, not
                 // the merged sentence. Do not label it with the merged text's
                 // content hash; the indexer re-embeds the merged memory.
-                existingVectors.removeValue(forKey: existingID)
-            case .supersede(let existingID):
-                guard isCurrent(generation) else { return }
-                _ = try? await store.setStatus(
-                    .superseded, id: existingID, supersededBy: item.id)
-                _ = try? await store.insert(item, sources: [source])
-                changedMemoryIDs.append(item.id)
-                savedCandidates += 1
-                if let primarySpace, let vector {
-                    _ = try? await store.storeEmbedding(
-                        memoryID: item.id, space: primarySpace, vector: vector)
-                    existingVectors[item.id] = vector
-                }
+                existingVectors.removeValue(forKey: item.id)
+                continue
+            }
+            savedCandidates += 1
+            if let primarySpace, let vector {
+                _ = try? await store.storeEmbedding(
+                    memoryID: item.id, space: primarySpace, vector: vector)
+                existingVectors[item.id] = vector
             }
         }
 
@@ -199,8 +203,10 @@ extension MemoryController {
 
         await enforceLimit(store: store)
         recordExtractionMetrics(
-            candidates: candidates.count,
+            candidates: candidates.count + droppedForQuote,
+            droppedForQuote: droppedForQuote,
             droppedForPrivacy: droppedForPrivacy,
+            tombstoned: tombstonedCandidates,
             duplicates: duplicateCandidates,
             saved: savedCandidates)
         await refreshStats()
@@ -208,7 +214,9 @@ extension MemoryController {
 
     private func recordExtractionMetrics(
         candidates: Int,
+        droppedForQuote: Int,
         droppedForPrivacy: Int,
+        tombstoned: Int,
         duplicates: Int,
         saved: Int
     ) {
@@ -216,7 +224,9 @@ extension MemoryController {
         Task {
             await metrics.recordExtraction(
                 candidates: candidates,
+                droppedForQuote: droppedForQuote,
                 droppedForPrivacy: droppedForPrivacy,
+                tombstoned: tombstoned,
                 duplicates: duplicates,
                 saved: saved)
         }

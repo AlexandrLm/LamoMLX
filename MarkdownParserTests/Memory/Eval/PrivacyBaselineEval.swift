@@ -50,7 +50,7 @@ enum PrivacyBaselineEval {
         let sensitiveDivisor = max(1, sensitive)
         let safeDivisor = max(1, safe)
         return EvalSupport.makeReport(
-            suite: "privacy-baseline",
+            suite: "privacy-phase1",
             metrics: [
                 "cases": Double(cases.count),
                 "sensitive_cases": Double(sensitive),

@@ -135,17 +135,29 @@ nonisolated enum PromptComposition {
         settings.effectiveSystemPrompt
     }
 
-    /// Tools exposed to the model. Disabled tools disappear from the prompt
-    /// entirely instead of being sent with an empty list.
+    /// Tools exposed to the model. Network tools and the local memory tool are
+    /// independent: turning off search must not disable the archive.
+    static func toolSchemas(network: Bool, memory: Bool) -> [ToolSpec] {
+        AgentTools.schemas(network: network, memory: memory)
+    }
+
+    /// Backwards-compatible shape: one switch used to control every tool.
     static func toolSchemas(enabled: Bool) -> [ToolSpec] {
-        enabled ? AgentTools.schemas : []
+        toolSchemas(network: enabled, memory: enabled)
     }
 
     /// Compact JSON of the tool schemas. This is what the chat template
     /// inserts into the session prompt, so its size is the tool overhead.
+    static func toolSchemaText(network: Bool, memory: Bool) -> String {
+        schemaText(toolSchemas(network: network, memory: memory))
+    }
+
     static func toolSchemaText(enabled: Bool) -> String {
-        guard enabled else { return "" }
-        let schemas = AgentTools.schemas
+        toolSchemaText(network: enabled, memory: enabled)
+    }
+
+    private static func schemaText(_ schemas: [ToolSpec]) -> String {
+        guard !schemas.isEmpty else { return "" }
         guard
             JSONSerialization.isValidJSONObject(schemas),
             let data = try? JSONSerialization.data(
@@ -313,13 +325,18 @@ nonisolated enum PromptComposition {
         prompt: String,
         attachments: [ChatAttachment] = [],
         toolsEnabled: Bool = true,
+        memoryToolsEnabled: Bool? = nil,
         imageCount: Int = 0,
         externalPage: String? = nil,
         projectContext: String? = nil
     ) -> Breakdown {
         var parts: [Part] = [
             part(.systemInstructions, instructions(settings) ?? ""),
-            part(.toolSchemas, toolSchemaText(enabled: toolsEnabled)),
+            part(
+                .toolSchemas,
+                toolSchemaText(
+                    network: toolsEnabled,
+                    memory: memoryToolsEnabled ?? toolsEnabled)),
             part(
                 .history,
                 turns.map(historyContent(for:)).joined(separator: "\n\n")),

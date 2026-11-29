@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import os
 
 /// Owns the SQLite queue for `memory.sqlite`. Corrupt or superseded files are
 /// moved aside instead of deleted, mirroring `ChatHistoryStore`'s quarantine.
@@ -10,8 +11,10 @@ nonisolated final class MemoryDatabase: Sendable {
 
     convenience init(inMemory: Bool) throws {
         if inMemory {
-            let queue = try DatabaseQueue()
+            let queue = try DatabaseQueue(
+                named: nil, configuration: Self.makeConfiguration(inMemory: true))
             try MemoryMigrations.migrator.migrate(queue)
+            try MemoryMigrations.rebuildFTS2IfNeeded(queue)
             self.init(queue: queue, directory: FileManager.default.temporaryDirectory,
                       fileURL: URL(fileURLWithPath: ":memory:"))
         } else {
@@ -26,10 +29,11 @@ nonisolated final class MemoryDatabase: Sendable {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true)
         let fileURL = directory.appendingPathComponent("memory.sqlite")
+        let alreadyExists = FileManager.default.fileExists(atPath: fileURL.path)
 
         do {
             let queue = try Self.openQueue(at: fileURL, inMemory: false)
-            if FileManager.default.fileExists(atPath: fileURL.path),
+            if alreadyExists,
                 (try? queue.read { try MemoryMigrations.migrator.hasCompletedMigrations($0) })
                     == false
             {
@@ -39,7 +43,9 @@ nonisolated final class MemoryDatabase: Sendable {
                 Self.backup(fileURL)
             }
             try MemoryMigrations.migrator.migrate(queue)
+            try MemoryMigrations.rebuildFTS2IfNeeded(queue)
             self.init(queue: queue, directory: directory, fileURL: fileURL)
+            configureFileProtection()
         } catch {
             // Never move a healthy but locked/temporarily unavailable file
             // aside. Quarantine only when SQLite says the image is not a DB.
@@ -47,7 +53,9 @@ nonisolated final class MemoryDatabase: Sendable {
             Self.quarantine(fileURL)
             let queue = try Self.openQueue(at: fileURL, inMemory: false)
             try MemoryMigrations.migrator.migrate(queue)
+            try MemoryMigrations.rebuildFTS2IfNeeded(queue)
             self.init(queue: queue, directory: directory, fileURL: fileURL)
+            configureFileProtection()
         }
     }
 
@@ -57,7 +65,41 @@ nonisolated final class MemoryDatabase: Sendable {
         self.fileURL = fileURL
     }
 
-    private static func openQueue(at fileURL: URL, inMemory: Bool) throws -> DatabaseQueue {
+    /// `memory.sqlite` holds remembered personal facts, so it stays out of
+    /// iCloud/iTunes backups. On iOS the file also gets an explicit protection
+    /// class; on this platform the default is already the same class, so the
+    /// call is only a guarantee, not a new protection. Errors are logged and
+    /// never fail the open: a chat without memory is acceptable, a database
+    /// that refuses to open is not.
+    private func configureFileProtection() {
+        for suffix in ["", "-wal", "-shm", ".bak"] {
+            Self.protectFile(URL(fileURLWithPath: fileURL.path + suffix))
+        }
+    }
+
+    private static func protectFile(_ file: URL) {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: file.path) else { return }
+        var url = file
+        do {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try url.setResourceValues(values)
+        } catch {
+            AppLog.memory.error("backup exclusion failed: \(error, privacy: .public)")
+        }
+        #if os(iOS)
+            do {
+                try manager.setAttributes(
+                    [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                    ofItemAtPath: file.path)
+            } catch {
+                AppLog.memory.error("file protection failed: \(error, privacy: .public)")
+            }
+        #endif
+    }
+
+    private static func makeConfiguration(inMemory: Bool) -> Configuration {
         var configuration = Configuration()
         configuration.busyMode = .timeout(2)
         if !inMemory {
@@ -65,8 +107,15 @@ nonisolated final class MemoryDatabase: Sendable {
         }
         configuration.prepareDatabase { db in
             try db.execute(sql: "PRAGMA synchronous = NORMAL")
+            // Must be registered before any FTS statement references it.
+            db.add(tokenizer: LamoTokenizer.self)
         }
-        return try DatabaseQueue(path: fileURL.path, configuration: configuration)
+        return configuration
+    }
+
+    private static func openQueue(at fileURL: URL, inMemory: Bool) throws -> DatabaseQueue {
+        try DatabaseQueue(
+            path: fileURL.path, configuration: makeConfiguration(inMemory: inMemory))
     }
 
     /// A small file plus its WAL can be copied cheaply; the copy is only made
@@ -83,6 +132,7 @@ nonisolated final class MemoryDatabase: Sendable {
         let backup = fileURL.appendingPathExtension("bak")
         try? manager.removeItem(at: backup)
         try? manager.copyItem(at: fileURL, to: backup)
+        protectFile(backup)
     }
 
     private static func quarantine(_ fileURL: URL) {
@@ -98,6 +148,7 @@ nonisolated final class MemoryDatabase: Sendable {
             guard manager.fileExists(atPath: source.path) else { continue }
             let target = URL(fileURLWithPath: destination.path + suffix)
             try? manager.moveItem(at: source, to: target)
+            protectFile(target)
         }
     }
 
@@ -356,6 +407,257 @@ nonisolated enum MemoryMigrations {
                 """)
         }
 
+        migrator.registerMigration("v6") { db in
+            // Backfilled chunks of one chat share `created_at`; the position of
+            // the first source message is what makes retention deterministic.
+            let columns = try String.fetchAll(
+                db, sql: "SELECT name FROM pragma_table_info('conversation_chunks')")
+            if !columns.contains("seq") {
+                try db.execute(
+                    sql: """
+                        ALTER TABLE conversation_chunks
+                        ADD COLUMN seq INTEGER NOT NULL DEFAULT 0
+                        """)
+                let rows = try Row.fetchAll(
+                    db, sql: "SELECT id, message_ids FROM conversation_chunks")
+                for row in rows {
+                    let id = try row.decode(String.self, forColumn: "id")
+                    let raw = try row.decode(String.self, forColumn: "message_ids")
+                    let keys =
+                        (try? JSONDecoder().decode(
+                            [String].self, from: Data(raw.utf8))) ?? []
+                    try db.execute(
+                        sql: "UPDATE conversation_chunks SET seq = ? WHERE id = ?",
+                        arguments: [ConversationChunkBuilder.sequence(of: keys), id])
+                }
+            }
+            try db.execute(
+                sql: """
+                    CREATE INDEX IF NOT EXISTS idx_chunks_conv_seq
+                    ON conversation_chunks(conversation_id, seq);
+
+                    PRAGMA user_version = 6;
+                    """)
+        }
+
+        migrator.registerMigration("v7_redact_chunks") { db in
+            if try redactStoredChunks(db) > 0 {
+                try db.execute(sql: "INSERT INTO chunks_fts(chunks_fts) VALUES ('rebuild')")
+            }
+            try db.execute(sql: "PRAGMA user_version = 7")
+        }
+
+        migrator.registerMigration("v8") { db in
+            let columns = try String.fetchAll(
+                db, sql: "SELECT name FROM pragma_table_info('conversation_chunks')")
+            if !columns.contains("user_text") {
+                try db.execute(
+                    sql: """
+                        ALTER TABLE conversation_chunks
+                        ADD COLUMN user_text TEXT NOT NULL DEFAULT ''
+                        """)
+            }
+            if !columns.contains("assistant_text") {
+                try db.execute(
+                    sql: """
+                        ALTER TABLE conversation_chunks
+                        ADD COLUMN assistant_text TEXT NOT NULL DEFAULT ''
+                        """)
+            }
+            _ = try fillChunkRoleColumns(db)
+            try db.execute(sql: "PRAGMA user_version = 8")
+        }
+
+        migrator.registerMigration("v9") { db in
+            // Stemmed mirrors. The old tables stay readable until the flag is
+            // flipped, and the rebuild below fills these from the source rows.
+            try db.execute(sql: """
+                CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts2 USING fts5(
+                    memory_id UNINDEXED,
+                    text,
+                    tags,
+                    tokenize = 'lamo_ru_en',
+                    prefix = '3 4'
+                );
+
+                CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts2 USING fts5(
+                    chunk_id UNINDEXED,
+                    user_text,
+                    assistant_text,
+                    tokenize = 'lamo_ru_en',
+                    prefix = '3 4'
+                );
+
+                PRAGMA user_version = 9;
+                """)
+        }
+
+        migrator.registerMigration("v10") { db in
+            // A fact the user deleted by hand must not come back through a
+            // later extraction of the same chat.
+            try db.execute(sql: """
+                CREATE TABLE IF NOT EXISTS tombstone (
+                    key        TEXT PRIMARY KEY,
+                    created_at REAL NOT NULL
+                );
+
+                PRAGMA user_version = 10;
+                """)
+        }
+
         return migrator
     }()
+
+    /// Fills the stemmed mirrors after v9 or after a tokenizer revision.
+    /// Batches of 500 keep the read burst bounded on a large archive.
+    static func rebuildFTS2IfNeeded(_ queue: DatabaseQueue) throws {
+        try queue.write { db in
+            let revision = try String.fetchOne(
+                db, sql: "SELECT value FROM meta WHERE key = 'fts2.rebuilt'")
+            guard revision != "2" else { return }
+
+            // The draft rebuild cleared both mirrors and only filled v2.
+            // Repair installations that opened the draft schema.
+            let repairLegacy = revision == "1"
+            if repairLegacy {
+                // Retokenize the draft content before deleting rows with the
+                // revised tokenizer.
+                try db.execute(sql: """
+                    INSERT INTO memories_fts2(memories_fts2) VALUES ('rebuild');
+                    INSERT INTO chunks_fts2(chunks_fts2) VALUES ('rebuild');
+                    """)
+                _ = try fillChunkRoleColumns(db)
+                try MemoryFTSMirror.deleteAllFacts(db)
+                try MemoryFTSMirror.deleteAllChunks(db)
+            } else {
+                try db.execute(sql: "DELETE FROM memories_fts2")
+                try db.execute(sql: "DELETE FROM chunks_fts2")
+            }
+
+            var lastID = ""
+            while true {
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT id, text, normalized_text, tags FROM memories
+                        WHERE id > ? ORDER BY id LIMIT 500
+                        """,
+                    arguments: [lastID])
+                if rows.isEmpty { break }
+                for row in rows {
+                    lastID = try row.decode(String.self, forColumn: "id")
+                    let text = try row.decode(String.self, forColumn: "text")
+                    let tags = try MemoryRow.tags(row.decode(String.self, forColumn: "tags"))
+                    if repairLegacy {
+                        try MemoryFTSMirror.insertFactV1(
+                            db, id: lastID, text: text,
+                            normalized: row.decode(String.self, forColumn: "normalized_text"),
+                            tags: tags)
+                    }
+                    try MemoryFTSMirror.insertFactV2(db, id: lastID, text: text, tags: tags)
+                }
+            }
+
+            lastID = ""
+            while true {
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT id, text, normalized_text, user_text, assistant_text
+                        FROM conversation_chunks
+                        WHERE id > ? ORDER BY id LIMIT 500
+                        """,
+                    arguments: [lastID])
+                if rows.isEmpty { break }
+                for row in rows {
+                    lastID = try row.decode(String.self, forColumn: "id")
+                    if repairLegacy {
+                        try MemoryFTSMirror.insertChunkV1(
+                            db, id: lastID,
+                            text: row.decode(String.self, forColumn: "text"),
+                            normalized: row.decode(String.self, forColumn: "normalized_text"))
+                    }
+                    try MemoryFTSMirror.insertChunkV2(
+                        db, id: lastID,
+                        user: row.decode(String.self, forColumn: "user_text"),
+                        assistant: row.decode(String.self, forColumn: "assistant_text"))
+                }
+            }
+
+            try db.execute(
+                sql: """
+                    INSERT OR REPLACE INTO meta (key, value)
+                    VALUES ('fts2.rebuilt', '2')
+                    """)
+        }
+    }
+
+    /// Backfills the role columns of chunks written before v8 by splitting the
+    /// `User:` / `Assistant:` lines. Rows that already have either column are
+    /// skipped, which makes a second run a no-op. Unparseable text is kept as
+    /// user text so nothing becomes unreachable.
+    nonisolated static func fillChunkRoleColumns(_ db: Database) throws -> Int {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT id, text, user_text, assistant_text
+                FROM conversation_chunks
+                """)
+        var changed = 0
+        for row in rows {
+            let id = try row.decode(String.self, forColumn: "id")
+            let user = try row.decode(String.self, forColumn: "user_text")
+            let assistant = try row.decode(String.self, forColumn: "assistant_text")
+            guard user.isEmpty, assistant.isEmpty else { continue }
+            let text = try row.decode(String.self, forColumn: "text")
+            let parts = ConversationChunkBuilder.parts(of: text)
+            let resolvedAssistant = String(
+                parts.assistant.prefix(ConversationChunkBuilder.maxAssistantCharacters))
+            guard !parts.user.isEmpty || !resolvedAssistant.isEmpty else {
+                continue
+            }
+            try db.execute(
+                sql: """
+                    UPDATE conversation_chunks
+                    SET user_text = ?, assistant_text = ?
+                    WHERE id = ?
+                    """,
+                arguments: [parts.user, resolvedAssistant, id])
+            changed += 1
+        }
+        return changed
+    }
+
+    /// Rewrites already stored chunks through `MemoryRedactor`. Vectors are
+    /// dropped because they described the old text; the indexer rebuilds only
+    /// those rows. Running it twice changes nothing.
+    nonisolated static func redactStoredChunks(_ db: Database) throws -> Int {
+        let rows = try Row.fetchAll(
+            db, sql: "SELECT id, text FROM conversation_chunks")
+        var changed = 0
+        for row in rows {
+            let id = try row.decode(String.self, forColumn: "id")
+            let text = try row.decode(String.self, forColumn: "text")
+            let redacted = MemoryRedactor.redact(text)
+            guard redacted.wasRedacted else { continue }
+            let normalized = MemoryTextNormalizer.normalize(redacted.text)
+            let hash = MemoryContentHash.hash(redacted.text)
+            try db.execute(
+                sql: """
+                    UPDATE conversation_chunks
+                    SET text = ?, normalized_text = ?, content_hash = ?
+                    WHERE id = ?
+                    """,
+                arguments: [redacted.text, normalized, hash, id])
+            try db.execute(
+                sql: "DELETE FROM chunks_fts WHERE chunk_id = ?", arguments: [id])
+            try MemoryFTSMirror.insertChunkV1(
+                db, id: id, text: redacted.text, normalized: normalized)
+            try db.execute(
+                sql: "DELETE FROM chunk_embeddings WHERE chunk_id = ?",
+                arguments: [id])
+            changed += 1
+        }
+        return changed
+    }
 }

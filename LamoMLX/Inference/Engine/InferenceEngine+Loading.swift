@@ -102,7 +102,10 @@ extension InferenceEngine {
     func setToolsEnabled(_ enabled: Bool) async {
         toolsEnabled = enabled
         guard !isGenerating else { return }
-        session?.tools = PromptComposition.toolSchemas(enabled: enabled)
+        // The memory schema is bound per stream, so this temporary state only
+        // needs the network half; the next generation re-applies the full set.
+        session?.tools = PromptComposition.toolSchemas(
+            network: enabled, memory: false)
     }
 
     func setAutoReadLinksEnabled(_ enabled: Bool) async {
@@ -128,7 +131,8 @@ extension InferenceEngine {
             // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
             processing: UserInput.Processing(
                 maxPixels: PromptComposition.imageMaxPixels),
-            tools: PromptComposition.toolSchemas(enabled: toolsEnabled)
+            tools: PromptComposition.toolSchemas(
+                network: toolsEnabled, memory: false)
         )
     }
 

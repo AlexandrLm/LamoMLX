@@ -4,26 +4,63 @@ import Foundation
 /// operators (`NEAR`, `*`, `-`, `:`) can never change the query shape.
 nonisolated enum MemoryFTS {
     static func matchQuery(for text: String) -> String {
-        let folded = text.folding(
-            options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-        let rawTokens = folded.split { character in
-            !character.isLetter && !character.isNumber
-        }
+        expression(tokens(for: text), joinedBy: " OR ")
+    }
+
+    /// Strict pass requires every token (a conjunctive match favours a document
+    /// that contains all the rare words); relaxed keeps the old OR expression
+    /// as the recall-oriented fallback.
+    static func matchQueries(for text: String) -> (strict: String, relaxed: String) {
+        let all = tokens(for: text)
+        guard !all.isEmpty else { return ("", "") }
+        let best = Array(all.sorted { $0.count > $1.count }.prefix(4))
+        return (
+            expression(best, joinedBy: " AND "),
+            expression(all, joinedBy: " OR "))
+    }
+
+    private static func tokens(for text: String) -> [String] {
+        let rawTokens = MemoryTextTokens.words(in: text)
         var seen = Set<String>()
         var tokens: [String] = []
-        for token in rawTokens {
-            let value = String(token)
-            guard value.count >= 2 || value.unicodeScalars.contains(where: { $0.value > 0x2E80 })
-            else { continue }
-            guard value.count <= 64, seen.insert(value).inserted else { continue }
+        for token in rawTokens where MemoryTextTokens.isInformative(token) {
+            let value = token.precomposedStringWithCanonicalMapping.lowercased()
+            guard seen.insert(value).inserted else { continue }
             tokens.append(value)
             if tokens.count == 12 { break }
         }
+        return tokens
+    }
+
+    private static func expression(_ tokens: [String], joinedBy separator: String) -> String {
         guard !tokens.isEmpty else { return "" }
         return tokens.map { token in
             let escaped = token.replacingOccurrences(of: "\"", with: "\"\"")
-            return "\"\(escaped)\"*"
-        }.joined(separator: " OR ")
+            // Two-letter words are mostly prepositions and names of places;
+            // a prefix on them matches too much ("на" -> "название").
+            let isCJK = MemoryTextTokens.isCJK(token)
+            let suffix = isCJK || token.count >= 3 ? "*" : ""
+            return "\"\(escaped)\"\(suffix)"
+        }.joined(separator: separator)
+    }
+
+    static func search<Hit>(
+        _ matches: (strict: String, relaxed: String),
+        limit: Int,
+        id: (Hit) -> UUID,
+        fetch: (String) throws -> [Hit]
+    ) rethrows -> (hits: [Hit], usedRelaxed: Bool) {
+        guard limit > 0, !matches.strict.isEmpty else { return ([], false) }
+        var hits = try fetch(matches.strict)
+        guard hits.count < min(3, limit), matches.relaxed != matches.strict else {
+            return (hits, false)
+        }
+        var seen = Set(hits.map(id))
+        for hit in try fetch(matches.relaxed) where seen.insert(id(hit)).inserted {
+            hits.append(hit)
+            if hits.count == limit { break }
+        }
+        return (hits, true)
     }
 }
 
@@ -87,7 +124,12 @@ nonisolated enum MemorySearchRanking {
         var selected: [MemorySearchResult] = []
         selected.reserveCapacity(min(limit, results.count))
 
-        for result in results.sorted(by: { $0.score > $1.score }) {
+        let ranked = results.sorted { left, right in
+            if left.score != right.score { return left.score > right.score }
+            if left.createdAt != right.createdAt { return left.createdAt > right.createdAt }
+            return left.id.uuidString < right.id.uuidString
+        }
+        for result in ranked {
             let text = MemoryTextNormalizer.normalize(result.text)
             guard !seenText.contains(text) else { continue }
 

@@ -51,19 +51,32 @@ nonisolated enum AgentTools {
     }
 
     static var schemas: [ToolSpec] {
-        [
-            MemorySearchTool.definition.schema,
-            WebSearchTool.definition.schema,
-            LinkReaderTool.definition.schema,
-            WeatherTool.definition.schema,
-        ]
+        schemas(network: true, memory: true)
+    }
+
+    static func schemas(network: Bool, memory: Bool) -> [ToolSpec] {
+        var schemas = memory ? [MemorySearchTool.definition.schema] : []
+        if network {
+            schemas.append(contentsOf: [
+                WebSearchTool.definition.schema,
+                LinkReaderTool.definition.schema,
+                WeatherTool.definition.schema,
+            ])
+        }
+        return schemas
     }
 
     static func execute(
         _ call: ToolCall,
         configuration: SearchConfiguration,
+        networkToolsEnabled: Bool = true,
         memorySearch: MemorySearchProvider? = nil
     ) async throws -> ToolExecutionResult {
+        if !networkToolsEnabled,
+            let name = AgentToolName(rawValue: call.function.name), name != .searchMemory
+        {
+            throw ToolFailure.toolDisabled(name.rawValue)
+        }
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
             let outcome = try await WebSearchTool.perform(

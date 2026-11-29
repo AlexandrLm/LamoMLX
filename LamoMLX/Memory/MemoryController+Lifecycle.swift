@@ -54,7 +54,7 @@ extension MemoryController {
         cache.removeAll()
         embeddingState =
             MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
-            ? .downloaded : .notDownloaded
+            ? .lowMemory : .notDownloaded
     }
 
     private func loadEmbedderIfPossible() async {

@@ -223,6 +223,40 @@ struct MemoryFTSTests {
         #expect(MemoryFTS.matchQuery(for: "a").isEmpty)
     }
 
+    @Test func stopwordsAreDroppedAndShortTokensHaveNoPrefix() {
+        #expect(MemoryFTS.matchQuery(for: "как дела").isEmpty)
+
+        let query = MemoryFTS.matchQuery(for: "на собаку юг")
+        #expect(!query.contains("\"на\""))
+        #expect(query.contains("\"собаку\"*"))
+        #expect(query.contains("\"юг\""))
+        #expect(!query.contains("\"юг\"*"))
+        #expect(MemoryFTS.matchQuery(for: "собаки породы") == "\"собаки\"* OR \"породы\"*")
+    }
+
+    @Test func strictPassRequiresAllRareWords() {
+        let passes = MemoryFTS.matchQueries(for: "проект квантизация lamomlx")
+        #expect(
+            passes.strict
+                == "\"квантизация\"* AND \"lamomlx\"* AND \"проект\"*")
+        #expect(passes.relaxed.contains(" OR "))
+        #expect(passes.relaxed != passes.strict)
+        #expect(MemoryFTS.matchQueries(for: "собаки породы").strict.contains(" AND "))
+    }
+
+    @Test func strictPassRanksTheTwoRareWordsDocumentFirst() async throws {
+        let store = try MemoryStore.inMemory()
+        let both = MemoryItem(
+            kind: .semantic, text: "Проект LamoMLX использует квантизацию")
+        let one = MemoryItem(kind: .semantic, text: "Проект использует таблицы")
+        try await store.insert(both, sources: [])
+        try await store.insert(one, sources: [])
+
+        let hits = try await store.searchFTS("проект квантизация lamomlx")
+        #expect(hits.first?.memory.id == both.id)
+        #expect(hits.contains { $0.memory.id == one.id })
+    }
+
     @Test func listSearchWithoutValidTokensReturnsNoRows() async throws {
         let store = try MemoryStore.inMemory()
         try await store.insert(

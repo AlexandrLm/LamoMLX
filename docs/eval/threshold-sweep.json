@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-29T16:06:31Z",
+  "failures": [],
+  "gitCommit": "unknown",
+  "metrics": {
+    "selected_threshold": 0.6,
+    "t0.3.false_positive_rate_on_no_answer": 0.75,
+    "t0.3.mrr": 0.7356321839080461,
+    "t0.3.precision@5": 0.35365853658536583,
+    "t0.3.recall@5": 0.9655172413793104,
+    "t0.4.false_positive_rate_on_no_answer": 0.5,
+    "t0.4.mrr": 0.7528735632183909,
+    "t0.4.precision@5": 0.47540983606557374,
+    "t0.4.recall@5": 0.9655172413793104,
+    "t0.5.false_positive_rate_on_no_answer": 0.5,
+    "t0.5.mrr": 0.7528735632183909,
+    "t0.5.precision@5": 0.47540983606557374,
+    "t0.5.recall@5": 0.9655172413793104,
+    "t0.6.false_positive_rate_on_no_answer": 0,
+    "t0.6.mrr": 0.6551724137931034,
+    "t0.6.precision@5": 0.7419354838709677,
+    "t0.6.recall@5": 0.7586206896551724,
+    "t0.7.false_positive_rate_on_no_answer": 0,
+    "t0.7.mrr": 0.603448275862069,
+    "t0.7.precision@5": 0.8571428571428571,
+    "t0.7.recall@5": 0.6206896551724138
+  },
+  "suite": "threshold-sweep"
+}

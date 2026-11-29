@@ -29,8 +29,8 @@ extension MemoryController {
         }
     }
 
-    /// Deleting a chat removes its derived dialogue index. Facts are separate
-    /// and are removed only with their own sources.
+    /// Removes the derived dialogue index. The chat deletion flow also
+    /// removes its sources and deletes facts that have no remaining sources.
     func removeConversationChunks(conversationID: UUID) async {
         guard let store else { return }
         await cancelActiveExtraction(for: conversationID)

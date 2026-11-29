@@ -7242,6 +7242,106 @@
           }
         }
       }
+    },
+    "Инструмент отключён: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool is disabled: %@."
+          }
+        }
+      }
+    },
+    "Поиск: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search: %@"
+          }
+        }
+      }
+    },
+    "гибридный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hybrid"
+          }
+        }
+      }
+    },
+    "мало памяти" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "low memory"
+          }
+        }
+      }
+    },
+    "модель не скачана" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "model not downloaded"
+          }
+        }
+      }
+    },
+    "недоступен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unavailable"
+          }
+        }
+      }
+    },
+    "отключён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "disabled"
+          }
+        }
+      }
+    },
+    "ошибка загрузки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loading failed"
+          }
+        }
+      }
+    },
+    "по ключевым словам" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keyword only"
+          }
+        }
+      }
+    },
+    "по ключевым словам (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keyword only (%@)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -76,7 +76,20 @@ struct MemoryVectorFreshnessTests {
         #expect(try await store.staleVectorCount(space: space) == 0)
     }
 
-    @Test func migrationAddsContentHashColumnsAndFinishesAtVersionFive() async throws {
+    @Test func databaseFileIsExcludedFromBackup() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(
+                "LamoMLXMemoryBackupTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try MemoryStore(directory: directory)
+
+        let fileURL = await store.database.fileURL
+        let values = try fileURL.resourceValues(
+            forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == true)
+    }
+
+    @Test func migrationAddsContentHashColumnsAndFinishesAtVersionTen() async throws {
         let store = try MemoryStore.inMemory()
         for table in [
             "memories", "conversation_chunks", "memory_embeddings", "chunk_embeddings",
@@ -89,7 +102,7 @@ struct MemoryVectorFreshnessTests {
         let version = try await store.database.queue.read { db in
             try Int.fetchOne(db, sql: "PRAGMA user_version")
         }
-        #expect(version == 5)
+        #expect(version == 10)
     }
 }
 

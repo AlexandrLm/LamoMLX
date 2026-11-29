@@ -40,6 +40,7 @@ extension MemoryController {
         return MemoryHealth(
             storeAvailable: true,
             embeddingMode: mode,
+            keywordReason: mode == .keywordOnly ? .from(embeddingState) : nil,
             staleVectors: stale,
             pendingJobs: current.pendingJobs,
             failedJobs: current.failedJobs,
@@ -91,7 +92,9 @@ extension MemoryController {
 
     func delete(id: UUID) async {
         guard let store else { return }
-        _ = try? await store.delete(id: id)
+        // Deleting by hand is a deliberate signal. Remember the text so a
+        // later extraction of the same chat cannot recreate the fact.
+        _ = try? await store.delete(id: id, rememberDeletion: true)
         await refreshStats()
     }
 
@@ -123,6 +126,7 @@ import Foundation
 nonisolated struct MemoryHealth: Equatable, Sendable {
     var storeAvailable: Bool
     var embeddingMode: MemoryEmbeddingMode
+    var keywordReason: MemoryKeywordReason? = nil
     var staleVectors: Int
     var pendingJobs: Int
     var failedJobs: Int

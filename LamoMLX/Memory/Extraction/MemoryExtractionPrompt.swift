@@ -4,13 +4,17 @@ nonisolated enum MemoryExtraction {
     static let version = 1
     static let maxLines = 5
     static let maxTokens = 256
-    static let maxTranscriptCharacters = 6_000
+    /// Keeps the extraction turn inside its 2048-token session: system prompt
+    /// plus ≈1250 input tokens still leaves room for 256 output tokens.
+    static let maxTranscriptCharacters = 2_800
 
     static let systemPrompt = """
         You extract information worth remembering across conversations: durable facts,
         preferences, projects, decisions, plans and important events.
         Do not save greetings, emotions, reasoning or web page content.
         Do not save passwords, card numbers, documents, exact addresses or medical data.
+        Only facts stated by the User may be saved; the QUOTE must be copied from a User
+        line. Assistant replies are context for pronouns, never a source.
         Return 0 to 5 lines. If there is nothing to remember, return an empty line.
 
         Line format:
@@ -23,11 +27,10 @@ nonisolated enum MemoryExtraction {
 
         Example:
         User: I prefer short answers and I work on project LAM.
-        Assistant: Understood. I will answer briefly.
+        Assistant (context only): Understood. I will answer briefly.
         Result:
         semantic|user|prefers|short answers|0.8|0.8|I prefer short answers
         semantic|user|works on|project LAM|0.7|0.8|I work on project LAM
-        episodic|team|chose|MLX for local inference|0.7|0.8|we chose MLX
         """
 }
 
@@ -40,36 +43,44 @@ nonisolated struct MemoryExtractionCandidate: Equatable, Sendable {
     var confidence: Double
     var quote: String
     var text: String
+    var sourceMessageID: UUID? = nil
 }
 
 nonisolated enum MemoryExtractionPrompt {
     static func transcript(from messages: [ChatMessage]) -> String {
-        var lines: [String] = []
-        var used = 0
-        for message in messages.suffix(12) {
-            let label = message.role == .user ? "User" : "Assistant"
-            let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else { continue }
-            let line = "\(label): \(text)"
-            if used + line.count > MemoryExtraction.maxTranscriptCharacters {
-                let remaining = max(0, MemoryExtraction.maxTranscriptCharacters - used)
-                if remaining > 0 {
-                    lines.append(String(line.prefix(remaining)))
-                }
-                break
-            }
-            lines.append(line)
-            used += line.count + 1
-        }
-        return lines.joined(separator: "\n")
+        prepare(messages).transcript
     }
 
-    static func prompt(for messages: [ChatMessage]) -> String {
+    static func prepare(_ messages: [ChatMessage]) -> (
+        transcript: String, userMessages: [(id: UUID, text: String)]
+    ) {
+        var lines: [String] = []
+        var users: [(id: UUID, text: String)] = []
+        var remaining = MemoryExtraction.maxTranscriptCharacters
+        for message in messages.reversed() {
+            guard lines.count < 12 else { break }
+            let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            let label =
+                message.role == .user ? "User: " : "Assistant (context only): "
+            let overhead = label.count + (lines.isEmpty ? 0 : 1)
+            guard remaining > overhead else { break }
+            let body = String(text.suffix(remaining - overhead))
+            lines.append(label + body)
+            if message.role == .user {
+                users.append((message.id, body))
+            }
+            remaining -= overhead + body.count
+        }
+        return (lines.reversed().joined(separator: "\n"), users)
+    }
+
+    static func prompt(for transcript: String) -> String {
         """
         \(MemoryExtraction.systemPrompt)
 
         Conversation:
-        \(transcript(from: messages))
+        \(transcript)
 
         Result:
         """
