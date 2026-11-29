@@ -97,22 +97,29 @@ nonisolated enum MemoryEmbeddingRecipe {
 /// Serializable vector layout: Float32 little-endian, `dim * 4` bytes.
 nonisolated enum MemoryVectorCodec {
     static func encode(_ vector: [Float]) -> Data {
-        var data = Data(capacity: vector.count * 4)
-        for value in vector {
-            var bits = value.bitPattern.littleEndian
-            withUnsafeBytes(of: &bits) { data.append(contentsOf: $0) }
-        }
-        return data
+        #if _endian(little)
+            return vector.withUnsafeBytes { Data($0) }
+        #else
+            let words = vector.map { $0.bitPattern.littleEndian }
+            return words.withUnsafeBytes { Data($0) }
+        #endif
     }
 
     static func decode(_ data: Data, dim: Int) -> [Float]? {
-        guard dim > 0, data.count == dim * 4 else { return nil }
-        return data.withUnsafeBytes { raw -> [Float] in
-            (0..<dim).map { index in
-                let bits = raw.loadUnaligned(fromByteOffset: index * 4, as: UInt32.self)
-                return Float(bitPattern: UInt32(littleEndian: bits))
+        guard dim > 0, data.count.isMultiple(of: 4), data.count / 4 == dim else { return nil }
+        #if _endian(little)
+            return Array(unsafeUninitializedCapacity: dim) { buffer, initializedCount in
+                // A byte copy also works for BLOBs with unaligned storage.
+                initializedCount = data.copyBytes(to: buffer) / 4
             }
-        }
+        #else
+            return data.withUnsafeBytes { raw -> [Float] in
+                (0..<dim).map { index in
+                    let bits = raw.loadUnaligned(fromByteOffset: index * 4, as: UInt32.self)
+                    return Float(bitPattern: UInt32(littleEndian: bits))
+                }
+            }
+        #endif
     }
 
     static func normalized(_ vector: [Float]) -> [Float]? {

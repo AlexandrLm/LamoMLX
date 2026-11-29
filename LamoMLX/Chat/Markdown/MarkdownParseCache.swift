@@ -10,7 +10,6 @@ final class MarkdownParseCache {
     private struct Line {
         let raw: String
         let trimmed: String
-        let end: String.Index
     }
 
     private var source = ""
@@ -27,26 +26,23 @@ final class MarkdownParseCache {
             let stableStart = newSource.index(
                 newSource.startIndex, offsetBy: stableEndOffset)
             let newEnd = Self.stableEnd(in: newSource, from: stableStart)
-            let newOffset = newSource.distance(from: newSource.startIndex, to: newEnd)
 
             // Drop the previous live tail; stable content never changes.
             blocks.removeLast(tailCount)
             tailCount = 0
 
-            if newOffset > stableEndOffset {
+            if newEnd > stableStart {
                 blocks.append(
                     contentsOf: MarkdownParser.parse(
                         String(newSource[stableStart..<newEnd]),
                         startingAt: blocks.count
                     )
                 )
-                stableEndOffset = newOffset
+                stableEndOffset += newSource.distance(from: stableStart, to: newEnd)
             }
 
-            let tailStart = newSource.index(
-                newSource.startIndex, offsetBy: stableEndOffset)
             let tail = MarkdownParser.parse(
-                String(newSource[tailStart...]), startingAt: blocks.count)
+                String(newSource[newEnd...]), startingAt: blocks.count)
             blocks.append(contentsOf: tail)
             tailCount = tail.count
         } else {
@@ -78,29 +74,19 @@ final class MarkdownParseCache {
     /// true for a trailing blank line while the model is still writing list
     /// items, which is why an open list keeps everything after it in the tail.
     private static func stableEnd(in text: String, from start: String.Index) -> String.Index {
-        var lines: [Line] = []
         var cursor = start
-
-        while cursor < text.endIndex {
-            let newline = text[cursor...].firstIndex(of: "\n")
-            let end = newline ?? text.endIndex
-            let raw = String(text[cursor..<end])
-            lines.append(
-                Line(
-                    raw: raw,
-                    trimmed: raw.trimmingCharacters(in: .whitespaces),
-                    end: end
-                )
-            )
-            cursor = end == text.endIndex ? text.endIndex : text.index(after: end)
-        }
-
         var candidate = start
         var openFence: String?
         var previous: Line?
         var pendingBlank: String.Index?
 
-        for line in lines {
+        while cursor < text.endIndex {
+            let newline = text[cursor...].firstIndex(of: "\n")
+            let end = newline ?? text.endIndex
+            let raw = String(text[cursor..<end])
+            let line = Line(raw: raw, trimmed: raw.trimmingCharacters(in: .whitespaces))
+            cursor = end == text.endIndex ? text.endIndex : text.index(after: end)
+
             if let fence = openFence {
                 // Only the same marker, at least as long, closes the block.
                 if MarkdownParser.isFenceClosing(line.trimmed, fence: fence) {
@@ -117,9 +103,7 @@ final class MarkdownParseCache {
             }
 
             if line.trimmed.isEmpty {
-                pendingBlank = line.end == text.endIndex
-                    ? line.end
-                    : text.index(after: line.end)
+                pendingBlank = cursor
                 continue
             }
 

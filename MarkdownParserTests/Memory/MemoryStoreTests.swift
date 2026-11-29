@@ -336,6 +336,22 @@ struct MemoryEmbeddingSpaceTests {
         #expect(MemoryVectorCodec.normalized([.nan, 0]) == nil)
         #expect(MemoryVectorCodec.normalized([0, 0]) == nil)
     }
+
+    @Test func vectorCodecPreservesLittleEndianLayout() {
+        let bytes = Data([
+            0x00, 0x00, 0x80, 0x3f,
+            0x00, 0x00, 0x00, 0x80,
+            0x45, 0x23, 0xc1, 0x7f,
+        ])
+        let bits: [UInt32] = [0x3f800000, 0x80000000, 0x7fc12345]
+        let vector = bits.map(Float.init(bitPattern:))
+        #expect(MemoryVectorCodec.encode(vector) == bytes)
+
+        let slice = (Data([0xff]) + bytes).dropFirst()
+        #expect(MemoryVectorCodec.decode(slice, dim: bits.count)?.map(\.bitPattern) == bits)
+        #expect(MemoryVectorCodec.decode(slice.dropLast(), dim: bits.count) == nil)
+        #expect(MemoryVectorCodec.decode(bytes, dim: Int.max) == nil)
+    }
 }
 
 struct MemoryJobTests {

@@ -20,9 +20,13 @@ enum MarkdownParser {
     /// numbering started by `firstID`. The incremental renderer parses stable
     /// paragraphs and the live tail separately, so IDs must stay unique.
     static func parse(_ source: String, startingAt firstID: Int) -> [MarkdownBlock] {
-        let normalized = source
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
+        let normalized = if source.utf8.contains(0x0D) {
+            source
+                .replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+        } else {
+            source
+        }
         let lines = normalized.components(separatedBy: "\n")
 
         var blocks: [MarkdownBlock] = []
@@ -95,7 +99,9 @@ enum MarkdownParser {
                 continue
             }
 
-            if let parsed = MarkdownTableParser.parse(lines, startingAt: index) {
+            if let parsed = MarkdownTableParser.parse(
+                lines, startingAt: index, trimmedHeader: trimmed)
+            {
                 flushParagraph()
                 add(.table(parsed.table))
                 index = parsed.nextIndex

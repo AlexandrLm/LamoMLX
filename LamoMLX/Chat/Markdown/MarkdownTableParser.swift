@@ -11,16 +11,19 @@ enum MarkdownTableParser {
         let nextIndex: Int
     }
 
-    static func parse(_ lines: [String], startingAt index: Int) -> Parsed? {
-        guard index + 1 < lines.count else { return nil }
-
-        let headerLine = trimmed(lines[index])
-        guard containsUnescapedPipe(headerLine) else { return nil }
+    static func parse(
+        _ lines: [String], startingAt index: Int, trimmedHeader: String
+    ) -> Parsed? {
+        // Most prose has no pipe byte at all. Only table candidates need
+        // the character scan that checks for escaping.
+        guard index + 1 < lines.count, trimmedHeader.utf8.contains(0x7C),
+            containsUnescapedPipe(trimmedHeader)
+        else { return nil }
 
         let delimiterLine = trimmed(lines[index + 1])
         guard let parsedAlignments = alignments(delimiterLine) else { return nil }
 
-        let header = cells(headerLine)
+        let header = cells(trimmedHeader)
         guard !header.isEmpty, header.contains(where: { !$0.isEmpty }) else {
             return nil
         }

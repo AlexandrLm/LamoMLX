@@ -35,10 +35,17 @@ extension MarkdownParser {
     }
 
     static func isThematicBreak(_ line: String) -> Bool {
-        let compact = line.filter { $0 != " " && $0 != "\t" }
-        guard compact.count >= 3, let marker = compact.first else { return false }
-        guard marker == "-" || marker == "*" || marker == "_" else { return false }
-        return compact.allSatisfy { $0 == marker }
+        let content = line.drop(while: { $0 == " " || $0 == "\t" })
+        guard let marker = content.first,
+            marker == "-" || marker == "*" || marker == "_"
+        else { return false }
+
+        var count = 0
+        for character in content where character != " " && character != "\t" {
+            guard character == marker else { return false }
+            count += 1
+        }
+        return count >= 3
     }
 }
 
