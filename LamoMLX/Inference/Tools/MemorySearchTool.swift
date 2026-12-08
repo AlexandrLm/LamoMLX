@@ -159,20 +159,8 @@ nonisolated enum MemorySearchTool {
     /// Template tokens must never reach the model as control sequences, even
     /// when a stored conversation quoted an injection attempt.
     private static func neutralized(_ text: String) -> String {
-        var value = text
-        if let tokenPattern {
-            value = tokenPattern.stringByReplacingMatches(
-                in: value, range: NSRange(value.startIndex..., in: value),
-                withTemplate: "‹$1›")
-        }
-        return value
-            .replacingOccurrences(of: "<start_of_turn>", with: "‹start_of_turn›")
-            .replacingOccurrences(of: "<end_of_turn>", with: "‹end_of_turn›")
-            .replacingOccurrences(of: "<|", with: "‹")
+        ToolDataBoundary.neutralizeTemplateTokens(text)
     }
-
-    private static let tokenPattern = try? NSRegularExpression(
-        pattern: #"<\|([^|>\n]{1,40})\|>"#)
 
     static func detail(for call: ToolCall) -> String {
         let query = ToolSupport.stringArgument(for: call, key: "query")

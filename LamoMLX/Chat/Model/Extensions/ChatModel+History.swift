@@ -20,15 +20,7 @@ extension ChatModel {
         // A prompt queued for a checkpoint that never loaded must survive the
         // reset: put it and its attachments back into the composer instead of
         // silently dropping what the user typed.
-        if let queuedPrompt = pendingPrompt {
-            draft = Self.mergeDraft(draft, with: queuedPrompt)
-            pendingAttachments.append(
-                contentsOf: pendingPromptAttachments.filter {
-                    variant.supportsImages || $0.kind == .text
-                })
-        }
-        pendingPrompt = nil
-        pendingPromptAttachments = []
+        restorePendingPromptToDraft(supportsImages: variant.supportsImages)
         dismissAttachmentNotice()
 
         currentConversationID = nil

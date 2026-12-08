@@ -352,6 +352,31 @@ struct MemoryEmbeddingSpaceTests {
         #expect(MemoryVectorCodec.decode(slice.dropLast(), dim: bits.count) == nil)
         #expect(MemoryVectorCodec.decode(bytes, dim: Int.max) == nil)
     }
+
+    @Test func activeChunkEmbeddingsFollowsNewestOrder() async throws {
+        let store = try MemoryStore.inMemory()
+        let space = try await store.beginSpace(
+            provider: .embeddingGemma, modelID: "test", dim: 2)
+        let conversationID = UUID()
+        let oldest = ConversationChunk(
+            conversationID: conversationID, messageIDs: ["index-0"],
+            text: "User: Первый", createdAt: Date(timeIntervalSince1970: 10))
+        let middle = ConversationChunk(
+            conversationID: conversationID, messageIDs: ["index-2"],
+            text: "User: Второй", createdAt: Date(timeIntervalSince1970: 20))
+        let newest = ConversationChunk(
+            conversationID: conversationID, messageIDs: ["index-4"],
+            text: "User: Третий", createdAt: Date(timeIntervalSince1970: 30))
+
+        for chunk in [oldest, middle, newest] {
+            try await store.insertChunk(chunk)
+            try await store.storeChunkEmbedding(
+                chunkID: chunk.id, space: space, vector: vector([1, 0]))
+        }
+
+        let capped = try await store.activeChunkEmbeddings(space: space, limit: 2)
+        #expect(Set(capped.keys) == Set([middle.id, newest.id]))
+    }
 }
 
 struct MemoryJobTests {

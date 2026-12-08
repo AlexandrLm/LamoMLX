@@ -64,6 +64,8 @@ struct MemoryFTSV2Tests {
 
         #expect(try await store.searchFTS("собаки", useFTS2: false).isEmpty)
         #expect(try await store.searchFTS("собаки", useFTS2: true).map(\.memory.id) == [fact.id])
+        #expect(try await store.memories(search: "собаки", useFTS2: false).isEmpty)
+        #expect(try await store.memories(search: "собаки", useFTS2: true).map(\.id) == [fact.id])
     }
 
     @Test func rebuildingTheDraftIndexRestoresLegacyRowsWithoutDuplicates() async throws {

@@ -75,6 +75,17 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
     }
 }
 
+nonisolated struct TextOnlyChatMessage: Decodable, Sendable {
+    let id: UUID?
+    let role: String
+    let text: String
+}
+
+private nonisolated struct TextOnlyConversation: Decodable {
+    let id: UUID
+    let messages: [TextOnlyChatMessage]
+}
+
 /// JSON-backed history of all conversations. Older builds kept a single
 /// `conversation.json`; that file is imported once and removed.
 nonisolated struct ChatHistoryStore: Sendable {
@@ -129,6 +140,20 @@ nonisolated struct ChatHistoryStore: Sendable {
             quarantineCorruptFile()
             return recoverBackup()
         }
+    }
+
+    /// Reads only message IDs, roles and text for one conversation without
+    /// allocating attachment or base64 image buffers across the whole archive.
+    func loadTextMessages(conversationID: UUID) -> [TextOnlyChatMessage]? {
+        Self.ioLock.lock()
+        defer { Self.ioLock.unlock() }
+
+        let targetURL =
+            FileManager.default.fileExists(atPath: fileURL.path) ? fileURL : backupURL
+        guard let data = try? Data(contentsOf: targetURL),
+            let stored = try? JSONDecoder().decode([TextOnlyConversation].self, from: data)
+        else { return nil }
+        return stored.first(where: { $0.id == conversationID })?.messages
     }
 
     /// Restores the `.bak` file written before the last save. A crash during a

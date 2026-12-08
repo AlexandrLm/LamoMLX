@@ -26,11 +26,11 @@ extension MemoryController {
         conversationID: UUID,
         messageIDs: [UUID]
     ) -> [ChatMessage]? {
-        guard let stored = store.load().first(where: { $0.id == conversationID })
+        guard let messages = store.loadTextMessages(conversationID: conversationID)
         else { return nil }
 
-        var byID: [UUID: StoredChatMessage] = [:]
-        for message in stored.messages {
+        var byID: [UUID: TextOnlyChatMessage] = [:]
+        for message in messages {
             if let id = message.id { byID[id] = message }
         }
         var selected = messageIDs.compactMap { byID[$0] }.filter {
@@ -39,7 +39,7 @@ extension MemoryController {
         if selected.isEmpty {
             // Mirror the scheduler: blank placeholders would otherwise take
             // slots from real turns.
-            let relevant = stored.messages.filter {
+            let relevant = messages.filter {
                 !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }
             selected = Array(relevant.suffix(6))
@@ -175,7 +175,8 @@ extension MemoryController {
             guard isCurrent(generation) else { return }
 
             let write = try? await store.saveExtracted(
-                item, source: source, decision: decision, tombstoneKey: tombstoneKey)
+                item, source: source, decision: decision,
+                tombstoneKey: tombstoneKey, refreshCounts: false)
             if write == .tombstoned {
                 tombstonedCandidates += 1
             }

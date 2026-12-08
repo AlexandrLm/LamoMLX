@@ -46,7 +46,8 @@ actor MemoryStore {
     /// consolidation decision may have been made before the user deleted a fact.
     func saveExtracted(
         _ item: MemoryItem, source: MemorySource,
-        decision: MemoryDeduplicationDecision, tombstoneKey: String
+        decision: MemoryDeduplicationDecision, tombstoneKey: String,
+        refreshCounts: Bool = true
     ) throws -> MemoryExtractionWrite {
         let hash = MemoryContentHash.hash(item.text)
         return try database.queue.write { db in
@@ -65,7 +66,9 @@ actor MemoryStore {
             }
             try Self.insertSource(db, source)
             try MemoryFTSMirror.replaceFact(db, item: item)
-            try Self.refreshSpaceCounts(db)
+            if refreshCounts {
+                try Self.refreshSpaceCounts(db)
+            }
             return .stored
         }
     }
@@ -232,6 +235,7 @@ actor MemoryStore {
             // The user asked for a clean slate; forgotten facts may be
             // extracted again.
             try db.execute(sql: "DELETE FROM tombstone")
+            try db.execute(sql: "DELETE FROM metrics_daily")
         }
         database.vacuum()
     }
@@ -300,6 +304,34 @@ actor MemoryStore {
         }
     }
 
+    func activeMemories(ids: [UUID], now: Date = Date()) throws -> [MemoryItem] {
+        guard !ids.isEmpty else { return [] }
+        let cutoff = now.timeIntervalSince1970
+        return try database.queue.read { db in
+            var items: [MemoryItem] = []
+            items.reserveCapacity(ids.count)
+            for start in stride(from: 0, to: ids.count, by: 500) {
+                let end = min(start + 500, ids.count)
+                let batch = ids[start..<end].map(\.uuidString)
+                let placeholders = Array(repeating: "?", count: batch.count)
+                    .joined(separator: ",")
+                var arguments: [any DatabaseValueConvertible?] = [cutoff]
+                arguments.append(contentsOf: batch)
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT * FROM memories
+                        WHERE status = 'active'
+                          AND (expires_at IS NULL OR expires_at > ?)
+                          AND id IN (\(placeholders))
+                        """,
+                    arguments: StatementArguments(arguments))
+                items.append(contentsOf: try rows.map(MemoryRow.memory))
+            }
+            return items
+        }
+    }
+
     func activeMemories(limit: Int = 5_000, now: Date = Date()) throws -> [MemoryItem] {
         try database.queue.read { db in
             let rows = try Row.fetchAll(
@@ -324,9 +356,11 @@ actor MemoryStore {
         needsReview: Bool? = nil,
         pinned: Bool? = nil,
         limit: Int = 500,
-        offset: Int = 0
+        offset: Int = 0,
+        useFTS2: Bool? = nil
     ) throws -> [MemoryItem] {
-        try database.queue.read { db in
+        let useV2 = useFTS2 ?? MemoryFeatureFlags.current.ftsV2Read
+        return try database.queue.read { db in
             var whereClauses: [String] = []
             var arguments: [any DatabaseValueConvertible?] = []
             var join = ""
@@ -339,8 +373,9 @@ actor MemoryStore {
             if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let match = MemoryFTS.matchQuery(for: search)
                 guard !match.isEmpty else { return [] }
-                join = "JOIN memories_fts f ON f.memory_id = m.id"
-                whereClauses.append("memories_fts MATCH ?")
+                let table = useV2 ? "memories_fts2" : "memories_fts"
+                join = "JOIN \(table) f ON f.memory_id = m.id"
+                whereClauses.append("\(table) MATCH ?")
                 arguments.append(match)
             }
             if let kind {

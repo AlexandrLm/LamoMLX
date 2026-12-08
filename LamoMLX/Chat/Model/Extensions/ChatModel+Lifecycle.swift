@@ -37,6 +37,7 @@ extension ChatModel {
     func releaseModel() async {
         guard isReady, !isGenerating, !isBusy else { return }
         await engine.unload()
+        memory.recoverFromLowMemoryIfPossible()
         offersDownloadResume = false
         phase = .idle
     }
@@ -44,15 +45,7 @@ extension ChatModel {
     func applyVariant(_ newVariant: ModelVariant) {
         // Switching from a failed first load should not leave a prompt queued
         // for the old checkpoint. Put it back into the composer instead.
-        if let pendingPrompt {
-            draft = Self.mergeDraft(draft, with: pendingPrompt)
-            pendingAttachments.append(
-                contentsOf: pendingPromptAttachments.filter {
-                    newVariant.supportsImages || $0.kind == .text
-                })
-        }
-        pendingPrompt = nil
-        pendingPromptAttachments = []
+        restorePendingPromptToDraft(supportsImages: newVariant.supportsImages)
         isPreparingModel = false
         if !newVariant.supportsImages {
             // A text checkpoint cannot see photos or PDF pages; keep the
@@ -63,6 +56,33 @@ extension ChatModel {
 
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
+    }
+
+    func restorePendingPromptToDraft(supportsImages: Bool) {
+        if let pendingPrompt {
+            draft = Self.mergeDraft(draft, with: pendingPrompt)
+            pendingAttachments.append(
+                contentsOf: pendingPromptAttachments.filter {
+                    supportsImages || $0.kind == .text
+                })
+        }
+        pendingPrompt = nil
+        pendingPromptAttachments = []
+    }
+
+    /// Cancels an in-flight download/load and returns any queued first prompt
+    /// to the composer instead of stranding the user on the download screen.
+    func cancelModelLoad() {
+        loadTask?.cancel()
+        loadTask = nil
+        isPreparingModel = false
+        restorePendingPromptToDraft(supportsImages: variant.supportsImages)
+        switch phase {
+        case .downloading, .loading:
+            phase = .idle
+        default:
+            break
+        }
     }
 
     static func storedVariant() -> ModelVariant {
@@ -131,12 +151,23 @@ extension ChatModel {
                         }
                     }
                 )
+                if Task.isCancelled {
+                    await engine.unload()
+                    phase = .idle
+                    return
+                }
                 phase = .ready
                 sessionDirty = false
                 applySettingsIfNeeded()
                 memory.handleEngineReady()
+            } catch is CancellationError {
+                phase = .idle
             } catch {
-                phase = .failed(error.localizedDescription)
+                if Task.isCancelled {
+                    phase = .idle
+                } else {
+                    phase = .failed(error.localizedDescription)
+                }
             }
         #endif
     }
@@ -147,7 +178,10 @@ extension ChatModel {
         if pendingPrompt != nil {
             isPreparingModel = true
         }
-        Task { await loadAndSendPending() }
+        loadTask?.cancel()
+        loadTask = Task { [weak self] in
+            await self?.loadAndSendPending()
+        }
     }
 
     /// Rebuilds the session context from visible text only. Recorded reasoning
@@ -180,12 +214,14 @@ extension ChatModel {
 
     func updateDownloadProgress(_ fraction: Double) {
         switch phase {
-        case .downloading:
+        case .downloading(let current):
             if fraction >= 1 {
                 downloadCompleted = true
                 phase = .loading
             } else {
-                phase = .downloading(fraction)
+                let clamped = min(max(fraction, 0), 0.99)
+                guard clamped - current >= 0.01 else { return }
+                phase = .downloading(clamped)
             }
         default:
             break

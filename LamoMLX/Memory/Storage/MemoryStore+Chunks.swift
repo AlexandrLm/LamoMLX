@@ -192,13 +192,21 @@ extension MemoryStore {
 
     func chunks(ids: [UUID]) throws -> [ConversationChunk] {
         guard !ids.isEmpty else { return [] }
-        let placeholders = Array(repeating: "?", count: ids.count).joined(separator: ",")
         return try database.queue.read { db in
-            let rows = try Row.fetchAll(
-                db,
-                sql: "SELECT * FROM conversation_chunks WHERE id IN (\(placeholders))",
-                arguments: StatementArguments(ids.map(\.uuidString)))
-            return try rows.map(MemoryRow.chunk)
+            var chunks: [ConversationChunk] = []
+            chunks.reserveCapacity(ids.count)
+            for start in stride(from: 0, to: ids.count, by: 500) {
+                let end = min(start + 500, ids.count)
+                let batch = ids[start..<end].map(\.uuidString)
+                let placeholders = Array(repeating: "?", count: batch.count)
+                    .joined(separator: ",")
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: "SELECT * FROM conversation_chunks WHERE id IN (\(placeholders))",
+                    arguments: StatementArguments(batch))
+                chunks.append(contentsOf: try rows.map(MemoryRow.chunk))
+            }
+            return chunks
         }
     }
 
@@ -343,6 +351,7 @@ extension MemoryStore {
                     JOIN chunk_embeddings e ON e.chunk_id = c.id
                     WHERE e.provider = ? AND e.model_id = ? AND e.dim = ? AND e.version = ?
                       AND (e.content_hash = '' OR e.content_hash = c.content_hash)
+                    ORDER BY c.created_at DESC, c.seq DESC, c.id DESC
                     LIMIT ?
                     """,
                 arguments: [

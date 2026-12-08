@@ -85,7 +85,7 @@ extension MemoryController {
         // normal indexer rebuild only this missing memory.
         _ = try? await store.deleteEmbeddings(memoryID: updated.id)
         _ = try? await store.update(updated)
-        await indexer?.indexMemories(allowLoad: true)
+        await indexer?.indexMemories(allowLoad: false)
         await indexer?.indexNaturalLanguage(memoryIDs: [updated.id])
         await refreshStats()
     }

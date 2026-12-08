@@ -1,6 +1,10 @@
 import Foundation
 import HuggingFace
 
+#if os(iOS)
+    import os
+#endif
+
 extension MemoryController {
     // MARK: - Lifecycle
 
@@ -30,7 +34,23 @@ extension MemoryController {
     }
 
     func handleSceneActive() {
+        recoverFromLowMemoryIfPossible()
         resumePendingJobs()
+    }
+
+    /// Clears a transient `.lowMemory` marker once memory headroom returns so
+    /// diagnostics reflect `.notLoaded` instead of sticking on low memory.
+    func recoverFromLowMemoryIfPossible() {
+        guard embeddingState == .lowMemory else { return }
+        #if os(iOS)
+            let available = os_proc_available_memory()
+            if available > 0, available < 1_100_000_000 {
+                return
+            }
+        #endif
+        embeddingState =
+            MemoryEmbeddingService.isDownloaded(modelID: settings.embeddingModelID)
+            ? .downloaded : .notDownloaded
     }
 
     /// Embedding weights are auxiliary: release them when the app leaves the

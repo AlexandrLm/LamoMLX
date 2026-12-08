@@ -93,15 +93,6 @@ struct ContentView: View {
                 }
             }
             .modelAlerts(model)
-
-            #if os(iOS)
-                .onReceive(
-                    NotificationCenter.default.publisher(
-                        for: UIApplication.didReceiveMemoryWarningNotification)
-                ) { _ in
-                    model.memory.handleMemoryPressure()
-                }
-            #endif
             .task {
                 #if DEBUG
                     if CommandLine.arguments.contains("--smoke-test") {
@@ -214,7 +205,9 @@ struct ContentView: View {
                     ModelDownloadView(
                         progress: progress,
                         approximateSize: model.variant.approximateSize
-                    )
+                    ) {
+                        model.cancelModelLoad()
+                    }
                     .transition(.opacity)
                 case .failed(let message):
                     ModelErrorView(

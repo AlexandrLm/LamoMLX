@@ -118,6 +118,9 @@ final class ChatModel {
     // Bookkeeping that no view reads: keeping it out of observation avoids
     // pointless invalidation work on every change.
     @ObservationIgnored var generationTask: Task<Void, Never>?
+    /// In-flight checkpoint download/load task so the user can cancel a large
+    /// download from `ModelDownloadView`.
+    @ObservationIgnored var loadTask: Task<Void, Never>?
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
     @ObservationIgnored var currentRunID: UUID?

@@ -172,6 +172,48 @@ struct ChatModelTests {
         #expect(engine.appliedHistory.map(\.text) == ["Что нового?", "Вот главные новости."])
     }
 
+    @Test func cancelModelLoadRestoresPendingPromptAndResetsPhase() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let model = ChatModel(
+            engine: FakeChatEngine(),
+            historyStore: ChatHistoryStore(directory: directory)
+        )
+        model.phase = .downloading(0.45)
+        model.pendingPrompt = "Отложенный вопрос"
+        model.isPreparingModel = true
+        model.loadTask = Task { try? await Task.sleep(for: .seconds(60)) }
+
+        model.cancelModelLoad()
+
+        #expect(model.phase == .idle)
+        #expect(model.pendingPrompt == nil)
+        #expect(model.draft == "Отложенный вопрос")
+        #expect(!model.isPreparingModel)
+    }
+
+    @Test func downloadProgressIsThrottledToOnePercentSteps() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let model = ChatModel(
+            engine: FakeChatEngine(),
+            historyStore: ChatHistoryStore(directory: directory)
+        )
+        model.phase = .downloading(0)
+
+        model.updateDownloadProgress(0.005)
+        #expect(model.phase == .downloading(0))
+
+        model.updateDownloadProgress(0.02)
+        #expect(model.phase == .downloading(0.02))
+
+        model.updateDownloadProgress(1.0)
+        #expect(model.phase == .loading)
+        #expect(model.downloadCompleted)
+    }
+
     private func makeDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXChatTests-\(UUID().uuidString)", isDirectory: true)

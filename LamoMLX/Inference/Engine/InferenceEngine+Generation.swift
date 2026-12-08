@@ -415,13 +415,15 @@ extension InferenceEngine {
     /// A separate `ChatSession` on the same container: extraction can never
     /// leak into the user's transcript or overwrite its KV cache.
     func complete(prompt: String, maxTokens: Int) async throws -> String {
-        // Keep `isCompleting` set while waiting for an earlier stream too, so a
-        // new user message can cancel this background work before it starts.
-        isCompleting = true
-        interruptedUtility = false
-        defer { isCompleting = false }
+        // Record this completion's ticket before waiting so an interactive turn
+        // arriving mid-wait preempts it without affecting later jobs.
+        utilityGeneration &+= 1
+        let ticket = utilityGeneration
+        activeUtilityCount += 1
+        defer { activeUtilityCount = max(0, activeUtilityCount - 1) }
+
         await waitUntilIdle()
-        guard !Task.isCancelled, !interruptedUtility else {
+        guard !Task.isCancelled, ticket > interruptedBeforeUtilityGeneration else {
             throw CancellationError()
         }
         guard let container else { throw InferenceError.notLoaded }
@@ -446,7 +448,7 @@ extension InferenceEngine {
 
         var output = ""
         for try await event in utility.streamDetails(to: prompt, images: []) {
-            if Task.isCancelled || interruptedUtility {
+            if Task.isCancelled || ticket <= interruptedBeforeUtilityGeneration {
                 throw CancellationError()
             }
             if case .chunk(let chunk) = event {
@@ -456,11 +458,11 @@ extension InferenceEngine {
         return output
     }
 
-    /// Called by the interactive path. It only marks a running utility job; the
-    /// completion loop checks the flag at the next chunk boundary.
+    /// Called by the interactive path. Marks every currently active or waiting
+    /// utility job for cancellation at its next await or chunk boundary.
     private func interruptUtilityCompletion() {
-        guard isCompleting else { return }
-        interruptedUtility = true
+        guard activeUtilityCount > 0 else { return }
+        interruptedBeforeUtilityGeneration = utilityGeneration
     }
 
     private func finishGeneration() {

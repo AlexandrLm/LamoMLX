@@ -37,7 +37,10 @@ extension ChatModel {
             pendingPromptAttachments = attachments
             pendingAttachments = []
             isPreparingModel = true
-            Task { await loadAndSendPending() }
+            loadTask?.cancel()
+            loadTask = Task { [weak self] in
+                await self?.loadAndSendPending()
+            }
 
         case .downloading, .loading:
             break
@@ -50,8 +53,9 @@ extension ChatModel {
     func loadAndSendPending() async {
         await load()
         isPreparingModel = false
+        loadTask = nil
 
-        guard isReady, let prompt = pendingPrompt else { return }
+        guard !Task.isCancelled, isReady, let prompt = pendingPrompt else { return }
         let attachments = pendingPromptAttachments
         pendingPrompt = nil
         pendingPromptAttachments = []

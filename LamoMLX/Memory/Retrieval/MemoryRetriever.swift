@@ -89,12 +89,27 @@ final class MemoryRetriever {
                 store: store,
                 primaryReady: primaryReady,
                 primaryModelID: primaryModelID)
-            if selection != nil {
-                for item in try await store.activeMemories(limit: 5_000, now: now) {
-                    factsByID[item.id] = item
+            if let selection {
+                let candidateCap = max(200, limit * 16)
+                let missingFactIDs = await Self.topSemanticIDs(
+                    queryVector: selection.queryVector,
+                    vectors: selection.factVectors,
+                    excluding: Set(factsByID.keys),
+                    limit: candidateCap)
+                if !missingFactIDs.isEmpty {
+                    for item in try await store.activeMemories(ids: missingFactIDs, now: now) {
+                        factsByID[item.id] = item
+                    }
                 }
-                for chunk in try await store.chunks(limit: 5_000) {
-                    chunksByID[chunk.id] = chunk
+                let missingChunkIDs = await Self.topSemanticIDs(
+                    queryVector: selection.queryVector,
+                    vectors: selection.chunkVectors,
+                    excluding: Set(chunksByID.keys),
+                    limit: candidateCap)
+                if !missingChunkIDs.isEmpty {
+                    for chunk in try await store.chunks(ids: missingChunkIDs) {
+                        chunksByID[chunk.id] = chunk
+                    }
                 }
             }
 
@@ -150,6 +165,34 @@ final class MemoryRetriever {
             createdAt: now)
         lastDiagnostics = diagnostics
         return MemorySearchResponse(results: [], diagnostics: diagnostics)
+    }
+
+    /// Picks the highest-cosine candidate IDs off the main actor so search only
+    /// decodes full text/JSON rows for top semantic candidates instead of 5,000.
+    nonisolated private static func topSemanticIDs(
+        queryVector: [Float],
+        vectors: [UUID: [Float]],
+        excluding existing: Set<UUID>,
+        limit: Int
+    ) async -> [UUID] {
+        guard limit > 0, !vectors.isEmpty else { return [] }
+        var scored: [(id: UUID, cosine: Float)] = []
+        scored.reserveCapacity(vectors.count)
+        for (id, vector) in vectors where !existing.contains(id) {
+            guard vector.count == queryVector.count else { continue }
+            let cosine = MemoryVectorCodec.cosine(queryVector, vector)
+            guard cosine.isFinite else { continue }
+            scored.append((id, cosine))
+        }
+        guard scored.count > limit else {
+            return scored.map(\.id)
+        }
+        scored.sort {
+            $0.cosine == $1.cosine
+                ? $0.id.uuidString < $1.id.uuidString
+                : $0.cosine > $1.cosine
+        }
+        return scored.prefix(limit).map(\.id)
     }
 
     /// Merges keyword and vector candidates into one ranked list.

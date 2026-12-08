@@ -2025,6 +2025,16 @@
         }
       }
     },
+    "Выбрать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use"
+          }
+        }
+      }
+    },
     "Выбрать все" : {
       "localizations" : {
         "en" : {
@@ -2141,6 +2151,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generation"
+          }
+        }
+      }
+    },
+    "гибридный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hybrid"
           }
         }
       }
@@ -2475,46 +2495,6 @@
         }
       }
     },
-    "Выбрать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use"
-          }
-        }
-      }
-    },
-    "Защищённое соединение" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Secure connection"
-          }
-        }
-      }
-    },
-    "Открепить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unpin"
-          }
-        }
-      }
-    },
-    "Соединение без шифрования" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unencrypted connection"
-          }
-        }
-      }
-    },
     "Закрепить" : {
       "localizations" : {
         "en" : {
@@ -2661,6 +2641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Run mini app"
+          }
+        }
+      }
+    },
+    "Защищённое соединение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure connection"
           }
         }
       }
@@ -2921,6 +2911,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tool"
+          }
+        }
+      }
+    },
+    "Инструмент отключён: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool is disabled: %@."
           }
         }
       }
@@ -3315,6 +3315,16 @@
         }
       }
     },
+    "мало памяти" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "low memory"
+          }
+        }
+      }
+    },
     "Математика" : {
       "localizations" : {
         "en" : {
@@ -3477,6 +3487,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "model not loaded"
+          }
+        }
+      }
+    },
+    "модель не скачана" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "model not downloaded"
           }
         }
       }
@@ -3803,6 +3823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not build a search query."
+          }
+        }
+      }
+    },
+    "недоступен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unavailable"
           }
         }
       }
@@ -4160,12 +4190,32 @@
         }
       }
     },
+    "отключён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "disabled"
+          }
+        }
+      }
+    },
     "Отключён" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disabled"
+          }
+        }
+      }
+    },
+    "Открепить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
           }
         }
       }
@@ -4430,6 +4480,16 @@
         }
       }
     },
+    "ошибка загрузки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loading failed"
+          }
+        }
+      }
+    },
     "Память" : {
       "localizations" : {
         "en" : {
@@ -4630,6 +4690,26 @@
         }
       }
     },
+    "по ключевым словам" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keyword only"
+          }
+        }
+      }
+    },
+    "по ключевым словам (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keyword only (%@)"
+          }
+        }
+      }
+    },
     "По умолчанию" : {
       "localizations" : {
         "en" : {
@@ -4806,6 +4886,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Web search, link reading, and weather. Without these tools, the app works completely offline."
+          }
+        }
+      }
+    },
+    "Поиск: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search: %@"
           }
         }
       }
@@ -5422,6 +5512,7 @@
       }
     },
     "Режим поиска: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6157,6 +6248,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Events"
+          }
+        }
+      }
+    },
+    "Соединение без шифрования" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unencrypted connection"
           }
         }
       }
@@ -7239,106 +7340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "Инструмент отключён: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tool is disabled: %@."
-          }
-        }
-      }
-    },
-    "Поиск: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search: %@"
-          }
-        }
-      }
-    },
-    "гибридный" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "hybrid"
-          }
-        }
-      }
-    },
-    "мало памяти" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "low memory"
-          }
-        }
-      }
-    },
-    "модель не скачана" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "model not downloaded"
-          }
-        }
-      }
-    },
-    "недоступен" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "unavailable"
-          }
-        }
-      }
-    },
-    "отключён" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "disabled"
-          }
-        }
-      }
-    },
-    "ошибка загрузки" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loading failed"
-          }
-        }
-      }
-    },
-    "по ключевым словам" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "keyword only"
-          }
-        }
-      }
-    },
-    "по ключевым словам (%@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "keyword only (%@)"
           }
         }
       }

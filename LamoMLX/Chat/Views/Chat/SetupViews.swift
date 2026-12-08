@@ -3,6 +3,7 @@ import SwiftUI
 struct ModelDownloadView: View {
     let progress: Double
     let approximateSize: String
+    var onCancel: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,6 +34,12 @@ struct ModelDownloadView: View {
                     .foregroundStyle(LAMColor.textTertiary)
             }
             .padding(.top, 22)
+
+            if let onCancel {
+                Button(String(localized: "Отмена"), action: onCancel)
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    .padding(.top, 24)
+            }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

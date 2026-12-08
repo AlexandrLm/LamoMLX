@@ -261,6 +261,9 @@ import Foundation
 /// it much harder for a hostile page to forge the closing marker and make the
 /// rest of its text look like instructions.
 nonisolated enum ToolDataBoundary {
+    private static let templateTokenPattern = try? NSRegularExpression(
+        pattern: #"<\|([^|>\n]{1,40})\|>"#)
+
     static func wrap(
         _ text: String,
         token: String = String(UUID().uuidString.prefix(8))
@@ -272,5 +275,21 @@ nonisolated enum ToolDataBoundary {
             \(text)
             [END EXTERNAL DATA #\(value)]
             """
+    }
+
+    /// Template control sequences must never reach the model verbatim from
+    /// untrusted data (saved conversations, OCR scans, or PDF text).
+    static func neutralizeTemplateTokens(_ text: String) -> String {
+        var value = text
+        if let templateTokenPattern {
+            value = templateTokenPattern.stringByReplacingMatches(
+                in: value,
+                range: NSRange(value.startIndex..., in: value),
+                withTemplate: "‹$1›")
+        }
+        return value
+            .replacingOccurrences(of: "<start_of_turn>", with: "‹start_of_turn›")
+            .replacingOccurrences(of: "<end_of_turn>", with: "‹end_of_turn›")
+            .replacingOccurrences(of: "<|", with: "‹")
     }
 }

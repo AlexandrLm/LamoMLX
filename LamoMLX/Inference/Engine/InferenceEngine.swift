@@ -17,11 +17,12 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// instead of sending a non-Sendable `ChatSession` off the actor.
     var sessionSettings: GenerationSettings?
     var isGenerating = false
-    /// A utility completion (memory extraction) currently owns the container.
-    /// An interactive stream uses this flag to preempt it instead of waiting
-    /// behind up to 256 background tokens.
-    var isCompleting = false
-    var interruptedUtility = false
+    /// Active utility completions (memory extraction) sharing the container.
+    /// An interactive stream bumps `interruptedBeforeUtilityGeneration` to
+    /// preempt them instead of waiting behind up to 256 background tokens.
+    var utilityGeneration: UInt64 = 0
+    var activeUtilityCount = 0
+    var interruptedBeforeUtilityGeneration: UInt64 = 0
     /// Benchmark sessions opt out of network tools and automatic link reading.
     var toolsEnabled = true
     var autoReadLinksEnabled = true

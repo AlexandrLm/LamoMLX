@@ -230,6 +230,51 @@ struct MemoryControllerTests {
         }
         #expect(controller.stats.chunks == 0)
     }
+
+    @Test func lowMemoryStateRecoversWhenSceneBecomesActive() throws {
+        let (controller, directory) = try makeController(
+            embeddingModelID: "test/no-gemma-checkpoint")
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        controller.embeddingState = .lowMemory
+        controller.handleSceneActive()
+
+        #expect(controller.embeddingState == .notDownloaded)
+    }
+
+    @Test func extractionInputReadsTextWithoutDecodingImages() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LamoMLXMemoryExtractInput-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let firstID = UUID()
+        let secondID = UUID()
+        let conversation = StoredConversation(
+            title: "Фото",
+            messages: [
+                StoredChatMessage(
+                    role: "user",
+                    text: "Мой любимый язык — Swift",
+                    reasoning: "",
+                    id: firstID,
+                    attachments: [.image(ChatImage(data: Data([0xFF, 0xD8, 0xFF])))]),
+                StoredChatMessage(
+                    role: "assistant",
+                    text: "Отлично!",
+                    reasoning: "",
+                    id: secondID),
+            ])
+        store.save([conversation])
+
+        let messages = MemoryController.extractionInput(
+            store: store,
+            conversationID: conversation.id,
+            messageIDs: [firstID, secondID])
+        #expect(messages?.map(\.text) == ["Мой любимый язык — Swift", "Отлично!"])
+    }
 }
 
 struct MemorySearchRankingTests {
