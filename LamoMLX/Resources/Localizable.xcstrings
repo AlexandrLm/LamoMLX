@@ -1240,6 +1240,16 @@
         }
       }
     },
+    "PDF, текст и код" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF, text, and code"
+          }
+        }
+      }
+    },
     "PDF: %@, страниц: %lld" : {
       "localizations" : {
         "en" : {
@@ -1796,12 +1806,33 @@
         }
       }
     },
+    "Вложений: %lld из %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachments: %lld of %lld"
+          }
+        }
+      }
+    },
     "Вложения" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attachments"
+          }
+        }
+      }
+    },
+    "Вложения можно добавить после ответа." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachments can be added after the answer."
           }
         }
       }
@@ -1945,6 +1976,16 @@
         }
       }
     },
+    "Все фото" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All photos"
+          }
+        }
+      }
+    },
     "Всего" : {
       "localizations" : {
         "en" : {
@@ -2051,6 +2092,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose another model"
+          }
+        }
+      }
+    },
+    "Выбрать из галереи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from the gallery"
           }
         }
       }
@@ -2691,6 +2742,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benchmark in progress"
+          }
+        }
+      }
+    },
+    "Из галереи" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the gallery"
           }
         }
       }
@@ -4013,6 +4075,27 @@
     "Обновить" : {
 
     },
+    "Обрабатываем вложения…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processing attachments…"
+          }
+        }
+      }
+    },
+    "Обрабатываю вложения…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processing attachments…"
+          }
+        }
+      }
+    },
     "один из вариантов: %@" : {
       "localizations" : {
         "en" : {
@@ -4177,6 +4260,7 @@
       }
     },
     "отвечает" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4886,6 +4970,16 @@
         }
       }
     },
+    "Поиск, страницы и погода" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search, pages, and weather"
+          }
+        }
+      }
+    },
     "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн." : {
       "localizations" : {
         "en" : {
@@ -5042,6 +5136,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show reasoning"
+          }
+        }
+      }
+    },
+    "Показать фото" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show photos"
           }
         }
       }
@@ -5223,6 +5327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attach a photo or file"
+          }
+        }
+      }
+    },
+    "Прикрепить: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach: %lld"
           }
         }
       }
@@ -6218,6 +6332,17 @@
         }
       }
     },
+    "Снять фото сейчас" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo now"
+          }
+        }
+      }
+    },
     "событие" : {
       "localizations" : {
         "en" : {
@@ -6545,6 +6670,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text, images, video"
+          }
+        }
+      }
+    },
+    "Текст, код или PDF" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text, code, or PDF"
           }
         }
       }
@@ -6951,6 +7087,7 @@
       }
     },
     "Файл" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7126,6 +7263,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo"
+          }
+        }
+      }
+    },
+    "Фото, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo, %@"
           }
         }
       }

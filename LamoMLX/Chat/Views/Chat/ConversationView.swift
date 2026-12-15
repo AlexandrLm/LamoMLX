@@ -268,11 +268,13 @@ struct ConversationView: View {
             isGenerating: model.isGenerating,
             isStopping: model.isStopping,
             canSend: canSend,
+            networkToolsEnabled: model.networkToolsEnabled,
             maxWidth: columnWidth,
             onAddImage: { model.attachImage($0) },
             onAddFiles: { model.attachFiles($0) },
             onRemoveAttachment: { model.removePendingAttachment($0) },
             onImportFailed: { model.reportAttachmentImportError($0) },
+            onSetNetworkTools: { model.setNetworkToolsEnabled($0) },
             onSend: {
                 // The answer should get the full screen, not a keyboard.
                 isInputFocused.wrappedValue = false

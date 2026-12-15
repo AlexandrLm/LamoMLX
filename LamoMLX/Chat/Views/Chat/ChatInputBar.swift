@@ -23,11 +23,13 @@ struct ChatInputBar: View {
     let isGenerating: Bool
     let isStopping: Bool
     let canSend: Bool
+    let networkToolsEnabled: Bool
     let maxWidth: CGFloat
     let onAddImage: (Data) -> Void
     let onAddFiles: ([URL]) -> Void
     let onRemoveAttachment: (UUID) -> Void
     let onImportFailed: (String) -> Void
+    let onSetNetworkTools: (Bool) -> Void
     let onSend: () -> Void
     let onStop: () -> Void
 
@@ -35,6 +37,8 @@ struct ChatInputBar: View {
     @State private var showsPhotoPicker = false
     @State private var showsFileImporter = false
     @State private var showsCamera = false
+    @State private var showsAttachMenu = false
+    @State private var pendingAttachAction: AttachmentSheetAction?
     @State private var sendTick = 0
     @Namespace private var glassNamespace
 
@@ -78,6 +82,16 @@ struct ChatInputBar: View {
         canAttachMoreAttachments && !isGenerating
     }
 
+    /// Why the sheet greys out some sources, most important reason first.
+    private var attachMenuNotice: String? {
+        if isGenerating {
+            return String(localized: "Вложения можно добавить после ответа.")
+        }
+        if !canAttachMoreAttachments { return ChatModel.attachmentCountMessage }
+        if !canPickPhoto { return ChatModel.visionImageCountMessage }
+        return nil
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -119,6 +133,12 @@ struct ChatInputBar: View {
             photoLibrary: .shared()
         )
         #if os(iOS)
+            // The system pickers open only after the sheet is fully gone:
+            // presenting over a dismissing sheet is silently dropped.
+            .sheet(isPresented: $showsAttachMenu, onDismiss: runPendingAttachAction) {
+                attachSheet
+                    .attachSheetChrome()
+            }
             .fullScreenCover(isPresented: $showsCamera) {
                 CameraPicker(
                     onCapture: { data in
@@ -236,47 +256,59 @@ struct ChatInputBar: View {
     // MARK: - Buttons
 
     private var attachButton: some View {
-        Menu {
-            attachMenuContent
+        Button {
+            #if os(iOS)
+                isFocused = false
+            #endif
+            showsAttachMenu = true
         } label: {
             attachIcon
         }
-        .menuIndicator(.hidden)
         .buttonStyle(.plain)
         .floatingGlass(in: Circle(), interactive: true)
-        .disabled(
-            isGenerating || isProcessingAttachments || !canAttachMoreAttachments)
-        .accessibilityLabel(String(localized: "Прикрепить фото или файл"))
-    }
-
-    @ViewBuilder
-    private var attachMenuContent: some View {
-        #if os(iOS)
-            if CameraCapture.isAvailable {
-                Button {
-                    openCamera()
-                } label: {
-                    Label(
-                        String(localized: "Камера"),
-                        systemImage: "camera")
-                }
-                .disabled(!canPickPhoto)
+        .disabled(isProcessingAttachments)
+        #if os(macOS)
+            .popover(isPresented: $showsAttachMenu, arrowEdge: .top) {
+                attachSheet
+                    .frame(width: 320)
+            }
+            .onChange(of: showsAttachMenu) { _, shown in
+                if !shown { runPendingAttachAction() }
             }
         #endif
+        .accessibilityLabel(String(localized: "Прикрепить фото или файл"))
+        .accessibilityValue(
+            isProcessingAttachments
+                ? String(localized: "Обрабатываем вложения…") : "")
+    }
 
-        Button {
-            showsPhotoPicker = true
-        } label: {
-            Label(String(localized: "Фото"), systemImage: "photo")
-        }
-        .disabled(!canPickPhoto)
+    private var attachSheet: some View {
+        AttachmentSheet(
+            canPickPhoto: canPickPhoto,
+            canPickFile: canPickFile,
+            photoSelectionLimit: photoSelectionLimit,
+            notice: attachMenuNotice,
+            networkToolsEnabled: networkToolsEnabled,
+            onSetNetworkTools: onSetNetworkTools,
+            onAction: { pendingAttachAction = $0 },
+            onAttachPhotos: { images, failed in
+                images.forEach(onAddImage)
+                if failed > 0 {
+                    onImportFailed(
+                        String(localized: "Не удалось прочитать изображение."))
+                }
+            }
+        )
+    }
 
-        Button {
-            showsFileImporter = true
-        } label: {
-            Label(String(localized: "Файл"), systemImage: "doc")
+    private func runPendingAttachAction() {
+        guard let action = pendingAttachAction else { return }
+        pendingAttachAction = nil
+        switch action {
+        case .camera: openCamera()
+        case .photos: showsPhotoPicker = true
+        case .files: showsFileImporter = true
         }
-        .disabled(!canPickFile)
     }
 
     @ViewBuilder
@@ -347,5 +379,33 @@ struct ChatInputBar: View {
     private func send() {
         sendTick += 1
         onSend()
+    }
+}
+
+// MARK: - Sheet chrome
+
+extension View {
+    /// The sheet is as tall as its content: a short menu, not a half screen.
+    fileprivate func attachSheetChrome() -> some View {
+        modifier(AttachSheetChrome())
+    }
+}
+
+private struct AttachSheetChrome: ViewModifier {
+    @State private var height: CGFloat = 360
+
+    func body(content: Content) -> some View {
+        content
+            // Room for the drag indicator above the first row.
+            .padding(.top, 8)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                height = $0
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            #if os(iOS)
+                .presentationDetents([.height(height)])
+                .presentationDragIndicator(.visible)
+            #endif
     }
 }

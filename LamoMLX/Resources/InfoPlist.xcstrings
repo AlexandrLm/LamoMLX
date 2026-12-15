@@ -90,6 +90,23 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Privacy - Photo Library Usage Description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo access is used to show recent pictures in the attachment menu."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к фото нужен, чтобы показать недавние снимки в меню вложений."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

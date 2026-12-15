@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## О проекте
 
 LamoMLX — нативное SwiftUI-приложение для iOS 27, которое запускает LFM3 1.7B и LFM3-VL 2B локально через MLX Swift. Серверного бэкенда нет: веса скачиваются с Hugging Face в кэш, inference и история чатов остаются на устройстве. Пользовательские строки и README — на русском, комментарии в коде — на английском. UI-строки лежат в `LamoMLX/Resources/Localizable.xcstrings` (source `ru`, перевод `en`), строки Info.plist — в `InfoPlist.xcstrings`. Все служебные строки, которые видит только модель (описания инструментов, схемы, границы данных, промпты извлечения памяти и навыков), — тоже на английском; системная инструкция может быть на языке пользователя.
