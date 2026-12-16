@@ -8460,6 +8460,126 @@
           }
         }
       }
+    },
+    "Петлевая агентская модель с контекстом 512K" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looped agentic model with a 512K context"
+          }
+        }
+      }
+    },
+    "Nanbeige4.3-3B — компактная агентская модель на петлевой (Looped) архитектуре: 22 слоя применяются дважды, всего 44 KV-кэша и 3B не-эмбеддинговых параметров. Контекст 512K, рассуждения, вызов инструментов в XML и лицензия Apache 2.0." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nanbeige4.3-3B is a compact agentic model on a Looped Transformer architecture: 22 layers run twice, for 44 KV-cache slots and 3B non-embedding parameters. 512K context, reasoning, XML tool calls, and Apache 2.0."
+          }
+        }
+      }
+    },
+    "Петлевой трансформер: 22 слоя с общими весами, два прохода на токен и отдельный KV-кэш на каждый проход." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looped Transformer: 22 shared-weight layers, two passes per token, and a separate KV cache for each pass."
+          }
+        }
+      }
+    },
+    "Агентские сценарии: вызов инструментов в XML, кодинг, работа с документами и длинные многошаговые задачи." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent scenarios: XML tool calls, coding, document work, and long multi-step tasks."
+          }
+        }
+      }
+    },
+    "Контекст 512K, режим без рассуждений и дистилляция от Nanbeige4.3-33B." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "512K context, a non-thinking mode, and distillation from Nanbeige4.3-33B."
+          }
+        }
+      }
+    },
+    "Официальные языки — английский и китайский; русский не заявлен. Петлевая архитектура удваивает KV-кэш: 4-bit весит около 3,2 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Official languages are English and Chinese; Russian is not listed. The looped architecture doubles the KV cache: 4-bit takes about 3.2 GB."
+          }
+        }
+      }
+    },
+    "3B без эмбеддингов (4,17B весов)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3B non-embedding (4.17B weights)"
+          }
+        }
+      }
+    },
+    "22 слоя × 2 прохода (Looped), 8 KV-голов, head_dim 128" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "22 layers × 2 passes (Looped), 8 KV heads, head_dim 128"
+          }
+        }
+      }
+    },
+    "QAT-конверсия INT4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QAT INT4 conversion"
+          }
+        }
+      }
+    },
+    "Смешанная точность oQ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oQ mixed precision"
+          }
+        }
+      }
+    },
+    "≈ 3,2 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 3.2 GB"
+          }
+        }
+      }
+    },
+    "≈ 4,6 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 4.6 GB"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

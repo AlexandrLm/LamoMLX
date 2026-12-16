@@ -20,11 +20,35 @@ final class ModelLibrary {
         "config.json",
         "tokenizer.json",
         "tokenizer_config.json",
-        // The LFM3 checkpoints keep the template beside the tokenizer instead
-        // of embedding it in `tokenizer_config.json`.
-        "chat_template.jinja",
         "model.safetensors",
     ]
+
+    /// Some checkpoints ship `chat_template.jinja` beside the tokenizer (LFM3,
+    /// most MLX conversions), while others embed the template in
+    /// `tokenizer_config.json` (Nanbeige, Qwen, MiniCPM5). Accept either.
+    static func hasChatTemplate(in directory: URL) -> Bool {
+        let manager = FileManager.default
+        let jinja = directory.appendingPathComponent("chat_template.jinja")
+        if manager.fileExists(atPath: jinja.path),
+            let text = try? String(contentsOf: jinja, encoding: .utf8),
+            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+            return true
+        }
+
+        let configURL = directory.appendingPathComponent("tokenizer_config.json")
+        guard let data = try? Data(contentsOf: configURL),
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let template = json["chat_template"]
+        else { return false }
+
+        if let text = template as? String {
+            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        if let list = template as? [Any] { return !list.isEmpty }
+        if let dict = template as? [String: Any] { return !dict.isEmpty }
+        return false
+    }
 
     /// Vision checkpoints add the image processor settings. OptiQ keeps the
     /// bf16 tower in a separate sidecar; the official MLX conversions pack it
@@ -211,7 +235,9 @@ final class ModelLibrary {
             let hasMetadata = metadataFiles.allSatisfy {
                 manager.fileExists(atPath: snapshot.appendingPathComponent($0).path)
             }
-            if hasMetadata, Self.hasCompleteWeights(in: snapshot) {
+            if hasMetadata, Self.hasChatTemplate(in: snapshot),
+                Self.hasCompleteWeights(in: snapshot)
+            {
                 return .downloaded
             }
         }
@@ -237,7 +263,9 @@ final class ModelLibrary {
                 FileManager.default.fileExists(
                     atPath: commit.appendingPathComponent(filename).path)
             }
-            if complete, Self.hasCompleteWeights(in: commit) {
+            if complete, Self.hasChatTemplate(in: commit),
+                Self.hasCompleteWeights(in: commit)
+            {
                 return .downloaded
             }
         }

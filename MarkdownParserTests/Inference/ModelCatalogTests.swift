@@ -9,10 +9,11 @@ struct ModelCatalogTests {
             ModelCatalog.families.map(\.title) == [
                 "LFM3-1.7B", "LFM3-VL-2B", "Qwen3.5-4B", "Qwen3.5-2B",
                 "MiniCPM5-1B", "MiniCPM5-2B", "Spark-X2.6-4B", "Spark-X2.6-1.7B",
+                "Nanbeige4.3-3B",
             ])
         #expect(ModelCatalog.families.prefix(2).allSatisfy { $0.variants.count == 6 })
         #expect(ModelCatalog.families.filter(\.supportsImages).count == 3)
-        #expect(ModelCatalog.variants.count == 27)
+        #expect(ModelCatalog.variants.count == 30)
     }
 
     @Test func variantsBelongToTheirFamily() {
@@ -51,6 +52,7 @@ struct ModelCatalogTests {
                     "https://huggingface.co/openbmb/MiniCPM5-2B",
                     "https://huggingface.co/XHToken/Spark-X2.6-4B",
                     "https://huggingface.co/XHToken/Spark-X2.6-1.7B",
+                    "https://huggingface.co/Nanbeige/Nanbeige4.3-3B",
                 ])
 
         for variant in ModelCatalog.variants {
@@ -116,6 +118,23 @@ struct ModelCatalogTests {
         #expect(spark1_7B.variants.map(\.id) == ["Oscilla/Spark-X2.6-1.7B-4bit-mlx"])
         #expect(spark4B.context == "1M")
         #expect(spark1_7B.context == "1M")
+
+        let nanbeige = try #require(ModelCatalog.family(for: ModelVariant.nanbeigeThreeB4Bit))
+        #expect(nanbeige.variants.map(\.id) == [
+            "barozp/Nanbeige4.3-3B-MLX-4bit",
+            "Kagandi/Nanbeige4.3-3B-oQ6",
+            "barozp/Nanbeige4.3-3B-MLX-8bit",
+        ])
+        #expect(nanbeige.context == "512K")
+        #expect(nanbeige.author == "Nanbeige")
+        #expect(nanbeige.parameters == "3B")
+        #expect(ModelVariant.nanbeigeThreeB4Bit.isRecommended)
+        #expect(ModelVariant.nanbeigeThreeB6Bit.bits == 6)
+        #expect(ModelVariant.nanbeigeThreeB8Bit.bits == 8)
+        #expect(
+            nanbeige.variants.allSatisfy {
+                $0.geometry == .nanbeigeThreeB && $0.maxContextTokens == 524_288
+            })
     }
 
     @Test func contextPresetsRespectTheTrainedWindow() {
@@ -123,6 +142,9 @@ struct ModelCatalogTests {
         #expect(!ModelVariant.miniCPM5OneB4Bit.contextOptions.contains(262_144))
         #expect(ModelVariant.miniCPM5OneB4Bit.contextOptions.last == 131_072)
         #expect(ModelVariant.sparkFourB4Bit.contextOptions.contains(262_144))
+        #expect(ModelVariant.nanbeigeThreeB4Bit.contextOptions.contains(524_288))
+        #expect(!ModelVariant.nanbeigeThreeB4Bit.contextOptions.contains(1_048_576))
+        #expect(ModelVariant.nanbeigeThreeB4Bit.contextOptions.last == 524_288)
         #expect(ModelVariant.miniCPM5TwoB4Bit.clampedContextTokens(262_144) == 131_072)
         #expect(ModelVariant.qwen35TwoB4Bit.clampedContextTokens(262_144) == 262_144)
         #expect(ModelVariant.sparkFourB4Bit.contextOptions.last == 1_048_576)

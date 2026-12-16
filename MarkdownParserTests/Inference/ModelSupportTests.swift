@@ -48,6 +48,17 @@ struct ModelGeometryTests {
         #expect(twoB.kvCacheBytes(contextTokens: 8192) == 42 * 1024 * 8192)
     }
 
+    @Test func nanbeigeCountsBothLoopedPassesInTheKVCache() {
+        let geometry = ModelGeometry.nanbeigeThreeB
+        #expect(geometry.layerCount == 44)
+        #expect(geometry.fullAttentionLayers == 44)
+        #expect(geometry.kvBytesPerTokenPerLayer == 4096)
+        #expect(
+            geometry.kvCacheBytes(contextTokens: 8192)
+                == 44 * 4096 * 8192)
+        #expect(geometry.kvCacheBytes(contextTokens: 0) == 0)
+    }
+
     @Test func sparkCapsSlidingLayersAtTheirWindow() {
         let fourB = ModelGeometry.sparkFourB
         #expect(fourB.layerCount == 36)
@@ -233,6 +244,78 @@ struct ModelRuntimeSupportTests {
         #expect(isFinite(step.logits).all().item(Bool.self))
     }
 
+    private static let tinyNanbeigeConfig = """
+        {
+          "model_type": "nanbeige",
+          "architectures": ["NanbeigeForCausalLM"],
+          "hidden_size": 32,
+          "num_hidden_layers": 2,
+          "intermediate_size": 64,
+          "num_attention_heads": 2,
+          "num_key_value_heads": 1,
+          "head_dim": 16,
+          "vocab_size": 64,
+          "rms_norm_eps": 1e-6,
+          "rope_theta": 10000,
+          "max_position_embeddings": 1024,
+          "num_loops": 2,
+          "loop_loss_weights": [],
+          "tie_word_embeddings": false
+        }
+        """
+
+    @Test func nanbeigeModelUsesLoopedCachesAndXmlTools() async throws {
+        let data = Data(Self.tinyNanbeigeConfig.utf8)
+        let model = try await LLMTypeRegistry.shared.createModel(
+            configuration: data, modelType: "nanbeige")
+        let nanbeige = try #require(model as? NanbeigeModel)
+        #expect(nanbeige.toolCallFormat == .xmlFunction)
+        let reasoning = try #require(nanbeige.reasoningConfig)
+        #expect(reasoning.startDelimiter == "<think>")
+        #expect(reasoning.endDelimiter == "</think>")
+        #expect(reasoning.promptStrategy == .templateFlag(key: "enable_thinking", defaultOn: true))
+
+        let caches = try nanbeige.newCache(parameters: GenerateParameters(maxKVSize: 64))
+        #expect(caches.count == 4)
+        let prompt = MLXArray([Int32(1), Int32(2), Int32(3)]).reshaped(1, 3)
+        let logits = nanbeige(prompt, cache: caches)
+        eval(logits)
+        #expect(logits.shape == [1, 3, 64])
+        #expect(isFinite(logits).all().item(Bool.self))
+
+        let next = MLXArray([Int32(4)]).reshaped(1, 1)
+        let decoded = nanbeige(next, cache: caches)
+        eval(decoded)
+        #expect(decoded.shape == [1, 1, 64])
+        #expect(isFinite(decoded).all().item(Bool.self))
+    }
+
+    @Test @MainActor func chatTemplateInTokenizerConfigCountsAsDownloaded() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("model-library-template-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        // Nanbeige ships the template inside tokenizer_config.json and has no
+        // chat_template.jinja; the library must still accept it as complete.
+        let config = #"{"chat_template": "{% for message in messages %}{{ message.content }}{% endfor %}"}"#
+        try Data(config.utf8).write(to: root.appendingPathComponent("tokenizer_config.json"))
+        #expect(ModelLibrary.hasChatTemplate(in: root))
+
+        // A standalone jinja file also counts.
+        let jinjaRoot = root.appendingPathComponent("jinja")
+        try FileManager.default.createDirectory(at: jinjaRoot, withIntermediateDirectories: true)
+        try Data("{{ messages }}".utf8).write(to: jinjaRoot.appendingPathComponent("chat_template.jinja"))
+        #expect(ModelLibrary.hasChatTemplate(in: jinjaRoot))
+
+        // Neither template nor a non-empty embedded template is incomplete.
+        let emptyRoot = root.appendingPathComponent("empty")
+        try FileManager.default.createDirectory(at: emptyRoot, withIntermediateDirectories: true)
+        try Data(#"{"chat_template": null}"#.utf8).write(
+            to: emptyRoot.appendingPathComponent("tokenizer_config.json"))
+        #expect(!ModelLibrary.hasChatTemplate(in: emptyRoot))
+    }
+
     @Test func toolParsersDecodeEachNewFamilyWireFormat() throws {
         let schemas = AgentTools.schemas
 
@@ -256,6 +339,13 @@ struct ModelRuntimeSupportTests {
                     "<tool_call><function=get_weather><parameter=location>Москва</parameter></function></tool_call>",
                 tools: schemas))
         #expect(qwen.function.name == AgentToolName.weather.rawValue)
+
+        let nanbeige = try #require(
+            ToolCallFormat.xmlFunction.createParser().parse(
+                content:
+                    "<tool_call>\n<function=get_weather>\n<parameter=location>\nМосква\n</parameter>\n</function>\n</tool_call>",
+                tools: schemas))
+        #expect(nanbeige.function.name == AgentToolName.weather.rawValue)
     }
 
     @Test func newFamiliesPassEnableThinkingToTheChatTemplate() {
@@ -263,6 +353,8 @@ struct ModelRuntimeSupportTests {
             ModelVariant.qwen35FourB4Bit, ModelVariant.qwen35TwoB4Bit,
             ModelVariant.miniCPM5OneB4Bit, ModelVariant.miniCPM5TwoB4Bit,
             ModelVariant.sparkFourB4Bit, ModelVariant.sparkOnePointSevenB4Bit,
+            ModelVariant.nanbeigeThreeB4Bit, ModelVariant.nanbeigeThreeB6Bit,
+            ModelVariant.nanbeigeThreeB8Bit,
         ] {
             let context = variant.chatTemplateContext
             #expect(context?["enable_thinking"] as? Bool == true)
@@ -279,6 +371,9 @@ struct ModelRuntimeSupportTests {
         #expect(ModelVariant.miniCPM5TwoB4Bit.prefersEnglishInstructions)
         #expect(ModelVariant.sparkFourB4Bit.prefersEnglishInstructions)
         #expect(ModelVariant.sparkOnePointSevenB4Bit.prefersEnglishInstructions)
+        #expect(ModelVariant.nanbeigeThreeB4Bit.prefersEnglishInstructions)
+        #expect(ModelVariant.nanbeigeThreeB6Bit.prefersEnglishInstructions)
+        #expect(ModelVariant.nanbeigeThreeB8Bit.prefersEnglishInstructions)
 
         let mini = ModelVariant.miniCPM5TwoB4Bit.adaptedSettings(.defaults)
         #expect(mini.systemPrompt == ModelCatalog.englishSystemPrompt)
@@ -329,6 +424,13 @@ struct ModelRuntimeSupportTests {
         let spark = ModelVariant.sparkFourB4Bit.clampedSettings(sparkDraft)
         #expect(spark == sparkDraft)
         #expect(spark.contextTokens == 1_048_576)
+
+        var nanbeigeDraft = GenerationSettings.defaults
+        nanbeigeDraft.contextTokens = 1_048_576
+        nanbeigeDraft.maxTokens = 32_768
+        let nanbeige = ModelVariant.nanbeigeThreeB4Bit.clampedSettings(nanbeigeDraft)
+        #expect(nanbeige.contextTokens == 524_288)
+        #expect(nanbeige.maxTokens <= GenerationSettings.maxOutputTokens(for: 524_288))
     }
 
 }

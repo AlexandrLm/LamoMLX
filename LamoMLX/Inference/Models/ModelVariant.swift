@@ -62,7 +62,8 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     var prefersEnglishInstructions: Bool {
         switch familyID {
         case ModelFamily.miniCPM5OneBID, ModelFamily.miniCPM5TwoBID,
-            ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID:
+            ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID,
+            ModelFamily.nanbeigeThreeBID:
             return true
         default:
             return false
@@ -76,7 +77,8 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         switch familyID {
         case ModelFamily.qwen35FourBID, ModelFamily.qwen35TwoBID,
             ModelFamily.miniCPM5OneBID, ModelFamily.miniCPM5TwoBID,
-            ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID:
+            ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID,
+            ModelFamily.nanbeigeThreeBID:
             return ["enable_thinking": true]
         default:
             return nil
@@ -211,6 +213,7 @@ nonisolated extension ModelFamily {
     static let miniCPM5TwoBID = "minicpm5-2b"
     static let sparkFourBID = "spark-x2.6-4b"
     static let sparkOnePointSevenBID = "spark-x2.6-1.7b"
+    static let nanbeigeThreeBID = "nanbeige4.3-3b"
 }
 
 nonisolated extension ModelVariant {
@@ -585,6 +588,48 @@ nonisolated extension ModelVariant {
         geometry: .sparkOnePointSevenB,
         maxContextTokens: 1_048_576
     )
+
+    // MARK: Nanbeige4.3-3B
+
+    static let nanbeigeThreeB4Bit = ModelVariant(
+        id: "barozp/Nanbeige4.3-3B-MLX-4bit",
+        familyID: ModelFamily.nanbeigeThreeBID,
+        bits: 4,
+        title: "Nanbeige4.3-3B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "QAT-конверсия INT4"),
+        approximateSize: String(localized: "≈ 3,2 ГБ"),
+        weightsBytes: 3_183_958_864,
+        isRecommended: true,
+        geometry: .nanbeigeThreeB,
+        maxContextTokens: 524_288
+    )
+
+    static let nanbeigeThreeB6Bit = ModelVariant(
+        id: "Kagandi/Nanbeige4.3-3B-oQ6",
+        familyID: ModelFamily.nanbeigeThreeBID,
+        bits: 6,
+        title: "Nanbeige4.3-3B · 6-bit",
+        shortTitle: "6-bit",
+        note: String(localized: "Смешанная точность oQ"),
+        approximateSize: String(localized: "≈ 3,5 ГБ"),
+        weightsBytes: 3_491_994_554,
+        geometry: .nanbeigeThreeB,
+        maxContextTokens: 524_288
+    )
+
+    static let nanbeigeThreeB8Bit = ModelVariant(
+        id: "barozp/Nanbeige4.3-3B-MLX-8bit",
+        familyID: ModelFamily.nanbeigeThreeBID,
+        bits: 8,
+        title: "Nanbeige4.3-3B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 4,6 ГБ"),
+        weightsBytes: 4_606_071_538,
+        geometry: .nanbeigeThreeB,
+        maxContextTokens: 524_288
+    )
 }
 
 /// Model metadata shared by the engine and the UI.
@@ -790,6 +835,31 @@ nonisolated enum ModelCatalog {
             variants: [
                 .sparkOnePointSevenB4Bit
             ]
+        ),
+        ModelFamily(
+            id: ModelFamily.nanbeigeThreeBID,
+            title: "Nanbeige4.3-3B",
+            tagline: String(localized: "Петлевая агентская модель с контекстом 512K"),
+            summary: String(localized: "Nanbeige4.3-3B — компактная агентская модель на петлевой (Looped) архитектуре: 22 слоя применяются дважды, всего 44 KV-кэша и 3B не-эмбеддинговых параметров. Контекст 512K, рассуждения, вызов инструментов в XML и лицензия Apache 2.0."),
+            highlights: [
+                String(localized: "Петлевой трансформер: 22 слоя с общими весами, два прохода на токен и отдельный KV-кэш на каждый проход."),
+                String(localized: "Агентские сценарии: вызов инструментов в XML, кодинг, работа с документами и длинные многошаговые задачи."),
+                String(localized: "Контекст 512K, режим без рассуждений и дистилляция от Nanbeige4.3-33B."),
+            ],
+            caveat: String(localized: "Официальные языки — английский и китайский; русский не заявлен. Петлевая архитектура удваивает KV-кэш: 4-bit весит около 3,2 ГБ."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: String(localized: "3B без эмбеддингов (4,17B весов)")),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "22 слоя × 2 прохода (Looped), 8 KV-голов, head_dim 128")),
+                ModelFact(label: String(localized: "Контекст"), value: "512K"),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "3B",
+            context: "512K",
+            capability: String(localized: "Текст"),
+            hfURL: URL(string: "https://huggingface.co/Nanbeige/Nanbeige4.3-3B")!,
+            variants: [
+                .nanbeigeThreeB4Bit, .nanbeigeThreeB6Bit, .nanbeigeThreeB8Bit
+            ]
         )
     ]
 
@@ -925,5 +995,13 @@ nonisolated struct ModelGeometry: Hashable, Sendable {
         slidingWindow: 512,
         kvHeads: 2,
         headDim: 256
+    )
+
+    /// Nanbeige4.3-3B: 22 layers applied twice by the Looped Transformer, so
+    /// every layer owns two KV slots (44 caches total). 8 KV heads × 128.
+    static let nanbeigeThreeB = ModelGeometry(
+        layerCount: 44,
+        kvHeads: 8,
+        headDim: 128
     )
 }
