@@ -42,7 +42,9 @@ struct ModelFamilyTile: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
-            LAMIconTile(systemName: family.icon, side: 34)
+            // The publisher's avatar is the family's identity: it tells at a
+            // glance who made the model and needs no per-model artwork.
+            HFAvatarBadge(author: family.author, side: 34)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(family.title)
@@ -50,16 +52,12 @@ struct ModelFamilyTile: View {
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
-                HStack(spacing: 5) {
-                    HFAvatarBadge(author: family.author, side: 12)
-
-                    Text(family.author)
-                        .font(LAMFont.micro(9))
-                        .tracking(0.8)
-                        .textCase(.uppercase)
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(1)
-                }
+                Text(family.author)
+                    .font(LAMFont.micro(9))
+                    .tracking(0.8)
+                    .textCase(.uppercase)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)

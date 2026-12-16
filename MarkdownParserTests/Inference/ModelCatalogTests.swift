@@ -58,6 +58,48 @@ struct ModelCatalogTests {
         #expect(ModelVariant.textBF16.extraRequiredFiles.isEmpty)
     }
 
+    /// The library identifies a family by its publisher's avatar, so every
+    /// family must resolve a publisher without hand-written artwork.
+    @Test func everyFamilyHasAPublisherFromItsModelCard() {
+        for family in ModelCatalog.families {
+            #expect(!family.author.isEmpty)
+            #expect(family.author == ModelFamily.owner(of: family.hfURL))
+        }
+    }
+
+    @Test func publisherIsTheFirstPathComponentOfTheModelURL() throws {
+        let url = try #require(URL(string: "https://huggingface.co/Qwen/Qwen3-4B"))
+        #expect(ModelFamily.owner(of: url) == "Qwen")
+
+        let orgOnly = try #require(URL(string: "https://huggingface.co/Qwen"))
+        #expect(ModelFamily.owner(of: orgOnly) == nil)
+    }
+
+    @Test func explicitPublisherOverridesTheModelURL() throws {
+        let url = try #require(URL(string: "https://huggingface.co/mlx-community/Some-Model-4bit"))
+        let family = ModelFamily(
+            id: "test",
+            title: "Test",
+            author: "google",
+            tagline: "",
+            summary: "",
+            highlights: [],
+            caveat: nil,
+            facts: [],
+            parameters: "1B",
+            context: "8K",
+            capability: "Text",
+            hfURL: url,
+            variants: []
+        )
+        #expect(family.author == "google")
+    }
+
+    @Test func avatarHueIsStableAndCaseInsensitive() {
+        #expect(HFAvatarBadge.hue(for: "LiquidAI") == HFAvatarBadge.hue(for: "liquidai"))
+        #expect((0..<1).contains(HFAvatarBadge.hue(for: "google")))
+    }
+
     @Test func defaultVariantIsTheTextFourBitCheckpoint() {
         #expect(ModelCatalog.defaultVariant.id == "LiquidAI/LFM3-1.7B-MLX-4bit")
         #expect(ModelCatalog.family(for: ModelCatalog.defaultVariant)?.supportsImages == false)

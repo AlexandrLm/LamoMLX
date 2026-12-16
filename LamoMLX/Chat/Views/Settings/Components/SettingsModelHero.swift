@@ -37,10 +37,11 @@ struct SettingsModelHero: View {
 
     private var identity: some View {
         HStack(alignment: .top, spacing: 12) {
-            LAMIconTile(
-                systemName: variant.supportsImages ? "photo.on.rectangle.angled" : "cpu",
-                side: 44
-            )
+            if let family {
+                HFAvatarBadge(author: family.author, side: 44)
+            } else {
+                LAMIconTile(systemName: "cpu", side: 44)
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(variant.title)

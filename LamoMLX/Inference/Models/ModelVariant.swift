@@ -66,10 +66,15 @@ nonisolated struct ModelFact: Hashable, Sendable, Identifiable {
 
 /// A base model from Hugging Face plus the MLX checkpoints the app can run.
 /// Text and facts mirror the model card on Hugging Face.
+///
+/// Adding a family needs no artwork: the UI identifies it by the publisher's
+/// Hugging Face avatar, and the publisher comes from `hfURL` unless given.
 nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
-    /// Hugging Face organization that publishes the checkpoint.
+    /// Hugging Face organization or user that created the base model. Drives
+    /// the avatar in the library, so it names the model's creator, not a
+    /// re-host such as `mlx-community` that may serve the checkpoints.
     let author: String
     let tagline: String
     let summary: String
@@ -79,11 +84,50 @@ nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
     let parameters: String
     let context: String
     let capability: String
-    let icon: String
+    /// The base model card: `https://huggingface.co/<author>/<model>`.
     let hfURL: URL
     let variants: [ModelVariant]
 
+    init(
+        id: String,
+        title: String,
+        author: String? = nil,
+        tagline: String,
+        summary: String,
+        highlights: [String],
+        caveat: String?,
+        facts: [ModelFact],
+        parameters: String,
+        context: String,
+        capability: String,
+        hfURL: URL,
+        variants: [ModelVariant]
+    ) {
+        self.id = id
+        self.title = title
+        self.author = author ?? Self.owner(of: hfURL) ?? ""
+        self.tagline = tagline
+        self.summary = summary
+        self.highlights = highlights
+        self.caveat = caveat
+        self.facts = facts
+        self.parameters = parameters
+        self.context = context
+        self.capability = capability
+        self.hfURL = hfURL
+        self.variants = variants
+    }
+
     var supportsImages: Bool { variants.contains(where: \.supportsImages) }
+
+    /// First path component of a Hugging Face model URL: the repo owner.
+    static func owner(of url: URL) -> String? {
+        let components = url.pathComponents.filter { $0 != "/" }
+        guard components.count >= 2, let owner = components.first, !owner.isEmpty else {
+            return nil
+        }
+        return owner
+    }
 }
 
 nonisolated extension ModelFamily {
@@ -251,7 +295,6 @@ nonisolated enum ModelCatalog {
         ModelFamily(
             id: ModelFamily.textID,
             title: "LFM3-1.7B",
-            author: "LiquidAI",
             tagline: String(localized: "Текстовая модель для локальных агентов"),
             summary: String(localized: "Текстовая модель для локальных агентов и специализированных приложений на три-гибридной архитектуре: 13 свёрточных слоёв, 5 скользящих и 6 глобальных attention. Посттренинг под агентские сценарии и вызов инструментов, контекст 256K. В 4-bit занимает около 1 ГБ."),
             highlights: [
@@ -269,7 +312,6 @@ nonisolated enum ModelCatalog {
             parameters: "1,73B",
             context: "256K",
             capability: String(localized: "Текст"),
-            icon: "text.bubble",
             hfURL: URL(string: "https://huggingface.co/LiquidAI/LFM3-1.7B")!,
             variants: [
                 .fourBit, .optiQ4Bit, .fiveBit, .sixBit, .eightBit, .textBF16
@@ -278,7 +320,6 @@ nonisolated enum ModelCatalog {
         ModelFamily(
             id: ModelFamily.visionID,
             title: "LFM3-VL-2B",
-            author: "LiquidAI",
             tagline: String(localized: "Понимает изображения, документы и видео"),
             summary: String(localized: "Модель для локального понимания изображений и видео: принимает текст, изображения и видео на нативном разрешении. Языковая часть — LFM3, рядом собственный vision-энкодер на 164M параметров и проектор на 25M. Каждый блок 2×2 патча становится одним токеном."),
             highlights: [
@@ -296,7 +337,6 @@ nonisolated enum ModelCatalog {
             parameters: "1,92B",
             context: "128K",
             capability: String(localized: "Изображения"),
-            icon: "photo.on.rectangle.angled",
             hfURL: URL(string: "https://huggingface.co/LiquidAI/LFM3-VL-2B")!,
             variants: [
                 .visionOptiQ4Bit, .visionFourBit, .visionFiveBit,

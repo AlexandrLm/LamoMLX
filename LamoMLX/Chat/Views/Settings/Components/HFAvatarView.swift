@@ -15,8 +15,12 @@ actor HFAvatarCache {
 
     private static let hubHost = "huggingface.co"
 
+    /// A miss (offline launch, missing avatar) is retried after this long, so
+    /// avatars appear once the network returns without spamming the Hub.
+    private static let failureRetryInterval: TimeInterval = 300
+
     private var memoryCache: [String: Data] = [:]
-    private var failedAuthors: Set<String> = []
+    private var failedAuthors: [String: Date] = [:]
     private var inFlight: [String: Task<Data?, Never>] = [:]
 
     private let session: URLSession = {
@@ -42,7 +46,12 @@ actor HFAvatarCache {
     func avatarData(for author: String) async -> Data? {
         let trimmed = author.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = trimmed.lowercased()
-        guard !key.isEmpty, !failedAuthors.contains(key) else { return nil }
+        guard !key.isEmpty else { return nil }
+        if let failedAt = failedAuthors[key],
+            Date().timeIntervalSince(failedAt) < Self.failureRetryInterval
+        {
+            return nil
+        }
 
         if let cached = memoryCache[key] {
             return cached
@@ -68,13 +77,14 @@ actor HFAvatarCache {
         inFlight[key] = nil
 
         if let data, isValidImage(data) {
+            failedAuthors[key] = nil
             memoryCache[key] = data
             if let diskURL = diskURL(for: key) {
                 try? data.write(to: diskURL, options: .atomic)
             }
             return data
         } else {
-            failedAuthors.insert(key)
+            failedAuthors[key] = Date()
             return nil
         }
     }
@@ -165,13 +175,18 @@ actor HFAvatarCache {
     }
 }
 
-/// Small cached Hugging Face publisher avatar. The slot is always reserved:
-/// a monogram stands in while the image loads or when it is unavailable
-/// offline, so the author name never jumps sideways when the avatar arrives.
+/// Hugging Face publisher avatar, the visual identity of a model family. Any
+/// size works: a 12 pt badge beside the author name or a 44 pt tile in a list.
+///
+/// The slot is always reserved. Until the image arrives, or when it is
+/// unavailable offline, a monogram tinted by a hue derived from the author
+/// stands in, so different publishers stay distinguishable and the layout
+/// never shifts when the avatar loads.
 struct HFAvatarBadge: View {
     let author: String
     var side: CGFloat = 13
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var image: Image?
 
     private var shape: RoundedRectangle {
@@ -183,35 +198,41 @@ struct HFAvatarBadge: View {
             monogram
 
             if let image {
+                // Publisher logos are usually drawn for a white page and often
+                // have transparent corners; a white backing keeps dark logos
+                // visible in dark mode.
+                Color.white
+
                 image
                     .resizable()
                     .scaledToFill()
-                    .transition(.opacity)
             }
         }
         .frame(width: side, height: side)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.5))
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: side >= 24 ? 0.75 : 0.5))
+        .animation(.easeOut(duration: 0.18), value: image != nil)
         .task(id: author) {
             image = nil
             if let data = await HFAvatarCache.shared.avatarData(for: author),
                 let decoded = HFAvatarCache.decodeImage(from: data)
             {
-                withAnimation(.easeOut(duration: 0.18)) {
-                    image = decoded
-                }
+                image = decoded
             }
         }
         .accessibilityHidden(true)
     }
 
     private var monogram: some View {
-        shape
-            .fill(LAMColor.surfaceMuted)
+        let hue = Self.hue(for: author)
+        let isDark = colorScheme == .dark
+
+        return shape
+            .fill(Color(hue: hue, saturation: 0.55, brightness: isDark ? 0.55 : 0.92).opacity(isDark ? 0.45 : 0.6))
             .overlay {
                 Text(verbatim: initial)
-                    .font(.system(size: side * 0.56, weight: .semibold, design: .rounded))
-                    .foregroundStyle(LAMColor.textTertiary)
+                    .font(.system(size: side * 0.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(hue: hue, saturation: 0.7, brightness: isDark ? 0.95 : 0.4))
                     .minimumScaleFactor(0.5)
             }
     }
@@ -220,6 +241,17 @@ struct HFAvatarBadge: View {
         author
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .first
-            .map { String($0).uppercased() } ?? ""
+            .map { String($0).uppercased() } ?? "?"
+    }
+
+    /// Stable across launches (FNV-1a, not `hashValue`), so a publisher keeps
+    /// its colour between sessions.
+    static func hue(for author: String) -> Double {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in author.lowercased().utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01B3
+        }
+        return Double(hash % 360) / 360
     }
 }
