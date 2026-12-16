@@ -187,6 +187,7 @@
       }
     },
     "%@ · %lld-bit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5015,6 +5016,17 @@
         }
       }
     },
+    "Нужно ≈ %@ — может не хватить памяти" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs ≈ %@ — may not fit in memory"
+          }
+        }
+      }
+    },
     "О модели" : {
       "localizations" : {
         "en" : {
@@ -6019,6 +6031,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keyword search. Semantic search is available to the chat tool."
+          }
+        }
+      }
+    },
+    "Поиск по моделям…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search models…"
           }
         }
       }
@@ -8278,6 +8301,7 @@
       }
     },
     "Только скачанные модели. Переключение сохраняет диалог." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

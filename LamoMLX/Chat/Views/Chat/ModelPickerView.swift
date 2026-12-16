@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Checkpoint switcher for the chat toolbar. Only installed variants appear:
@@ -9,43 +10,58 @@ struct ModelPickerView: View {
     let onOpenSettings: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Строка, которую только что выбрали. Галочка переезжает на неё сразу,
     /// не дожидаясь окончания переключения, и лист закрывается через мгновение:
     /// выбор виден, а не исчезает вместе с листом.
     @State private var chosenID: AnyHashable?
+    @State private var searchQuery = ""
 
-    /// Семейство вместе с уже отфильтрованными скачанными вариантами —
-    /// считается один раз за проход body, а не на каждую секцию.
-    private struct InstalledFamily: Identifiable {
+    /// One downloaded checkpoint with the family it belongs to. The row shows
+    /// the family name as the title and the precision as a small badge, so the
+    /// model identity is the first thing the eye finds.
+    private struct InstalledModel: Identifiable {
         let family: ModelFamily
-        let variants: [ModelVariant]
-        let containsActive: Bool
-        var id: ModelFamily.ID { family.id }
+        let variant: ModelVariant
+        var id: String { variant.id }
     }
 
     private enum Layout {
-        static let indicatorSize: CGFloat = 16
-        static let rowHorizontalPadding: CGFloat = 13
+        static let rowHorizontalPadding: CGFloat = 14
         static let rowSpacing: CGFloat = 10
-        /// Отступ разделителя: ровно под текст, а не под индикатор.
-        static let dividerInset = rowHorizontalPadding + indicatorSize + rowSpacing
+        static let dividerInset = rowHorizontalPadding
+        /// Search appears only when the installed list is long enough to scan.
+        static let searchThreshold = 3
     }
 
-    /// Семейство с активной моделью идёт первым: оно нужнее всего.
-    private var installedFamilies: [InstalledFamily] {
-        let all = ModelCatalog.families.compactMap { family -> InstalledFamily? in
-            let variants = family.variants.filter { library.isDownloaded($0) }
-            guard !variants.isEmpty else { return nil }
-            return InstalledFamily(
-                family: family,
-                variants: variants,
-                containsActive: variants.contains { $0.id == model.variant.id }
-            )
+    /// Active checkpoint first, then catalog order. Catalog order already
+    /// keeps variants of one family next to each other.
+    private var installedModels: [InstalledModel] {
+        let all = ModelCatalog.families.flatMap { family in
+            family.variants
+                .filter { library.isDownloaded($0) }
+                .map { InstalledModel(family: family, variant: $0) }
         }
-        return all.filter(\.containsActive) + all.filter { !$0.containsActive }
+        return all.filter { $0.variant.id == model.variant.id }
+            + all.filter { $0.variant.id != model.variant.id }
+    }
+
+    private func filteredModels(_ models: [InstalledModel]) -> [InstalledModel] {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return models }
+
+        return models.filter { item in
+            let family = item.family
+            let variant = item.variant
+            let fields = [
+                family.title, family.author, family.tagline,
+                family.capability, family.context,
+                variant.shortTitle, variant.title, variant.note,
+                variant.approximateSize, "\(variant.bits)-bit",
+            ]
+            return fields.contains { $0.localizedCaseInsensitiveContains(query) }
+        }
     }
 
     private var activeID: AnyHashable {
@@ -53,14 +69,15 @@ struct ModelPickerView: View {
     }
 
     var body: some View {
-        let families = installedFamilies
+        let allModels = installedModels
+        let models = filteredModels(allModels)
 
         NavigationStack {
             Group {
-                if families.isEmpty {
+                if allModels.isEmpty {
                     emptyState
                 } else {
-                    installedList(families)
+                    installedList(models, allModels: allModels)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -83,18 +100,30 @@ struct ModelPickerView: View {
 
     // MARK: - Installed
 
-    private func installedList(_ families: [InstalledFamily]) -> some View {
+    private func installedList(
+        _ models: [InstalledModel],
+        allModels: [InstalledModel]
+    ) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(headerHint)
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
-                    .lamAnimation(.default, value: canSelect)
+            VStack(alignment: .leading, spacing: 12) {
+                headerBlock(allModels: allModels)
 
-                ForEach(families) { item in
-                    familySection(item)
+                if models.isEmpty {
+                    searchEmptyState
+                } else {
+                    CardSurface {
+                        VStack(spacing: 0) {
+                            ForEach(Array(models.enumerated()), id: \.element.id) {
+                                index, item in
+                                if index > 0 {
+                                    LAMDivider()
+                                        .padding(.leading, Layout.dividerInset)
+                                }
+
+                                modelRow(item)
+                            }
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -106,88 +135,179 @@ struct ModelPickerView: View {
         .scrollIndicators(.hidden)
     }
 
-    private var headerHint: String {
-        canSelect
-            ? String(localized: "Только скачанные модели. Переключение сохраняет диалог.")
-            : String(localized: "Переключение недоступно, пока модель занята или генерирует ответ.")
-    }
+    private func headerBlock(allModels: [InstalledModel]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(storageSummary(allModels))
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 4)
 
-    private func familySection(_ item: InstalledFamily) -> some View {
-        let family = item.family
-
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                CardSectionLabel(title: family.title)
-
-                Text(family.capability)
-                    .font(LAMFont.micro(9.5))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-
-                Spacer(minLength: 8)
-
-                Text("\(item.variants.count) / \(family.variants.count)")
-                    .font(LAMFont.micro(10))
-                    .foregroundStyle(LAMColor.textTertiary)
+            if !canSelect {
+                Text(
+                    String(
+                        localized: "Переключение недоступно, пока модель занята или генерирует ответ."
+                    )
+                )
+                .font(LAMFont.mono(10))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
             }
-            .padding(.horizontal, 4)
 
-            CardSurface {
-                VStack(spacing: 0) {
-                    ForEach(Array(item.variants.enumerated()), id: \.element.id) {
-                        index, variant in
-                        if index > 0 {
-                            LAMDivider()
-                                .padding(.leading, Layout.dividerInset)
-                        }
-
-                        variantRow(variant)
-                    }
-                }
+            if showsSearch(allModels) {
+                searchField
             }
         }
     }
 
-    private func variantRow(_ variant: ModelVariant) -> some View {
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(LAMColor.textTertiary)
+
+            TextField(
+                String(localized: "Поиск по моделям…"),
+                text: $searchQuery
+            )
+            .textFieldStyle(.plain)
+            .font(LAMFont.body(13))
+            .autocorrectionDisabled()
+            #if os(iOS)
+                .textInputAutocapitalization(.never)
+            #endif
+
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(LAMColor.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Очистить поиск"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .lamSurface(
+            RoundedRectangle(cornerRadius: 12, style: .continuous),
+            fill: LAMColor.surface,
+            border: LAMColor.border
+        )
+    }
+
+    private var searchEmptyState: some View {
+        CardSurface {
+            VStack(spacing: 12) {
+                EmptyStateCard(
+                    icon: "magnifyingglass",
+                    title: String(localized: "Ничего не найдено"),
+                    message: String(localized: "Попробуйте другой запрос."),
+                    size: .compact
+                )
+
+                Button(String(localized: "Очистить поиск")) {
+                    searchQuery = ""
+                }
+                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .padding(.bottom, 18)
+            }
+        }
+    }
+
+    private func storageSummary(_ models: [InstalledModel]) -> String {
+        let base = String(
+            localized: "Скачано \(models.count) из \(ModelCatalog.variants.count)"
+        )
+        let bytes = models.reduce(0) { $0 + $1.variant.weightsBytes }
+        guard bytes > 0 else { return base }
+        return "\(base) · ≈ \(ByteSizeFormatter.label(bytes))"
+    }
+
+    private func showsSearch(_ models: [InstalledModel]) -> Bool {
+        models.count > Layout.searchThreshold || !searchQuery.isEmpty
+    }
+
+    private func modelRow(_ item: InstalledModel) -> some View {
+        let family = item.family
+        let variant = item.variant
         let isActive = AnyHashable(variant.id) == activeID
-        let isDimmed = !isActive && !canSelect
+        let isSwitching = chosenID != nil
+        let isDimmed = !isActive && (!canSelect || isSwitching)
+        let warning = memoryWarning(for: variant)
 
         return Button {
             select(variant)
         } label: {
-            HStack(alignment: .top, spacing: Layout.rowSpacing) {
-                indicator(isActive: isActive)
-                    .padding(.top, 1)
-
+            HStack(alignment: .center, spacing: Layout.rowSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(variant.shortTitle)
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(family.title)
+                            .font(.system(.subheadline, weight: .semibold))
+                            .foregroundStyle(LAMColor.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
 
-                    Text(variant.note)
-                        .font(LAMFont.body(11))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .lineLimit(2)
+                        LAMBadge(
+                            text: variant.shortTitle,
+                            tint: LAMColor.textSecondary,
+                            fill: .solid(LAMColor.surfaceMuted),
+                            borderTint: .clear,
+                            size: .compact,
+                            uppercase: false,
+                            tracking: 0.2
+                        )
 
-                    Text("\(variant.approximateSize) · \(variant.bits)-bit")
-                        .font(LAMFont.micro(10))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(1)
+                        if variant.isRecommended {
+                            LAMBadge(
+                                text: String(localized: "Рекомендуем"),
+                                tint: LAMColor.accent,
+                                fill: .tinted(LAMColor.accent),
+                                borderTint: .clear,
+                                size: .compact,
+                                tracking: 0.3
+                            )
+                        }
+                    }
+
+                    Text(
+                        "\(variant.approximateSize) · \(String(localized: "до \(family.context)")) · \(variant.note)"
+                    )
+                    .font(LAMFont.micro(10))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                    if let warning {
+                        Label(warning, systemImage: "exclamationmark.triangle.fill")
+                            .font(LAMFont.micro(10))
+                            .foregroundStyle(LAMColor.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 1)
+                    }
                 }
 
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
 
-                if isActive {
-                    LAMTag(text: String(localized: "Активна"))
-                        .fixedSize()
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                // Empty slot keeps titles aligned when the active check is absent.
+                ZStack {
+                    if isActive {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(LAMColor.accent)
+                            .transition(.scale(scale: 0.5).combined(with: .opacity))
+                    }
                 }
+                .frame(width: 16, height: 16)
             }
             .padding(.horizontal, Layout.rowHorizontalPadding)
-            .padding(.vertical, 11)
-            .background(isActive ? LAMColor.textPrimary.opacity(0.04) : Color.clear)
+            .padding(.vertical, 10)
+            .frame(minHeight: 48)
+            .background(isActive ? LAMColor.wash(LAMColor.accent) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(
@@ -198,31 +318,38 @@ struct ModelPickerView: View {
         .opacity(isDimmed ? 0.45 : 1)
         .lamAnimation(.snappy(duration: 0.22), value: isActive)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel(for: variant, isActive: isActive))
+        .accessibilityLabel(
+            accessibilityLabel(for: variant, isActive: isActive, warning: warning)
+        )
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
         .accessibilityHint(isActive ? "" : String(localized: "Выбрать эту модель"))
     }
 
-    /// Выбранная модель отмечена галочкой. Лаймовый `signal` на белой карточке
-    /// почти не виден, поэтому заливка берётся из `accent`, а галочка
-    /// подбирается под него: чёрная на лайме, белая на тёмно-зелёном.
-    @ViewBuilder
-    private func indicator(isActive: Bool) -> some View {
-        ZStack {
-            if isActive {
-                Circle()
-                    .fill(LAMColor.accent)
+    // MARK: - Memory estimate
 
-                Image(systemName: "checkmark")
-                    .font(.system(size: 8, weight: .heavy))
-                    .foregroundStyle(colorScheme == .dark ? LAMColor.onSignal : Color.white)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
-            } else {
-                Circle()
-                    .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-            }
-        }
-        .frame(width: Layout.indicatorSize, height: Layout.indicatorSize)
+    /// Memory the checkpoint needs at the context it will actually use after
+    /// the switch. The settings budget clamps the preset to a safe one first,
+    /// so this warning only appears when no safe context fits the device.
+    private func memoryWarning(for variant: ModelVariant) -> String? {
+        let physicalMemory = Int(ProcessInfo.processInfo.physicalMemory)
+        let context = variant.clampedContextTokens(
+            model.settings.contextTokens,
+            physicalMemory: physicalMemory
+        )
+        guard !variant.fitsInMemory(
+            contextTokens: context,
+            physicalMemory: physicalMemory
+        ) else { return nil }
+
+        let required = GenerationMemoryBudget.requiredBytes(
+            weightsBytes: variant.weightsBytes,
+            geometry: variant.geometry,
+            contextTokens: context
+        )
+        return String(
+            localized:
+                "Нужно ≈ \(ByteSizeFormatter.label(required)) — может не хватить памяти"
+        )
     }
 
     // MARK: - Empty
@@ -287,10 +414,15 @@ struct ModelPickerView: View {
 
     private func accessibilityLabel(
         for variant: ModelVariant,
-        isActive: Bool
+        isActive: Bool,
+        warning: String?
     ) -> String {
         let state = isActive ? String(localized: "активна") : String(localized: "скачана")
-        return String(localized: "\(variant.title), \(variant.approximateSize), \(state)")
+        let base = String(
+            localized: "\(variant.title), \(variant.approximateSize), \(state)"
+        )
+        guard let warning else { return base }
+        return "\(base), \(warning)"
     }
 }
 
