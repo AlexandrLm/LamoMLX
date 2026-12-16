@@ -1,18 +1,18 @@
 import MLX
 import SwiftUI
 
-// MARK: - Memory
+// MARK: - System
 
-/// The memory numbers users actually need: free RAM, the process total, the
-/// active MLX allocation (model + KV) and MLX's reusable cache. Rows wrap into
-/// columns on wide sheets so the card stays short.
+/// Memory, thermal state and power mode in one compact grid. Active MLX
+/// allocation stays in the resource tile above, so this card shows the limit
+/// and reusable cache instead of repeating it.
 struct MetricsSystemCard: View {
     let sample: MetricsSample
 
     var body: some View {
         InfoCard(
-            title: String(localized: "Оперативная память"),
-            icon: "memorychip",
+            title: String(localized: "Система"),
+            icon: "cpu",
             padding: MetricsLayout.cardPadding,
             headerSpacing: MetricsLayout.cardHeaderSpacing,
             contentSpacing: MetricsLayout.cardContentSpacing
@@ -28,8 +28,15 @@ struct MetricsSystemCard: View {
                 alignment: .leading,
                 spacing: 6
             ) {
+                if let available = sample.availableMemory {
+                    MetricRow(
+                        label: String(localized: "Доступно приложению"),
+                        value: MetricsFormatter.bytes(available),
+                        valueTint: availableTint(available)
+                    )
+                }
                 MetricRow(
-                    label: String(localized: "Свободно"),
+                    label: String(localized: "Свободно в системе"),
                     value: MetricsFormatter.bytes(sample.freeMemory)
                 )
                 MetricRow(
@@ -41,14 +48,50 @@ struct MetricsSystemCard: View {
                     value: MetricsFormatter.bytes(sample.footprint)
                 )
                 MetricRow(
-                    label: String(localized: "Модель + KV"),
-                    value: MetricsFormatter.bytes(sample.memory?.activeMemory)
-                )
-                MetricRow(
-                    label: String(localized: "Кэш"),
+                    label: String(localized: "Кэш MLX"),
                     value: MetricsFormatter.bytes(sample.memory?.cacheMemory)
                 )
+                MetricRow(
+                    label: String(localized: "Лимит MLX"),
+                    value: MetricsFormatter.bytes(Memory.memoryLimit)
+                )
+                MetricRow(
+                    label: String(localized: "Нагрев"),
+                    value: MetricsFormatter.thermal(sample.thermalState),
+                    valueTint: thermalTint
+                )
+                MetricRow(
+                    label: String(localized: "Энергосбережение"),
+                    value: sample.lowPowerMode
+                        ? String(localized: "Вкл")
+                        : String(localized: "Выкл"),
+                    valueTint: sample.lowPowerMode
+                        ? LAMColor.warning : LAMColor.textPrimary
+                )
             }
+        }
+    }
+
+    private func availableTint(_ available: Int) -> Color {
+        if available < GenerationMemoryBudget.minimumSendBytes {
+            return LAMColor.danger
+        }
+        if available < GenerationMemoryBudget.runtimeReserveBytes {
+            return LAMColor.warning
+        }
+        return LAMColor.textPrimary
+    }
+
+    private var thermalTint: Color {
+        switch sample.thermalState {
+        case .critical:
+            LAMColor.danger
+        case .fair, .serious:
+            LAMColor.warning
+        case .nominal:
+            LAMColor.textPrimary
+        @unknown default:
+            LAMColor.textPrimary
         }
     }
 }

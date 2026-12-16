@@ -135,4 +135,13 @@ nonisolated enum MetricsFormatter {
         @unknown default: "—"
         }
     }
+
+    static func stopReason(_ reason: InferenceInfo.StopReason?) -> String {
+        guard let reason else { return "—" }
+        return switch reason {
+        case .stop: String(localized: "Завершён")
+        case .length: String(localized: "Лимит токенов")
+        case .cancelled: String(localized: "Остановлен")
+        }
+    }
 }

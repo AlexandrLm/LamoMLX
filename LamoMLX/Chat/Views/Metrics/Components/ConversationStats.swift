@@ -22,12 +22,18 @@ nonisolated struct ConversationStats: Equatable {
     let lastAnswerTokens: Int?
     let lastAnswerTokensAreExact: Bool
     let lastAnswerSpeed: Double?
+    /// Mean decode speed across every answer that reported one.
+    let averageSpeed: Double?
     /// Decode speeds of the most recent answers, oldest first. Feeds the
     /// sparkline in the speed tile.
     let recentSpeeds: [Double]
     let lastStopReason: InferenceInfo.StopReason?
     let lastAnswerUsedTools: Bool
+    /// Total tool calls recorded in this conversation.
+    let toolCallCount: Int
     let contextLimit: Int
+    /// Approximate tokens left before the context window is full.
+    let remainingContextTokens: Int
     let geometry: ModelGeometry
 
     init(
@@ -36,7 +42,8 @@ nonisolated struct ConversationStats: Equatable {
         contextLimit: Int,
         geometry: ModelGeometry = .lfm3
     ) {
-        self.contextLimit = max(contextLimit, 1)
+        let resolvedContextLimit = max(contextLimit, 1)
+        self.contextLimit = resolvedContextLimit
         self.geometry = geometry
         self.messageCount = messages.count
 
@@ -49,12 +56,14 @@ nonisolated struct ConversationStats: Equatable {
         var userBytes = 0
         var assistantBytes = 0
         var generated = 0
+        var toolCalls = 0
         var speeds: [Double] = []
 
         for message in messages {
             characters += message.textCharacterCount
             let messageBytes = message.textUTF8Count
             bytes += messageBytes
+            toolCalls += message.toolActivities.count
             switch message.role {
             case .user:
                 userBytes += messageBytes
@@ -69,13 +78,20 @@ nonisolated struct ConversationStats: Equatable {
             }
         }
 
+        let estimatedContext = MetricsFormatter.estimatedTokens(utf8Bytes: bytes)
         self.characterCount = characters
-        self.estimatedContextTokens = MetricsFormatter.estimatedTokens(utf8Bytes: bytes)
+        self.estimatedContextTokens = estimatedContext
         self.promptTokens = MetricsFormatter.estimatedTokens(utf8Bytes: promptBytes)
         self.userTokens = MetricsFormatter.estimatedTokens(utf8Bytes: userBytes)
         self.assistantTokens = MetricsFormatter.estimatedTokens(utf8Bytes: assistantBytes)
         self.generatedTokens = generated
+        self.averageSpeed = speeds.isEmpty
+            ? nil : speeds.reduce(0, +) / Double(speeds.count)
         self.recentSpeeds = Array(speeds.suffix(10))
+        self.toolCallCount = toolCalls
+        self.remainingContextTokens = max(
+            resolvedContextLimit - estimatedContext, 0
+        )
 
         let lastAnswer = messages.last(where: { $0.role == .assistant })
         if let tokens = lastAnswer?.generatedTokens {

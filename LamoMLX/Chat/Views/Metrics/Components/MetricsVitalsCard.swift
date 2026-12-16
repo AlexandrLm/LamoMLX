@@ -27,9 +27,9 @@ struct MetricsVitalsCard: View {
                     value: MetricsFormatter.bytes(memory?.activeMemory),
                     icon: "memorychip",
                     detail: memoryDetail,
-                    progress: memory.map {
-                        MetricsFormatter.share($0.activeMemory, of: Memory.memoryLimit)
-                    }
+                    tint: memoryTint,
+                    progress: memoryUsage,
+                    valueAccessoryIcon: memoryAlertIcon
                 )
 
                 MetricTile(
@@ -37,9 +37,7 @@ struct MetricsVitalsCard: View {
                     value: MetricsFormatter.speed(stats.lastAnswerSpeed),
                     icon: "speedometer",
                     unit: stats.lastAnswerSpeed == nil ? nil : String(localized: "ток/с"),
-                    detail: stats.lastAnswerSpeed == nil
-                        ? String(localized: "пока нет данных")
-                        : String(localized: "последний ответ"),
+                    detail: speedDetail,
                     trend: stats.recentSpeeds
                 )
 
@@ -50,6 +48,10 @@ struct MetricsVitalsCard: View {
                     detail: String(
                         localized:
                             "до \(MetricsFormatter.bytes(stats.maxKVCacheBytes))"
+                    ),
+                    progress: MetricsFormatter.share(
+                        stats.estimatedKVCacheBytes,
+                        of: stats.maxKVCacheBytes
                     )
                 )
 
@@ -79,6 +81,26 @@ struct MetricsVitalsCard: View {
         ]
     }
 
+    private var memoryUsage: Double? {
+        guard let memory else { return nil }
+        return MetricsFormatter.share(
+            memory.activeMemory,
+            of: Memory.memoryLimit
+        )
+    }
+
+    private var memoryTint: Color {
+        guard let usage = memoryUsage else { return LAMColor.accent }
+        if usage >= 0.95 { return LAMColor.danger }
+        if usage >= 0.85 { return LAMColor.warning }
+        return LAMColor.accent
+    }
+
+    private var memoryAlertIcon: String? {
+        guard let usage = memoryUsage, usage >= 0.85 else { return nil }
+        return "exclamationmark.triangle.fill"
+    }
+
     private var memoryDetail: String {
         guard let memory else {
             return String(localized: "модель не загружена")
@@ -88,18 +110,27 @@ struct MetricsVitalsCard: View {
         )
     }
 
+    private var speedDetail: String {
+        guard let average = stats.averageSpeed else {
+            return String(localized: "пока нет данных")
+        }
+        return String(localized: "средняя \(MetricsFormatter.speed(average))")
+    }
+
     private var energyDetail: String {
-        guard turnEnergy?.joules != nil else {
+        guard let turnEnergy else {
             return String(localized: "пока нет данных")
         }
         #if os(iOS)
-            if turnEnergy?.batteryDeltaPoints != nil {
+            if turnEnergy.batteryDeltaPoints != nil {
                 return String(
                     localized:
-                        "Батарея \(MetricsFormatter.batteryDelta(turnEnergy?.batteryDeltaPoints))"
+                        "Батарея \(MetricsFormatter.batteryDelta(turnEnergy.batteryDeltaPoints))"
                 )
             }
         #endif
-        return String(localized: "последний ответ")
+        return turnEnergy.joules != nil
+            ? String(localized: "последний ответ")
+            : String(localized: "пока нет данных")
     }
 }

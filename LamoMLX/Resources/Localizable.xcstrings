@@ -145,6 +145,7 @@
       }
     },
     "%@ · %@ весов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -170,6 +171,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@. Files will be deleted from the cache — the model can be downloaded again."
+          }
+        }
+      }
+    },
+    "%@ · %lld бит · %@ весов" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %lld-bit · %@ weights"
           }
         }
       }
@@ -2620,6 +2632,17 @@
         }
       }
     },
+    "Вызовов инструментов" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool calls"
+          }
+        }
+      }
+    },
     "Выкл" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2958,6 +2981,17 @@
         }
       }
     },
+    "Доступно приложению" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available to app"
+          }
+        }
+      }
+    },
     "думает" : {
       "localizations" : {
         "en" : {
@@ -2984,6 +3018,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It cannot be restored. The chat history will remain."
+          }
+        }
+      }
+    },
+    "Завершён" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed"
           }
         }
       }
@@ -3981,11 +4026,23 @@
       }
     },
     "Кэш" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cache"
+          }
+        }
+      }
+    },
+    "Кэш MLX" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MLX cache"
           }
         }
       }
@@ -3996,6 +4053,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lightweight on-device text model"
+          }
+        }
+      }
+    },
+    "Лимит MLX" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MLX limit"
           }
         }
       }
@@ -4036,6 +4104,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The text limit for a message has been reached. Send this file in a separate message."
+          }
+        }
+      }
+    },
+    "Лимит токенов" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token limit"
           }
         }
       }
@@ -4286,6 +4365,7 @@
       }
     },
     "Модель + KV" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4505,6 +4585,17 @@
         }
       }
     },
+    "Нагрев" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thermal state"
+          }
+        }
+      }
+    },
     "Назад" : {
 
     },
@@ -4549,6 +4640,7 @@
       }
     },
     "не задан" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5052,6 +5144,7 @@
       }
     },
     "Оперативная память" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5087,6 +5180,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Остановка" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop reason"
+          }
+        }
+      }
+    },
+    "Остановлен" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
           }
         }
       }
@@ -6970,6 +7085,17 @@
         }
       }
     },
+    "Свободно в системе" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free in system"
+          }
+        }
+      }
+    },
     "Свободный выбор" : {
       "localizations" : {
         "en" : {
@@ -7136,11 +7262,23 @@
       }
     },
     "Символов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Characters"
+          }
+        }
+      }
+    },
+    "Система" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
           }
         }
       }
@@ -7810,6 +7948,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model comparison"
+          }
+        }
+      }
+    },
+    "средняя %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "avg %@"
+          }
+        }
+      }
+    },
+    "Средняя скорость" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average speed"
           }
         }
       }
@@ -8821,6 +8981,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Energy"
+          }
+        }
+      }
+    },
+    "Энергосбережение" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low Power Mode"
           }
         }
       }

@@ -6,6 +6,7 @@ import SwiftUI
 struct MetricsHeaderCard: View {
     let variantTitle: String
     let layers: Int
+    let bits: Int
     let weightsBytes: Int
     let phase: ModelPhaseStyle
     let stats: ConversationStats
@@ -45,7 +46,7 @@ struct MetricsHeaderCard: View {
             Text(
                 String(
                     localized:
-                        "\(MetricsFormatter.layers(layers)) · \(MetricsFormatter.bytes(weightsBytes)) весов"
+                        "\(MetricsFormatter.layers(layers)) · \(bits) бит · \(MetricsFormatter.bytes(weightsBytes)) весов"
                 )
             )
             .font(.system(.caption2, design: .monospaced))
@@ -135,6 +136,11 @@ struct MetricsHeaderCard: View {
                     String(localized: "Ответ"),
                     tokens: stats.assistantTokens,
                     color: tint
+                )
+                legend(
+                    String(localized: "Свободно"),
+                    tokens: stats.remainingContextTokens,
+                    color: LAMColor.border
                 )
                 Spacer(minLength: 0)
             }

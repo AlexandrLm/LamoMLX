@@ -4,6 +4,7 @@ import SwiftUI
 
 struct MetricsConversationCard: View {
     let stats: ConversationStats
+    let maxOutputTokens: Int
 
     var body: some View {
         InfoCard(
@@ -16,9 +17,9 @@ struct MetricsConversationCard: View {
             HStack(alignment: .top, spacing: 8) {
                 cell(String(localized: "Сообщений"), stats.messageCount)
                 separator
-                cell(String(localized: "Символов"), stats.characterCount)
-                separator
                 cell(String(localized: "Токенов ≈"), stats.estimatedContextTokens)
+                separator
+                cell(String(localized: "Свободно"), stats.remainingContextTokens)
                 separator
                 cell(String(localized: "Сгенерировано"), stats.generatedTokens)
             }
@@ -34,12 +35,33 @@ struct MetricsConversationCard: View {
                 )
             }
 
+            if let average = stats.averageSpeed {
+                MetricRow(
+                    label: String(localized: "Средняя скорость"),
+                    value: "\(MetricsFormatter.speed(average)) \(String(localized: "ток/с"))"
+                )
+            }
+
             MetricRow(
-                label: String(localized: "Системный промпт"),
-                value: stats.promptCharacterCount > 0
-                    ? String(localized: "\(stats.promptCharacterCount) символов")
-                    : String(localized: "не задан")
+                label: String(localized: "Максимум ответа, токенов"),
+                value: maxOutputTokens.formatted()
             )
+
+            if stats.toolCallCount > 0 {
+                MetricRow(
+                    label: String(localized: "Вызовов инструментов"),
+                    value: stats.toolCallCount.formatted()
+                )
+            }
+
+            if let reason = stats.lastStopReason {
+                MetricRow(
+                    label: String(localized: "Остановка"),
+                    value: MetricsFormatter.stopReason(reason),
+                    valueTint: reason == .length
+                        ? LAMColor.warning : LAMColor.textPrimary
+                )
+            }
 
             if stats.lastStopReason == .length {
                 Label(

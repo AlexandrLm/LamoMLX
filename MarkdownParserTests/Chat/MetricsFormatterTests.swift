@@ -117,6 +117,44 @@ struct MetricsFormatterTests {
         #expect(stats.generatedTokens == 3)
         #expect(stats.contextFraction == 1)
         #expect(stats.pressure == .critical)
+        #expect(stats.remainingContextTokens == 0)
+        #expect(stats.averageSpeed == nil)
+    }
+
+    @Test func statsAggregateAverageSpeedAndToolCalls() {
+        let activity = ToolActivity(
+            id: UUID(),
+            name: AgentToolName.webSearch.rawValue,
+            detail: "test",
+            state: .finished
+        )
+        let stats = ConversationStats(
+            messages: [
+                ChatMessage(
+                    role: .assistant,
+                    text: "first",
+                    tokensPerSecond: 20,
+                    generatedTokens: 10,
+                    toolActivities: [activity]
+                ),
+                ChatMessage(role: .user, text: "question"),
+                ChatMessage(
+                    role: .assistant,
+                    text: "second",
+                    tokensPerSecond: 40,
+                    generatedTokens: 20
+                ),
+            ],
+            systemPrompt: nil,
+            contextLimit: 1000
+        )
+
+        #expect(stats.averageSpeed == 30)
+        #expect(stats.toolCallCount == 1)
+        #expect(
+            stats.remainingContextTokens
+                == 1000 - stats.estimatedContextTokens
+        )
     }
 
     @Test func streamingAppendKeepsCachedLengths() {
@@ -149,5 +187,6 @@ struct MetricsFormatterTests {
         )
 
         #expect(stats.lastAnswerUsedTools)
+        #expect(stats.toolCallCount == 1)
     }
 }

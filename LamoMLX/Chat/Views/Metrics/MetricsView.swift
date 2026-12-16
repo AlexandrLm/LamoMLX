@@ -31,6 +31,7 @@ struct MetricsView: View {
                     MetricsHeaderCard(
                         variantTitle: model.variant.title,
                         layers: model.variant.geometry.layerCount,
+                        bits: model.variant.bits,
                         weightsBytes: model.variant.weightsBytes,
                         phase: phase,
                         stats: stats,
@@ -43,7 +44,10 @@ struct MetricsView: View {
                         turnEnergy: model.lastTurnEnergy
                     )
                     MetricsSystemCard(sample: sampler.sample)
-                    MetricsConversationCard(stats: stats)
+                    MetricsConversationCard(
+                        stats: stats,
+                        maxOutputTokens: model.settings.maxTokens
+                    )
                     footnote
                 }
             }

@@ -9,6 +9,8 @@ struct MetricsSample {
     var memory: Memory.Snapshot?
     var footprint: Int?
     var freeMemory: Int?
+    /// Memory the OS still lets this process allocate. iOS only; nil elsewhere.
+    var availableMemory: Int?
     var physicalMemory: Int = 0
     var thermalState: ProcessInfo.ThermalState = .nominal
     var lowPowerMode = false
@@ -73,6 +75,7 @@ final class MetricsSampler {
             memory: isModelLoaded ? Memory.snapshot() : nil,
             footprint: SystemProbe.processFootprint(),
             freeMemory: SystemProbe.freeMemory(),
+            availableMemory: GenerationMemoryBudget.availableBytes,
             physicalMemory: Int(ProcessInfo.processInfo.physicalMemory),
             thermalState: ProcessInfo.processInfo.thermalState,
             lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
