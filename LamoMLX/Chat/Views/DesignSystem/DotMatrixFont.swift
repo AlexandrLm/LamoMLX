@@ -1,11 +1,12 @@
 import CoreGraphics
 
-/// A compact 5 × 7 dot-matrix font for brand marks and micro labels.
+/// A compact dot-matrix display face for brand marks and micro labels.
 ///
-/// The face is deliberately limited to Latin capitals, digits and a few
-/// technical separators: it is a display face, never body copy.
+/// The face covers Latin and Cyrillic capitals, digits and the punctuation
+/// that technical labels need (`%`, `+`, `=`, brackets and separators). It is
+/// a display face, never body copy. Glyphs have their own column width so
+/// narrow marks set tighter than letters.
 enum DotMatrixFont {
-    static let glyphWidth = 5
     static let glyphHeight = 7
 
     static func layout(
@@ -27,13 +28,14 @@ enum DotMatrixFont {
                 continue
             }
 
-            let rows = DotMatrixGlyphs.table[character] ?? fallbackGlyph
+            let glyph = glyph(for: character)
+            let glyphColumns = glyph[0].count
             if !isFirst {
                 column += 1
             }
             isFirst = false
 
-            for (row, line) in rows.enumerated() {
+            for (row, line) in glyph.enumerated() {
                 for (index, cellValue) in line.enumerated() where cellValue == "#" {
                     dots.append(
                         DotMatrixLayout.Dot(
@@ -45,7 +47,7 @@ enum DotMatrixFont {
                 }
             }
 
-            column += glyphWidth
+            column += glyphColumns
             widestColumn = max(widestColumn, column)
         }
 
@@ -66,6 +68,11 @@ enum DotMatrixFont {
             dots: dots,
             size: CGSize(width: width, height: height)
         )
+    }
+
+    private static func glyph(for character: Character) -> [String] {
+        let normalized = DotMatrixGlyphs.separators[character] ?? character
+        return DotMatrixGlyphs.table[normalized] ?? fallbackGlyph
     }
 
     private static let fallbackGlyph = [
@@ -89,11 +96,22 @@ struct DotMatrixLayout {
     let dots: [Dot]
     let size: CGSize
 }
+
 /// Glyph tables for `DotMatrixFont`, split so each declaration stays small.
 enum DotMatrixGlyphs {
     static let table: [Character: [String]] =
         DotMatrixGlyphsUppercase.table
+        .merging(DotMatrixGlyphsCyrillic.table) { first, _ in first }
         .merging(DotMatrixGlyphsTechnical.table) { first, _ in first }
+
+    /// Typographic dashes share the hyphen glyph, so formatted numbers and
+    /// ranges stay on the grid.
+    static let separators: [Character: Character] = [
+        "–": "-",
+        "—": "-",
+        "−": "-",
+        "‑": "-",
+    ]
 }
 
 enum DotMatrixGlyphsUppercase {
@@ -117,13 +135,13 @@ enum DotMatrixGlyphsUppercase {
             "####."
         ],
         "C": [
-            ".####",
+            ".###.",
+            "#...#",
             "#....",
             "#....",
             "#....",
-            "#....",
-            "#....",
-            ".####"
+            "#...#",
+            ".###."
         ],
         "D": [
             "####.",
@@ -153,13 +171,13 @@ enum DotMatrixGlyphsUppercase {
             "#...."
         ],
         "G": [
-            ".####",
-            "#....",
+            ".###.",
+            "#...#",
             "#....",
             "#.###",
             "#...#",
             "#...#",
-            ".####"
+            ".###."
         ],
         "H": [
             "#...#",
@@ -261,13 +279,13 @@ enum DotMatrixGlyphsUppercase {
             "#...#"
         ],
         "S": [
-            ".####",
-            "#....",
+            ".###.",
+            "#...#",
             "#....",
             ".###.",
             "....#",
-            "....#",
-            "####."
+            "#...#",
+            ".###."
         ],
         "T": [
             "#####",
@@ -335,6 +353,223 @@ enum DotMatrixGlyphsUppercase {
     ]
 }
 
+/// Cyrillic capitals on the same 7-row grid as the Latin table. Letters that
+/// match the Latin shapes point at the same rows so the two scripts stay
+/// visually consistent.
+enum DotMatrixGlyphsCyrillic {
+    static let table: [Character: [String]] = [
+        "А": DotMatrixGlyphsUppercase.table["A"]!,
+        "Б": [
+            "#####",
+            "#....",
+            "#....",
+            "####.",
+            "#...#",
+            "#...#",
+            "####."
+        ],
+        "В": DotMatrixGlyphsUppercase.table["B"]!,
+        "Г": [
+            "#####",
+            "#....",
+            "#....",
+            "#....",
+            "#....",
+            "#....",
+            "#...."
+        ],
+        "Д": [
+            ".###.",
+            ".#.#.",
+            ".#.#.",
+            ".#.#.",
+            ".#.#.",
+            "#####",
+            "#...#"
+        ],
+        "Е": DotMatrixGlyphsUppercase.table["E"]!,
+        "Ё": [
+            ".#.#.",
+            "#####",
+            "#....",
+            "####.",
+            "#....",
+            "#....",
+            "#####"
+        ],
+        "Ж": [
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#####",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#"
+        ],
+        "З": [
+            "####.",
+            "....#",
+            "....#",
+            ".###.",
+            "....#",
+            "....#",
+            "####."
+        ],
+        "И": [
+            "#...#",
+            "#...#",
+            "#..##",
+            "#.#.#",
+            "##..#",
+            "#...#",
+            "#...#"
+        ],
+        "Й": [
+            ".###.",
+            "#...#",
+            "#..##",
+            "#.#.#",
+            "##..#",
+            "#...#",
+            "#...#"
+        ],
+        "К": DotMatrixGlyphsUppercase.table["K"]!,
+        "Л": [
+            ".###.",
+            ".#..#",
+            ".#..#",
+            ".#..#",
+            ".#..#",
+            "#...#",
+            "#...#"
+        ],
+        "М": DotMatrixGlyphsUppercase.table["M"]!,
+        "Н": DotMatrixGlyphsUppercase.table["H"]!,
+        "О": DotMatrixGlyphsUppercase.table["O"]!,
+        "П": [
+            "#####",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#...#"
+        ],
+        "Р": DotMatrixGlyphsUppercase.table["P"]!,
+        "С": DotMatrixGlyphsUppercase.table["C"]!,
+        "Т": DotMatrixGlyphsUppercase.table["T"]!,
+        "У": [
+            "#...#",
+            "#...#",
+            ".#.#.",
+            "..#..",
+            "..#..",
+            ".##..",
+            "#...."
+        ],
+        "Ф": [
+            "..#..",
+            ".###.",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            ".###.",
+            "..#.."
+        ],
+        "Х": DotMatrixGlyphsUppercase.table["X"]!,
+        "Ц": [
+            "#...#",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#####",
+            "....#"
+        ],
+        "Ч": [
+            "#...#",
+            "#...#",
+            "#...#",
+            ".####",
+            "....#",
+            "....#",
+            "....#"
+        ],
+        "Ш": [
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#####"
+        ],
+        "Щ": [
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+            "#####",
+            "....#"
+        ],
+        "Ъ": [
+            "##...",
+            ".#...",
+            ".#...",
+            ".###.",
+            ".#..#",
+            ".#..#",
+            ".###."
+        ],
+        "Ы": [
+            "#...#",
+            "#...#",
+            "#...#",
+            "###.#",
+            "#.#.#",
+            "#.#.#",
+            "###.#"
+        ],
+        "Ь": [
+            "#....",
+            "#....",
+            "#....",
+            "####.",
+            "#...#",
+            "#...#",
+            "####."
+        ],
+        "Э": [
+            ".###.",
+            "#...#",
+            "....#",
+            "..###",
+            "....#",
+            "#...#",
+            ".###."
+        ],
+        "Ю": [
+            "#..#.",
+            "#.#.#",
+            "#.#.#",
+            "###.#",
+            "#.#.#",
+            "#.#.#",
+            "#..#."
+        ],
+        "Я": [
+            ".####",
+            "#...#",
+            "#...#",
+            ".####",
+            "..#.#",
+            ".#..#",
+            "#...#"
+        ]
+    ]
+}
+
 enum DotMatrixGlyphsTechnical {
     static let table: [Character: [String]] = [
         "0": [
@@ -365,13 +600,13 @@ enum DotMatrixGlyphsTechnical {
             "#####"
         ],
         "3": [
-            "####.",
-            "....#",
-            "....#",
             ".###.",
+            "#...#",
             "....#",
+            "..##.",
             "....#",
-            "####."
+            "#...#",
+            ".###."
         ],
         "4": [
             "...#.",
@@ -428,31 +663,40 @@ enum DotMatrixGlyphsTechnical {
             ".###."
         ],
         "-": [
-            ".....",
-            ".....",
-            ".....",
-            "#####",
-            ".....",
-            ".....",
-            "....."
+            "....",
+            "....",
+            "....",
+            "####",
+            "....",
+            "....",
+            "...."
         ],
         ".": [
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            ".##..",
-            ".##.."
+            "..",
+            "..",
+            "..",
+            "..",
+            "..",
+            "##",
+            "##"
+        ],
+        ",": [
+            "..",
+            "..",
+            "..",
+            "..",
+            "##",
+            "##",
+            "#."
         ],
         ":": [
-            ".....",
-            ".##..",
-            ".##..",
-            ".....",
-            ".##..",
-            ".##..",
-            "....."
+            "..",
+            "##",
+            "##",
+            "..",
+            "##",
+            "##",
+            ".."
         ],
         "/": [
             "....#",
@@ -464,13 +708,76 @@ enum DotMatrixGlyphsTechnical {
             "#...."
         ],
         "!": [
+            "##",
+            "##",
+            "##",
+            "##",
+            "##",
+            "..",
+            "##"
+        ],
+        "%": [
+            "##..#",
+            "##..#",
+            "...#.",
+            "..#..",
+            ".#...",
+            "#..##",
+            "#..##"
+        ],
+        "+": [
+            ".....",
             "..#..",
             "..#..",
+            "#####",
             "..#..",
             "..#..",
+            "....."
+        ],
+        "=": [
+            "....",
+            "....",
+            "####",
+            "....",
+            "####",
+            "....",
+            "...."
+        ],
+        "?": [
+            ".###.",
+            "#...#",
+            "....#",
+            "...#.",
             "..#..",
             ".....",
             "..#.."
+        ],
+        "(": [
+            ".#",
+            "#.",
+            "#.",
+            "#.",
+            "#.",
+            "#.",
+            ".#"
+        ],
+        ")": [
+            "#.",
+            ".#",
+            ".#",
+            ".#",
+            ".#",
+            ".#",
+            "#."
+        ],
+        "_": [
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            "#####"
         ]
     ]
 }

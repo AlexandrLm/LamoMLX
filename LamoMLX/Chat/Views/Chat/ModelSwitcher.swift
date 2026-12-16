@@ -21,8 +21,8 @@ struct ModelSwitcher: View {
 
                 DotMatrixText(
                     text: modelTitle,
-                    dotSize: 1.25,
-                    spacing: 1.25,
+                    dotSize: 1,
+                    spacing: 1,
                     color: LAMColor.textPrimary
                 )
                 .layoutPriority(1)
