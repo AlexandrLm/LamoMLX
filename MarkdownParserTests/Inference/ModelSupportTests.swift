@@ -7,12 +7,12 @@ import Testing
 @testable import LamoMLX
 
 struct ModelGeometryTests {
-    @Test func lfm3EstimateMatchesTheLegacyFormula() {
+    @Test func lfm3EstimateIncludesConvStateAndAttention() {
         let geometry = ModelGeometry.lfm3
         #expect(geometry.layerCount == 24)
         #expect(
             geometry.kvCacheBytes(contextTokens: 8192)
-                == (6 * 8192 + 5 * 256) * 2048)
+                == (6 * 8192 + 5 * 256) * 2048 + 13 * 24_576)
         #expect(geometry.kvCacheBytes(contextTokens: 0) == 0)
     }
 
@@ -397,40 +397,81 @@ struct ModelRuntimeSupportTests {
     }
 
     @Test func clampingSettingsFitsTheCheckpointWindow() {
+        let huge = 1 << 40
         var large = GenerationSettings.defaults
         large.contextTokens = 262_144
         large.maxTokens = 32_768
 
-        let mini = ModelVariant.miniCPM5OneB4Bit.clampedSettings(large)
+        let mini = ModelVariant.miniCPM5OneB4Bit.clampedSettings(
+            large, physicalMemory: huge)
         #expect(mini.contextTokens == 131_072)
         #expect(mini.maxTokens <= GenerationSettings.maxOutputTokens(for: 131_072))
 
         var oversizedMax = large
         oversizedMax.maxTokens = 16_384
         oversizedMax.contextTokens = 131_072
-        let unchanged = ModelVariant.miniCPM5OneB4Bit.clampedSettings(oversizedMax)
+        let unchanged = ModelVariant.miniCPM5OneB4Bit.clampedSettings(
+            oversizedMax, physicalMemory: huge)
         #expect(unchanged == oversizedMax)
 
         let small = ModelVariant.qwen35TwoB4Bit.clampedSettings(
             GenerationSettings(
                 temperature: 0.1, topP: 1, topK: 50, repetitionPenalty: 1.1,
-                maxTokens: 4_096, contextTokens: 1_000))
+                maxTokens: 4_096, contextTokens: 1_000),
+            physicalMemory: huge)
         #expect(small.contextTokens == 4_096)
         #expect(small.maxTokens == 3_072)
 
         var sparkDraft = GenerationSettings.defaults
         sparkDraft.contextTokens = 1_048_576
         sparkDraft.maxTokens = 32_768
-        let spark = ModelVariant.sparkFourB4Bit.clampedSettings(sparkDraft)
+        let spark = ModelVariant.sparkFourB4Bit.clampedSettings(
+            sparkDraft, physicalMemory: huge)
         #expect(spark == sparkDraft)
         #expect(spark.contextTokens == 1_048_576)
 
         var nanbeigeDraft = GenerationSettings.defaults
         nanbeigeDraft.contextTokens = 1_048_576
         nanbeigeDraft.maxTokens = 32_768
-        let nanbeige = ModelVariant.nanbeigeThreeB4Bit.clampedSettings(nanbeigeDraft)
+        let nanbeige = ModelVariant.nanbeigeThreeB4Bit.clampedSettings(
+            nanbeigeDraft, physicalMemory: huge)
         #expect(nanbeige.contextTokens == 524_288)
         #expect(nanbeige.maxTokens <= GenerationSettings.maxOutputTokens(for: 524_288))
+    }
+
+    @Test func clampingKeepsWeightsAndKVCacheInsideTheMemoryBudget() {
+        let huge = 1 << 40
+        let eightGB = 8 << 30
+        let variant = ModelVariant.nanbeigeThreeB4Bit
+
+        #expect(variant.maxSafeContextTokens(physicalMemory: huge) == 524_288)
+        #expect(variant.defaultContextTokens(physicalMemory: huge) == ModelCatalog.defaultContextTokens)
+
+        let limit = GenerationMemoryBudget.limitBytes(physicalMemory: eightGB)
+        let fitting = variant.contextOptions.filter {
+            variant.estimatedMemoryBytes(contextTokens: $0) <= limit
+        }
+        let safe = variant.maxSafeContextTokens(physicalMemory: eightGB)
+        #expect(!fitting.isEmpty)
+        #expect(safe == fitting.last)
+        #expect(safe < 524_288)
+        #expect(variant.estimatedMemoryBytes(contextTokens: safe) <= limit)
+        #expect(variant.clampedContextTokens(1_048_576, physicalMemory: eightGB) == safe)
+
+        var draft = GenerationSettings.defaults
+        draft.contextTokens = 524_288
+        draft.maxTokens = 32_768
+        let clamped = variant.clampedSettings(draft, physicalMemory: eightGB)
+        #expect(clamped.contextTokens == safe)
+        #expect(clamped.maxTokens <= GenerationSettings.maxOutputTokens(for: safe))
+
+        // A tighter device keeps only the smallest preset, even though 8K is
+        // the app-wide default.
+        let tight = variant.defaultContextTokens(physicalMemory: 7 << 30)
+        #expect(tight == 4_096)
+        let recommended = variant.recommendedSettings(physicalMemory: 7 << 30)
+        #expect(recommended.contextTokens == 4_096)
+        #expect(recommended.maxTokens <= GenerationSettings.maxOutputTokens(for: 4_096))
     }
 
 }

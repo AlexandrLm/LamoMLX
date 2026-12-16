@@ -6,15 +6,18 @@ struct GenerationMemoryPanel: View {
     @Binding var draft: GenerationSettings
     let weightsBytes: Int
     let geometry: ModelGeometry
+    let physicalMemory: Int
 
     init(
         draft: Binding<GenerationSettings>,
         weightsBytes: Int,
-        geometry: ModelGeometry = .lfm3
+        geometry: ModelGeometry = .lfm3,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
     ) {
         self._draft = draft
         self.weightsBytes = weightsBytes
         self.geometry = geometry
+        self.physicalMemory = max(physicalMemory, 1)
     }
 
     var body: some View {
@@ -110,10 +113,6 @@ struct GenerationMemoryPanel: View {
 
     // MARK: - Numbers
 
-    private var physicalMemory: Int {
-        max(Int(ProcessInfo.processInfo.physicalMemory), 1)
-    }
-
     private var weightsShare: Double {
         min(1, Double(weightsBytes) / Double(physicalMemory))
     }
@@ -131,8 +130,8 @@ struct GenerationMemoryPanel: View {
 
     private var memoryWarning: String? {
         let total = draft.estimatedKVCacheBytes(geometry: geometry) + weightsBytes
-        let physical = Int(ProcessInfo.processInfo.physicalMemory)
-        if physical > 0, total > physical / 2 {
+        let physical = physicalMemory
+        if physical > 1, total > physical / 2 {
             return
                 String(localized: "Веса и KV-кэш ≈ \(ByteSizeFormatter.label(total)) — больше половины памяти устройства (\(ByteSizeFormatter.label(physical))). Приложение может быть остановлено системой.")
         }

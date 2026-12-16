@@ -138,6 +138,7 @@ struct ModelCatalogTests {
     }
 
     @Test func contextPresetsRespectTheTrainedWindow() {
+        let huge = 1 << 40
         #expect(ModelVariant.qwen35FourB4Bit.contextOptions.contains(262_144))
         #expect(!ModelVariant.miniCPM5OneB4Bit.contextOptions.contains(262_144))
         #expect(ModelVariant.miniCPM5OneB4Bit.contextOptions.last == 131_072)
@@ -145,10 +146,28 @@ struct ModelCatalogTests {
         #expect(ModelVariant.nanbeigeThreeB4Bit.contextOptions.contains(524_288))
         #expect(!ModelVariant.nanbeigeThreeB4Bit.contextOptions.contains(1_048_576))
         #expect(ModelVariant.nanbeigeThreeB4Bit.contextOptions.last == 524_288)
-        #expect(ModelVariant.miniCPM5TwoB4Bit.clampedContextTokens(262_144) == 131_072)
-        #expect(ModelVariant.qwen35TwoB4Bit.clampedContextTokens(262_144) == 262_144)
+        #expect(
+            ModelVariant.miniCPM5TwoB4Bit.clampedContextTokens(
+                262_144, physicalMemory: huge) == 131_072)
+        #expect(
+            ModelVariant.qwen35TwoB4Bit.clampedContextTokens(
+                262_144, physicalMemory: huge) == 262_144)
         #expect(ModelVariant.sparkFourB4Bit.contextOptions.last == 1_048_576)
-        #expect(ModelVariant.sparkFourB4Bit.clampedContextTokens(1_048_576) == 1_048_576)
+        #expect(
+            ModelVariant.sparkFourB4Bit.clampedContextTokens(
+                1_048_576, physicalMemory: huge) == 1_048_576)
+    }
+
+    @Test func lfmVisionUsesThe128KWindow() {
+        let vision = ModelCatalog.variants.filter {
+            $0.familyID == ModelFamily.visionID
+        }
+        #expect(vision.count == 6)
+        #expect(
+            vision.allSatisfy {
+                $0.maxContextTokens == 131_072 && $0.contextOptions.last == 131_072
+            })
+        #expect(ModelVariant.fourBit.maxContextTokens == 262_144)
     }
 
     /// The library identifies a family by its publisher's avatar, so every

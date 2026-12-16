@@ -91,21 +91,105 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         return options.isEmpty ? [ModelCatalog.defaultContextTokens] : options
     }
 
-    /// Drops context presets the checkpoint cannot use.
-    func clampedContextTokens(_ tokens: Int) -> Int {
-        let options = contextOptions
-        if options.contains(tokens) { return tokens }
-        return options.last { $0 <= tokens } ?? options[0]
+    /// Sampling values from the model card / generation_config.json. Model
+    /// families differ a lot: LFM3 expects almost greedy decoding, while
+    /// Qwen3.5, Spark and Nanbeige expect high temperature.
+    var recommendedSampling: ModelSamplingPreset {
+        switch familyID {
+        case ModelFamily.textID, ModelFamily.visionID:
+            return ModelSamplingPreset(
+                temperature: 0.1, topP: 1.0, topK: 50, repetitionPenalty: 1.1)
+        case ModelFamily.qwen35FourBID:
+            return ModelSamplingPreset(
+                temperature: 1.0, topP: 0.95, topK: 20, repetitionPenalty: 1.0)
+        case ModelFamily.qwen35TwoBID:
+            // The card warns that 2B loops at the 1.0 thinking preset; its
+            // VL/precise thinking preset at 0.6 is the stable equivalent.
+            return ModelSamplingPreset(
+                temperature: 0.6, topP: 0.95, topK: 20, repetitionPenalty: 1.0)
+        case ModelFamily.miniCPM5OneBID:
+            return ModelSamplingPreset(
+                temperature: 0.9, topP: 0.95, topK: 0, repetitionPenalty: 1.0)
+        case ModelFamily.miniCPM5TwoBID:
+            return ModelSamplingPreset(
+                temperature: 1.0, topP: 0.95, topK: 0, repetitionPenalty: 1.0)
+        case ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID:
+            return ModelSamplingPreset(
+                temperature: 1.0, topP: 0.95, topK: 0, repetitionPenalty: 1.0)
+        case ModelFamily.nanbeigeThreeBID:
+            return ModelSamplingPreset(
+                temperature: 0.6, topP: 0.95, topK: 20, repetitionPenalty: 1.0)
+        default:
+            let fallback = GenerationSettings.defaults
+            return ModelSamplingPreset(
+                temperature: fallback.temperature, topP: fallback.topP,
+                topK: fallback.topK, repetitionPenalty: fallback.repetitionPenalty)
+        }
     }
 
-    /// Fits a generation draft to this checkpoint's context window and keeps
-    /// the answer budget below the resulting prompt reserve.
-    func clampedSettings(_ settings: GenerationSettings) -> GenerationSettings {
-        guard !contextOptions.contains(settings.contextTokens) else { return settings }
+    /// Short explanation shown beside the recommendation on the settings
+    /// screen, so a user can see why the defaults differ between models.
+    var samplingRecommendationNote: String {
+        switch familyID {
+        case ModelFamily.textID, ModelFamily.visionID:
+            return String(
+                localized: "Общий чат, вызов инструментов и агенты — рекомендация из карточки LFM3.")
+        case ModelFamily.qwen35FourBID:
+            return String(
+                localized:
+                    "Режим рассуждений для общих задач — рекомендация из карточки Qwen3.5-4B.")
+        case ModelFamily.qwen35TwoBID:
+            return String(
+                localized:
+                    "Режим рассуждений с пониженной температурой: 2B реже зацикливается — рекомендация из карточки Qwen3.5-2B.")
+        case ModelFamily.miniCPM5OneBID:
+            return String(
+                localized: "Режим размышлений — рекомендация из карточки MiniCPM5-1B.")
+        case ModelFamily.miniCPM5TwoBID:
+            return String(
+                localized:
+                    "Рекомендация из карточки MiniCPM5-2B; при повторах карточка советует штраф 1,05.")
+        case ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID:
+            return String(
+                localized:
+                    "Рекомендация из карточки Spark-X2.6: top-k не ограничивает выбор.")
+        case ModelFamily.nanbeigeThreeBID:
+            return String(
+                localized:
+                    "Диалог и рассуждения — рекомендация из карточки Nanbeige4.3-3B; для агентских задач карточка советует T 1.0.")
+        default:
+            return String(localized: "Значения из карточки модели.")
+        }
+    }
+
+    /// Drops context presets the checkpoint cannot use or the device cannot
+    /// fit together with the weights. When even the weights exceed the budget,
+    /// this falls back to the trained window so the caller still gets a valid
+    /// preset.
+    func clampedContextTokens(
+        _ tokens: Int,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> Int {
+        let options = contextOptions
+        let safe = options.filter {
+            fitsInMemory(contextTokens: $0, physicalMemory: physicalMemory)
+        }
+        let pool = safe.isEmpty ? options : safe
+        if pool.contains(tokens) { return tokens }
+        return pool.last { $0 <= tokens } ?? pool.first ?? ModelCatalog.defaultContextTokens
+    }
+
+    /// Fits a generation draft to this checkpoint's context window and to the
+    /// device memory budget, then keeps the answer below the prompt reserve.
+    func clampedSettings(
+        _ settings: GenerationSettings,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> GenerationSettings {
         var copy = settings
-        copy.contextTokens = clampedContextTokens(settings.contextTokens)
+        copy.contextTokens = clampedContextTokens(
+            settings.contextTokens, physicalMemory: physicalMemory)
         copy.maxTokens = min(
-            copy.maxTokens,
+            max(copy.maxTokens, 128),
             GenerationSettings.maxOutputTokens(for: copy.contextTokens)
         )
         return copy
@@ -114,12 +198,93 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     /// Fits the checkpoint window and keeps the untouched default system
     /// prompt in the language the model follows best. A prompt the user wrote
     /// themselves is never replaced.
-    func adaptedSettings(_ settings: GenerationSettings) -> GenerationSettings {
-        var copy = clampedSettings(settings)
+    ///
+    /// Sampling switches to this checkpoint's recommendation only while the
+    /// settings still hold a legacy default or another model's untouched
+    /// recommendation; explicit user edits survive a model switch.
+    func adaptedSettings(
+        _ settings: GenerationSettings,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> GenerationSettings {
+        var copy = clampedSettings(settings, physicalMemory: physicalMemory)
+        if copy.matchesSampling(GenerationSettings.defaults)
+            || ModelCatalog.recommendedSamplings.contains(where: {
+                copy.matchesSampling($0)
+            })
+        {
+            copy.applySampling(recommendedSampling)
+        }
         if ModelCatalog.isDefaultSystemPrompt(copy.systemPrompt) {
             copy.systemPrompt = ModelCatalog.defaultSystemPrompt(for: self)
         }
         return copy
+    }
+
+    /// True when the weights and the KV cache for this context fit the safe
+    /// share of physical memory.
+    func fitsInMemory(
+        contextTokens: Int,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> Bool {
+        GenerationMemoryBudget.fits(
+            weightsBytes: weightsBytes,
+            geometry: geometry,
+            contextTokens: contextTokens,
+            physicalMemory: physicalMemory
+        )
+    }
+
+    func estimatedMemoryBytes(contextTokens: Int) -> Int {
+        GenerationMemoryBudget.usedBytes(
+            weightsBytes: weightsBytes,
+            geometry: geometry,
+            contextTokens: contextTokens
+        )
+    }
+
+    /// Largest context preset that leaves the device enough memory for the
+    /// system and MLX working buffers.
+    func maxSafeContextTokens(
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> Int {
+        let options = contextOptions
+        if let safe = options.last(where: {
+            fitsInMemory(contextTokens: $0, physicalMemory: physicalMemory)
+        }) {
+            return safe
+        }
+        return options.first ?? ModelCatalog.defaultContextTokens
+    }
+
+    /// Recommended context capacity: keep the app default (8K) while it fits,
+    /// otherwise step down to the largest safe preset.
+    func defaultContextTokens(
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> Int {
+        let preferred = ModelCatalog.defaultContextTokens
+        if fitsInMemory(contextTokens: preferred, physicalMemory: physicalMemory) {
+            return preferred
+        }
+        return min(preferred, maxSafeContextTokens(physicalMemory: physicalMemory))
+    }
+
+    /// Recommended numeric settings for this checkpoint on this device.
+    func recommendedSettings(
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> GenerationSettings {
+        let context = defaultContextTokens(physicalMemory: physicalMemory)
+        let sampling = recommendedSampling
+        return GenerationSettings(
+            temperature: sampling.temperature,
+            topP: sampling.topP,
+            topK: sampling.topK,
+            repetitionPenalty: sampling.repetitionPenalty,
+            maxTokens: min(
+                GenerationSettings.defaults.maxTokens,
+                GenerationSettings.maxOutputTokens(for: context)),
+            contextTokens: context,
+            systemPrompt: ModelCatalog.defaultSystemPrompt(for: self)
+        )
     }
 
     /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
@@ -301,7 +466,8 @@ nonisolated extension ModelVariant {
         supportsImages: true,
         isRecommended: true,
         isOptiQ: true,
-        extraRequiredFiles: ["processor_config.json", "optiq_vision.safetensors"]
+        extraRequiredFiles: ["processor_config.json", "optiq_vision.safetensors"],
+        maxContextTokens: 131_072
     )
 
     static let visionFourBit = ModelVariant(
@@ -314,7 +480,8 @@ nonisolated extension ModelVariant {
         approximateSize: String(localized: "≈ 1,6 ГБ"),
         weightsBytes: 1_590_959_088,
         supportsImages: true,
-        extraRequiredFiles: ["processor_config.json"]
+        extraRequiredFiles: ["processor_config.json"],
+        maxContextTokens: 131_072
     )
 
     static let visionFiveBit = ModelVariant(
@@ -327,7 +494,8 @@ nonisolated extension ModelVariant {
         approximateSize: String(localized: "≈ 1,6 ГБ"),
         weightsBytes: 1_567_912_704,
         supportsImages: true,
-        extraRequiredFiles: ["processor_config.json"]
+        extraRequiredFiles: ["processor_config.json"],
+        maxContextTokens: 131_072
     )
 
     static let visionSixBit = ModelVariant(
@@ -340,7 +508,8 @@ nonisolated extension ModelVariant {
         approximateSize: String(localized: "≈ 1,8 ГБ"),
         weightsBytes: 1_783_964_482,
         supportsImages: true,
-        extraRequiredFiles: ["processor_config.json"]
+        extraRequiredFiles: ["processor_config.json"],
+        maxContextTokens: 131_072
     )
 
     static let visionEightBit = ModelVariant(
@@ -353,7 +522,8 @@ nonisolated extension ModelVariant {
         approximateSize: String(localized: "≈ 2,2 ГБ"),
         weightsBytes: 2_216_068_156,
         supportsImages: true,
-        extraRequiredFiles: ["processor_config.json"]
+        extraRequiredFiles: ["processor_config.json"],
+        maxContextTokens: 131_072
     )
 
     static let visionBF16 = ModelVariant(
@@ -366,7 +536,8 @@ nonisolated extension ModelVariant {
         approximateSize: String(localized: "≈ 3,8 ГБ"),
         weightsBytes: 3_836_416_886,
         supportsImages: true,
-        extraRequiredFiles: ["processor_config.json"]
+        extraRequiredFiles: ["processor_config.json"],
+        maxContextTokens: 131_072
     )
 
     // MARK: Qwen3.5-4B
@@ -864,6 +1035,20 @@ nonisolated enum ModelCatalog {
     ]
 
     static let variants: [ModelVariant] = families.flatMap(\.variants)
+
+    /// Distinct sampling recommendations; used to recognize untouched
+    /// settings from another model when the active checkpoint changes.
+    static let recommendedSamplings: [ModelSamplingPreset] = {
+        var presets: [ModelSamplingPreset] = []
+        for family in families {
+            for variant in family.variants
+            where !presets.contains(variant.recommendedSampling) {
+                presets.append(variant.recommendedSampling)
+            }
+        }
+        return presets
+    }()
+
     static let defaultVariant = ModelVariant.fourBit
     /// Default KV-cache capacity. Text checkpoints support 256K positions and
     /// LFM3-VL supports 128K; users can raise this in Settings on devices with
@@ -936,18 +1121,21 @@ nonisolated struct ModelGeometry: Hashable, Sendable {
         let attention =
             (fullAttentionLayers * tokens + slidingAttentionLayers * slidingTokens)
             * kvBytesPerTokenPerLayer
-        let linear = linearAttentionLayers * linearStateBytesPerLayer
+        let linear =
+            tokens > 0 ? linearAttentionLayers * linearStateBytesPerLayer : 0
         return attention + linear
     }
 
     /// LFM3-1.7B / LFM3-VL-2B: 13 conv, 5 sliding (256), 6 global layers.
+    /// Each conv layer keeps `conv_L_cache - 1 = 6` hidden states of 2048
+    /// fp16 values: 24,576 bytes per layer.
     static let lfm3 = ModelGeometry(
         layerCount: 24,
         fullAttentionLayers: 6,
         slidingAttentionLayers: 5,
         slidingWindow: 256,
         linearAttentionLayers: 13,
-        linearStateBytesPerLayer: 0,
+        linearStateBytesPerLayer: 24_576,
         kvHeads: 4,
         headDim: 128
     )

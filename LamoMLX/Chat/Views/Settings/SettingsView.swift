@@ -49,14 +49,13 @@ struct SettingsView: View {
                             subtitle: generationSubtitle,
                             badge: SettingsMenuBadge(
                                 text: generationBadgeTitle,
-                                isActive: GenerationDraft.isCustomized(draft)
+                                isActive: GenerationDraft.isCustomized(
+                                    draft, for: model.variant)
                             )
                         ) {
                             SettingsGenerationView(
                                 draft: $draft,
-                                weightsBytes: model.variant.weightsBytes,
-                                geometry: model.variant.geometry,
-                                maxContextTokens: model.variant.maxContextTokens
+                                variant: model.variant
                             )
                         }
                     }
@@ -215,8 +214,8 @@ struct SettingsView: View {
     }
 
     private var generationBadgeTitle: String {
-        if let profile = GenerationCharacter.allCases.first(where: { $0.matches(draft) }) {
-            return profile.title
+        if !GenerationDraft.isCustomized(draft, for: model.variant) {
+            return String(localized: "Рекомендуемые")
         }
         return String(localized: "Свой")
     }

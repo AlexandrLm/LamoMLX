@@ -1,10 +1,17 @@
 import SwiftUI
 
-/// Response variety: the profile picker and the four sampling controls.
+/// Response variety: the active model's recommendation and the four sampling
+/// controls. Recommended values come from the model card, so they change
+/// together with the selected checkpoint.
 struct GenerationSamplingCard: View {
     @Binding var draft: GenerationSettings
+    let variant: ModelVariant
 
-    private var defaults: GenerationSettings { GenerationDraft.defaults }
+    private var recommended: ModelSamplingPreset { variant.recommendedSampling }
+
+    private var matchesRecommended: Bool {
+        GenerationDraft.isRecommendedSampling(draft, for: variant)
+    }
 
     var body: some View {
         SettingsCard(
@@ -13,7 +20,7 @@ struct GenerationSamplingCard: View {
             subtitle:
                 "T \(GenerationDraft.decimal(draft.temperature)) · top-p \(GenerationDraft.decimal(draft.topP))"
         ) {
-            profilePicker
+            recommendationPanel
 
             LAMDivider()
 
@@ -39,8 +46,8 @@ struct GenerationSamplingCard: View {
                             "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
                     )
                 ),
-                isDefault: GenerationDraft.isSame(draft.temperature, defaults.temperature),
-                onReset: { draft.temperature = defaults.temperature }
+                isDefault: GenerationDraft.isSame(draft.temperature, recommended.temperature),
+                onReset: { draft.temperature = recommended.temperature }
             )
 
             LAMDivider()
@@ -56,8 +63,8 @@ struct GenerationSamplingCard: View {
                     title: "Top-p",
                     text: String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.")
                 ),
-                isDefault: GenerationDraft.isSame(draft.topP, defaults.topP),
-                onReset: { draft.topP = defaults.topP }
+                isDefault: GenerationDraft.isSame(draft.topP, recommended.topP),
+                onReset: { draft.topP = recommended.topP }
             )
 
             LAMDivider()
@@ -73,8 +80,8 @@ struct GenerationSamplingCard: View {
                 range: 0...100,
                 step: 10,
                 icon: "list.number",
-                isDefault: draft.topK == defaults.topK,
-                onReset: { draft.topK = defaults.topK }
+                isDefault: draft.topK == recommended.topK,
+                onReset: { draft.topK = recommended.topK }
             )
 
             LAMDivider()
@@ -92,30 +99,37 @@ struct GenerationSamplingCard: View {
                 ),
                 isDefault: GenerationDraft.isSame(
                     draft.repetitionPenalty,
-                    defaults.repetitionPenalty
+                    recommended.repetitionPenalty
                 ),
-                onReset: { draft.repetitionPenalty = defaults.repetitionPenalty }
+                onReset: { draft.repetitionPenalty = recommended.repetitionPenalty }
             )
         }
     }
 
-    // MARK: - Profile
+    // MARK: - Recommendation
 
-    private var activeCharacter: GenerationCharacter? {
-        GenerationCharacter.allCases.first { $0.matches(draft) }
+    private var recommendedSummary: String {
+        let topK =
+            recommended.topK == 0
+            ? String(localized: "без ограничения")
+            : "\(recommended.topK)"
+        return "T \(GenerationDraft.decimal(recommended.temperature)) · top-p \(GenerationDraft.decimal(recommended.topP)) · top-k \(topK) · \(String(localized: "штраф")) \(GenerationDraft.decimal(recommended.repetitionPenalty))"
     }
 
-    private var profilePicker: some View {
-        VStack(alignment: .leading, spacing: 9) {
+    private var recommendationPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
             CardSectionHeader(
-                title: String(localized: "Профиль ответа"),
+                title: String(localized: "Рекомендации модели"),
                 help: SettingsHelp(
-                    title: String(localized: "Профиль ответа"),
-                    text: String(localized: "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже.")
+                    title: String(localized: "Рекомендации модели"),
+                    text: String(
+                        localized:
+                            "Значения из карточки и generation_config.json выбранной модели. Кнопка меняет только T, top-p, top-k и штраф; лимиты ответа — ниже."
+                    )
                 )
             ) {
-                if activeCharacter == nil {
-                    Text(String(localized: "свой"))
+                if matchesRecommended {
+                    Text(String(localized: "применены"))
                         .font(LAMFont.micro(9))
                         .tracking(0.8)
                         .textCase(.uppercase)
@@ -123,69 +137,35 @@ struct GenerationSamplingCard: View {
                 }
             }
 
-            HStack(spacing: 6) {
-                ForEach(GenerationCharacter.allCases) { character in
-                    characterButton(character)
+            Text(recommendedSummary)
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(LAMColor.textPrimary)
+                .monospacedDigit()
+
+            Text(variant.samplingRecommendationNote)
+                .font(LAMFont.body(12))
+                .foregroundStyle(LAMColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button(
+                matchesRecommended
+                    ? String(localized: "Рекомендации применены")
+                    : String(localized: "Применить рекомендации")
+            ) {
+                withAnimation(.easeOut(duration: 0.22)) {
+                    draft.applySampling(recommended)
                 }
             }
+            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .disabled(matchesRecommended)
         }
-    }
-
-    private func characterButton(_ character: GenerationCharacter) -> some View {
-        let isSelected = character.matches(draft)
-
-        return Button {
-            withAnimation(.easeOut(duration: 0.22)) {
-                draft.temperature = character.temperature
-                draft.topP = character.topP
-                draft.topK = character.topK
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 5) {
-                    Image(systemName: character.icon)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(
-                            isSelected ? LAMColor.accent : LAMColor.textSecondary
-                        )
-
-                    Text(character.title)
-                        .font(.system(.caption, weight: .medium))
-                        .foregroundStyle(
-                            isSelected ? LAMColor.textPrimary : LAMColor.textSecondary
-                        )
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-
-                    Spacer(minLength: 0)
-
-                    if isSelected {
-                        Circle()
-                            .fill(LAMColor.accent)
-                            .frame(width: 4, height: 4)
-                    }
-                }
-
-                Text(character.detail)
-                    .font(LAMFont.mono(8.5))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            .lamSurface(
-                RoundedRectangle(cornerRadius: 10, style: .continuous),
-                fill: isSelected ? LAMColor.accent.opacity(0.12) : LAMColor.surfaceMuted,
-                border: isSelected ? LAMColor.accent.opacity(0.55) : LAMColor.border,
-                borderWidth: isSelected ? 1 : 0.75
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(LAMPressableStyle(scale: 0.98))
-        .accessibilityLabel("\(character.title), \(character.detail)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .padding(10)
+        .lamSurface(
+            RoundedRectangle(cornerRadius: 12, style: .continuous),
+            fill: LAMColor.surfaceMuted.opacity(0.7),
+            border: LAMColor.border,
+            borderWidth: 0.75
+        )
     }
 
     // MARK: - Bindings

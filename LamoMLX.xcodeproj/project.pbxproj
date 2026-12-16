@@ -538,6 +538,8 @@
 				kind = exactVersion;
 				version = 1.0.2;
 			};
+			traits = (
+			);
 		};
 		AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -546,6 +548,8 @@
 				kind = exactVersion;
 				version = 1.4.0;
 			};
+			traits = (
+			);
 		};
 		AE0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;

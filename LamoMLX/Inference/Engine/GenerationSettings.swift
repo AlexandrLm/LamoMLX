@@ -1,5 +1,14 @@
 import Foundation
 
+/// Sampling preset recommended by one model family. Only the parameters a
+/// model card publishes live here; output and context limits are separate.
+nonisolated struct ModelSamplingPreset: Hashable, Sendable {
+    let temperature: Float
+    let topP: Float
+    let topK: Int
+    let repetitionPenalty: Float
+}
+
 /// Editable generation parameters and system instructions, persisted between
 /// launches. The defaults match the values the app used before the settings
 /// screen became editable.
@@ -101,6 +110,29 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    func matchesSampling(_ preset: ModelSamplingPreset) -> Bool {
+        abs(temperature - preset.temperature) < 0.0001
+            && abs(topP - preset.topP) < 0.0001
+            && topK == preset.topK
+            && abs(repetitionPenalty - preset.repetitionPenalty) < 0.0001
+    }
+
+    func matchesSampling(_ other: GenerationSettings) -> Bool {
+        matchesSampling(
+            ModelSamplingPreset(
+                temperature: other.temperature,
+                topP: other.topP,
+                topK: other.topK,
+                repetitionPenalty: other.repetitionPenalty))
+    }
+
+    mutating func applySampling(_ preset: ModelSamplingPreset) {
+        temperature = preset.temperature
+        topP = preset.topP
+        topK = preset.topK
+        repetitionPenalty = preset.repetitionPenalty
+    }
+
     func sanitized() -> GenerationSettings {
         var copy = self
         copy.temperature = min(max(copy.temperature, 0), 2)
@@ -130,4 +162,45 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     }
 
     private static let storageKey = "generationSettings.v1"
+}
+
+
+/// Caps weights plus KV cache at a share of physical RAM so the system and
+/// MLX working memory keep headroom. iOS kills apps sooner than macOS, so it
+/// gets the stricter share.
+nonisolated enum GenerationMemoryBudget {
+    #if os(iOS)
+        static let residentFraction = 0.50
+    #else
+        static let residentFraction = 0.60
+    #endif
+
+    static func limitBytes(
+        physicalMemory: Int,
+        fraction: Double = residentFraction
+    ) -> Int {
+        guard physicalMemory > 0, fraction > 0 else { return 0 }
+        return Int(Double(physicalMemory) * fraction)
+    }
+
+    static func usedBytes(
+        weightsBytes: Int,
+        geometry: ModelGeometry,
+        contextTokens: Int
+    ) -> Int {
+        max(0, weightsBytes) + geometry.kvCacheBytes(contextTokens: contextTokens)
+    }
+
+    static func fits(
+        weightsBytes: Int,
+        geometry: ModelGeometry,
+        contextTokens: Int,
+        physicalMemory: Int,
+        fraction: Double = residentFraction
+    ) -> Bool {
+        usedBytes(
+            weightsBytes: weightsBytes, geometry: geometry,
+            contextTokens: contextTokens)
+            <= limitBytes(physicalMemory: physicalMemory, fraction: fraction)
+    }
 }

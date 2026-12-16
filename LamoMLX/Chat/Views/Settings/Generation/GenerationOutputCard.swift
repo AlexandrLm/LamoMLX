@@ -1,26 +1,29 @@
 import SwiftUI
 
 /// How much the model may say, how much context it keeps and how that maps
-/// onto device memory.
+/// onto device memory. Unsafe context presets stay visible but disabled, so
+/// the screen explains why a large window is unavailable on this device.
 struct GenerationOutputCard: View {
     @Binding var draft: GenerationSettings
-    let weightsBytes: Int
-    let geometry: ModelGeometry
-    let maxContextTokens: Int
+    let variant: ModelVariant
+    var physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
 
     init(
         draft: Binding<GenerationSettings>,
-        weightsBytes: Int,
-        geometry: ModelGeometry = .lfm3,
-        maxContextTokens: Int = 262_144
+        variant: ModelVariant,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
     ) {
         self._draft = draft
-        self.weightsBytes = weightsBytes
-        self.geometry = geometry
-        self.maxContextTokens = maxContextTokens
+        self.variant = variant
+        self.physicalMemory = physicalMemory
     }
 
-    private var defaults: GenerationSettings { GenerationDraft.defaults }
+    private var geometry: ModelGeometry { variant.geometry }
+    private var weightsBytes: Int { variant.weightsBytes }
+
+    private var recommended: GenerationSettings {
+        variant.recommendedSettings(physicalMemory: physicalMemory)
+    }
 
     var body: some View {
         SettingsCard(
@@ -34,13 +37,15 @@ struct GenerationOutputCard: View {
 
             contextHeader
             contextChips
+            safeContextNote
             budgetSummary
 
             LAMDivider()
 
             memoryHeader
             GenerationMemoryPanel(
-                draft: $draft, weightsBytes: weightsBytes, geometry: geometry)
+                draft: $draft, weightsBytes: weightsBytes, geometry: geometry,
+                physicalMemory: physicalMemory)
 
             LAMDivider()
 
@@ -143,8 +148,10 @@ struct GenerationOutputCard: View {
             alignment: .leading,
             spacing: 6
         ) {
-            ForEach(contextOptions, id: \.self) { tokens in
+            ForEach(variant.contextOptions, id: \.self) { tokens in
                 let isSelected = draft.contextTokens == tokens
+                let isSafe = variant.fitsInMemory(
+                    contextTokens: tokens, physicalMemory: physicalMemory)
 
                 Button {
                     selectContext(tokens)
@@ -157,10 +164,52 @@ struct GenerationOutputCard: View {
                     )
                 }
                 .buttonStyle(LAMPressableStyle(scale: 0.98))
+                .disabled(!isSafe)
+                .opacity(isSafe ? 1 : 0.4)
                 .accessibilityLabel(String(localized: "Окно \(tokens / 1024) тысяч токенов"))
+                .accessibilityValue(
+                    isSafe ? "" : String(localized: "Не помещается в память устройства")
+                )
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+    }
+
+    private var safeContextNote: some View {
+        let lowest = variant.contextOptions.first ?? ModelCatalog.defaultContextTokens
+        let cap = variant.contextOptions.last ?? variant.maxContextTokens
+        let safeMax = variant.maxSafeContextTokens(physicalMemory: physicalMemory)
+        let weightsFit = variant.fitsInMemory(
+            contextTokens: lowest, physicalMemory: physicalMemory)
+
+        return Group {
+            if !weightsFit {
+                Text(
+                    String(
+                        localized:
+                            "Веса модели больше безопасного лимита памяти устройства — загрузка может остановить приложение."
+                    )
+                )
+                .foregroundStyle(LAMColor.warning)
+            } else if safeMax < cap {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(
+                        String(localized: "Безопасный максимум контекста на этом устройстве:")
+                            + " " + contextLabel(safeMax)
+                    )
+                    .foregroundStyle(LAMColor.warning)
+                    Text(
+                        String(
+                            localized:
+                                "Большее окно не поместится в память вместе с весами и KV-кэшем."
+                        )
+                    )
+                    .foregroundStyle(LAMColor.textTertiary)
+                }
+            }
+        }
+        .font(LAMFont.mono(9.5))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var budgetSummary: some View {
@@ -194,19 +243,11 @@ struct GenerationOutputCard: View {
         tokens >= 1_048_576 ? "1M" : "\(tokens / 1024)K"
     }
 
-    private var contextOptions: [Int] {
-        #if os(iOS)
-            // 131K/262K KV-cache does not fit phones or most iPads.
-            let options = GenerationSettings.contextOptions.filter { $0 <= 65_536 }
-        #else
-            let options = GenerationSettings.contextOptions
-        #endif
-        let capped = options.filter { $0 <= maxContextTokens }
-        return capped.isEmpty ? [ModelCatalog.defaultContextTokens] : capped
-    }
-
     private func selectContext(_ tokens: Int) {
         guard draft.contextTokens != tokens else { return }
+        guard variant.fitsInMemory(contextTokens: tokens, physicalMemory: physicalMemory) else {
+            return
+        }
         draft.contextTokens = tokens
         draft.maxTokens = min(
             draft.maxTokens,
@@ -228,7 +269,11 @@ struct GenerationOutputCard: View {
     }
 
     private var estimatedTotalBytes: Int {
-        weightsBytes + draft.estimatedKVCacheBytes(geometry: geometry)
+        GenerationMemoryBudget.usedBytes(
+            weightsBytes: weightsBytes,
+            geometry: geometry,
+            contextTokens: draft.contextTokens
+        )
     }
 
     // MARK: - Reset
@@ -246,14 +291,23 @@ struct GenerationOutputCard: View {
                 resetSettings()
             }
             .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-            .disabled(!GenerationDraft.isCustomized(draft))
-            .help(String(localized: "Вернуть параметры по умолчанию, сохранив системный промпт"))
+            .disabled(
+                !GenerationDraft.isCustomized(
+                    draft, for: variant, physicalMemory: physicalMemory)
+            )
+            .help(
+                String(
+                    localized:
+                        "Вернуть рекомендованные для модели параметры, сохранив системный промпт"
+                )
+            )
         }
     }
 
-    /// Keeps the prompt when the numeric settings go back to their defaults.
+    /// Keeps the prompt when the numeric settings go back to the model's
+    /// recommendations.
     private func resetSettings() {
-        var reset = defaults
+        var reset = recommended
         reset.systemPrompt = draft.systemPrompt
         draft = reset
     }

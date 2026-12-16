@@ -7,20 +7,18 @@ import SwiftUI
 /// receives the draft it edits.
 struct SettingsGenerationView: View {
     @Binding var draft: GenerationSettings
-    let weightsBytes: Int
-    var geometry: ModelGeometry = .lfm3
-    var maxContextTokens: Int = 262_144
+    let variant: ModelVariant
+    var physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
 
     var body: some View {
         SettingsScreen(title: String(localized: "Генерация")) {
             VStack(spacing: 14) {
                 hero
-                GenerationSamplingCard(draft: $draft)
+                GenerationSamplingCard(draft: $draft, variant: variant)
                 GenerationOutputCard(
                     draft: $draft,
-                    weightsBytes: weightsBytes,
-                    geometry: geometry,
-                    maxContextTokens: maxContextTokens
+                    variant: variant,
+                    physicalMemory: physicalMemory
                 )
             }
         }
@@ -29,7 +27,8 @@ struct SettingsGenerationView: View {
     // MARK: - Hero
 
     private var isCustomized: Bool {
-        GenerationDraft.isCustomized(draft)
+        GenerationDraft.isCustomized(
+            draft, for: variant, physicalMemory: physicalMemory)
     }
 
     private var hero: some View {
@@ -38,9 +37,9 @@ struct SettingsGenerationView: View {
             icon: "slider.horizontal.3",
             title: String(localized: "Характер ответов"),
             summary:
-                String(localized: "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте."),
+                String(localized: "Рекомендации модели задают сэмплинг, а лимиты — сколько модель может сказать и удержать в контексте."),
             status: SettingsHeroStatus(
-                label: isCustomized ? String(localized: "Изменены") : String(localized: "По умолчанию"),
+                label: isCustomized ? String(localized: "Изменены") : String(localized: "Рекомендуемые"),
                 tint: isCustomized ? LAMColor.textPrimary : LAMColor.textSecondary,
                 isActive: isCustomized
             )

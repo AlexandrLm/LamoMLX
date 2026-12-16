@@ -346,6 +346,7 @@
       }
     },
     "%@, %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1050,6 +1051,16 @@
         }
       }
     },
+    "≈ 3,2 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 3.2 GB"
+          }
+        }
+      }
+    },
     "≈ 3,3 ГБ" : {
       "localizations" : {
         "en" : {
@@ -1096,6 +1107,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ 4.4 GB"
+          }
+        }
+      }
+    },
+    "≈ 4,6 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 4.6 GB"
           }
         }
       }
@@ -1161,6 +1182,16 @@
         }
       }
     },
+    "3B без эмбеддингов (4,17B весов)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3B non-embedding (4.17B weights)"
+          }
+        }
+      }
+    },
     "8-bit занимает около 2,7 ГБ — для телефона тяжелее 4-bit." : {
       "localizations" : {
         "en" : {
@@ -1197,6 +1228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "16, including Russian"
+          }
+        }
+      }
+    },
+    "22 слоя × 2 прохода (Looped), 8 KV-голов, head_dim 128" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "22 layers × 2 passes (Looped), 8 KV heads, head_dim 128"
           }
         }
       }
@@ -1449,6 +1490,16 @@
         }
       }
     },
+    "Nanbeige4.3-3B — компактная агентская модель на петлевой (Looped) архитектуре: 22 слоя применяются дважды, всего 44 KV-кэша и 3B не-эмбеддинговых параметров. Контекст 512K, рассуждения, вызов инструментов в XML и лицензия Apache 2.0." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nanbeige4.3-3B is a compact agentic model on a Looped Transformer architecture: 22 layers run twice, for 44 KV-cache slots and 3B non-embedding parameters. 512K context, reasoning, XML tool calls, and Apache 2.0."
+          }
+        }
+      }
+    },
     "OCR" : {
       "localizations" : {
         "en" : {
@@ -1511,6 +1562,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF: %@, pages: %lld"
+          }
+        }
+      }
+    },
+    "QAT-конверсия INT4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QAT INT4 conversion"
           }
         }
       }
@@ -1637,6 +1698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The agent is preparing the first step"
+          }
+        }
+      }
+    },
+    "Агентские сценарии: вызов инструментов в XML, кодинг, работа с документами и длинные многошаговые задачи." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent scenarios: XML tool calls, coding, document work, and long multi-step tasks."
           }
         }
       }
@@ -1784,6 +1855,7 @@
       }
     },
     "Баланс" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1843,6 +1915,27 @@
         }
       }
     },
+    "без ограничения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no limit"
+          }
+        }
+      }
+    },
+    "Безопасный максимум контекста на этом устройстве:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safe context maximum on this device:"
+          }
+        }
+      }
+    },
     "Бенчмарк" : {
       "localizations" : {
         "en" : {
@@ -1891,6 +1984,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model library"
+          }
+        }
+      }
+    },
+    "Большее окно не поместится в память вместе с весами и KV-кэшем." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A larger window will not fit in memory together with the weights and KV cache."
           }
         }
       }
@@ -2048,11 +2152,23 @@
       }
     },
     "Вернуть параметры по умолчанию, сохранив системный промпт" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore default parameters while keeping the system prompt"
+          }
+        }
+      }
+    },
+    "Вернуть рекомендованные для модели параметры, сохранив системный промпт" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the model's recommended parameters while keeping the system prompt"
           }
         }
       }
@@ -2093,6 +2209,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weights and KV cache ≈ %@ — more than half of the device memory (%@). The app may be stopped by the system."
+          }
+        }
+      }
+    },
+    "Веса модели больше безопасного лимита памяти устройства — загрузка может остановить приложение." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model weights exceed the device's safe memory limit — loading may stop the app."
           }
         }
       }
@@ -2707,6 +2834,7 @@
       }
     },
     "диалог" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2722,6 +2850,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chat"
+          }
+        }
+      }
+    },
+    "Диалог и рассуждения — рекомендация из карточки Nanbeige4.3-3B; для агентских задач карточка советует T 1.0." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat and reasoning — recommendation from the Nanbeige4.3-3B model card; for agent tasks the card suggests T 1.0."
           }
         }
       }
@@ -3138,6 +3277,28 @@
         }
       }
     },
+    "Значения из карточки и generation_config.json выбранной модели. Кнопка меняет только T, top-p, top-k и штраф; лимиты ответа — ниже." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values from the selected model's card and generation_config.json. The button changes only T, top-p, top-k, and repetition penalty; response limits are below."
+          }
+        }
+      }
+    },
+    "Значения из карточки модели." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values from the model card."
+          }
+        }
+      }
+    },
     "Зрение" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3150,6 +3311,7 @@
       }
     },
     "идеи · тексты" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3743,6 +3905,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "131K context and a 130,560-token vocabulary."
+          }
+        }
+      }
+    },
+    "Контекст 512K, режим без рассуждений и дистилляция от Nanbeige4.3-33B." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "512K context, a non-thinking mode, and distillation from Nanbeige4.3-33B."
           }
         }
       }
@@ -4395,6 +4567,17 @@
         }
       }
     },
+    "Не помещается в память устройства" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Does not fit in device memory"
+          }
+        }
+      }
+    },
     "Не рекомендуется для агентского кодинга и сложных многошаговых рассуждений." : {
       "localizations" : {
         "en" : {
@@ -4749,6 +4932,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Processing attachments…"
+          }
+        }
+      }
+    },
+    "Общий чат, вызов инструментов и агенты — рекомендация из карточки LFM3." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General chat, tool calls, and agents — recommendation from the LFM3 model card."
           }
         }
       }
@@ -5160,6 +5354,16 @@
         }
       }
     },
+    "Официальные языки — английский и китайский; русский не заявлен. Петлевая архитектура удваивает KV-кэш: 4-bit весит около 3,2 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Official languages are English and Chinese; Russian is not listed. The looped architecture doubles the KV cache: 4-bit takes about 3.2 GB."
+          }
+        }
+      }
+    },
     "Оценка" : {
       "localizations" : {
         "en" : {
@@ -5440,6 +5644,26 @@
         }
       }
     },
+    "Петлевая агентская модель с контекстом 512K" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looped agentic model with a 512K context"
+          }
+        }
+      }
+    },
+    "Петлевой трансформер: 22 слоя с общими весами, два прохода на токен и отдельный KV-кэш на каждый проход." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looped Transformer: 22 shared-weight layers, two passes per token, and a separate KV cache for each pass."
+          }
+        }
+      }
+    },
     "пик %@" : {
       "localizations" : {
         "en" : {
@@ -5481,6 +5705,7 @@
       }
     },
     "По умолчанию" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6067,6 +6292,28 @@
         }
       }
     },
+    "применены" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "applied"
+          }
+        }
+      }
+    },
+    "Применить рекомендации" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply recommendations"
+          }
+        }
+      }
+    },
     "Применяется к следующему ответу" : {
       "localizations" : {
         "en" : {
@@ -6228,6 +6475,7 @@
       }
     },
     "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6238,6 +6486,7 @@
       }
     },
     "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6248,6 +6497,7 @@
       }
     },
     "Профиль ответа" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6442,6 +6692,39 @@
         }
       }
     },
+    "Режим размышлений — рекомендация из карточки MiniCPM5-1B." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking mode — recommendation from the MiniCPM5-1B model card."
+          }
+        }
+      }
+    },
+    "Режим рассуждений для общих задач — рекомендация из карточки Qwen3.5-4B." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking mode for general tasks — recommendation from the Qwen3.5-4B model card."
+          }
+        }
+      }
+    },
+    "Режим рассуждений с пониженной температурой: 2B реже зацикливается — рекомендация из карточки Qwen3.5-2B." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking mode at a lower temperature: 2B loops less — recommendation from the Qwen3.5-2B model card."
+          }
+        }
+      }
+    },
     "Результаты" : {
       "localizations" : {
         "en" : {
@@ -6462,7 +6745,73 @@
         }
       }
     },
+    "Рекомендации модели" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model recommendations"
+          }
+        }
+      }
+    },
+    "Рекомендации модели задают сэмплинг, а лимиты — сколько модель может сказать и удержать в контексте." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model recommendations set sampling, and limits control how much the model can say and retain in context."
+          }
+        }
+      }
+    },
+    "Рекомендации применены" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommendations applied"
+          }
+        }
+      }
+    },
+    "Рекомендация из карточки MiniCPM5-2B; при повторах карточка советует штраф 1,05." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommendation from the MiniCPM5-2B model card; for repetitions the card suggests penalty 1.05."
+          }
+        }
+      }
+    },
+    "Рекомендация из карточки Spark-X2.6: top-k не ограничивает выбор." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommendation from the Spark-X2.6 model card: top-k does not limit the choice."
+          }
+        }
+      }
+    },
     "Рекомендуем" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended"
+          }
+        }
+      }
+    },
+    "Рекомендуемые" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6508,6 +6857,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Role: say who is answering. Language: lock the answer language. Format: describe length and structure — lists, tables, no introductions."
+          }
+        }
+      }
+    },
+    "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Role: say who is answering. Language: set the answer language. Format: describe length and structure — lists, tables, no intros. This model understands English instructions better, so the default text is in English."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
           }
         }
       }
@@ -6594,6 +6960,7 @@
       }
     },
     "свой" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7150,6 +7517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mixed precision"
+          }
+        }
+      }
+    },
+    "Смешанная точность oQ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oQ mixed precision"
           }
         }
       }
@@ -7740,6 +8117,7 @@
       }
     },
     "Точно" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8124,6 +8502,7 @@
       }
     },
     "факты · код" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8384,6 +8763,17 @@
         }
       }
     },
+    "штраф" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "penalty"
+          }
+        }
+      }
+    },
     "Штраф за повторы" : {
       "localizations" : {
         "en" : {
@@ -8440,143 +8830,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Role: say who is answering. Language: set the answer language. Format: describe length and structure — lists, tables, no intros. This model understands English instructions better, so the default text is in English."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
-          }
-        }
-      }
-    },
-    "Петлевая агентская модель с контекстом 512K" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looped agentic model with a 512K context"
-          }
-        }
-      }
-    },
-    "Nanbeige4.3-3B — компактная агентская модель на петлевой (Looped) архитектуре: 22 слоя применяются дважды, всего 44 KV-кэша и 3B не-эмбеддинговых параметров. Контекст 512K, рассуждения, вызов инструментов в XML и лицензия Apache 2.0." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nanbeige4.3-3B is a compact agentic model on a Looped Transformer architecture: 22 layers run twice, for 44 KV-cache slots and 3B non-embedding parameters. 512K context, reasoning, XML tool calls, and Apache 2.0."
-          }
-        }
-      }
-    },
-    "Петлевой трансформер: 22 слоя с общими весами, два прохода на токен и отдельный KV-кэш на каждый проход." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looped Transformer: 22 shared-weight layers, two passes per token, and a separate KV cache for each pass."
-          }
-        }
-      }
-    },
-    "Агентские сценарии: вызов инструментов в XML, кодинг, работа с документами и длинные многошаговые задачи." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent scenarios: XML tool calls, coding, document work, and long multi-step tasks."
-          }
-        }
-      }
-    },
-    "Контекст 512K, режим без рассуждений и дистилляция от Nanbeige4.3-33B." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "512K context, a non-thinking mode, and distillation from Nanbeige4.3-33B."
-          }
-        }
-      }
-    },
-    "Официальные языки — английский и китайский; русский не заявлен. Петлевая архитектура удваивает KV-кэш: 4-bit весит около 3,2 ГБ." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Official languages are English and Chinese; Russian is not listed. The looped architecture doubles the KV cache: 4-bit takes about 3.2 GB."
-          }
-        }
-      }
-    },
-    "3B без эмбеддингов (4,17B весов)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3B non-embedding (4.17B weights)"
-          }
-        }
-      }
-    },
-    "22 слоя × 2 прохода (Looped), 8 KV-голов, head_dim 128" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "22 layers × 2 passes (Looped), 8 KV heads, head_dim 128"
-          }
-        }
-      }
-    },
-    "QAT-конверсия INT4" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "QAT INT4 conversion"
-          }
-        }
-      }
-    },
-    "Смешанная точность oQ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "oQ mixed precision"
-          }
-        }
-      }
-    },
-    "≈ 3,2 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 3.2 GB"
-          }
-        }
-      }
-    },
-    "≈ 4,6 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 4.6 GB"
           }
         }
       }
