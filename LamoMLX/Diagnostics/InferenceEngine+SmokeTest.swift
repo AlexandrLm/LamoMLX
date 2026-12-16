@@ -9,10 +9,11 @@ import ImageIO
 extension InferenceEngine {
     func runSmokeTest() async {
         #if DEBUG
+            let variant = Self.smokeVariant() ?? ModelCatalog.defaultVariant
             do {
                 try await load(
-                    model: ModelCatalog.defaultVariant,
-                    settings: .defaults,
+                    model: variant,
+                    settings: Self.smokeSettings(for: variant),
                     history: [],
                     progress: { _ in }
                 )
@@ -28,10 +29,17 @@ extension InferenceEngine {
 
             print("SMOKE: model loaded")
 
-            let prompts = [
-                "Столица Австралии? Ответь одним предложением.",
-                "А сколько примерно людей там живёт? Ответь одним предложением.",
-            ]
+            let english = ProcessInfo.processInfo.environment["LAMOMLX_SMOKE_ENGLISH"] == "1"
+            let prompts =
+                english
+                ? [
+                    "What is the capital of Australia? Answer in one sentence.",
+                    "About how many people live there? Answer in one sentence.",
+                ]
+                : [
+                    "Столица Австралии? Ответь одним предложением.",
+                    "А сколько примерно людей там живёт? Ответь одним предложением.",
+                ]
 
             for (turn, prompt) in prompts.enumerated() {
                 var reasoning = ""
@@ -71,15 +79,19 @@ extension InferenceEngine {
                     print(
                         "SMOKE FAILED on turn \(turn + 1): answer is empty, the model likely ran out of tokens while reasoning"
                     )
+                    print("SMOKE REASONING HEAD: \(reasoning.prefix(400))")
+                    print("SMOKE REASONING TAIL: \(reasoning.suffix(1200))")
                     exit(1)
                 }
                 guard !trimmed.contains(" thinking"), !trimmed.contains("</think>") else {
                     print("SMOKE FAILED on turn \(turn + 1): reasoning tags leaked into the answer")
                     exit(1)
                 }
-                guard Self.containsCyrillic(trimmed), Self.containsCyrillic(reasoning) else {
-                    print("SMOKE FAILED on turn \(turn + 1): expected Russian answer and reasoning")
-                    exit(1)
+                if !english {
+                    guard Self.containsCyrillic(trimmed) else {
+                        print("SMOKE FAILED on turn \(turn + 1): expected a Russian answer")
+                        exit(1)
+                    }
                 }
             }
 
@@ -92,10 +104,12 @@ extension InferenceEngine {
     /// with `LAMOMLX_VL_MODEL_DIR` pointing at a downloaded checkpoint.
     func runVisionSmokeTest() async {
         #if DEBUG
+            let visionVariant =
+                Self.smokeVariant(where: \.supportsImages) ?? ModelVariant.visionOptiQ4Bit
             do {
                 try await load(
-                    model: .visionOptiQ4Bit,
-                    settings: .defaults,
+                    model: visionVariant,
+                    settings: Self.smokeSettings(for: visionVariant),
                     history: [],
                     progress: { _ in }
                 )
@@ -167,6 +181,45 @@ extension InferenceEngine {
     }
 
     #if DEBUG
+        /// Keeps routine smoke runs under the production token budget while
+        /// allowing a short cap for debugging a single checkpoint.
+        nonisolated private static func smokeSettings(for variant: ModelVariant) -> GenerationSettings {
+            var settings = variant.adaptedSettings(.defaults)
+            let environment = ProcessInfo.processInfo.environment
+            if let raw = environment["LAMOMLX_SMOKE_MAX_TOKENS"],
+                let maxTokens = Int(raw), maxTokens > 0
+            {
+                settings.maxTokens = maxTokens
+            }
+            if let raw = environment["LAMOMLX_SMOKE_TEMPERATURE"],
+                let temperature = Float(raw)
+            {
+                settings.temperature = temperature
+            }
+            if let raw = environment["LAMOMLX_SMOKE_TOP_P"],
+                let topP = Float(raw)
+            {
+                settings.topP = topP
+            }
+            if let prompt = environment["LAMOMLX_SMOKE_SYSTEM_PROMPT"] {
+                settings.systemPrompt = prompt
+            }
+            return settings
+        }
+
+        /// An explicit `LAMOMLX_VARIANT_ID` lets the CLI smoke tests cover any
+        /// catalog checkpoint without changing the default chat selection.
+        nonisolated private static func smokeVariant(
+            where predicate: (ModelVariant) -> Bool = { _ in true }
+        ) -> ModelVariant? {
+            guard
+                let id = ProcessInfo.processInfo.environment["LAMOMLX_VARIANT_ID"],
+                let variant = ModelCatalog.variants.first(where: { $0.id == id }),
+                predicate(variant)
+            else { return nil }
+            return variant
+        }
+
         nonisolated private static func containsCyrillic(_ text: String) -> Bool {
             text.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
         }

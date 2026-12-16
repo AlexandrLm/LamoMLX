@@ -17,8 +17,12 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     let supportsImages: Bool
     let isRecommended: Bool
     let isOptiQ: Bool
-    /// Files the checkpoint needs beyond the shared LFM3 set.
+    /// Files the checkpoint needs beyond the shared required set.
     let extraRequiredFiles: [String]
+    /// Architecture geometry used for the KV-cache estimate in settings and metrics.
+    let geometry: ModelGeometry
+    /// Largest context window the checkpoint was trained for.
+    let maxContextTokens: Int
 
     init(
         id: String,
@@ -32,7 +36,9 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         supportsImages: Bool = false,
         isRecommended: Bool = false,
         isOptiQ: Bool = false,
-        extraRequiredFiles: [String] = []
+        extraRequiredFiles: [String] = [],
+        geometry: ModelGeometry = .lfm3,
+        maxContextTokens: Int = 262_144
     ) {
         self.id = id
         self.familyID = familyID
@@ -46,6 +52,72 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         self.isRecommended = isRecommended
         self.isOptiQ = isOptiQ
         self.extraRequiredFiles = extraRequiredFiles
+        self.geometry = geometry
+        self.maxContextTokens = maxContextTokens
+    }
+
+    /// Checkpoints whose model cards declare English and Chinese only. They
+    /// answer Russian prompts acceptably, but a Russian system instruction
+    /// derails reasoning in the small quantized variants.
+    var prefersEnglishInstructions: Bool {
+        switch familyID {
+        case ModelFamily.miniCPM5OneBID, ModelFamily.miniCPM5TwoBID,
+            ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Extra chat-template arguments. MiniCPM5, Qwen3.5 and Spark only open a
+    /// reasoning channel when the template receives `enable_thinking`; without
+    /// it their templates either skip thinking or answer without a prefill.
+    var chatTemplateContext: [String: any Sendable]? {
+        switch familyID {
+        case ModelFamily.qwen35FourBID, ModelFamily.qwen35TwoBID,
+            ModelFamily.miniCPM5OneBID, ModelFamily.miniCPM5TwoBID,
+            ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID:
+            return ["enable_thinking": true]
+        default:
+            return nil
+        }
+    }
+
+    /// Context presets that fit the checkpoint's trained window.
+    var contextOptions: [Int] {
+        let options = GenerationSettings.contextOptions.filter { $0 <= maxContextTokens }
+        return options.isEmpty ? [ModelCatalog.defaultContextTokens] : options
+    }
+
+    /// Drops context presets the checkpoint cannot use.
+    func clampedContextTokens(_ tokens: Int) -> Int {
+        let options = contextOptions
+        if options.contains(tokens) { return tokens }
+        return options.last { $0 <= tokens } ?? options[0]
+    }
+
+    /// Fits a generation draft to this checkpoint's context window and keeps
+    /// the answer budget below the resulting prompt reserve.
+    func clampedSettings(_ settings: GenerationSettings) -> GenerationSettings {
+        guard !contextOptions.contains(settings.contextTokens) else { return settings }
+        var copy = settings
+        copy.contextTokens = clampedContextTokens(settings.contextTokens)
+        copy.maxTokens = min(
+            copy.maxTokens,
+            GenerationSettings.maxOutputTokens(for: copy.contextTokens)
+        )
+        return copy
+    }
+
+    /// Fits the checkpoint window and keeps the untouched default system
+    /// prompt in the language the model follows best. A prompt the user wrote
+    /// themselves is never replaced.
+    func adaptedSettings(_ settings: GenerationSettings) -> GenerationSettings {
+        var copy = clampedSettings(settings)
+        if ModelCatalog.isDefaultSystemPrompt(copy.systemPrompt) {
+            copy.systemPrompt = ModelCatalog.defaultSystemPrompt(for: self)
+        }
+        return copy
     }
 
     /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
@@ -133,6 +205,12 @@ nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
 nonisolated extension ModelFamily {
     static let textID = "lfm3-1.7b"
     static let visionID = "lfm3-vl-2b"
+    static let qwen35FourBID = "qwen3.5-4b"
+    static let qwen35TwoBID = "qwen3.5-2b"
+    static let miniCPM5OneBID = "minicpm5-1b"
+    static let miniCPM5TwoBID = "minicpm5-2b"
+    static let sparkFourBID = "spark-x2.6-4b"
+    static let sparkOnePointSevenBID = "spark-x2.6-1.7b"
 }
 
 nonisolated extension ModelVariant {
@@ -287,6 +365,226 @@ nonisolated extension ModelVariant {
         supportsImages: true,
         extraRequiredFiles: ["processor_config.json"]
     )
+
+    // MARK: Qwen3.5-4B
+
+    static let qwen35FourB4Bit = ModelVariant(
+        id: "mlx-community/Qwen3.5-4B-4bit",
+        familyID: ModelFamily.qwen35FourBID,
+        bits: 4,
+        title: "Qwen3.5-4B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 3,0 ГБ"),
+        weightsBytes: 3_034_000_000,
+        supportsImages: true,
+        isRecommended: true,
+        extraRequiredFiles: ["processor_config.json", "preprocessor_config.json"],
+        geometry: .qwen35FourB
+    )
+
+    static let qwen35FourB6Bit = ModelVariant(
+        id: "mlx-community/Qwen3.5-4B-6bit",
+        familyID: ModelFamily.qwen35FourBID,
+        bits: 6,
+        title: "Qwen3.5-4B · 6-bit",
+        shortTitle: "6-bit",
+        note: String(localized: "Выше точность"),
+        approximateSize: String(localized: "≈ 4,1 ГБ"),
+        weightsBytes: 4_085_000_000,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json", "preprocessor_config.json"],
+        geometry: .qwen35FourB
+    )
+
+    static let qwen35FourB8Bit = ModelVariant(
+        id: "mlx-community/Qwen3.5-4B-8bit",
+        familyID: ModelFamily.qwen35FourBID,
+        bits: 8,
+        title: "Qwen3.5-4B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 5,1 ГБ"),
+        weightsBytes: 5_137_000_000,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json", "preprocessor_config.json"],
+        geometry: .qwen35FourB
+    )
+
+    // MARK: Qwen3.5-2B
+
+    static let qwen35TwoB4Bit = ModelVariant(
+        id: "mlx-community/Qwen3.5-2B-4bit",
+        familyID: ModelFamily.qwen35TwoBID,
+        bits: 4,
+        title: "Qwen3.5-2B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 1,7 ГБ"),
+        weightsBytes: 1_722_000_000,
+        supportsImages: true,
+        isRecommended: true,
+        extraRequiredFiles: ["processor_config.json", "preprocessor_config.json"],
+        geometry: .qwen35TwoB
+    )
+
+    static let qwen35TwoB6Bit = ModelVariant(
+        id: "mlx-community/Qwen3.5-2B-6bit",
+        familyID: ModelFamily.qwen35TwoBID,
+        bits: 6,
+        title: "Qwen3.5-2B · 6-bit",
+        shortTitle: "6-bit",
+        note: String(localized: "Выше точность"),
+        approximateSize: String(localized: "≈ 2,2 ГБ"),
+        weightsBytes: 2_193_000_000,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json", "preprocessor_config.json"],
+        geometry: .qwen35TwoB
+    )
+
+    static let qwen35TwoB8Bit = ModelVariant(
+        id: "mlx-community/Qwen3.5-2B-8bit",
+        familyID: ModelFamily.qwen35TwoBID,
+        bits: 8,
+        title: "Qwen3.5-2B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 2,7 ГБ"),
+        weightsBytes: 2_663_000_000,
+        supportsImages: true,
+        extraRequiredFiles: ["processor_config.json", "preprocessor_config.json"],
+        geometry: .qwen35TwoB
+    )
+
+    // MARK: MiniCPM5-1B
+
+    static let miniCPM5OneB4Bit = ModelVariant(
+        id: "openbmb/MiniCPM5-1B-MLX",
+        familyID: ModelFamily.miniCPM5OneBID,
+        bits: 4,
+        title: "MiniCPM5-1B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 0,6 ГБ"),
+        weightsBytes: 608_000_000,
+        isRecommended: true,
+        geometry: .miniCPM5OneB,
+        maxContextTokens: 131_072
+    )
+
+    static let miniCPM5OneB8Bit = ModelVariant(
+        id: "mlx-community/MiniCPM5-1B-8bit",
+        familyID: ModelFamily.miniCPM5OneBID,
+        bits: 8,
+        title: "MiniCPM5-1B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 1,1 ГБ"),
+        weightsBytes: 1_148_000_000,
+        geometry: .miniCPM5OneB,
+        maxContextTokens: 131_072
+    )
+
+    // MARK: MiniCPM5-2B
+
+    static let miniCPM5TwoB4Bit = ModelVariant(
+        id: "openbmb/MiniCPM5-2B-MLX",
+        familyID: ModelFamily.miniCPM5TwoBID,
+        bits: 4,
+        title: "MiniCPM5-2B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 1,4 ГБ"),
+        weightsBytes: 1_416_000_000,
+        isRecommended: true,
+        geometry: .miniCPM5TwoB,
+        maxContextTokens: 131_072
+    )
+
+    static let miniCPM5TwoB8Bit = ModelVariant(
+        id: "mlx-community/MiniCPM5-2B-8bit",
+        familyID: ModelFamily.miniCPM5TwoBID,
+        bits: 8,
+        title: "MiniCPM5-2B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 2,7 ГБ"),
+        weightsBytes: 2_674_000_000,
+        geometry: .miniCPM5TwoB,
+        maxContextTokens: 131_072
+    )
+
+    // MARK: Spark-X2.6-4B
+
+    static let sparkFourBOptiQ4Bit = ModelVariant(
+        id: "mlx-community/Spark-X2.6-4B-OptiQ-4bit",
+        familyID: ModelFamily.sparkFourBID,
+        bits: 4,
+        title: "Spark-X2.6-4B · OptiQ 4-bit",
+        shortTitle: "OptiQ 4-bit",
+        note: String(localized: "Смешанная точность"),
+        approximateSize: String(localized: "≈ 3,0 ГБ"),
+        weightsBytes: 3_040_000_000,
+        isOptiQ: true,
+        geometry: .sparkFourB,
+        maxContextTokens: 1_048_576
+    )
+
+    static let sparkFourB4Bit = ModelVariant(
+        id: "abenzerps/Spark-X2.6-4B-MLX-4bit",
+        familyID: ModelFamily.sparkFourBID,
+        bits: 4,
+        title: "Spark-X2.6-4B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 2,3 ГБ"),
+        weightsBytes: 2_316_000_000,
+        isRecommended: true,
+        geometry: .sparkFourB,
+        maxContextTokens: 1_048_576
+    )
+
+    static let sparkFourB6Bit = ModelVariant(
+        id: "abenzerps/Spark-X2.6-4B-MLX-6bit",
+        familyID: ModelFamily.sparkFourBID,
+        bits: 6,
+        title: "Spark-X2.6-4B · 6-bit",
+        shortTitle: "6-bit",
+        note: String(localized: "Выше точность"),
+        approximateSize: String(localized: "≈ 3,3 ГБ"),
+        weightsBytes: 3_343_000_000,
+        geometry: .sparkFourB,
+        maxContextTokens: 1_048_576
+    )
+
+    static let sparkFourB8Bit = ModelVariant(
+        id: "abenzerps/Spark-X2.6-4B-MLX-8bit",
+        familyID: ModelFamily.sparkFourBID,
+        bits: 8,
+        title: "Spark-X2.6-4B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 4,4 ГБ"),
+        weightsBytes: 4_371_000_000,
+        geometry: .sparkFourB,
+        maxContextTokens: 1_048_576
+    )
+
+    // MARK: Spark-X2.6-1.7B
+
+    static let sparkOnePointSevenB4Bit = ModelVariant(
+        id: "Oscilla/Spark-X2.6-1.7B-4bit-mlx",
+        familyID: ModelFamily.sparkOnePointSevenBID,
+        bits: 4,
+        title: "Spark-X2.6-1.7B · 4-bit",
+        shortTitle: "4-bit",
+        note: String(localized: "Базовый вариант"),
+        approximateSize: String(localized: "≈ 1,0 ГБ"),
+        weightsBytes: 961_000_000,
+        isRecommended: true,
+        geometry: .sparkOnePointSevenB,
+        maxContextTokens: 1_048_576
+    )
 }
 
 /// Model metadata shared by the engine and the UI.
@@ -342,6 +640,156 @@ nonisolated enum ModelCatalog {
                 .visionOptiQ4Bit, .visionFourBit, .visionFiveBit,
                 .visionSixBit, .visionEightBit, .visionBF16
             ]
+        ),
+        ModelFamily(
+            id: ModelFamily.qwen35FourBID,
+            title: "Qwen3.5-4B",
+            tagline: String(localized: "Мультимодальная модель с гибридным вниманием"),
+            summary: String(localized: "Qwen3.5-4B отвечает на текст и изображения, поддерживает рассуждения и вызов инструментов. 32 слоя: 24 линейных Gated DeltaNet и 8 полных attention, контекст 262K. В 4-bit занимает около 3 ГБ."),
+            highlights: [
+                String(localized: "Гибридное внимание: линейные слои для длинного контекста и полные слои с RoPE."),
+                String(localized: "Рассуждения, вызов инструментов и работа с изображениями."),
+                String(localized: "Лицензия Apache 2.0, поддержка русского языка."),
+            ],
+            caveat: String(localized: "На телефоне 4-bit занимает около 3 ГБ; 8-bit лучше запускать на Mac."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: "4B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "32 слоя: 24 linear attention, 8 full attention")),
+                ModelFact(label: String(localized: "Вход"), value: String(localized: "Текст, изображения, видео")),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "4B",
+            context: "262K",
+            capability: String(localized: "Текст и изображения"),
+            hfURL: URL(string: "https://huggingface.co/Qwen/Qwen3.5-4B")!,
+            variants: [
+                .qwen35FourB4Bit, .qwen35FourB6Bit, .qwen35FourB8Bit
+            ]
+        ),
+        ModelFamily(
+            id: ModelFamily.qwen35TwoBID,
+            title: "Qwen3.5-2B",
+            tagline: String(localized: "Компактная мультимодальная модель Qwen3.5"),
+            summary: String(localized: "Qwen3.5-2B — младшая модель линейки: 24 слоя, 18 линейных и 6 полных attention, контекст 262K. Понимает текст и изображения, рассуждает и вызывает инструменты. В 4-bit занимает около 1,7 ГБ."),
+            highlights: [
+                String(localized: "Гибридные слои Gated DeltaNet и полного внимания при контексте 262K."),
+                String(localized: "Рассуждения, вызов инструментов и работа с изображениями."),
+                String(localized: "Компактный размер: 4-bit около 1,7 ГБ."),
+            ],
+            caveat: String(localized: "8-bit занимает около 2,7 ГБ — для телефона тяжелее 4-bit."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: "2B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "24 слоя: 18 linear attention, 6 full attention")),
+                ModelFact(label: String(localized: "Вход"), value: String(localized: "Текст, изображения, видео")),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "2B",
+            context: "262K",
+            capability: String(localized: "Текст и изображения"),
+            hfURL: URL(string: "https://huggingface.co/Qwen/Qwen3.5-2B")!,
+            variants: [
+                .qwen35TwoB4Bit, .qwen35TwoB6Bit, .qwen35TwoB8Bit
+            ]
+        ),
+        ModelFamily(
+            id: ModelFamily.miniCPM5OneBID,
+            title: "MiniCPM5-1B",
+            tagline: String(localized: "Лёгкая текстовая модель для устройства"),
+            summary: String(localized: "MiniCPM5-1B построена на архитектуре Llama: 24 слоя, GQA с двумя KV-головами, контекст 131K. Поддерживает рассуждения и вызов инструментов; 4-bit весит около 0,6 ГБ."),
+            highlights: [
+                String(localized: "Малый размер: 4-bit около 0,6 ГБ, подходит для iPhone."),
+                String(localized: "Рассуждения и вызов инструментов через XML-формат function."),
+                String(localized: "Контекст 131K и словарь 130 560 токенов."),
+            ],
+            caveat: String(localized: "Контекст ограничен 131K, а не 256K, как у LFM3."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: "1B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "24 слоя Llama, 2 KV-головы")),
+                ModelFact(label: String(localized: "Словарь"), value: String(localized: "130 560 токенов")),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "1B",
+            context: "131K",
+            capability: String(localized: "Текст"),
+            hfURL: URL(string: "https://huggingface.co/openbmb/MiniCPM5-1B")!,
+            variants: [
+                .miniCPM5OneB4Bit, .miniCPM5OneB8Bit
+            ]
+        ),
+        ModelFamily(
+            id: ModelFamily.miniCPM5TwoBID,
+            title: "MiniCPM5-2B",
+            tagline: String(localized: "Старшая модель MiniCPM5 для локальных задач"),
+            summary: String(localized: "MiniCPM5-2B — 42 слоя Llama с GQA и контекстом 131K. Рассуждения, вызов инструментов, Apache 2.0; 4-bit занимает около 1,4 ГБ."),
+            highlights: [
+                String(localized: "42 слоя Llama и контекст 131K."),
+                String(localized: "Рассуждения и вызов инструментов через XML-формат function."),
+                String(localized: "Лицензия Apache 2.0, поддержка русского языка."),
+            ],
+            caveat: String(localized: "На телефоне 8-bit занимает около 2,7 ГБ."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: "2B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "42 слоя Llama, 2 KV-головы")),
+                ModelFact(label: String(localized: "Словарь"), value: String(localized: "130 560 токенов")),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "2B",
+            context: "131K",
+            capability: String(localized: "Текст"),
+            hfURL: URL(string: "https://huggingface.co/openbmb/MiniCPM5-2B")!,
+            variants: [
+                .miniCPM5TwoB4Bit, .miniCPM5TwoB8Bit
+            ]
+        ),
+        ModelFamily(
+            id: ModelFamily.sparkFourBID,
+            title: "Spark-X2.6-4B",
+            tagline: String(localized: "Модель с окном 1M и скользящим вниманием"),
+            summary: String(localized: "Spark-X2.6-4B — 36 слоёв с чередованием: 27 слоёв со скользящим окном 512 и 9 полных слоёв внимания. Выходное гейтирование по головам, частичный RoPE 0.25, контекст до 1M, рассуждения и вызов инструментов."),
+            highlights: [
+                String(localized: "Гибридное внимание: скользящее окно 512 на большинстве слоёв снижает размер KV-кэша."),
+                String(localized: "Частичный RoPE 0.25 на полных слоях и отдельная база 10 000 для скользящих."),
+                String(localized: "Рассуждения и GLM4-совместимый вызов инструментов, Apache 2.0."),
+            ],
+            caveat: String(localized: "Окно 1M означает до 1 048 576 позиций, но KV-кэш всё равно ограничен настройками контекста."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: "4B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "36 слоёв: 27 sliding 512 + 9 full")),
+                ModelFact(label: String(localized: "Словарь"), value: String(localized: "131 072 токена")),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "4B",
+            context: "1M",
+            capability: String(localized: "Текст"),
+            hfURL: URL(string: "https://huggingface.co/XHToken/Spark-X2.6-4B")!,
+            variants: [
+                .sparkFourBOptiQ4Bit, .sparkFourB4Bit, .sparkFourB6Bit, .sparkFourB8Bit
+            ]
+        ),
+        ModelFamily(
+            id: ModelFamily.sparkOnePointSevenBID,
+            title: "Spark-X2.6-1.7B",
+            tagline: String(localized: "Компактный Spark-X2.6 с окном 1M"),
+            summary: String(localized: "Spark-X2.6-1.7B — 28 слоёв: 21 скользящий с окном 512 и 7 полных. Гейтирование выхода по головам, частичный RoPE 0.25, контекст до 1M. 4-bit весит около 1 ГБ."),
+            highlights: [
+                String(localized: "Компактная версия гибридной архитектуры Spark-X2.6."),
+                String(localized: "Рассуждения и GLM4-совместимый вызов инструментов."),
+                String(localized: "Лицензия Apache 2.0, поддержка русского языка."),
+            ],
+            caveat: String(localized: "На телефоне длинный контекст быстро расходует память под KV-кэш."),
+            facts: [
+                ModelFact(label: String(localized: "Параметры"), value: "1.7B"),
+                ModelFact(label: String(localized: "Архитектура"), value: String(localized: "28 слоёв: 21 sliding 512 + 7 full")),
+                ModelFact(label: String(localized: "Словарь"), value: String(localized: "131 072 токена")),
+                ModelFact(label: String(localized: "Лицензия"), value: "Apache 2.0"),
+            ],
+            parameters: "1.7B",
+            context: "1M",
+            capability: String(localized: "Текст"),
+            hfURL: URL(string: "https://huggingface.co/XHToken/Spark-X2.6-1.7B")!,
+            variants: [
+                .sparkOnePointSevenB4Bit
+            ]
         )
     ]
 
@@ -353,31 +801,129 @@ nonisolated enum ModelCatalog {
     static let defaultContextTokens = 8192
     static let systemPrompt = String(
         localized: "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу.")
+    /// Model-facing default for checkpoints that understand English better
+    /// than Russian. Kept in English on purpose: it is sent to the model.
+    static let englishSystemPrompt =
+        "You are a helpful assistant. Answer in Russian when the user writes in Russian; otherwise answer in the user's language. Be concise and accurate."
+
+    static func defaultSystemPrompt(for variant: ModelVariant?) -> String {
+        variant?.prefersEnglishInstructions == true ? englishSystemPrompt : systemPrompt
+    }
+
+    static func isDefaultSystemPrompt(_ prompt: String) -> Bool {
+        prompt == systemPrompt || prompt == englishSystemPrompt
+    }
 
     static func family(for variant: ModelVariant) -> ModelFamily? {
         families.first { $0.id == variant.familyID }
     }
 }
 
-/// Geometry of the checkpoint, used for KV-cache estimates.
-nonisolated enum ModelGeometry {
-    static let layerCount = 24
+/// Geometry of a checkpoint, used for layer counts and KV-cache estimates.
+///
+/// Full-attention layers grow with the context, sliding layers stay capped at their
+/// window, and hybrid models keep a fixed state per linear-attention layer.
+nonisolated struct ModelGeometry: Hashable, Sendable {
+    let layerCount: Int
+    let fullAttentionLayers: Int
+    let slidingAttentionLayers: Int
+    let slidingWindow: Int
+    let linearAttentionLayers: Int
+    /// Conv and recurrent state of one linear-attention layer, in bytes.
+    let linearStateBytesPerLayer: Int
+    let kvHeads: Int
+    let headDim: Int
 
-    /// 6 full-attention layers plus 5 sliding-window layers.
-    static let fullAttentionLayers = 6
-    static let slidingAttentionLayers = 5
-    static let slidingWindow = 256
-    static let kvHeads = 4
-    static let headDim = 128
+    init(
+        layerCount: Int,
+        fullAttentionLayers: Int? = nil,
+        slidingAttentionLayers: Int = 0,
+        slidingWindow: Int = 0,
+        linearAttentionLayers: Int = 0,
+        linearStateBytesPerLayer: Int = 0,
+        kvHeads: Int,
+        headDim: Int
+    ) {
+        self.layerCount = layerCount
+        self.fullAttentionLayers =
+            fullAttentionLayers
+            ?? max(0, layerCount - slidingAttentionLayers - linearAttentionLayers)
+        self.slidingAttentionLayers = slidingAttentionLayers
+        self.slidingWindow = slidingWindow
+        self.linearAttentionLayers = linearAttentionLayers
+        self.linearStateBytesPerLayer = linearStateBytesPerLayer
+        self.kvHeads = kvHeads
+        self.headDim = headDim
+    }
 
-    static var kvBytesPerTokenPerLayer: Int {
+    var kvBytesPerTokenPerLayer: Int {
         2 * kvHeads * headDim * 2
     }
 
-    static func kvCacheBytes(contextTokens: Int) -> Int {
+    func kvCacheBytes(contextTokens: Int) -> Int {
         let tokens = max(0, contextTokens)
-        let slidingTokens = min(tokens, slidingWindow)
-        return (fullAttentionLayers * tokens + slidingAttentionLayers * slidingTokens)
+        let slidingTokens = slidingWindow > 0 ? min(tokens, slidingWindow) : 0
+        let attention =
+            (fullAttentionLayers * tokens + slidingAttentionLayers * slidingTokens)
             * kvBytesPerTokenPerLayer
+        let linear = linearAttentionLayers * linearStateBytesPerLayer
+        return attention + linear
     }
+
+    /// LFM3-1.7B / LFM3-VL-2B: 13 conv, 5 sliding (256), 6 global layers.
+    static let lfm3 = ModelGeometry(
+        layerCount: 24,
+        fullAttentionLayers: 6,
+        slidingAttentionLayers: 5,
+        slidingWindow: 256,
+        linearAttentionLayers: 13,
+        linearStateBytesPerLayer: 0,
+        kvHeads: 4,
+        headDim: 128
+    )
+
+    /// Qwen3.5-4B: 32 layers, 8 full attention + 24 Gated DeltaNet linear layers.
+    static let qwen35FourB = ModelGeometry(
+        layerCount: 32,
+        fullAttentionLayers: 8,
+        linearAttentionLayers: 24,
+        linearStateBytesPerLayer: 49_152 + 2_097_152,
+        kvHeads: 4,
+        headDim: 256
+    )
+
+    /// Qwen3.5-2B: 24 layers, 6 full attention + 18 Gated DeltaNet linear layers.
+    static let qwen35TwoB = ModelGeometry(
+        layerCount: 24,
+        fullAttentionLayers: 6,
+        linearAttentionLayers: 18,
+        linearStateBytesPerLayer: 36_864 + 1_048_576,
+        kvHeads: 2,
+        headDim: 256
+    )
+
+    static let miniCPM5OneB = ModelGeometry(
+        layerCount: 24, kvHeads: 2, headDim: 128)
+    static let miniCPM5TwoB = ModelGeometry(
+        layerCount: 42, kvHeads: 2, headDim: 128)
+
+    /// Spark-X2.6-4B: 36 layers, every fourth full attention, 512-token window.
+    static let sparkFourB = ModelGeometry(
+        layerCount: 36,
+        fullAttentionLayers: 9,
+        slidingAttentionLayers: 27,
+        slidingWindow: 512,
+        kvHeads: 4,
+        headDim: 256
+    )
+
+    /// Spark-X2.6-1.7B: 28 layers, every fourth full attention, 512-token window.
+    static let sparkOnePointSevenB = ModelGeometry(
+        layerCount: 28,
+        fullAttentionLayers: 7,
+        slidingAttentionLayers: 21,
+        slidingWindow: 512,
+        kvHeads: 2,
+        headDim: 256
+    )
 }

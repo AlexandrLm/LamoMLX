@@ -195,8 +195,9 @@ final class ChatModel {
                 engine: resolvedEngine,
                 historyStore: historyStore)
         self.agentRuntimeEnabled = agentRuntimeEnabled
-        variant = Self.storedVariant()
-        settings = GenerationSettings.load()
+        let storedVariant = Self.storedVariant()
+        variant = storedVariant
+        settings = storedVariant.adaptedSettings(GenerationSettings.load())
         networkToolsEnabled =
             (UserDefaults.standard.object(forKey: Self.toolsEnabledDefaultsKey) as? Bool)
             ?? true

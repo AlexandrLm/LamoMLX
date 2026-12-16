@@ -38,7 +38,7 @@ struct SettingsView: View {
                                 isActive: promptIsActive
                             )
                         ) {
-                            SettingsSystemPromptView(draft: $draft)
+                            SettingsSystemPromptView(draft: $draft, variant: model.variant)
                         }
 
                         rowDivider
@@ -54,7 +54,9 @@ struct SettingsView: View {
                         ) {
                             SettingsGenerationView(
                                 draft: $draft,
-                                weightsBytes: model.variant.weightsBytes
+                                weightsBytes: model.variant.weightsBytes,
+                                geometry: model.variant.geometry,
+                                maxContextTokens: model.variant.maxContextTokens
                             )
                         }
                     }

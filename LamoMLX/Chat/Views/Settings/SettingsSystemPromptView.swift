@@ -4,11 +4,13 @@ import SwiftUI
 /// then short guidance for writing a better instruction.
 struct SettingsSystemPromptView: View {
     @Binding var draft: GenerationSettings
+    let variant: ModelVariant
     @FocusState private var isEditorFocused: Bool
 
     private var prompt: String { draft.systemPrompt }
     private var isActive: Bool { draft.effectiveSystemPrompt != nil }
-    private var isDefault: Bool { prompt == ModelCatalog.systemPrompt }
+    private var defaultPrompt: String { ModelCatalog.defaultSystemPrompt(for: variant) }
+    private var isDefault: Bool { prompt == defaultPrompt }
     private var characterCount: Int { prompt.count }
     private var estimatedTokens: Int {
         MetricsFormatter.estimatedTokens(text: prompt)
@@ -59,9 +61,13 @@ struct SettingsSystemPromptView: View {
             subtitle: isActive ? String(localized: "\(characterCount) симв.") : String(localized: "пусто"),
             info: SettingsHelp(
                 title: String(localized: "Как писать"),
-                text: String(
-                    localized: "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений."
-                )
+                text: variant.prefersEnglishInstructions
+                    ? String(
+                        localized: "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
+                    )
+                    : String(
+                        localized: "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений."
+                    )
             )
         ) {
             editor
@@ -149,7 +155,7 @@ struct SettingsSystemPromptView: View {
             .help(String(localized: "Убрать системную инструкцию"))
 
             Button(String(localized: "Стандартный")) {
-                draft.systemPrompt = ModelCatalog.systemPrompt
+                draft.systemPrompt = defaultPrompt
             }
             .buttonStyle(LAMSecondaryButtonStyle(compact: true))
             .disabled(isDefault)

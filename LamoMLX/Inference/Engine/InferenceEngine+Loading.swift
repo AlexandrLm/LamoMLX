@@ -15,6 +15,7 @@ extension InferenceEngine {
         toolsEnabled: Bool,
         progress: @Sendable @escaping (Double) -> Void
     ) async throws {
+        await ModelRuntimeSupport.registerIfNeeded()
         if let loadedModelID {
             guard loadedModelID == model.id else {
                 throw InferenceError.alreadyLoaded
@@ -47,7 +48,8 @@ extension InferenceEngine {
                     using: HuggingFaceTokenizerLoader())
                 self.container = container
                 self.session = makeSession(
-                    container: container, settings: settings, history: history)
+                    container: container, settings: settings, history: history,
+                    additionalContext: model.chatTemplateContext)
                 self.sessionSettings = settings
                 self.loadedModelID = model.id
                 return
@@ -79,7 +81,9 @@ extension InferenceEngine {
             )
         }
         self.container = container
-        self.session = makeSession(container: container, settings: settings, history: history)
+        self.session = makeSession(
+            container: container, settings: settings, history: history,
+            additionalContext: model.chatTemplateContext)
         self.sessionSettings = settings
         self.loadedModelID = model.id
     }
@@ -92,7 +96,9 @@ extension InferenceEngine {
         await waitUntilIdle()
         guard let container else { throw InferenceError.notLoaded }
         contextTokens = settings.contextTokens
-        session = makeSession(container: container, settings: settings, history: history)
+        session = makeSession(
+            container: container, settings: settings, history: history,
+            additionalContext: loadedVariant?.chatTemplateContext)
         sessionSettings = settings
     }
 
@@ -119,7 +125,8 @@ extension InferenceEngine {
     func makeSession(
         container: ModelContainer,
         settings: GenerationSettings,
-        history: [ConversationTurn]
+        history: [ConversationTurn],
+        additionalContext: [String: any Sendable]? = nil
     ) -> ChatSession {
         ChatSession(
             container,
@@ -131,9 +138,16 @@ extension InferenceEngine {
             // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
             processing: UserInput.Processing(
                 maxPixels: PromptComposition.imageMaxPixels),
+            additionalContext: additionalContext,
             tools: PromptComposition.toolSchemas(
                 network: toolsEnabled, memory: false)
         )
+    }
+
+    /// Catalog entry for the checkpoint that owns the live session.
+    var loadedVariant: ModelVariant? {
+        guard let loadedModelID else { return nil }
+        return ModelCatalog.variants.first { $0.id == loadedModelID }
     }
 
     /// Keep an automatically read page under roughly a quarter of a small

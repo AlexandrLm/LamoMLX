@@ -5,7 +5,7 @@ extension ChatModel {
     /// Persists the values immediately. The live session is rebuilt when
     /// Settings closes, or after the answer currently being written finishes.
     func updateSettings(_ newSettings: GenerationSettings) {
-        let sanitized = newSettings.sanitized()
+        let sanitized = variant.clampedSettings(newSettings.sanitized())
         guard sanitized != settings else { return }
         settings = sanitized
         settingsNeedApply = true

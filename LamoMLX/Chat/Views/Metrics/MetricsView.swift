@@ -17,7 +17,8 @@ struct MetricsView: View {
         let stats = ConversationStats(
             messages: model.messages,
             systemPrompt: model.settings.effectiveSystemPrompt,
-            contextLimit: model.settings.contextTokens
+            contextLimit: model.settings.contextTokens,
+            geometry: model.variant.geometry
         )
         let phase = ModelPhaseStyle(
             phase: model.phase,
@@ -29,7 +30,7 @@ struct MetricsView: View {
                 VStack(spacing: MetricsLayout.cardSpacing) {
                     MetricsHeaderCard(
                         variantTitle: model.variant.title,
-                        layers: ModelGeometry.layerCount,
+                        layers: model.variant.geometry.layerCount,
                         weightsBytes: model.variant.weightsBytes,
                         phase: phase,
                         stats: stats,

@@ -930,12 +930,32 @@
         }
       }
     },
+    "≈ 0,6 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 0.6 GB"
+          }
+        }
+      }
+    },
     "≈ 1,0 ГБ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ 1.0 GB"
+          }
+        }
+      }
+    },
+    "≈ 1,1 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 1.1 GB"
           }
         }
       }
@@ -1000,6 +1020,46 @@
         }
       }
     },
+    "≈ 2,3 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 2.3 GB"
+          }
+        }
+      }
+    },
+    "≈ 2,7 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 2.7 GB"
+          }
+        }
+      }
+    },
+    "≈ 3,0 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 3.0 GB"
+          }
+        }
+      }
+    },
+    "≈ 3,3 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 3.3 GB"
+          }
+        }
+      }
+    },
     "≈ 3,5 ГБ" : {
       "localizations" : {
         "en" : {
@@ -1016,6 +1076,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ 3.8 GB"
+          }
+        }
+      }
+    },
+    "≈ 4,1 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 4.1 GB"
+          }
+        }
+      }
+    },
+    "≈ 4,4 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 4.4 GB"
+          }
+        }
+      }
+    },
+    "≈ 5,1 ГБ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ 5.1 GB"
           }
         }
       }
@@ -1071,6 +1161,16 @@
         }
       }
     },
+    "8-bit занимает около 2,7 ГБ — для телефона тяжелее 4-bit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8-bit takes about 2.7 GB — heavier than 4-bit on a phone."
+          }
+        }
+      }
+    },
     "14 слоёв, патчи 16×16, 2D RoPE" : {
       "localizations" : {
         "en" : {
@@ -1101,12 +1201,102 @@
         }
       }
     },
+    "24 слоя Llama, 2 KV-головы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 Llama layers, 2 KV heads"
+          }
+        }
+      }
+    },
     "24 слоя: 13 conv, 5 sliding, 6 global" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "24 layers: 13 conv, 5 sliding, 6 global"
+          }
+        }
+      }
+    },
+    "24 слоя: 18 linear attention, 6 full attention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 layers: 18 linear attention, 6 full attention"
+          }
+        }
+      }
+    },
+    "28 слоёв: 21 sliding 512 + 7 full" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 layers: 21 sliding 512 + 7 full"
+          }
+        }
+      }
+    },
+    "32 слоя: 24 linear attention, 8 full attention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "32 layers: 24 linear attention, 8 full attention"
+          }
+        }
+      }
+    },
+    "36 слоёв: 27 sliding 512 + 9 full" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "36 layers: 27 sliding 512 + 9 full"
+          }
+        }
+      }
+    },
+    "42 слоя Llama и контекст 131K." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "42 Llama layers and a 131K context."
+          }
+        }
+      }
+    },
+    "42 слоя Llama, 2 KV-головы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "42 Llama layers, 2 KV heads"
+          }
+        }
+      }
+    },
+    "130 560 токенов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "130,560 tokens"
+          }
+        }
+      }
+    },
+    "131 072 токена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "131,072 tokens"
           }
         }
       }
@@ -1218,6 +1408,26 @@
         }
       }
     },
+    "MiniCPM5-1B построена на архитектуре Llama: 24 слоя, GQA с двумя KV-головами, контекст 131K. Поддерживает рассуждения и вызов инструментов; 4-bit весит около 0,6 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniCPM5-1B is built on the Llama architecture: 24 layers, GQA with two KV heads, 131K context. It supports reasoning and tool calls; 4-bit weighs about 0.6 GB."
+          }
+        }
+      }
+    },
+    "MiniCPM5-2B — 42 слоя Llama с GQA и контекстом 131K. Рассуждения, вызов инструментов, Apache 2.0; 4-bit занимает около 1,4 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniCPM5-2B has 42 Llama layers with GQA and a 131K context. Reasoning, tool calls, Apache 2.0; 4-bit takes about 1.4 GB."
+          }
+        }
+      }
+    },
     "MLX" : {
       "localizations" : {
         "en" : {
@@ -1305,12 +1515,52 @@
         }
       }
     },
+    "Qwen3.5-2B — младшая модель линейки: 24 слоя, 18 линейных и 6 полных attention, контекст 262K. Понимает текст и изображения, рассуждает и вызывает инструменты. В 4-bit занимает около 1,7 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qwen3.5-2B is the smaller model in the line: 24 layers, 18 linear and 6 full attention layers, 262K context. It understands text and images, reasons, and calls tools. 4-bit takes about 1.7 GB."
+          }
+        }
+      }
+    },
+    "Qwen3.5-4B отвечает на текст и изображения, поддерживает рассуждения и вызов инструментов. 32 слоя: 24 линейных Gated DeltaNet и 8 полных attention, контекст 262K. В 4-bit занимает около 3 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qwen3.5-4B answers on text and images, supports reasoning and tool calls. 32 layers: 24 linear Gated DeltaNet and 8 full attention layers, 262K context. 4-bit takes about 3 GB."
+          }
+        }
+      }
+    },
     "SearXNG не настроен. Укажи публичный HTTPS-адрес инстанса в настройках." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "SearXNG is not configured. Specify the public HTTPS address of the instance in the settings."
+          }
+        }
+      }
+    },
+    "Spark-X2.6-1.7B — 28 слоёв: 21 скользящий с окном 512 и 7 полных. Гейтирование выхода по головам, частичный RoPE 0.25, контекст до 1M. 4-bit весит около 1 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spark-X2.6-1.7B has 28 layers: 21 sliding with a 512-token window and 7 full. Headwise output gating, partial RoPE 0.25, up to 1M context. 4-bit weighs about 1 GB."
+          }
+        }
+      }
+    },
+    "Spark-X2.6-4B — 36 слоёв с чередованием: 27 слоёв со скользящим окном 512 и 9 полных слоёв внимания. Выходное гейтирование по головам, частичный RoPE 0.25, контекст до 1M, рассуждения и вызов инструментов." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spark-X2.6-4B has 36 interleaved layers: 27 layers with a 512-token sliding window and 9 full attention layers. Headwise output gating, partial RoPE 0.25, up to 1M context, reasoning and tool calls."
           }
         }
       }
@@ -2299,6 +2549,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generation"
+          }
+        }
+      }
+    },
+    "Гибридное внимание: линейные слои для длинного контекста и полные слои с RoPE." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hybrid attention: linear layers for long context and full layers with RoPE."
+          }
+        }
+      }
+    },
+    "Гибридное внимание: скользящее окно 512 на большинстве слоёв снижает размер KV-кэша." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hybrid attention: a 512-token sliding window on most layers reduces the KV cache size."
+          }
+        }
+      }
+    },
+    "Гибридные слои Gated DeltaNet и полного внимания при контексте 262K." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hybrid Gated DeltaNet and full attention layers with a 262K context."
           }
         }
       }
@@ -3387,12 +3667,52 @@
         }
       }
     },
+    "Компактная версия гибридной архитектуры Spark-X2.6." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A compact version of the Spark-X2.6 hybrid architecture."
+          }
+        }
+      }
+    },
+    "Компактная мультимодальная модель Qwen3.5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact multimodal Qwen3.5 model"
+          }
+        }
+      }
+    },
+    "Компактный Spark-X2.6 с окном 1M" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact Spark-X2.6 with a 1M window"
+          }
+        }
+      }
+    },
     "Компактный вариант" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compact variant"
+          }
+        }
+      }
+    },
+    "Компактный размер: 4-bit около 1,7 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact size: 4-bit is about 1.7 GB."
           }
         }
       }
@@ -3413,6 +3733,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "context %lld characters"
+          }
+        }
+      }
+    },
+    "Контекст 131K и словарь 130 560 токенов." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "131K context and a 130,560-token vocabulary."
+          }
+        }
+      }
+    },
+    "Контекст ограничен 131K, а не 256K, как у LFM3." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The context is limited to 131K, not 256K like LFM3."
           }
         }
       }
@@ -3467,6 +3807,16 @@
         }
       }
     },
+    "Лёгкая текстовая модель для устройства" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightweight on-device text model"
+          }
+        }
+      }
+    },
     "Лимит активных" : {
       "localizations" : {
         "en" : {
@@ -3513,6 +3863,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "License"
+          }
+        }
+      }
+    },
+    "Лицензия Apache 2.0, поддержка русского языка." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apache 2.0 license, Russian language support."
           }
         }
       }
@@ -3606,6 +3966,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "low memory"
+          }
+        }
+      }
+    },
+    "Малый размер: 4-bit около 0,6 ГБ, подходит для iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small size: 4-bit is about 0.6 GB, suitable for iPhone."
           }
         }
       }
@@ -3832,6 +4202,16 @@
         }
       }
     },
+    "Модель с окном 1M и скользящим вниманием" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model with a 1M window and sliding attention"
+          }
+        }
+      }
+    },
     "Модель эмбеддингов" : {
       "localizations" : {
         "en" : {
@@ -3882,12 +4262,52 @@
         }
       }
     },
+    "Мультимодальная модель с гибридным вниманием" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multimodal model with hybrid attention"
+          }
+        }
+      }
+    },
     "На странице не нашлось текста." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No text was found on the page."
+          }
+        }
+      }
+    },
+    "На телефоне 4-bit занимает около 3 ГБ; 8-bit лучше запускать на Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a phone 4-bit takes about 3 GB; run 8-bit on a Mac."
+          }
+        }
+      }
+    },
+    "На телефоне 8-bit занимает около 2,7 ГБ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a phone 8-bit takes about 2.7 GB."
+          }
+        }
+      }
+    },
+    "На телефоне длинный контекст быстро расходует память под KV-кэш." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a phone a long context quickly uses up memory for the KV cache."
           }
         }
       }
@@ -4392,6 +4812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldK token window"
+          }
+        }
+      }
+    },
+    "Окно 1M означает до 1 048 576 позиций, но KV-кэш всё равно ограничен настройками контекста." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A 1M window means up to 1,048,576 positions, but the KV cache is still limited by the context settings."
           }
         }
       }
@@ -5940,6 +6370,46 @@
         }
       }
     },
+    "Рассуждения и GLM4-совместимый вызов инструментов, Apache 2.0." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasoning and GLM4-compatible tool calls, Apache 2.0."
+          }
+        }
+      }
+    },
+    "Рассуждения и GLM4-совместимый вызов инструментов." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasoning and GLM4-compatible tool calls."
+          }
+        }
+      }
+    },
+    "Рассуждения и вызов инструментов через XML-формат function." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasoning and tool calls through the XML function format."
+          }
+        }
+      }
+    },
+    "Рассуждения, вызов инструментов и работа с изображениями." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasoning, tool calls, and image input."
+          }
+        }
+      }
+    },
     "Режим агента" : {
       "localizations" : {
         "en" : {
@@ -6654,6 +7124,16 @@
         }
       }
     },
+    "Словарь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vocabulary"
+          }
+        }
+      }
+    },
     "Сменить модель" : {
       "localizations" : {
         "en" : {
@@ -6966,6 +7446,16 @@
         }
       }
     },
+    "Старшая модель MiniCPM5 для локальных задач" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Larger MiniCPM5 model for local tasks"
+          }
+        }
+      }
+    },
     "Статистика и индекс" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7063,6 +7553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TEXT"
+          }
+        }
+      }
+    },
+    "Текст и изображения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text and images"
           }
         }
       }
@@ -7774,6 +8274,16 @@
         }
       }
     },
+    "Частичный RoPE 0.25 на полных слоях и отдельная база 10 000 для скользящих." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partial RoPE 0.25 on full layers and a separate 10,000 base for sliding layers."
+          }
+        }
+      }
+    },
     "Чат" : {
       "localizations" : {
         "en" : {
@@ -7930,6 +8440,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
+          }
+        }
+      }
+    },
+    "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Role: say who is answering. Language: set the answer language. Format: describe length and structure — lists, tables, no intros. This model understands English instructions better, so the default text is in English."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
           }
         }
       }

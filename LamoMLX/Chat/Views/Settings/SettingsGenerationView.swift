@@ -8,13 +8,20 @@ import SwiftUI
 struct SettingsGenerationView: View {
     @Binding var draft: GenerationSettings
     let weightsBytes: Int
+    var geometry: ModelGeometry = .lfm3
+    var maxContextTokens: Int = 262_144
 
     var body: some View {
         SettingsScreen(title: String(localized: "Генерация")) {
             VStack(spacing: 14) {
                 hero
                 GenerationSamplingCard(draft: $draft)
-                GenerationOutputCard(draft: $draft, weightsBytes: weightsBytes)
+                GenerationOutputCard(
+                    draft: $draft,
+                    weightsBytes: weightsBytes,
+                    geometry: geometry,
+                    maxContextTokens: maxContextTokens
+                )
             }
         }
     }

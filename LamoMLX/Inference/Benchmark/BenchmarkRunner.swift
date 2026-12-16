@@ -149,7 +149,7 @@ final class BenchmarkRunner {
             // no automatic link reading in the measured session.
             try await engine.load(
                 model: model,
-                settings: Self.settings,
+                settings: model.adaptedSettings(Self.settings),
                 history: [],
                 toolsEnabled: false,
                 progress: { [weak self] fraction in
@@ -208,7 +208,7 @@ final class BenchmarkRunner {
         currentStage = String(localized: "Скорость")
         currentCaseTitle = Self.shortPromptLabel
         _ = try? await engine.apply(
-            settings: BenchmarkSuite.speedSettings, history: [])
+            settings: model.adaptedSettings(BenchmarkSuite.speedSettings), history: [])
         let speedSamples = await runSamples(
             prompt: BenchmarkSuite.speedPrompt,
             runs: BenchmarkSuite.speedRuns)
@@ -221,7 +221,7 @@ final class BenchmarkRunner {
         currentStage = String(localized: "Длинный контекст")
         currentCaseTitle = Self.longPromptLabel
         _ = try? await engine.apply(
-            settings: BenchmarkSuite.longContextSettings, history: [])
+            settings: model.adaptedSettings(BenchmarkSuite.longContextSettings), history: [])
         let longSamples = await runSamples(
             prompt: BenchmarkSuite.longContextPrompt,
             runs: BenchmarkSuite.longContextRuns)

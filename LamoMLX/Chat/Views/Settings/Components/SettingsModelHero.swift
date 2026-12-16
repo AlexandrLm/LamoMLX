@@ -73,7 +73,7 @@ struct SettingsModelHero: View {
             .fixedSize()
         LAMTag(text: variant.approximateSize)
             .fixedSize()
-        LAMTag(text: "\(model.settings.contextTokens / 1024)K")
+        LAMTag(text: contextLabel)
             .fixedSize()
         LAMTag(
             text: variant.supportsImages
@@ -81,6 +81,11 @@ struct SettingsModelHero: View {
                 : String(localized: "текст")
         )
         .fixedSize()
+    }
+
+    private var contextLabel: String {
+        let tokens = model.settings.contextTokens
+        return tokens >= 1_048_576 ? "1M" : "\(tokens / 1024)K"
     }
 
     private var footer: some View {

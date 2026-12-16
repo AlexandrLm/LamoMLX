@@ -25,7 +25,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     )
 
     static let contextOptions = [
-        4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144,
+        4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144, 524_288,
+        1_048_576,
     ]
 
     /// A single answer beyond this is impractical on device even though the
@@ -86,7 +87,11 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     }
 
     var estimatedKVCacheBytes: Int {
-        ModelGeometry.kvCacheBytes(contextTokens: contextTokens)
+        estimatedKVCacheBytes(geometry: .lfm3)
+    }
+
+    func estimatedKVCacheBytes(geometry: ModelGeometry) -> Int {
+        geometry.kvCacheBytes(contextTokens: contextTokens)
     }
 
     /// `nil` lets the chat session omit the system message when the field is

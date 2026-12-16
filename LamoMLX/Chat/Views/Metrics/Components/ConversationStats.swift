@@ -28,9 +28,16 @@ nonisolated struct ConversationStats: Equatable {
     let lastStopReason: InferenceInfo.StopReason?
     let lastAnswerUsedTools: Bool
     let contextLimit: Int
+    let geometry: ModelGeometry
 
-    init(messages: [ChatMessage], systemPrompt: String?, contextLimit: Int) {
+    init(
+        messages: [ChatMessage],
+        systemPrompt: String?,
+        contextLimit: Int,
+        geometry: ModelGeometry = .lfm3
+    ) {
         self.contextLimit = max(contextLimit, 1)
+        self.geometry = geometry
         self.messageCount = messages.count
 
         let prompt = systemPrompt ?? ""
@@ -99,10 +106,10 @@ nonisolated struct ConversationStats: Equatable {
     }
 
     var estimatedKVCacheBytes: Int {
-        ModelGeometry.kvCacheBytes(contextTokens: min(estimatedContextTokens, contextLimit))
+        geometry.kvCacheBytes(contextTokens: min(estimatedContextTokens, contextLimit))
     }
 
     var maxKVCacheBytes: Int {
-        ModelGeometry.kvCacheBytes(contextTokens: contextLimit)
+        geometry.kvCacheBytes(contextTokens: contextLimit)
     }
 }

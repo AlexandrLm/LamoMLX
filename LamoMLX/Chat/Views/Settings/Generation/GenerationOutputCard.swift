@@ -5,6 +5,20 @@ import SwiftUI
 struct GenerationOutputCard: View {
     @Binding var draft: GenerationSettings
     let weightsBytes: Int
+    let geometry: ModelGeometry
+    let maxContextTokens: Int
+
+    init(
+        draft: Binding<GenerationSettings>,
+        weightsBytes: Int,
+        geometry: ModelGeometry = .lfm3,
+        maxContextTokens: Int = 262_144
+    ) {
+        self._draft = draft
+        self.weightsBytes = weightsBytes
+        self.geometry = geometry
+        self.maxContextTokens = maxContextTokens
+    }
 
     private var defaults: GenerationSettings { GenerationDraft.defaults }
 
@@ -25,7 +39,8 @@ struct GenerationOutputCard: View {
             LAMDivider()
 
             memoryHeader
-            GenerationMemoryPanel(draft: $draft, weightsBytes: weightsBytes)
+            GenerationMemoryPanel(
+                draft: $draft, weightsBytes: weightsBytes, geometry: geometry)
 
             LAMDivider()
 
@@ -115,7 +130,7 @@ struct GenerationOutputCard: View {
                 )
             )
         ) {
-            Text("KV ≈ \(ByteSizeFormatter.label(draft.estimatedKVCacheBytes))")
+            Text("KV ≈ \(ByteSizeFormatter.label(draft.estimatedKVCacheBytes(geometry: geometry)))")
                 .font(LAMFont.mono(9))
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
@@ -135,7 +150,7 @@ struct GenerationOutputCard: View {
                     selectContext(tokens)
                 } label: {
                     LAMChoiceChip(
-                        title: "\(tokens / 1024)K",
+                        title: contextLabel(tokens),
                         isSelected: isSelected,
                         fillsWidth: true,
                         rounded: true
@@ -175,13 +190,19 @@ struct GenerationOutputCard: View {
         Double(draft.maxTokens) / Double(max(draft.contextTokens, 1))
     }
 
+    private func contextLabel(_ tokens: Int) -> String {
+        tokens >= 1_048_576 ? "1M" : "\(tokens / 1024)K"
+    }
+
     private var contextOptions: [Int] {
         #if os(iOS)
             // 131K/262K KV-cache does not fit phones or most iPads.
-            return GenerationSettings.contextOptions.filter { $0 <= 65_536 }
+            let options = GenerationSettings.contextOptions.filter { $0 <= 65_536 }
         #else
-            return GenerationSettings.contextOptions
+            let options = GenerationSettings.contextOptions
         #endif
+        let capped = options.filter { $0 <= maxContextTokens }
+        return capped.isEmpty ? [ModelCatalog.defaultContextTokens] : capped
     }
 
     private func selectContext(_ tokens: Int) {
@@ -207,7 +228,7 @@ struct GenerationOutputCard: View {
     }
 
     private var estimatedTotalBytes: Int {
-        weightsBytes + draft.estimatedKVCacheBytes
+        weightsBytes + draft.estimatedKVCacheBytes(geometry: geometry)
     }
 
     // MARK: - Reset

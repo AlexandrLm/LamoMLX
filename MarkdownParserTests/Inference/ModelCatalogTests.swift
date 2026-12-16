@@ -4,11 +4,15 @@ import Testing
 @testable import LamoMLX
 
 struct ModelCatalogTests {
-    @Test func catalogHasTwoFamiliesWithSixQuantizationsEach() {
-        #expect(ModelCatalog.families.map(\.title) == ["LFM3-1.7B", "LFM3-VL-2B"])
-        #expect(ModelCatalog.families.allSatisfy { $0.variants.count == 6 })
-        #expect(ModelCatalog.families.filter(\.supportsImages).count == 1)
-        #expect(ModelCatalog.variants.count == 12)
+    @Test func catalogCoversAllSupportedFamilies() {
+        #expect(
+            ModelCatalog.families.map(\.title) == [
+                "LFM3-1.7B", "LFM3-VL-2B", "Qwen3.5-4B", "Qwen3.5-2B",
+                "MiniCPM5-1B", "MiniCPM5-2B", "Spark-X2.6-4B", "Spark-X2.6-1.7B",
+            ])
+        #expect(ModelCatalog.families.prefix(2).allSatisfy { $0.variants.count == 6 })
+        #expect(ModelCatalog.families.filter(\.supportsImages).count == 3)
+        #expect(ModelCatalog.variants.count == 27)
     }
 
     @Test func variantsBelongToTheirFamily() {
@@ -40,7 +44,13 @@ struct ModelCatalogTests {
             ModelCatalog.families.map(\.hfURL.absoluteString)
                 == [
                     "https://huggingface.co/LiquidAI/LFM3-1.7B",
-                    "https://huggingface.co/LiquidAI/LFM3-VL-2B"
+                    "https://huggingface.co/LiquidAI/LFM3-VL-2B",
+                    "https://huggingface.co/Qwen/Qwen3.5-4B",
+                    "https://huggingface.co/Qwen/Qwen3.5-2B",
+                    "https://huggingface.co/openbmb/MiniCPM5-1B",
+                    "https://huggingface.co/openbmb/MiniCPM5-2B",
+                    "https://huggingface.co/XHToken/Spark-X2.6-4B",
+                    "https://huggingface.co/XHToken/Spark-X2.6-1.7B",
                 ])
 
         for variant in ModelCatalog.variants {
@@ -49,13 +59,74 @@ struct ModelCatalogTests {
     }
 
     @Test func visionCheckpointsRequireTheImageProcessor() {
-        let vision = ModelCatalog.families.first { $0.supportsImages }
-        #expect(vision?.variants.allSatisfy { $0.extraRequiredFiles.contains("processor_config.json") } == true)
-
+        let lfmVision = ModelVariant.visionOptiQ4Bit
+        #expect(lfmVision.extraRequiredFiles.contains("processor_config.json"))
         #expect(ModelVariant.visionOptiQ4Bit.extraRequiredFiles.contains("optiq_vision.safetensors"))
         #expect(!ModelVariant.visionFourBit.extraRequiredFiles.contains("optiq_vision.safetensors"))
         #expect(ModelVariant.sixBit.extraRequiredFiles.isEmpty)
         #expect(ModelVariant.textBF16.extraRequiredFiles.isEmpty)
+
+        let qwenVision = ModelCatalog.variants.filter {
+            $0.familyID == ModelFamily.qwen35FourBID || $0.familyID == ModelFamily.qwen35TwoBID
+        }
+        #expect(!qwenVision.isEmpty)
+        #expect(qwenVision.allSatisfy { $0.supportsImages })
+        #expect(
+            qwenVision.allSatisfy {
+                $0.extraRequiredFiles.contains("processor_config.json")
+                    && $0.extraRequiredFiles.contains("preprocessor_config.json")
+            })
+    }
+
+    @Test func newFamiliesMatchTheirCheckpoints() throws {
+        let qwen4B = try #require(ModelCatalog.family(for: ModelVariant.qwen35FourB4Bit))
+        #expect(qwen4B.variants.map(\.id) == [
+            "mlx-community/Qwen3.5-4B-4bit",
+            "mlx-community/Qwen3.5-4B-6bit",
+            "mlx-community/Qwen3.5-4B-8bit",
+        ])
+        #expect(qwen4B.capability == String(localized: "Текст и изображения"))
+
+        let qwen2B = try #require(ModelCatalog.family(for: ModelVariant.qwen35TwoB4Bit))
+        #expect(qwen2B.variants.map(\.id) == [
+            "mlx-community/Qwen3.5-2B-4bit",
+            "mlx-community/Qwen3.5-2B-6bit",
+            "mlx-community/Qwen3.5-2B-8bit",
+        ])
+
+        let mini1B = try #require(ModelCatalog.family(for: ModelVariant.miniCPM5OneB4Bit))
+        #expect(mini1B.variants.map(\.id) == [
+            "openbmb/MiniCPM5-1B-MLX", "mlx-community/MiniCPM5-1B-8bit",
+        ])
+        let mini2B = try #require(ModelCatalog.family(for: ModelVariant.miniCPM5TwoB4Bit))
+        #expect(mini2B.variants.map(\.id) == [
+            "openbmb/MiniCPM5-2B-MLX", "mlx-community/MiniCPM5-2B-8bit",
+        ])
+        #expect(mini1B.context == "131K")
+        #expect(mini2B.context == "131K")
+
+        let spark4B = try #require(ModelCatalog.family(for: ModelVariant.sparkFourB4Bit))
+        #expect(spark4B.variants.map(\.id) == [
+            "mlx-community/Spark-X2.6-4B-OptiQ-4bit",
+            "abenzerps/Spark-X2.6-4B-MLX-4bit",
+            "abenzerps/Spark-X2.6-4B-MLX-6bit",
+            "abenzerps/Spark-X2.6-4B-MLX-8bit",
+        ])
+        let spark1_7B = try #require(ModelCatalog.family(for: ModelVariant.sparkOnePointSevenB4Bit))
+        #expect(spark1_7B.variants.map(\.id) == ["Oscilla/Spark-X2.6-1.7B-4bit-mlx"])
+        #expect(spark4B.context == "1M")
+        #expect(spark1_7B.context == "1M")
+    }
+
+    @Test func contextPresetsRespectTheTrainedWindow() {
+        #expect(ModelVariant.qwen35FourB4Bit.contextOptions.contains(262_144))
+        #expect(!ModelVariant.miniCPM5OneB4Bit.contextOptions.contains(262_144))
+        #expect(ModelVariant.miniCPM5OneB4Bit.contextOptions.last == 131_072)
+        #expect(ModelVariant.sparkFourB4Bit.contextOptions.contains(262_144))
+        #expect(ModelVariant.miniCPM5TwoB4Bit.clampedContextTokens(262_144) == 131_072)
+        #expect(ModelVariant.qwen35TwoB4Bit.clampedContextTokens(262_144) == 262_144)
+        #expect(ModelVariant.sparkFourB4Bit.contextOptions.last == 1_048_576)
+        #expect(ModelVariant.sparkFourB4Bit.clampedContextTokens(1_048_576) == 1_048_576)
     }
 
     /// The library identifies a family by its publisher's avatar, so every

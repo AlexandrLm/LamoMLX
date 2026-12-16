@@ -56,6 +56,15 @@ extension ChatModel {
 
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
+
+        // The context budget follows the checkpoint: MiniCPM5 stops at 131K,
+        // and switching back from a larger preset must not keep an impossible
+        // value in the settings draft.
+        let adapted = newVariant.adaptedSettings(settings)
+        if adapted != settings {
+            settings = adapted
+            settings.save()
+        }
     }
 
     func restorePendingPromptToDraft(supportsImages: Bool) {

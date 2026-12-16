@@ -46,7 +46,9 @@ actor InferenceEngine: InferenceEngineProtocol {
         // loaded weights. Calling `await session.clear()` would send a
         // non-Sendable `ChatSession` outside the actor, and actor reentrancy
         // during that await could touch it concurrently.
-        session = makeSession(container: container, settings: settings, history: [])
+        session = makeSession(
+            container: container, settings: settings, history: [],
+            additionalContext: loadedVariant?.chatTemplateContext)
     }
 
     func unload() async {

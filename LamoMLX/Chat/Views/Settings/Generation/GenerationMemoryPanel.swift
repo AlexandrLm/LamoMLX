@@ -5,6 +5,17 @@ import SwiftUI
 struct GenerationMemoryPanel: View {
     @Binding var draft: GenerationSettings
     let weightsBytes: Int
+    let geometry: ModelGeometry
+
+    init(
+        draft: Binding<GenerationSettings>,
+        weightsBytes: Int,
+        geometry: ModelGeometry = .lfm3
+    ) {
+        self._draft = draft
+        self.weightsBytes = weightsBytes
+        self.geometry = geometry
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -72,7 +83,7 @@ struct GenerationMemoryPanel: View {
             )
             legend(
                 title: String(localized: "KV-кэш ≈"),
-                value: draft.estimatedKVCacheBytes,
+                value: draft.estimatedKVCacheBytes(geometry: geometry),
                 color: LAMColor.accent.opacity(0.35)
             )
         }
@@ -110,7 +121,7 @@ struct GenerationMemoryPanel: View {
     private var kvShare: Double {
         min(
             1 - weightsShare,
-            Double(draft.estimatedKVCacheBytes) / Double(physicalMemory)
+            Double(draft.estimatedKVCacheBytes(geometry: geometry)) / Double(physicalMemory)
         )
     }
 
@@ -119,15 +130,16 @@ struct GenerationMemoryPanel: View {
     }
 
     private var memoryWarning: String? {
-        let total = draft.estimatedKVCacheBytes + weightsBytes
+        let total = draft.estimatedKVCacheBytes(geometry: geometry) + weightsBytes
         let physical = Int(ProcessInfo.processInfo.physicalMemory)
         if physical > 0, total > physical / 2 {
             return
                 String(localized: "Веса и KV-кэш ≈ \(ByteSizeFormatter.label(total)) — больше половины памяти устройства (\(ByteSizeFormatter.label(physical))). Приложение может быть остановлено системой.")
         }
-        if draft.estimatedKVCacheBytes > 1_500_000_000 {
+        let kvBytes = draft.estimatedKVCacheBytes(geometry: geometry)
+        if kvBytes > 1_500_000_000 {
             return
-                String(localized: "KV-кэш займёт примерно \(ByteSizeFormatter.label(draft.estimatedKVCacheBytes)) — на телефоне это может закончиться нехваткой памяти.")
+                String(localized: "KV-кэш займёт примерно \(ByteSizeFormatter.label(kvBytes)) — на телефоне это может закончиться нехваткой памяти.")
         }
         return nil
     }
