@@ -16,9 +16,7 @@ struct GenerationSamplingCard: View {
     var body: some View {
         SettingsCard(
             title: String(localized: "Сэмплинг"),
-            icon: "dial.medium",
-            subtitle:
-                "T \(GenerationDraft.decimal(draft.temperature)) · top-p \(GenerationDraft.decimal(draft.topP))"
+            icon: "dial.medium"
         ) {
             recommendationPanel
 
@@ -116,56 +114,80 @@ struct GenerationSamplingCard: View {
         return "T \(GenerationDraft.decimal(recommended.temperature)) · top-p \(GenerationDraft.decimal(recommended.topP)) · top-k \(topK) · \(String(localized: "штраф")) \(GenerationDraft.decimal(recommended.repetitionPenalty))"
     }
 
-    private var recommendationPanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CardSectionHeader(
-                title: String(localized: "Рекомендации модели"),
-                help: SettingsHelp(
-                    title: String(localized: "Рекомендации модели"),
-                    text: String(
-                        localized:
-                            "Значения из карточки и generation_config.json выбранной модели. Кнопка меняет только T, top-p, top-k и штраф; лимиты ответа — ниже."
-                    )
+    private var recommendationHelp: SettingsHelp {
+        SettingsHelp(
+            title: String(localized: "Рекомендации модели"),
+            text: recommendedSummary + "\n\n"
+                + String(
+                    localized:
+                        "Значения из карточки и generation_config.json выбранной модели. Кнопка меняет только T, top-p, top-k и штраф; лимиты ответа — ниже."
                 )
-            ) {
-                if matchesRecommended {
-                    Text(String(localized: "применены"))
-                        .font(LAMFont.micro(9))
-                        .tracking(0.8)
-                        .textCase(.uppercase)
-                        .foregroundStyle(LAMColor.textTertiary)
-                }
-            }
-
-            Text(recommendedSummary)
-                .font(LAMFont.mono(10.5))
-                .foregroundStyle(LAMColor.textPrimary)
-                .monospacedDigit()
-
-            Text(variant.samplingRecommendationNote)
-                .font(LAMFont.body(12))
-                .foregroundStyle(LAMColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Button(
-                matchesRecommended
-                    ? String(localized: "Рекомендации применены")
-                    : String(localized: "Применить рекомендации")
-            ) {
-                withAnimation(.easeOut(duration: 0.22)) {
-                    draft.applySampling(recommended)
-                }
-            }
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-            .disabled(matchesRecommended)
-        }
-        .padding(10)
-        .lamSurface(
-            RoundedRectangle(cornerRadius: 12, style: .continuous),
-            fill: LAMColor.surfaceMuted.opacity(0.7),
-            border: LAMColor.border,
-            borderWidth: 0.75
         )
+    }
+
+    /// Applied recommendations need no panel: one confirming line with the
+    /// details behind `?`. The full panel with its button appears only once
+    /// a value drifts away, which is the only time it asks for an action.
+    @ViewBuilder
+    private var recommendationPanel: some View {
+        if matchesRecommended {
+            HStack(alignment: .center, spacing: 9) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(LAMColor.accent)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Рекомендации применены"))
+                        .font(.system(.footnote, weight: .medium))
+                        .foregroundStyle(LAMColor.textPrimary)
+
+                    Text(variant.samplingRecommendationNote)
+                        .font(LAMFont.body(11.5))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 6)
+
+                SettingsInfoButton(help: recommendationHelp, side: 16)
+            }
+            .padding(10)
+            .lamPanel(cornerRadius: 12, fill: LAMColor.wash(LAMColor.accent, 0.06), border: nil)
+            .accessibilityElement(children: .combine)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                CardSectionHeader(
+                    title: String(localized: "Рекомендации модели"),
+                    help: recommendationHelp
+                )
+
+                Text(recommendedSummary)
+                    .font(LAMFont.mono(10.5))
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .monospacedDigit()
+
+                Text(variant.samplingRecommendationNote)
+                    .font(LAMFont.body(12))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(String(localized: "Применить рекомендации")) {
+                    withAnimation(.easeOut(duration: 0.22)) {
+                        draft.applySampling(recommended)
+                    }
+                }
+                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            }
+            .padding(10)
+            .lamSurface(
+                RoundedRectangle(cornerRadius: 12, style: .continuous),
+                fill: LAMColor.surfaceMuted.opacity(0.7),
+                border: LAMColor.border,
+                borderWidth: 0.75
+            )
+        }
     }
 
     // MARK: - Bindings

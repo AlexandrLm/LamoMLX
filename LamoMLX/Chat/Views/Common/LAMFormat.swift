@@ -2,8 +2,7 @@ import Foundation
 
 /// Shared presentation of numbers, percents and dates. Views pass a value and
 /// the number of digits; none of them builds a `FormatStyle` by hand, so
-/// rounding, separators and locale stay identical across metrics, benchmark
-/// and settings.
+/// rounding, separators and locale stay identical across metrics and settings.
 nonisolated enum LAMFormat {
     static func decimal(
         _ value: Double,

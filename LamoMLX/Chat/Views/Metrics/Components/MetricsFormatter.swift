@@ -71,8 +71,8 @@ nonisolated enum MetricsFormatter {
     // MARK: - Values
 
     /// Nil means "not available"; zero is a real reading and formats as zero.
-    /// Byte formatting itself lives in `ByteSizeFormatter` so settings,
-    /// benchmark and metrics screens cannot drift apart.
+    /// Byte formatting itself lives in `ByteSizeFormatter` so settings and
+    /// metrics screens cannot drift apart.
     static func bytes(_ value: Int?, locale: Locale = .current) -> String {
         guard let value else { return "—" }
         return ByteSizeFormatter.label(value, locale: locale)

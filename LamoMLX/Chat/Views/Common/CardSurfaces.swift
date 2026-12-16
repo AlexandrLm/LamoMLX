@@ -176,8 +176,8 @@ extension Color {
 }
 import SwiftUI
 
-/// Card shell with a header and an optional footnote. Metrics and benchmark
-/// screens share it; only padding and inner spacing vary.
+/// Card shell with a header and an optional footnote. Screens share it; only
+/// padding and inner spacing vary.
 struct InfoCard<Content: View>: View {
     let title: String
     let icon: String?

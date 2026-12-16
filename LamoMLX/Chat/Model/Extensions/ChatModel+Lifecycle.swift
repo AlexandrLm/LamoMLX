@@ -119,11 +119,6 @@ extension ChatModel {
             phase = .failed(String(localized: "Сейчас скачивается модель из настроек. Дождитесь окончания."))
             return
         }
-        guard !BenchmarkRunner.isHoldingMemory else {
-            phase = .failed(String(localized: "Идёт бенчмарк. Дождитесь его окончания."))
-            return
-        }
-
         offersDownloadResume = false
         settingsNeedApply = false
         downloadCompleted = false

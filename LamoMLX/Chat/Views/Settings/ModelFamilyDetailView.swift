@@ -388,12 +388,16 @@ struct ModelFamilyDetailView: View {
     }
 }
 
-#Preview("Модель") {
-    NavigationStack {
-        ModelFamilyDetailView(
-            family: ModelCatalog.families[0],
-            model: .preview(),
-            library: ModelLibrary()
-        )
+#if DEBUG
+    #Preview("Модель") {
+        NavigationStack {
+            ModelFamilyDetailView(
+                family: ModelCatalog.families[0],
+                model: .preview(),
+                library: .preview(
+                    downloaded: Set(ModelCatalog.families[0].variants.prefix(2).map(\.id))
+                )
+            )
+        }
     }
-}
+#endif

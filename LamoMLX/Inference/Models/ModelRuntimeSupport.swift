@@ -27,8 +27,7 @@ nonisolated enum ModelRuntimeSupport {
 
     private static let registrar = Registrar()
 
-    /// Registers the custom architecture and MiniCPM5 conventions once, even
-    /// when the chat engine and the benchmark engine load at the same time.
+    /// Registers the custom architecture and MiniCPM5 conventions once.
     static func registerIfNeeded() async {
         await registrar.registerIfNeeded()
     }

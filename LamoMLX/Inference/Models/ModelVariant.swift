@@ -7,7 +7,7 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     /// Stable identifier of the base model this checkpoint belongs to.
     let familyID: String
     let bits: Int
-    /// Full label used in navigation and benchmark results.
+    /// Full label used in navigation and model cards.
     let title: String
     /// Short precision label used inside the model card.
     let shortTitle: String

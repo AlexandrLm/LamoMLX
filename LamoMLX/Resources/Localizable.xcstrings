@@ -4,40 +4,11 @@
     "" : {
 
     },
-    "  %@: TTFT %@ с, Decode %@ ток/с · память %@ · загрузка %@ с" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "  %@: TTFT %@ s, Decode %@ tok/s · memory %@ · load %@ s"
-          }
-        }
-      }
-    },
-    "  ошибка: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " error: %@"
-          }
-        }
-      }
-    },
-    "  энергия %@ Дж · разброс %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "  energy %@ J · spread %@"
-          }
-        }
-      }
-    },
     "·" : {
 
     },
     "«%@»" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -58,6 +29,7 @@
       }
     },
     "/ %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -124,26 +96,6 @@
         }
       }
     },
-    "%@ · %@ · %lld-bit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ · %lld-bit"
-          }
-        }
-      }
-    },
-    "%@ · %@ · suite %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ · suite %@"
-          }
-        }
-      }
-    },
     "%@ · %@ весов" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -182,17 +134,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %lld-bit · %@ weights"
-          }
-        }
-      }
-    },
-    "%@ · %lld-bit" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld-bit"
           }
         }
       }
@@ -310,6 +251,7 @@
       }
     },
     "%@ с" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -320,21 +262,12 @@
       }
     },
     "%@ ток." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tok."
-          }
-        }
-      }
-    },
-    "%@ ток/с" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ tok/s"
           }
         }
       }
@@ -390,16 +323,6 @@
         }
       }
     },
-    "%@: %lld/%lld · Decode %@ ток/с (p90 %@) · TTFT %@ с (p90 %@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: %lld/%lld · Decode %@ tok/s (p90 %@) · TTFT %@ s (p90 %@)"
-          }
-        }
-      }
-    },
     "%@. %lld из %lld вариантов проходят фильтры." : {
       "localizations" : {
         "en" : {
@@ -416,16 +339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld"
-          }
-        }
-      }
-    },
-    "%lld · одинаковы для всех" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld · same for all"
           }
         }
       }
@@ -487,52 +400,6 @@
         }
       }
     },
-    "%lld заданий" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld task"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld tasks"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld задания"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld заданий"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld задание"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld из %lld" : {
       "localizations" : {
         "en" : {
@@ -550,52 +417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld dimensions"
-          }
-        }
-      }
-    },
-    "%lld моделей" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld model"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld models"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld модели"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld моделей"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld модель"
-                }
-              }
-            }
           }
         }
       }
@@ -648,6 +469,7 @@
       }
     },
     "%lld симв." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -669,6 +491,7 @@
       }
     },
     "%lld символов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -895,16 +718,6 @@
         }
       }
     },
-    "%lld× скорость" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld× speed"
-          }
-        }
-      }
-    },
     "%lldK" : {
       "localizations" : {
         "en" : {
@@ -939,6 +752,7 @@
 
     },
     "≈ %@ ток." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1371,6 +1185,7 @@
       }
     },
     "Decode" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1498,6 +1313,7 @@
       }
     },
     "MLX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1665,38 +1481,12 @@
         }
       }
     },
-    "Suite %@ · temperature 0, top-k 1, контекст %lldK. После заданий: прогрев, %lld замера короткого ответа и %lld — на длинном контексте ~%lld символов." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suite %1$@ · temperature 0, top-k 1, context %2$lldK. After the tasks: warm-up, %3$lld short-answer runs and %4$lld long-context runs at ~%5$lld characters."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suite %1$@ · temperature 0, top-k 1, контекст %2$lldK. После заданий: прогрев, %3$lld замера короткого ответа и %4$lld — на длинном контексте ~%5$lld символов."
-          }
-        }
-      }
-    },
     "Thinking: рассуждает по шагам перед ответом, помогает со схемами, графиками и математикой." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thinking: reasons step by step before answering; helps with diagrams, graphs, and math."
-          }
-        }
-      }
-    },
-    "TTFT %@ с" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TTFT %@ s"
           }
         }
       }
@@ -1907,16 +1697,6 @@
         }
       }
     },
-    "Балл — пройденные задания. Decode не включает prefill, TTFT — медиана и p90 по %lld замерам; разброс показывает троттлинг. Результаты привязаны к устройству и версии suite и сохраняются между запусками." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The score is the number of passed tasks. Decode excludes prefill; TTFT is the median and p90 over %lld runs, and the spread shows throttling. Results are tied to the device and suite version and persist between runs."
-          }
-        }
-      }
-    },
     "Батарея %@" : {
       "localizations" : {
         "en" : {
@@ -1975,26 +1755,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Safe context maximum on this device:"
-          }
-        }
-      }
-    },
-    "Бенчмарк" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benchmark"
-          }
-        }
-      }
-    },
-    "Бенчмарк LamoMLX · suite %@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LamoMLX benchmark · suite %@ · %@"
           }
         }
       }
@@ -2435,26 +2195,6 @@
         }
       }
     },
-    "Все выбранные модели уже измерены на этом устройстве. Выключите пропуск, чтобы повторить замер." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All selected models have already been measured on this device. Turn off skipping to run the benchmark again."
-          }
-        }
-      }
-    },
-    "Все выбранные уже измерены" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All selected models have already been measured"
-          }
-        }
-      }
-    },
     "Всё проверено" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2462,32 +2202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All reviewed"
-          }
-        }
-      }
-    },
-    "все слова: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all words: %@"
-          }
-        }
-      }
-    },
-    "все слова: %@ · не больше %lld слов" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all words: %@ · no more than %lld words"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "все слова: %1$@ · не больше %2$lld слов"
           }
         }
       }
@@ -2564,16 +2278,6 @@
         }
       }
     },
-    "Выберите хотя бы одну модель" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select at least one model"
-          }
-        }
-      }
-    },
     "Выбрана · %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2606,16 +2310,6 @@
         }
       }
     },
-    "Выбрать все" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select all"
-          }
-        }
-      }
-    },
     "Выбрать другую модель" : {
       "localizations" : {
         "en" : {
@@ -2642,26 +2336,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select this model"
-          }
-        }
-      }
-    },
-    "Выгрузить активную модель?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unload the active model?"
-          }
-        }
-      }
-    },
-    "Выгрузить и начать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unload and start"
           }
         }
       }
@@ -2861,16 +2535,6 @@
         }
       }
     },
-    "Готово к запуску" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready to run"
-          }
-        }
-      }
-    },
     "Данные и сеть" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2915,16 +2579,6 @@
         }
       }
     },
-    "Диагностика" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostics"
-          }
-        }
-      }
-    },
     "диалог" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2957,32 +2611,12 @@
         }
       }
     },
-    "Длинный контекст" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Long context"
-          }
-        }
-      }
-    },
     "до %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "up to %@"
-          }
-        }
-      }
-    },
-    "Дождитесь завершения текущей работы модели." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait for the current model operation to finish."
           }
         }
       }
@@ -3024,17 +2658,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera access is denied. Allow it in Settings."
-          }
-        }
-      }
-    },
-    "Доступно после завершения ответа" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available after response finishes"
           }
         }
       }
@@ -3174,42 +2797,12 @@
         }
       }
     },
-    "Загрузка модели… %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading model… %@"
-          }
-        }
-      }
-    },
     "Загрузка не завершена" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download incomplete"
-          }
-        }
-      }
-    },
-    "заданий" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tasks"
-          }
-        }
-      }
-    },
-    "Задания" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tasks"
           }
         }
       }
@@ -3340,21 +2933,12 @@
       }
     },
     "Запуск" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Run"
-          }
-        }
-      }
-    },
-    "Запустите тест, чтобы увидеть баллы, скорость и память по каждой модели." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Run the benchmark to see scores, speed, and memory for each model."
           }
         }
       }
@@ -3365,16 +2949,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Run"
-          }
-        }
-      }
-    },
-    "Запустить бенчмарк" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Run benchmark"
           }
         }
       }
@@ -3395,16 +2969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Secure connection"
-          }
-        }
-      }
-    },
-    "Знания" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Knowledge"
           }
         }
       }
@@ -3453,16 +3017,6 @@
         }
       }
     },
-    "Идёт бенчмарк. Дождитесь его окончания." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benchmark in progress. Wait for it to finish."
-          }
-        }
-      }
-    },
     "Идёт скачивание модели…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3470,16 +3024,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloading model…"
-          }
-        }
-      }
-    },
-    "Идёт тест" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benchmark in progress"
           }
         }
       }
@@ -3502,26 +3046,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From the gallery"
-          }
-        }
-      }
-    },
-    "Извлечение" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extraction"
-          }
-        }
-      }
-    },
-    "Извлечение в JSON" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JSON extraction"
           }
         }
       }
@@ -3592,16 +3116,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit"
-          }
-        }
-      }
-    },
-    "Измерена" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Measured"
           }
         }
       }
@@ -3690,17 +3204,8 @@
         }
       }
     },
-    "Инструкции" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instructions"
-          }
-        }
-      }
-    },
     "Инструкция" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3711,6 +3216,7 @@
       }
     },
     "Инструкция включена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3721,6 +3227,7 @@
       }
     },
     "Инструкция выключена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3830,16 +3337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Response sources"
-          }
-        }
-      }
-    },
-    "итоговое число %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "final number %lld"
           }
         }
       }
@@ -3958,6 +3455,7 @@
       }
     },
     "Код" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4037,16 +3535,6 @@
         }
       }
     },
-    "контекст %lld символов" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "context %lld characters"
-          }
-        }
-      }
-    },
     "Контекст 131K и словарь 130 560 токенов." : {
       "localizations" : {
         "en" : {
@@ -4103,16 +3591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy code"
-          }
-        }
-      }
-    },
-    "Короткий ответ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Short answer"
           }
         }
       }
@@ -4232,26 +3710,6 @@
         }
       }
     },
-    "Логика" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reasoning"
-          }
-        }
-      }
-    },
-    "Логический вывод" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logical reasoning"
-          }
-        }
-      }
-    },
     "локально" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4337,16 +3795,6 @@
         }
       }
     },
-    "Математика" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Math"
-          }
-        }
-      }
-    },
     "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit." : {
       "localizations" : {
         "en" : {
@@ -4397,16 +3845,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Models"
-          }
-        }
-      }
-    },
-    "Модели загружаются последовательно; это может занять несколько минут." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Models load one at a time; this can take a few minutes."
           }
         }
       }
@@ -4746,16 +4184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "not set"
-          }
-        }
-      }
-    },
-    "Не повторять уже измеренные" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skip already measured"
           }
         }
       }
@@ -5176,32 +4604,12 @@
         }
       }
     },
-    "один из вариантов: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "one of: %@"
-          }
-        }
-      }
-    },
     "Один раз · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "One-time · %@"
-          }
-        }
-      }
-    },
-    "Одинаковые задания и жадное декодирование. Скорость, память и качество измеряются на устройстве, без сети." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Same tasks and greedy decoding. Speed, memory and quality are measured on the device, without a network."
           }
         }
       }
@@ -5266,26 +4674,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RAM"
-          }
-        }
-      }
-    },
-    "Орфография" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spelling"
-          }
-        }
-      }
-    },
-    "Останавливаем…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stopping…"
           }
         }
       }
@@ -5816,32 +5204,12 @@
         }
       }
     },
-    "Перевод" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Translation"
-          }
-        }
-      }
-    },
     "Перегрев" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Critical"
-          }
-        }
-      }
-    },
-    "Перед тестом активная модель будет выгружена из памяти. Диалог сохранится." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before the benchmark, the active model will be unloaded from memory. The chat will be preserved."
           }
         }
       }
@@ -5946,16 +5314,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "peak %@"
-          }
-        }
-      }
-    },
-    "По заданиям" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By task"
           }
         }
       }
@@ -6079,21 +5437,12 @@
       }
     },
     "Подготовка" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preparation"
-          }
-        }
-      }
-    },
-    "Подготовка к заданию…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparing task…"
           }
         }
       }
@@ -6114,16 +5463,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share"
-          }
-        }
-      }
-    },
-    "Поделиться результатами" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share results"
           }
         }
       }
@@ -6288,16 +5627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No steps yet"
-          }
-        }
-      }
-    },
-    "Пока нечего сравнивать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to compare yet"
           }
         }
       }
@@ -6654,16 +5983,6 @@
         }
       }
     },
-    "Приоритет операций" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Operator precedence"
-          }
-        }
-      }
-    },
     "Проверить" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6671,36 +5990,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Review"
-          }
-        }
-      }
-    },
-    "Проверка" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Testing"
-          }
-        }
-      }
-    },
-    "Проверка: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check: %@"
-          }
-        }
-      }
-    },
-    "Прогрев" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warm-up"
           }
         }
       }
@@ -6742,16 +6031,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Index history"
-          }
-        }
-      }
-    },
-    "Пройдено" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passed"
           }
         }
       }
@@ -6889,16 +6168,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offline mode"
-          }
-        }
-      }
-    },
-    "разброс %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "spread %@"
           }
         }
       }
@@ -7060,26 +6329,6 @@
         }
       }
     },
-    "Результаты" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Results"
-          }
-        }
-      }
-    },
-    "Результаты сохранены на устройстве и не требуют повторного запуска." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Results are saved on this device and do not need to be run again."
-          }
-        }
-      }
-    },
     "Рекомендации модели" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7176,16 +6425,6 @@
         }
       }
     },
-    "ровно %lld слов" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "exactly %lld words"
-          }
-        }
-      }
-    },
     "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений." : {
       "localizations" : {
         "en" : {
@@ -7213,32 +6452,12 @@
         }
       }
     },
-    "Русский язык" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Russian"
-          }
-        }
-      }
-    },
     "с" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "s"
-          }
-        }
-      }
-    },
-    "с TTFT" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "with TTFT"
           }
         }
       }
@@ -7328,6 +6547,7 @@
       }
     },
     "свой текст" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7509,16 +6729,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System prompt"
-          }
-        }
-      }
-    },
-    "Скачайте хотя бы один чекпойнт в разделе «Модели»." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download at least one checkpoint in the Models section."
           }
         }
       }
@@ -7782,16 +6992,6 @@
         }
       }
     },
-    "Скорость, память и качество" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speed, memory, and quality"
-          }
-        }
-      }
-    },
     "Скрывает взрослые результаты в выдаче поисковика." : {
       "localizations" : {
         "en" : {
@@ -7932,26 +7132,6 @@
         }
       }
     },
-    "Сначала скачайте модель" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download the model first"
-          }
-        }
-      }
-    },
-    "Снять выбор" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deselect"
-          }
-        }
-      }
-    },
     "Снять фото сейчас" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8058,32 +7238,12 @@
         }
       }
     },
-    "Составная задача" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Composite task"
-          }
-        }
-      }
-    },
     "Сохранённые разговоры" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved conversations"
-          }
-        }
-      }
-    },
-    "Сохранённые результаты подставятся в сравнение." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved results will be included in the comparison."
           }
         }
       }
@@ -8157,16 +7317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "There are no disputed memories."
-          }
-        }
-      }
-    },
-    "Сравнение моделей" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Model comparison"
           }
         }
       }
@@ -8245,6 +7395,7 @@
       }
     },
     "Столица" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8436,16 +7587,6 @@
         }
       }
     },
-    "Тест запускается для выбранных скачанных моделей." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The benchmark runs on the selected downloaded models."
-          }
-        }
-      }
-    },
     "Тип" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8539,16 +7680,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exact"
-          }
-        }
-      }
-    },
-    "точно «%@»" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "exactly “%@”"
           }
         }
       }
@@ -9137,16 +8268,6 @@
         }
       }
     },
-    "число %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "number %lld"
-          }
-        }
-      }
-    },
     "Читаю память…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9259,16 +8380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This action cannot be undone. Chat history will not change."
-          }
-        }
-      }
-    },
-    "Это освободит память для теста. История диалога сохранится." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This frees memory for the benchmark. Chat history is preserved."
           }
         }
       }

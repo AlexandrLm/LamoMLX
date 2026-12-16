@@ -41,87 +41,73 @@ struct SettingsHeroStatus {
     var isActive = false
 }
 
-/// A section intro shared by settings detail screens. It names the area, says
-/// what the controls below change and carries the current state as chips.
+/// A section intro shared by settings detail screens: what the screen
+/// changes and its state, in one compact card. The navigation bar already
+/// names the screen, so there is no eyebrow repeating it, and chips are for
+/// facts that appear nowhere else on the screen.
 struct SettingsHeroCard<Chips: View>: View {
-    let eyebrow: String
-    let icon: String?
+    let icon: String
     let title: String
     let summary: String
     let status: SettingsHeroStatus?
+    private let hasChips: Bool
     private let chips: Chips
 
     init(
-        eyebrow: String,
-        icon: String? = nil,
+        icon: String,
         title: String,
         summary: String,
         status: SettingsHeroStatus? = nil,
         @ViewBuilder chips: () -> Chips
     ) {
-        self.eyebrow = eyebrow
         self.icon = icon
         self.title = title
         self.summary = summary
         self.status = status
+        self.hasChips = true
         self.chips = chips()
     }
 
     var body: some View {
         CardSurface(cornerRadius: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                eyebrowRow
-                titleBlock
+                HStack(alignment: .top, spacing: 12) {
+                    LAMIconTile(systemName: icon, side: 36)
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) { chips }
-                    VStack(alignment: .leading, spacing: 6) { chips }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(title)
+                                .font(.system(.headline, weight: .semibold))
+                                .foregroundStyle(LAMColor.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            Spacer(minLength: 4)
+
+                            if let status {
+                                statusPill(status)
+                            }
+                        }
+
+                        Text(summary)
+                            .font(.system(.footnote))
+                            .foregroundStyle(LAMColor.textSecondary)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                if hasChips {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { chips }
+                        VStack(alignment: .leading, spacing: 6) { chips }
+                    }
+                    .padding(.leading, 48)
                 }
             }
-            .padding(16)
+            .padding(14)
         }
-    }
-
-    @ViewBuilder
-    private var titleBlock: some View {
-        if let icon {
-            HStack(alignment: .top, spacing: 12) {
-                LAMIconTile(systemName: icon, side: 40)
-                titleText
-            }
-        } else {
-            titleText
-        }
-    }
-
-    private var titleText: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(.title3, weight: .semibold))
-                .foregroundStyle(LAMColor.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(summary)
-                .font(.system(.footnote))
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var eyebrowRow: some View {
-        CardEyebrow(label: eyebrow) {
-            LAMSignalDot(
-                color: status?.isActive == true ? LAMColor.accent : LAMColor.textTertiary,
-                diameter: 5,
-                pulses: false
-            )
-        } trailing: {
-            if let status {
-                statusPill(status)
-            }
-        }
+        .accessibilityElement(children: .combine)
     }
 
     private func statusPill(_ status: SettingsHeroStatus) -> some View {
@@ -131,7 +117,19 @@ struct SettingsHeroCard<Chips: View>: View {
             fill: status.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
             borderTint: status.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
             leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
+            size: .compact,
             tracking: 0.8
         )
+    }
+}
+
+extension SettingsHeroCard where Chips == EmptyView {
+    init(icon: String, title: String, summary: String, status: SettingsHeroStatus? = nil) {
+        self.icon = icon
+        self.title = title
+        self.summary = summary
+        self.status = status
+        self.hasChips = false
+        self.chips = EmptyView()
     }
 }

@@ -47,11 +47,7 @@ struct SettingsView: View {
                             icon: "slider.horizontal.3",
                             title: String(localized: "Параметры генерации"),
                             subtitle: generationSubtitle,
-                            badge: SettingsMenuBadge(
-                                text: generationBadgeTitle,
-                                isActive: GenerationDraft.isCustomized(
-                                    draft, for: model.variant)
-                            )
+                            badge: generationBadge
                         ) {
                             SettingsGenerationView(
                                 draft: $draft,
@@ -74,17 +70,6 @@ struct SettingsView: View {
                         ) {
                             SettingsToolsView(model: model)
                         }
-                    }
-
-                    section(title: String(localized: "Диагностика")) {
-                        menuLink(
-                            icon: "chart.bar.xaxis",
-                            title: String(localized: "Бенчмарк"),
-                            subtitle: benchmarkSubtitle
-                        ) {
-                            BenchmarkView(model: model, library: library)
-                        }
-                        .disabled(isBenchmarkDisabled)
                     }
 
                     footer
@@ -196,11 +181,11 @@ struct SettingsView: View {
         return String(localized: "\(count) симв. · ≈ \(tokens.formatted()) ток.")
     }
 
-    private var generationBadgeTitle: String {
-        if !GenerationDraft.isCustomized(draft, for: model.variant) {
-            return String(localized: "Рекомендуемые")
-        }
-        return String(localized: "Свой")
+    /// Recommended values are the quiet default and need no pill; a badge
+    /// appears only when something was changed, so it actually signals.
+    private var generationBadge: SettingsMenuBadge? {
+        guard GenerationDraft.isCustomized(draft, for: model.variant) else { return nil }
+        return SettingsMenuBadge(text: String(localized: "Изменены"), isActive: true)
     }
 
     private var generationSubtitle: String {
@@ -213,17 +198,6 @@ struct SettingsView: View {
         guard model.networkToolsEnabled else { return String(localized: "Работа офлайн") }
         let search = model.searchConfiguration.provider.title
         return model.autoReadLinksEnabled ? String(localized: "\(search) · ссылки") : search
-    }
-
-    private var isBenchmarkDisabled: Bool {
-        model.isBusy || model.isGenerating
-    }
-
-    private var benchmarkSubtitle: String {
-        if isBenchmarkDisabled {
-            return String(localized: "Доступно после завершения ответа")
-        }
-        return String(localized: "Скорость, память и качество")
     }
 
     // MARK: - Footer
@@ -255,3 +229,14 @@ struct SettingsView: View {
         )
     }
 }
+
+#if DEBUG
+    #Preview("Настройки") {
+        SettingsView(
+            model: .preview(),
+            library: .preview(
+                downloaded: Set(ModelCatalog.families.prefix(3).flatMap { $0.variants.prefix(2) }.map(\.id))
+            )
+        )
+    }
+#endif

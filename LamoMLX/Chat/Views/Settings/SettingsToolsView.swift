@@ -47,7 +47,6 @@ struct SettingsToolsView: View {
 
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: String(localized: "Сеть"),
             icon: "network",
             title: String(localized: "Сетевые инструменты"),
             summary: String(
@@ -76,10 +75,7 @@ struct SettingsToolsView: View {
     private var toolsCard: some View {
         SettingsCard(
             title: String(localized: "Инструменты"),
-            icon: "switch.2",
-            subtitle: model.networkToolsEnabled
-                ? String(localized: "Включены")
-                : String(localized: "Выключены")
+            icon: "switch.2"
         ) {
             SettingsToggleRow(
                 title: String(localized: "Разрешить сетевые инструменты"),
@@ -111,8 +107,7 @@ struct SettingsToolsView: View {
     private var searchCard: some View {
         SettingsCard(
             title: String(localized: "Поиск"),
-            icon: "magnifyingglass",
-            subtitle: model.searchConfiguration.provider.title
+            icon: "magnifyingglass"
         ) {
             HStack(spacing: 8) {
                 Text(String(localized: "Сервис"))
@@ -136,6 +131,9 @@ struct SettingsToolsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                // A menu picker wraps its label to fit; "Duck-DuckGo" split
+                // over two lines reads as a typo.
+                .fixedSize()
             }
             .opacity(model.networkToolsEnabled ? 1 : 0.45)
             .disabled(!model.networkToolsEnabled)
@@ -271,3 +269,11 @@ struct SettingsToolsView: View {
         return nil
     }
 }
+
+#if DEBUG
+    #Preview("Сеть") {
+        NavigationStack {
+            SettingsToolsView(model: .preview())
+        }
+    }
+#endif

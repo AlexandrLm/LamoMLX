@@ -1,6 +1,6 @@
 import Foundation
 
-/// Byte sizes for attachments, memory readouts and benchmark cards.
+/// Byte sizes for attachments and memory readouts.
 ///
 /// `label` speaks in the units the memory screens use (binary MB/GB and below),
 /// `file` matches Finder's decimal units for attachment sizes. Keeping both here

@@ -3,9 +3,8 @@ import Foundation
 /// The contract the UI uses. Keeping MLX out of this protocol lets previews
 /// and tests substitute a deterministic engine.
 protocol InferenceEngineProtocol: Sendable {
-    /// Loads a checkpoint. `toolsEnabled` is opt-out: benchmark sessions turn
-    /// network tools and automatic link reading off so their results do not
-    /// depend on the internet.
+    /// Loads a checkpoint. `toolsEnabled` is opt-out: callers can turn network
+    /// tools and automatic link reading off.
     func load(
         model: ModelVariant,
         settings: GenerationSettings,
@@ -109,7 +108,7 @@ extension InferenceEngineProtocol {
         stream(turn: turn, images: images, memorySearch: memorySearch)
     }
 
-    /// Text-only convenience used by benchmarks and smoke tests.
+    /// Text-only convenience used by smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(prompt: prompt, images: [])
     }

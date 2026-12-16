@@ -23,7 +23,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     var utilityGeneration: UInt64 = 0
     var activeUtilityCount = 0
     var interruptedBeforeUtilityGeneration: UInt64 = 0
-    /// Benchmark sessions opt out of network tools and automatic link reading.
+    /// Callers can opt out of network tools and automatic link reading.
     var toolsEnabled = true
     var autoReadLinksEnabled = true
     var searchConfiguration = SearchConfiguration.defaults

@@ -82,6 +82,7 @@ struct SettingsModelsView: View {
                 }
             }
         }
+        .librarySearch(text: $searchQuery)
     }
 
     // MARK: - Top bar
@@ -117,59 +118,24 @@ struct SettingsModelsView: View {
 
     // MARK: - Search & Filters
 
+    /// The search field itself is the system one (see `librarySearch`), so
+    /// only the capability filters live in the content.
     private var searchAndFilters: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(LAMColor.textTertiary)
-
-                TextField(
-                    String(localized: "Поиск модели или автора…"),
-                    text: $searchQuery
-                )
-                .textFieldStyle(.plain)
-                .font(LAMFont.body(13.5))
-                .autocorrectionDisabled()
-                #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                #endif
-
-                if !searchQuery.isEmpty {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(FamilyFilter.allCases) { item in
                     Button {
-                        searchQuery = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 13))
-                            .foregroundStyle(LAMColor.textTertiary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Очистить поиск"))
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .lamSurface(
-                RoundedRectangle(cornerRadius: 12, style: .continuous),
-                fill: LAMColor.surface,
-                border: LAMColor.border
-            )
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(FamilyFilter.allCases) { item in
-                        Button {
-                            withAnimation(.easeOut(duration: 0.16)) {
-                                filter = item
-                            }
-                        } label: {
-                            LAMChoiceChip(
-                                title: chipTitle(for: item),
-                                isSelected: filter == item
-                            )
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            filter = item
                         }
-                        .buttonStyle(LAMPressableStyle(scale: 0.97))
+                    } label: {
+                        LAMChoiceChip(
+                            title: chipTitle(for: item),
+                            isSelected: filter == item
+                        )
                     }
+                    .buttonStyle(LAMPressableStyle(scale: 0.97))
+                    .accessibilityAddTraits(filter == item ? .isSelected : [])
                 }
             }
         }
@@ -203,10 +169,9 @@ struct SettingsModelsView: View {
     // MARK: - Filtering
 
     private var filteredFamilies: [ModelFamily] {
-        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-
+        let tokens = Self.searchTokens(searchQuery)
         return ModelCatalog.families.filter { family in
-            matchesFilter(family, filter: filter) && matchesQuery(family, query: query)
+            matchesFilter(family, filter: filter) && Self.matches(family, tokens: tokens)
         }
     }
 
@@ -227,12 +192,35 @@ struct SettingsModelsView: View {
         }
     }
 
-    private func matchesQuery(_ family: ModelFamily, query: String) -> Bool {
-        guard !query.isEmpty else { return true }
-        return family.title.localizedCaseInsensitiveContains(query)
-            || family.author.localizedCaseInsensitiveContains(query)
-            || family.tagline.localizedCaseInsensitiveContains(query)
-            || family.capability.localizedCaseInsensitiveContains(query)
+    /// Folded text of everything a tile shows plus the variants' precisions,
+    /// so "8-bit" finds the families that ship one. Built once: the catalog
+    /// is static, and typing then only scans prepared strings.
+    private static let searchIndex: [ModelFamily.ID: String] = {
+        var index: [ModelFamily.ID: String] = [:]
+        for family in ModelCatalog.families {
+            let fields =
+                [
+                    family.title, family.author, family.tagline, family.capability,
+                    family.parameters, family.context,
+                ] + family.variants.flatMap { [$0.shortTitle, "\($0.bits)bit"] }
+            index[family.id] = SettingsModelsView.fold(fields.joined(separator: " "))
+        }
+        return index
+    }()
+
+    private static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    private static func searchTokens(_ query: String) -> [String] {
+        fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
+    /// Every word must match somewhere: "qwen 2b" narrows instead of widening.
+    private static func matches(_ family: ModelFamily, tokens: [String]) -> Bool {
+        guard !tokens.isEmpty else { return true }
+        guard let haystack = searchIndex[family.id] else { return false }
+        return tokens.allSatisfy { haystack.contains($0) }
     }
 
     // MARK: - Storage
@@ -269,3 +257,36 @@ struct SettingsModelsView: View {
             String(localized: "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится. Для телефона обычно подходит 4-bit.")
     }
 }
+
+private extension View {
+    /// System search field: Cancel, keyboard handling and ⌘F for free.
+    func librarySearch(text: Binding<String>) -> some View {
+        #if os(iOS)
+            searchable(
+                text: text,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: Text(String(localized: "Поиск модели или автора…"))
+            )
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+        #else
+            searchable(text: text, prompt: Text(String(localized: "Поиск модели или автора…")))
+                .autocorrectionDisabled()
+        #endif
+    }
+}
+
+#if DEBUG
+    #Preview("Модели") {
+        NavigationStack {
+            SettingsModelsView(
+                model: .preview(),
+                library: .preview(
+                    downloaded: Set(
+                        ModelCatalog.families.prefix(3).flatMap { $0.variants.prefix(2) }.map(\.id)
+                    )
+                )
+            )
+        }
+    }
+#endif

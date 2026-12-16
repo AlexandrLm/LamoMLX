@@ -125,15 +125,15 @@ struct GenerationSettingsTests {
         #expect(kept.topK == custom.topK)
         #expect(kept.repetitionPenalty == custom.repetitionPenalty)
 
-        // Greedy benchmark sampling is not a catalog recommendation and stays.
+        // Greedy sampling is not a catalog recommendation and stays.
         var greedy = GenerationSettings.defaults
         greedy.temperature = 0
         greedy.topP = 1
         greedy.topK = 1
         greedy.repetitionPenalty = 1
-        let benchmark = ModelVariant.nanbeigeThreeB4Bit.adaptedSettings(
+        let adapted = ModelVariant.nanbeigeThreeB4Bit.adaptedSettings(
             greedy, physicalMemory: huge)
-        #expect(benchmark.matchesSampling(greedy))
+        #expect(adapted.matchesSampling(greedy))
     }
 
     @Test func recommendedSettingsFollowModelAndMemory() {

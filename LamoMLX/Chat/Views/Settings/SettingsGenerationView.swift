@@ -31,9 +31,10 @@ struct SettingsGenerationView: View {
             draft, for: variant, physicalMemory: physicalMemory)
     }
 
+    /// Values live on the sliders and presets below; the hero only says
+    /// whether they still follow the model's recommendation.
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: String(localized: "Генерация"),
             icon: "slider.horizontal.3",
             title: String(localized: "Характер ответов"),
             summary:
@@ -43,15 +44,16 @@ struct SettingsGenerationView: View {
                 tint: isCustomized ? LAMColor.textPrimary : LAMColor.textSecondary,
                 isActive: isCustomized
             )
-        ) {
-            LAMTag(text: "T \(GenerationDraft.decimal(draft.temperature))")
-                .fixedSize()
-            LAMTag(text: "top-p \(GenerationDraft.decimal(draft.topP))")
-                .fixedSize()
-            LAMTag(text: String(localized: "\(draft.maxTokens.formatted()) ток."))
-                .fixedSize()
-            LAMTag(text: "\(draft.contextTokens / 1024)K")
-                .fixedSize()
-        }
+        )
     }
 }
+
+#if DEBUG
+    #Preview("Генерация") {
+        @Previewable @State var draft = ModelVariant.fourBit.recommendedSettings(
+            physicalMemory: 8 << 30)
+        NavigationStack {
+            SettingsGenerationView(draft: $draft, variant: .fourBit, physicalMemory: 8 << 30)
+        }
+    }
+#endif

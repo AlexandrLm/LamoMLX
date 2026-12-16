@@ -30,7 +30,6 @@ struct SettingsSystemPromptView: View {
 
     private var hero: some View {
         SettingsHeroCard(
-            eyebrow: String(localized: "Инструкция"),
             icon: "text.bubble",
             title: String(localized: "Правила для каждого ответа"),
             summary:
@@ -40,16 +39,7 @@ struct SettingsSystemPromptView: View {
                 tint: isActive ? LAMColor.textPrimary : LAMColor.textTertiary,
                 isActive: isActive
             )
-        ) {
-            LAMTag(text: String(localized: "\(characterCount) символов"))
-                .fixedSize()
-            LAMTag(text: String(localized: "≈ \(estimatedTokens.formatted()) ток."))
-                .fixedSize()
-            if !isDefault {
-                LAMTag(text: String(localized: "свой текст"))
-                    .fixedSize()
-            }
-        }
+        )
     }
 
     // MARK: - Editor
@@ -58,7 +48,6 @@ struct SettingsSystemPromptView: View {
         SettingsCard(
             title: String(localized: "Текст инструкции"),
             icon: "text.cursor",
-            subtitle: isActive ? String(localized: "\(characterCount) симв.") : String(localized: "пусто"),
             info: SettingsHelp(
                 title: String(localized: "Как писать"),
                 text: variant.prefersEnglishInstructions
@@ -116,12 +105,12 @@ struct SettingsSystemPromptView: View {
     private var editorFooter: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                statusCaption
+                counter
                 Spacer(minLength: 8)
                 actionButtons
             }
             VStack(alignment: .leading, spacing: 10) {
-                statusCaption
+                counter
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
                     actionButtons
@@ -130,19 +119,22 @@ struct SettingsSystemPromptView: View {
         }
     }
 
-    private var statusCaption: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
-                .frame(width: 4, height: 4)
+    /// Lives under the editor rather than in the hero: while typing, the
+    /// keyboard hides everything above, and this is the number people watch.
+    private var counter: some View {
+        Text(counterText)
+            .font(LAMFont.mono(10))
+            .foregroundStyle(LAMColor.textTertiary)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .lineLimit(1)
+    }
 
-            Text(isActive ? String(localized: "Инструкция включена") : String(localized: "Инструкция выключена"))
-                .font(LAMFont.micro(9.5))
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
-        }
+    private var counterText: String {
+        guard isActive else { return String(localized: "Отключён") }
+        // `count` walks the whole string; read it once per pass.
+        let count = characterCount
+        return String(localized: "\(count) симв. · ≈ \(estimatedTokens.formatted()) ток.")
     }
 
     private var actionButtons: some View {
@@ -163,3 +155,12 @@ struct SettingsSystemPromptView: View {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Системный промпт") {
+        @Previewable @State var draft = GenerationSettings.defaults
+        NavigationStack {
+            SettingsSystemPromptView(draft: $draft, variant: .fourBit)
+        }
+    }
+#endif

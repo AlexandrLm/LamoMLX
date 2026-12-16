@@ -118,10 +118,6 @@ final class ModelLibrary {
             errorMessage = String(localized: "Сначала дождитесь загрузки модели в чат.")
             return
         }
-        guard !BenchmarkRunner.isHoldingMemory else {
-            errorMessage = String(localized: "Идёт бенчмарк. Дождитесь его окончания.")
-            return
-        }
         guard let repoID = Repo.ID(rawValue: model.id) else {
             errorMessage = String(localized: "Некорректный идентификатор модели.")
             return
