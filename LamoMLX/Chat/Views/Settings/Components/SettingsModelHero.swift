@@ -85,9 +85,18 @@ struct SettingsModelHero: View {
     private var footer: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(String(localized: "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"))
-                    .font(.system(.caption2, design: .monospaced))
-                    .foregroundStyle(LAMColor.textSecondary)
+                if library.activeDownloadID != nil {
+                    HStack(spacing: 6) {
+                        LAMSignalDot(diameter: 5, pulses: true)
+                        Text(String(localized: "Идёт скачивание модели…"))
+                            .font(.system(.caption2, design: .monospaced, weight: .medium))
+                            .foregroundStyle(LAMColor.textPrimary)
+                    }
+                } else {
+                    Text(String(localized: "Скачано \(downloadedCount) из \(ModelCatalog.variants.count)"))
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(LAMColor.textSecondary)
+                }
 
                 Text(variant.note)
                     .font(.system(.caption2, design: .monospaced))
@@ -102,6 +111,7 @@ struct SettingsModelHero: View {
                     .font(.system(.caption2, design: .monospaced, weight: .medium))
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(LAMColor.textTertiary)
             }
             .foregroundStyle(LAMColor.textPrimary)
             .padding(.horizontal, 10)

@@ -45,26 +45,54 @@ struct LAMPressableStyle: ButtonStyle {
     var animation: Animation = .easeOut(duration: 0.12)
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background { backdrop(pressed: configuration.isPressed) }
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .opacity(configuration.isPressed ? pressedOpacity : 1)
-            .lamAnimation(animation, value: configuration.isPressed)
+        PressableBody(
+            configuration: configuration,
+            shape: shape,
+            highlight: highlight,
+            scale: scale,
+            pressedOpacity: pressedOpacity,
+            animation: animation
+        )
     }
 
-    @ViewBuilder
-    private func backdrop(pressed: Bool) -> some View {
-        if let highlight {
-            switch shape {
-            case .none:
-                highlight.opacity(pressed ? 1 : 0)
-            case .rounded(let radius):
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(highlight.opacity(pressed ? 1 : 0))
-            case .capsule:
-                Capsule().fill(highlight.opacity(pressed ? 1 : 0))
-            case .circle:
-                Circle().fill(highlight.opacity(pressed ? 1 : 0))
+    private struct PressableBody: View {
+        let configuration: Configuration
+        let shape: Shape
+        let highlight: Color?
+        let scale: CGFloat
+        let pressedOpacity: Double
+        let animation: Animation
+
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isHovered = false
+
+        var body: some View {
+            configuration.label
+                .background { backdrop }
+                .scaleEffect(isEnabled && configuration.isPressed ? scale : 1)
+                .opacity(isEnabled && configuration.isPressed ? pressedOpacity : 1)
+                .lamAnimation(animation, value: configuration.isPressed)
+                .lamAnimation(.easeOut(duration: 0.14), value: isHovered)
+                .onHover { hovering in
+                    isHovered = hovering
+                }
+        }
+
+        @ViewBuilder
+        private var backdrop: some View {
+            if let highlight, isEnabled {
+                let opacity: Double = configuration.isPressed ? 1 : (isHovered ? 0.55 : 0)
+                switch shape {
+                case .none:
+                    highlight.opacity(opacity)
+                case .rounded(let radius):
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(highlight.opacity(opacity))
+                case .capsule:
+                    Capsule().fill(highlight.opacity(opacity))
+                case .circle:
+                    Circle().fill(highlight.opacity(opacity))
+                }
             }
         }
     }

@@ -10,6 +10,10 @@ extension View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(LAMColor.background)
+        #elseif os(macOS)
+            self
+                .frame(minWidth: 500, idealWidth: 560, minHeight: 540, idealHeight: 680)
+                .background(LAMColor.background)
         #else
             self
         #endif

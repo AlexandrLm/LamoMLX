@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings index: the current model in a compact hero, then one list of
+/// Settings index: the current model in a compact hero, then grouped lists of
 /// focused screens. Every control lives one level deep, so this page only has
 /// to answer "what can I change" and "what is the state right now".
 struct SettingsView: View {
@@ -23,14 +23,83 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             SettingsScreen(title: String(localized: "Настройки")) {
-                VStack(spacing: 12) {
+                VStack(spacing: 16) {
                     modelHero
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        CardSectionHeader(title: String(localized: "Разделы"))
-                            .padding(.horizontal, 4)
+                    section(title: String(localized: "Поведение")) {
+                        menuLink(
+                            icon: "text.bubble",
+                            title: String(localized: "Системный промпт"),
+                            subtitle: promptSubtitle,
+                            badge: SettingsMenuBadge(
+                                text: promptIsActive
+                                    ? String(localized: "Активен")
+                                    : String(localized: "Выкл"),
+                                isActive: promptIsActive
+                            )
+                        ) {
+                            SettingsSystemPromptView(draft: $draft)
+                        }
 
-                        actionsCard
+                        rowDivider
+
+                        menuLink(
+                            icon: "slider.horizontal.3",
+                            title: String(localized: "Параметры генерации"),
+                            subtitle: generationSubtitle,
+                            badge: SettingsMenuBadge(
+                                text: generationBadgeTitle,
+                                isActive: GenerationDraft.isCustomized(draft)
+                            )
+                        ) {
+                            SettingsGenerationView(
+                                draft: $draft,
+                                weightsBytes: model.variant.weightsBytes
+                            )
+                        }
+                    }
+
+                    section(title: String(localized: "Данные и сеть")) {
+                        menuLink(
+                            icon: "brain",
+                            title: String(localized: "Память"),
+                            subtitle: memorySubtitle,
+                            badge: SettingsMenuBadge(
+                                text: model.memory.isAvailable
+                                    ? String(localized: "Локально")
+                                    : String(localized: "Выкл"),
+                                isActive: model.memory.isAvailable
+                            )
+                        ) {
+                            SettingsMemoryView(model: model)
+                        }
+
+                        rowDivider
+
+                        menuLink(
+                            icon: "network",
+                            title: String(localized: "Инструменты"),
+                            subtitle: toolsSubtitle,
+                            badge: SettingsMenuBadge(
+                                text: model.networkToolsEnabled
+                                    ? String(localized: "Вкл")
+                                    : String(localized: "Выкл"),
+                                isActive: model.networkToolsEnabled
+                            )
+                        ) {
+                            SettingsToolsView(model: model)
+                        }
+                    }
+
+                    section(title: String(localized: "Диагностика")) {
+                        menuLink(
+                            icon: "chart.bar.xaxis",
+                            title: String(localized: "Бенчмарк"),
+                            subtitle: benchmarkSubtitle
+                        ) {
+                            BenchmarkView(model: model, library: library)
+                        }
+                        .disabled(isBenchmarkDisabled)
                     }
 
                     footer
@@ -78,68 +147,31 @@ struct SettingsView: View {
         } label: {
             SettingsModelHero(model: model, library: library)
         }
-        .buttonStyle(LAMPressableStyle(scale: 0.992, pressedOpacity: 0.96))
+        .buttonStyle(
+            LAMPressableStyle(
+                shape: .rounded(20),
+                highlight: LAMColor.surfaceMuted.opacity(0.45),
+                scale: 0.992,
+                pressedOpacity: 0.96
+            )
+        )
         .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
     }
 
-    // MARK: - Actions
+    // MARK: - Sections
 
-    /// One card instead of four labelled sections: rows are cheap to scan and
-    /// each subtitle already carries the live state.
-    private var actionsCard: some View {
-        CardSurface {
-            VStack(spacing: 0) {
-                menuLink(
-                    icon: "text.bubble",
-                    title: String(localized: "Системный промпт"),
-                    subtitle: promptSubtitle
-                ) {
-                    SettingsSystemPromptView(draft: $draft)
+    private func section<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CardSectionHeader(title: title)
+                .padding(.horizontal, 4)
+
+            CardSurface {
+                VStack(spacing: 0) {
+                    content()
                 }
-
-                rowDivider
-
-                menuLink(
-                    icon: "slider.horizontal.3",
-                    title: String(localized: "Параметры генерации"),
-                    subtitle: generationSubtitle
-                ) {
-                    SettingsGenerationView(
-                        draft: $draft,
-                        weightsBytes: model.variant.weightsBytes
-                    )
-                }
-
-                rowDivider
-
-                menuLink(
-                    icon: "brain",
-                    title: String(localized: "Память"),
-                    subtitle: memorySubtitle
-                ) {
-                    SettingsMemoryView(model: model)
-                }
-
-                rowDivider
-
-                menuLink(
-                    icon: "network",
-                    title: String(localized: "Инструменты"),
-                    subtitle: toolsSubtitle
-                ) {
-                    SettingsToolsView(model: model)
-                }
-
-                rowDivider
-
-                menuLink(
-                    icon: "chart.bar.xaxis",
-                    title: String(localized: "Бенчмарк"),
-                    subtitle: String(localized: "Скорость, память и качество")
-                ) {
-                    BenchmarkView(model: model, library: library)
-                }
-                .disabled(model.isBusy || model.isGenerating)
             }
         }
     }
@@ -148,10 +180,16 @@ struct SettingsView: View {
         icon: String,
         title: String,
         subtitle: String,
+        badge: SettingsMenuBadge? = nil,
         @ViewBuilder destination: () -> Destination
     ) -> some View {
         NavigationLink(destination: destination()) {
-            SettingsMenuRow(icon: icon, title: title, subtitle: subtitle)
+            SettingsMenuRow(
+                icon: icon,
+                title: title,
+                subtitle: subtitle,
+                badge: badge
+            )
         }
         .buttonStyle(
             LAMPressableStyle(highlight: LAMColor.surfaceMuted.opacity(0.7))
@@ -163,6 +201,30 @@ struct SettingsView: View {
             .padding(.leading, 58)
     }
 
+    private var promptIsActive: Bool {
+        draft.effectiveSystemPrompt != nil
+    }
+
+    private var promptSubtitle: String {
+        let count = draft.systemPrompt.count
+        guard promptIsActive else { return String(localized: "Отключён") }
+        let tokens = MetricsFormatter.estimatedTokens(text: draft.systemPrompt)
+        return String(localized: "\(count) симв. · ≈ \(tokens.formatted()) ток.")
+    }
+
+    private var generationBadgeTitle: String {
+        if let profile = GenerationCharacter.allCases.first(where: { $0.matches(draft) }) {
+            return profile.title
+        }
+        return String(localized: "Свой")
+    }
+
+    private var generationSubtitle: String {
+        let temperature = LAMFormat.decimal(Double(draft.temperature))
+        let topP = LAMFormat.decimal(Double(draft.topP))
+        return "T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
+    }
+
     private var memorySubtitle: String {
         let memory = model.memory
         guard memory.isAvailable else { return String(localized: "Недоступна") }
@@ -172,21 +234,21 @@ struct SettingsView: View {
         )
     }
 
-    private var promptSubtitle: String {
-        let count = draft.systemPrompt.count
-        return count == 0 ? String(localized: "Отключён") : String(localized: "\(count) символов")
-    }
-
-    private var generationSubtitle: String {
-        let temperature = LAMFormat.decimal(Double(draft.temperature))
-        let topP = LAMFormat.decimal(Double(draft.topP))
-        return "T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
-    }
-
     private var toolsSubtitle: String {
-        guard model.networkToolsEnabled else { return String(localized: "Выключены") }
+        guard model.networkToolsEnabled else { return String(localized: "Работа офлайн") }
         let search = model.searchConfiguration.provider.title
         return model.autoReadLinksEnabled ? String(localized: "\(search) · ссылки") : search
+    }
+
+    private var isBenchmarkDisabled: Bool {
+        model.isBusy || model.isGenerating
+    }
+
+    private var benchmarkSubtitle: String {
+        if isBenchmarkDisabled {
+            return String(localized: "Доступно после завершения ответа")
+        }
+        return String(localized: "Скорость, память и качество")
     }
 
     // MARK: - Footer
@@ -204,7 +266,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 4)
-        .padding(.top, 2)
+        .padding(.top, 6)
     }
 
     private var errorBinding: Binding<Bool> {

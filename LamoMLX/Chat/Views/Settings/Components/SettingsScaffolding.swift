@@ -100,6 +100,12 @@ struct SettingsRowHeader<Trailing: View>: View {
 }
 import SwiftUI
 
+/// Optional trailing status pill for `SettingsMenuRow`.
+struct SettingsMenuBadge {
+    let text: String
+    var isActive = false
+}
+
 /// One entry in the settings index or inside a card. `tile` is the full-bleed
 /// index row with an icon plate; `inline` is a lighter row that aligns with
 /// the card header and sits next to dividers or pickers.
@@ -112,13 +118,19 @@ struct SettingsMenuRow: View {
     let icon: String
     let title: String
     let subtitle: String
+    var badge: SettingsMenuBadge?
     var style: Style = .tile
 
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
-        switch style {
-        case .tile: tileBody
-        case .inline: inlineBody
+        Group {
+            switch style {
+            case .tile: tileBody
+            case .inline: inlineBody
+            }
         }
+        .opacity(isEnabled ? 1 : 0.48)
     }
 
     private var tileBody: some View {
@@ -139,11 +151,11 @@ struct SettingsMenuRow: View {
 
             Spacer(minLength: 8)
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 24, height: 24)
-                .background(LAMColor.surfaceMuted, in: Circle())
+            if let badge {
+                rowBadge(badge)
+            }
+
+            chevron
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -171,14 +183,33 @@ struct SettingsMenuRow: View {
 
             Spacer(minLength: 8)
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 24, height: 24)
-                .background(LAMColor.surfaceMuted, in: Circle())
+            if let badge {
+                rowBadge(badge)
+            }
+
+            chevron
         }
         .padding(.vertical, 9)
         .contentShape(Rectangle())
+    }
+
+    private func rowBadge(_ badge: SettingsMenuBadge) -> some View {
+        LAMBadge(
+            text: badge.text,
+            tint: badge.isActive ? LAMColor.textPrimary : LAMColor.textTertiary,
+            fill: badge.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
+            borderTint: badge.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
+            leading: badge.isActive ? .dot(LAMColor.accent) : .none,
+            size: .compact
+        )
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(LAMColor.textTertiary)
+            .frame(width: 24, height: 24)
+            .background(LAMColor.surfaceMuted, in: Circle())
     }
 }
 

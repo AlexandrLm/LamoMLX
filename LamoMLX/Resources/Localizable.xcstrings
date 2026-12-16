@@ -619,6 +619,17 @@
         }
       }
     },
+    "%lld симв. · ≈ %@ ток." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld chars · ≈ %@ tok."
+          }
+        }
+      }
+    },
     "%lld символов" : {
       "localizations" : {
         "en" : {
@@ -1797,6 +1808,17 @@
         }
       }
     },
+    "Вкл" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "Включены" : {
       "localizations" : {
         "en" : {
@@ -2147,6 +2169,17 @@
         }
       }
     },
+    "Выкл" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "Выключены" : {
       "localizations" : {
         "en" : {
@@ -2277,6 +2310,17 @@
         }
       }
     },
+    "Данные и сеть" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data & Network"
+          }
+        }
+      }
+    },
     "Действие сейчас недоступно" : {
       "localizations" : {
         "en" : {
@@ -2383,6 +2427,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera access is denied. Allow it in Settings."
+          }
+        }
+      }
+    },
+    "Доступно после завершения ответа" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available after response finishes"
           }
         }
       }
@@ -2733,6 +2788,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benchmark in progress. Wait for it to finish."
+          }
+        }
+      }
+    },
+    "Идёт скачивание модели…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading model…"
           }
         }
       }
@@ -3334,6 +3400,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Logical reasoning"
+          }
+        }
+      }
+    },
+    "Локально" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local"
           }
         }
       }
@@ -4831,6 +4908,17 @@
         }
       }
     },
+    "Поведение" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behavior"
+          }
+        }
+      }
+    },
     "Повторить" : {
       "localizations" : {
         "en" : {
@@ -5582,6 +5670,17 @@
         }
       }
     },
+    "Работа офлайн" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline mode"
+          }
+        }
+      }
+    },
     "разброс %@" : {
       "localizations" : {
         "en" : {
@@ -5603,6 +5702,7 @@
       }
     },
     "Разделы" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5809,6 +5909,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "custom"
+          }
+        }
+      }
+    },
+    "Свой" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
           }
         }
       }
