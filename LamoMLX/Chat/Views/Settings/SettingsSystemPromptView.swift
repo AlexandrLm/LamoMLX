@@ -21,18 +21,7 @@ struct SettingsSystemPromptView: View {
                 editorCard
             }
         }
-        #if os(iOS)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-
-                    Button(String(localized: "Готово")) {
-                        isEditorFocused = false
-                    }
-                    .font(.system(.footnote, weight: .medium))
-                }
-            }
-        #endif
+        .keyboardDoneToolbar(isFocused: $isEditorFocused)
     }
 
     // MARK: - Hero
@@ -100,16 +89,11 @@ struct SettingsSystemPromptView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(
-                    isEditorFocused ? LAMColor.borderStrong : LAMColor.border,
-                    lineWidth: isEditorFocused ? 1 : 0.75
-                )
+        .lamSurface(
+            RoundedRectangle(cornerRadius: 12, style: .continuous),
+            fill: LAMColor.surfaceMuted,
+            border: isEditorFocused ? LAMColor.borderStrong : LAMColor.border,
+            borderWidth: isEditorFocused ? 1 : 0.75
         )
         .overlay(alignment: .leading) {
             Capsule()

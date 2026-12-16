@@ -25,7 +25,7 @@ struct MetricsView: View {
         )
 
         NavigationStack {
-            ScrollView {
+            SettingsScreen(title: String(localized: "Показатели")) {
                 VStack(spacing: MetricsLayout.cardSpacing) {
                     MetricsHeaderCard(
                         variantTitle: model.variant.title,
@@ -45,19 +45,10 @@ struct MetricsView: View {
                     MetricsConversationCard(stats: stats)
                     footnote
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 28)
-                .frame(maxWidth: MetricsLayout.contentWidth)
-                .frame(maxWidth: .infinity)
             }
-            .scrollIndicators(.hidden)
-            .background(Color.screenBackground.ignoresSafeArea())
-            .navigationTitle(String(localized: "Показатели"))
-            .modifier(MetricsNavigationChrome())
             .sheetCloseToolbar()
         }
-        .modifier(MetricsSheetChrome())
+        .largeSheetChrome()
         .onAppear {
             sampler.start(
                 isModelLoaded: model.isReady,
@@ -100,33 +91,6 @@ struct MetricsView: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
         .padding(.top, 4)
-    }
-}
-
-// MARK: - Platform chrome
-
-private struct MetricsNavigationChrome: ViewModifier {
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            content
-                .navigationBarTitleDisplayMode(.inline)
-                .navigationChromeBackground()
-        #else
-            content
-        #endif
-    }
-}
-
-private struct MetricsSheetChrome: ViewModifier {
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            content
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(LAMColor.background)
-        #else
-            content
-        #endif
     }
 }
 

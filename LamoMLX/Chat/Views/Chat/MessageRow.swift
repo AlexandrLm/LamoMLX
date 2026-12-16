@@ -1,11 +1,5 @@
 import SwiftUI
 
-#if os(iOS)
-    import UIKit
-#elseif os(macOS)
-    import AppKit
-#endif
-
 struct MessageRow: View {
     let message: ChatMessage
     let isReasoningExpanded: Bool
@@ -219,27 +213,56 @@ struct MessageRow: View {
 
     // MARK: - Notices
 
-    private var noticeShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-    }
-
     /// Ошибка: тон `danger` помогает заметить её в длинной ленте.
     private func errorNotice(_ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 11) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(LAMColor.danger)
-                .padding(.top, 1)
+        LAMBannerShell(role: .danger, cornerRadius: LAMRadius.control) {
+            HStack(alignment: .top, spacing: 11) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(LAMColor.danger)
+                    .padding(.top, 1)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "Ответ не завершён"))
-                    .font(LAMFont.label(12))
-                    .foregroundStyle(LAMColor.textPrimary)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(String(localized: "Ответ не завершён"))
+                        .font(LAMFont.label(12))
+                        .foregroundStyle(LAMColor.textPrimary)
 
-                Text(detail)
-                    .font(LAMFont.body(13))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(detail)
+                        .font(LAMFont.body(13))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let onRetry {
+                        Button(String(localized: "Повторить")) {
+                            onRetry()
+                        }
+                        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Обрыв по лимиту или нехватке времени: не ошибка, поэтому тон `warning`
+    /// и компактная строка с кнопкой справа.
+    private var truncationNotice: some View {
+        LAMBannerShell(role: .warning, cornerRadius: LAMRadius.control) {
+            HStack(spacing: 10) {
+                Image(systemName: message.stopReason == .length ? "scissors" : "hourglass")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(LAMColor.warning)
+
+                Text(
+                    message.stopReason == .length
+                        ? String(localized: "Ответ оборван по лимиту токенов")
+                        : String(localized: "Модель не успела дописать ответ")
+                )
+                .font(LAMFont.mono(10.5))
+                .foregroundStyle(LAMColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 6)
 
                 if let onRetry {
                     Button(String(localized: "Повторить")) {
@@ -249,44 +272,6 @@ struct MessageRow: View {
                 }
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(noticeShape.fill(LAMColor.danger.opacity(0.08)))
-        .overlay(noticeShape.strokeBorder(LAMColor.danger.opacity(0.3), lineWidth: 0.75))
-        .accessibilityElement(children: .contain)
-    }
-
-    /// Обрыв по лимиту или нехватке времени: не ошибка, поэтому тон `warning`
-    /// и компактная строка с кнопкой справа.
-    private var truncationNotice: some View {
-        HStack(spacing: 10) {
-            Image(systemName: message.stopReason == .length ? "scissors" : "hourglass")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(LAMColor.warning)
-
-            Text(
-                message.stopReason == .length
-                    ? String(localized: "Ответ оборван по лимиту токенов")
-                    : String(localized: "Модель не успела дописать ответ")
-            )
-            .font(LAMFont.mono(10.5))
-            .foregroundStyle(LAMColor.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 6)
-
-            if let onRetry {
-                Button(String(localized: "Повторить")) {
-                    onRetry()
-                }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(noticeShape.fill(LAMColor.warning.opacity(0.08)))
-        .overlay(noticeShape.strokeBorder(LAMColor.warning.opacity(0.28), lineWidth: 0.75))
         .accessibilityElement(children: .contain)
     }
 }
@@ -358,13 +343,3 @@ private struct CopyAction: View {
     }
 }
 
-private enum Clipboard {
-    static func copy(_ text: String) {
-        #if os(iOS)
-            UIPasteboard.general.string = text
-        #elseif os(macOS)
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
-        #endif
-    }
-}

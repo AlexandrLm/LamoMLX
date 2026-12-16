@@ -12,7 +12,7 @@ struct GenerationTokenField: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
+        StepControlCapsule(isFocused: isFocused, horizontalPadding: 2) {
             StepButton(symbol: "minus", enabled: value > range.lowerBound) {
                 set(value - step)
             }
@@ -42,27 +42,7 @@ struct GenerationTokenField: View {
                 set(value + step)
             }
         }
-        .padding(.horizontal, 2)
-        .background(LAMColor.surfaceMuted, in: Capsule())
-        .overlay(
-            Capsule().strokeBorder(
-                isFocused ? LAMColor.borderStrong : LAMColor.border,
-                lineWidth: isFocused ? 1 : 0.75
-            )
-        )
-        .fixedSize()
-        #if os(iOS)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-
-                    Button(String(localized: "Готово")) {
-                        isFocused = false
-                    }
-                    .font(.system(.footnote, weight: .medium))
-                }
-            }
-        #endif
+        .keyboardDoneToolbar(isFocused: $isFocused)
     }
 
     private func set(_ newValue: Int) {

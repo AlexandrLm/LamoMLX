@@ -31,10 +31,16 @@ enum LAMBannerRole {
 /// `role` nil keeps the quiet neutral panel used by status banners.
 struct LAMBannerShell<Content: View>: View {
     var role: LAMBannerRole?
+    var cornerRadius: CGFloat = LAMRadius.chip
     private let content: Content
 
-    init(role: LAMBannerRole? = nil, @ViewBuilder content: () -> Content) {
+    init(
+        role: LAMBannerRole? = nil,
+        cornerRadius: CGFloat = LAMRadius.chip,
+        @ViewBuilder content: () -> Content
+    ) {
         self.role = role
+        self.cornerRadius = cornerRadius
         self.content = content()
     }
 
@@ -44,11 +50,11 @@ struct LAMBannerShell<Content: View>: View {
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(role.map { LAMColor.wash($0.tint, 0.08) } ?? LAMColor.surfaceMuted)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         role.map { LAMColor.wash($0.tint, 0.25) } ?? LAMColor.border,
                         lineWidth: 0.75

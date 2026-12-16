@@ -107,19 +107,13 @@ struct GenerationSamplingCard: View {
 
     private var profilePicker: some View {
         VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .center, spacing: 8) {
-                CardSectionLabel(title: String(localized: "Профиль ответа"))
-
-                SettingsInfoButton(
-                    help: SettingsHelp(
-                        title: String(localized: "Профиль ответа"),
-                        text: String(localized: "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже.")
-                    ),
-                    side: 16
+            CardSectionHeader(
+                title: String(localized: "Профиль ответа"),
+                help: SettingsHelp(
+                    title: String(localized: "Профиль ответа"),
+                    text: String(localized: "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже.")
                 )
-
-                Spacer(minLength: 8)
-
+            ) {
                 if activeCharacter == nil {
                     Text(String(localized: "свой"))
                         .font(LAMFont.micro(9))
@@ -178,22 +172,11 @@ struct GenerationSamplingCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(
-                        isSelected
-                            ? LAMColor.accent.opacity(0.12)
-                            : LAMColor.surfaceMuted
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(
-                        isSelected
-                            ? LAMColor.accent.opacity(0.55)
-                            : LAMColor.border,
-                        lineWidth: isSelected ? 1 : 0.75
-                    )
+            .lamSurface(
+                RoundedRectangle(cornerRadius: 10, style: .continuous),
+                fill: isSelected ? LAMColor.accent.opacity(0.12) : LAMColor.surfaceMuted,
+                border: isSelected ? LAMColor.accent.opacity(0.55) : LAMColor.border,
+                borderWidth: isSelected ? 1 : 0.75
             )
             .contentShape(Rectangle())
         }

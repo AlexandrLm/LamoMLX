@@ -263,30 +263,19 @@ struct ModelFamilyDetailView: View {
     }
 
     private func caveatCallout(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(LAMColor.warning)
-                .padding(.top, 1)
+        LAMBannerShell(role: .warning, cornerRadius: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(LAMColor.warning)
+                    .padding(.top, 1)
 
-            Text(text)
-                .font(LAMFont.mono(10))
-                .foregroundStyle(LAMColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(text)
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LAMColor.warning.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(
-                    LAMColor.warning.opacity(0.22),
-                    lineWidth: 0.75
-                )
-        )
     }
 
     private var huggingFaceLink: some View {

@@ -68,14 +68,10 @@ struct BenchmarkResultsSection: View {
         ]
         for result in results {
             let stats = result.stats
-            let decode = stats.decodeTokensPerSecondMedian.formatted(
-                .number.precision(.fractionLength(1)))
-            let decodeP90 = stats.decodeTokensPerSecondP90.formatted(
-                .number.precision(.fractionLength(1)))
-            let ttft = stats.timeToFirstTokenMedian.formatted(
-                .number.precision(.fractionLength(2)))
-            let ttftP90 = stats.timeToFirstTokenP90.formatted(
-                .number.precision(.fractionLength(2)))
+            let decode = LAMFormat.decimal(stats.decodeTokensPerSecondMedian)
+            let decodeP90 = LAMFormat.decimal(stats.decodeTokensPerSecondP90)
+            let ttft = LAMFormat.decimal(stats.timeToFirstTokenMedian, digits: 2)
+            let ttftP90 = LAMFormat.decimal(stats.timeToFirstTokenP90, digits: 2)
             lines.append(
                 String(
                     format: String(
@@ -98,10 +94,8 @@ struct BenchmarkResultsSection: View {
                             "  %@: TTFT %@ с, Decode %@ ток/с · память %@ · загрузка %@ с"
                     ),
                     String(localized: "Длинный контекст"),
-                    stats.longContextTimeToFirstToken.formatted(
-                        .number.precision(.fractionLength(2))),
-                    stats.longContextDecodeTokensPerSecond.formatted(
-                        .number.precision(.fractionLength(1))),
+                    LAMFormat.decimal(stats.longContextTimeToFirstToken, digits: 2),
+                    LAMFormat.decimal(stats.longContextDecodeTokensPerSecond),
                     MetricsFormatter.bytes(stats.peakMemoryBytes),
                     LAMFormat.decimal(stats.loadSeconds)
                 )
@@ -109,10 +103,9 @@ struct BenchmarkResultsSection: View {
             if let energy = stats.energyJoules {
                 lines.append(
                     String(
-                        format: String(localized: "  энергия %@ Дж · разброс %@"),
-                        LAMFormat.decimal(energy),
-                        stats.decodeVariability.formatted(
-                            .percent.precision(.fractionLength(0)))
+                        format:                     String(localized: "  энергия %@ Дж · разброс %@"),
+                    LAMFormat.decimal(energy),
+                    LAMFormat.percent(stats.decodeVariability)
                     )
                 )
             }

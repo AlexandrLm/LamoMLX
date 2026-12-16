@@ -204,18 +204,10 @@ struct ConversationView: View {
             switch sheet {
             case .files:
                 MiniAppProjectFilesView(model: model)
-                    #if os(iOS)
-                        .presentationDetents([.large])
-                        .presentationDragIndicator(.visible)
-                        .presentationBackground(LAMColor.background)
-                    #endif
+                    .largeSheetChrome()
             case .workspace:
                 AgentWorkspaceView(model: model)
-                    #if os(iOS)
-                        .presentationDetents([.large])
-                        .presentationDragIndicator(.visible)
-                        .presentationBackground(LAMColor.background)
-                    #endif
+                    .largeSheetChrome()
             }
         }
         .environment(

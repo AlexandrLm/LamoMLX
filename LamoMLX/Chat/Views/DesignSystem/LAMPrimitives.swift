@@ -92,6 +92,58 @@ struct LAMTag: View {
         LAMBadge(text: text)
     }
 }
+
+/// Selectable technical chip for presets and options. Selected fills with the
+/// signal color; idle sits on the muted surface with a hairline. `rounded`
+/// switches between the capsule preset and the grid-cell rectangle.
+struct LAMChoiceChip: View {
+    let title: String
+    let isSelected: Bool
+    var fillsWidth = false
+    var rounded = false
+
+    var body: some View {
+        Text(title)
+            .font(.system(.caption2, design: .monospaced, weight: .medium))
+            .foregroundStyle(isSelected ? LAMColor.onSignal : LAMColor.textSecondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .padding(.horizontal, rounded ? 4 : 9)
+            .padding(.vertical, rounded ? 7 : 5)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .background(backgroundFill)
+            .overlay(borderStroke)
+            .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var backgroundFill: some View {
+        if rounded {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isSelected ? LAMColor.signal : LAMColor.surfaceMuted)
+        } else {
+            Capsule()
+                .fill(isSelected ? LAMColor.signal : LAMColor.surfaceMuted)
+        }
+    }
+
+    @ViewBuilder
+    private var borderStroke: some View {
+        if rounded {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(
+                    isSelected ? Color.clear : LAMColor.border,
+                    lineWidth: 0.75
+                )
+        } else {
+            Capsule()
+                .strokeBorder(
+                    isSelected ? Color.clear : LAMColor.border,
+                    lineWidth: 0.75
+                )
+        }
+    }
+}
 import SwiftUI
 
 /// Flat icon plate used at the head of cards. No gradients, no shadows.

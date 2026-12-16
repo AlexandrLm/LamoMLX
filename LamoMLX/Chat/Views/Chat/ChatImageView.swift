@@ -108,7 +108,7 @@ private struct LoadingPlaceholder: View {
             LAMColor.surfaceMuted
 
             if !reduceMotion {
-                TimelineView(.animation) { context in
+                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
                     let t = context.date.timeIntervalSinceReferenceDate
                     let p = (t.truncatingRemainder(dividingBy: 1.6) / 1.6) * 2.0 - 0.5
 

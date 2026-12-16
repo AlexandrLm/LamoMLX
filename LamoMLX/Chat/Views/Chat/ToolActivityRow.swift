@@ -51,8 +51,7 @@ struct ToolActivityRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(shape.fill(LAMColor.surfaceMuted))
-        .overlay(shape.strokeBorder(borderColor, lineWidth: 0.75))
+        .lamSurface(shape, fill: LAMColor.surfaceMuted, border: borderColor)
         .animation(.snappy(duration: 0.25), value: isRunning)
         .animation(.snappy(duration: 0.25), value: isFailed)
         .sensoryFeedback(trigger: activity.state) { _, new in

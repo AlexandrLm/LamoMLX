@@ -221,28 +221,23 @@ struct MiniAppLaunchCard: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(LAMColor.surface))
-            .overlay(
-                shape.strokeBorder(
-                    isHovered ? LAMColor.accent.opacity(0.45) : LAMColor.border,
-                    lineWidth: 0.75
-                )
+            .lamSurface(
+                shape,
+                fill: LAMColor.surface,
+                border: isHovered ? LAMColor.accent.opacity(0.45) : LAMColor.border
             )
             .contentShape(shape)
         }
-        .buttonStyle(MiniAppCardButtonStyle())
+        .buttonStyle(
+            LAMPressableStyle(
+                scale: 0.985,
+                pressedOpacity: 0.88,
+                animation: .easeOut(duration: 0.14)
+            )
+        )
         .onHover { isHovered = $0 }
         .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         .accessibilityValue(bundle.summary)
-    }
-}
-
-private struct MiniAppCardButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
     }
 }
 

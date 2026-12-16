@@ -5,7 +5,7 @@ struct ModelBusyBanner: View {
     let model: ChatModel
 
     var body: some View {
-        bannerChrome {
+        LAMBannerShell {
             HStack(spacing: 9) {
                 LAMActivityDots(active: true)
 
@@ -42,7 +42,7 @@ struct ModelDownloadBanner: View {
     let library: ModelLibrary
 
     var body: some View {
-        bannerChrome {
+        LAMBannerShell {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 9) {
                     LAMActivityDots(active: true)
@@ -92,8 +92,3 @@ struct ModelDownloadBanner: View {
     }
 }
 
-private func bannerChrome<Content: View>(
-    @ViewBuilder content: () -> Content
-) -> some View {
-    LAMBannerShell(content: content)
-}

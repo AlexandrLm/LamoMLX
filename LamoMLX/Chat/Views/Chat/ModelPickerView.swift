@@ -189,10 +189,10 @@ struct ModelPickerView: View {
             .padding(.vertical, 11)
             .background(isActive ? LAMColor.textPrimary.opacity(0.04) : Color.clear)
             .contentShape(Rectangle())
-        }                        .buttonStyle(
-                            LAMPressableStyle(
-                                highlight: LAMColor.textPrimary.opacity(0.06))
-                        )
+        }
+        .buttonStyle(
+            LAMPressableStyle(highlight: LAMColor.textPrimary.opacity(0.06))
+        )
         // Активная строка не блокируется, чтобы не тускнеть: тап по ней просто закрывает лист.
         .disabled(isDimmed)
         .opacity(isDimmed ? 0.45 : 1)
@@ -293,8 +293,6 @@ struct ModelPickerView: View {
         return String(localized: "\(variant.title), \(variant.approximateSize), \(state)")
     }
 }
-
-// MARK: - Row style
 
 // MARK: - Sheet chrome
 

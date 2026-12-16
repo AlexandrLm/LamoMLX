@@ -30,41 +30,37 @@ struct SettingsView: View {
                 }
             }
             .task {
-                    if opensModels {
-                        showsModels = true
-                    }
+                if opensModels {
+                    showsModels = true
+                }
+                library.refresh()
+                await model.memory.refreshStats()
+            }
+            .navigationDestination(isPresented: $showsModels) {
+                SettingsModelsView(model: model, library: library)
+            }
+            .onChange(of: draft) { _, newSettings in
+                model.updateSettings(newSettings)
+            }
+            .onChange(of: model.phase) { _, phase in
+                if phase == .ready {
                     library.refresh()
-                    await model.memory.refreshStats()
                 }
-                .navigationDestination(isPresented: $showsModels) {
-                    SettingsModelsView(model: model, library: library)
+            }
+            .alert(String(localized: "Не получилось"), isPresented: errorBinding) {
+                Button("OK", role: .cancel) {
+                    library.clearError()
                 }
-                .onChange(of: draft) { _, newSettings in
-                    model.updateSettings(newSettings)
-                }
-                .onChange(of: model.phase) { _, phase in
-                    if phase == .ready {
-                        library.refresh()
-                    }
-                }
-                .alert(String(localized: "Не получилось"), isPresented: errorBinding) {
-                    Button("OK", role: .cancel) {
-                        library.clearError()
-                    }
-                } message: {
-                    Text(library.errorMessage ?? String(localized: "Неизвестная ошибка."))
-                }
+            } message: {
+                Text(library.errorMessage ?? String(localized: "Неизвестная ошибка."))
+            }
         }
         .sheetCloseToolbar()
+        .largeSheetChrome()
         .onDisappear {
             model.flushSettingsSave()
             model.applySettingsIfNeeded()
         }
-        #if os(iOS)
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-            .presentationBackground(LAMColor.background)
-        #endif
     }
 
     // MARK: - Current model
@@ -86,74 +82,71 @@ struct SettingsView: View {
     private var actionsCard: some View {
         CardSurface {
             VStack(spacing: 0) {
-                NavigationLink {
+                menuLink(
+                    icon: "text.bubble",
+                    title: String(localized: "Системный промпт"),
+                    subtitle: promptSubtitle
+                ) {
                     SettingsSystemPromptView(draft: $draft)
-                } label: {
-                    SettingsMenuRow(
-                        icon: "text.bubble",
-                        title: String(localized: "Системный промпт"),
-                        subtitle: promptSubtitle
-                    )
                 }
-                .buttonStyle(.plain)
 
                 rowDivider
 
-                NavigationLink {
+                menuLink(
+                    icon: "slider.horizontal.3",
+                    title: String(localized: "Параметры генерации"),
+                    subtitle: generationSubtitle
+                ) {
                     SettingsGenerationView(
                         draft: $draft,
                         weightsBytes: model.variant.weightsBytes
                     )
-                } label: {
-                    SettingsMenuRow(
-                        icon: "slider.horizontal.3",
-                        title: String(localized: "Параметры генерации"),
-                        subtitle: generationSubtitle
-                    )
                 }
-                .buttonStyle(.plain)
 
                 rowDivider
 
-                NavigationLink {
+                menuLink(
+                    icon: "brain",
+                    title: String(localized: "Память"),
+                    subtitle: memorySubtitle
+                ) {
                     SettingsMemoryView(model: model)
-                } label: {
-                    SettingsMenuRow(
-                        icon: "brain",
-                        title: String(localized: "Память"),
-                        subtitle: memorySubtitle
-                    )
                 }
-                .buttonStyle(.plain)
 
                 rowDivider
 
-                NavigationLink {
+                menuLink(
+                    icon: "network",
+                    title: String(localized: "Инструменты"),
+                    subtitle: toolsSubtitle
+                ) {
                     SettingsToolsView(model: model)
-                } label: {
-                    SettingsMenuRow(
-                        icon: "network",
-                        title: String(localized: "Инструменты"),
-                        subtitle: toolsSubtitle
-                    )
                 }
-                .buttonStyle(.plain)
 
                 rowDivider
 
-                NavigationLink {
+                menuLink(
+                    icon: "chart.bar.xaxis",
+                    title: String(localized: "Бенчмарк"),
+                    subtitle: String(localized: "Скорость, память и качество")
+                ) {
                     BenchmarkView(model: model, library: library)
-                } label: {
-                    SettingsMenuRow(
-                        icon: "chart.bar.xaxis",
-                        title: String(localized: "Бенчмарк"),
-                        subtitle: String(localized: "Скорость, память и качество")
-                    )
                 }
-                .buttonStyle(.plain)
                 .disabled(model.isBusy || model.isGenerating)
             }
         }
+    }
+
+    private func menuLink<Destination: View>(
+        icon: String,
+        title: String,
+        subtitle: String,
+        @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        NavigationLink(destination: destination()) {
+            SettingsMenuRow(icon: icon, title: title, subtitle: subtitle)
+        }
+        .buttonStyle(.plain)
     }
 
     private var rowDivider: some View {
@@ -176,10 +169,8 @@ struct SettingsView: View {
     }
 
     private var generationSubtitle: String {
-        let temperature = Double(draft.temperature).formatted(
-            .number.precision(.fractionLength(1)))
-        let topP = Double(draft.topP).formatted(
-            .number.precision(.fractionLength(1)))
+        let temperature = LAMFormat.decimal(Double(draft.temperature))
+        let topP = LAMFormat.decimal(Double(draft.topP))
         return "T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
     }
 

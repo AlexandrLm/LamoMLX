@@ -29,16 +29,10 @@ struct ModelRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? LAMColor.accent.opacity(0.06) : Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(
-                    isSelected ? LAMColor.accent.opacity(0.34) : LAMColor.border,
-                    lineWidth: 0.75
-                )
+        .lamSurface(
+            RoundedRectangle(cornerRadius: 10, style: .continuous),
+            fill: isSelected ? LAMColor.accent.opacity(0.06) : Color.clear,
+            border: isSelected ? LAMColor.accent.opacity(0.34) : LAMColor.border
         )
         .contextMenu {
             contextItems

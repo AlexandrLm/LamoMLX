@@ -1,11 +1,5 @@
 import SwiftUI
 
-#if canImport(UIKit)
-    import UIKit
-#elseif canImport(AppKit)
-    import AppKit
-#endif
-
 /// Code block: language badge, syntax highlighting, copy confirmation and line
 /// numbers for long fragments. It scrolls horizontally instead of wrapping so
 /// indentation is preserved.
@@ -243,13 +237,7 @@ private struct CopyButton: View {
     }
 
     private func copy() {
-        #if canImport(UIKit)
-            UIPasteboard.general.string = text
-        #elseif canImport(AppKit)
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
-        #endif
-
+        Clipboard.copy(text)
         copied = true
         Task {
             try? await Task.sleep(for: .seconds(1.6))

@@ -153,11 +153,13 @@ struct AgentChangesView: View {
     }
 
     private func statusBadge(_ status: AgentFileChange.Status) -> some View {
-        LAMBadge(
+        let tint = tileColor(status)
+
+        return LAMBadge(
             text: label(status),
-            tint: badgeColor(status),
-            fill: .tinted(badgeColor(status)),
-            borderTint: badgeColor(status).opacity(0.30),
+            tint: tint,
+            fill: .tinted(tint),
+            borderTint: tint.opacity(0.30),
             size: .compact,
             tracking: 0.4
         )
@@ -180,14 +182,6 @@ struct AgentChangesView: View {
     }
 
     private func tileColor(_ status: AgentFileChange.Status) -> Color {
-        switch status {
-        case .added: return LAMColor.accent
-        case .modified: return LAMColor.textSecondary
-        case .conflict: return LAMColor.warning
-        }
-    }
-
-    private func badgeColor(_ status: AgentFileChange.Status) -> Color {
         switch status {
         case .added: return LAMColor.accent
         case .modified: return LAMColor.textSecondary

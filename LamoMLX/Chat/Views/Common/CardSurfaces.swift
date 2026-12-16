@@ -127,6 +127,48 @@ struct CardSectionLabel: View {
     }
 }
 
+/// Section heading row built from `CardSectionLabel`: optional help button on
+/// the left, contextual value or badge on the trailing edge. Keeps settings,
+/// generation cards and the model picker aligned.
+struct CardSectionHeader<Trailing: View>: View {
+    let title: String
+    let help: SettingsHelp?
+    let spacing: CGFloat
+    private let trailing: Trailing
+
+    init(
+        title: String,
+        help: SettingsHelp? = nil,
+        spacing: CGFloat = 8,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.help = help
+        self.spacing = spacing
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: spacing) {
+            CardSectionLabel(title: title)
+
+            if let help {
+                SettingsInfoButton(help: help, side: 16)
+            }
+
+            Spacer(minLength: spacing)
+
+            trailing
+        }
+    }
+}
+
+extension CardSectionHeader where Trailing == EmptyView {
+    init(title: String, help: SettingsHelp? = nil, spacing: CGFloat = 8) {
+        self.init(title: title, help: help, spacing: spacing) { EmptyView() }
+    }
+}
+
 extension Color {
     /// Page background behind cards.
     static var screenBackground: Color { LAMColor.background }

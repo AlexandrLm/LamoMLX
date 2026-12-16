@@ -267,10 +267,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Local tool picker
-
-
-
     // MARK: - Actions
 
     private func setSidebar(_ isVisible: Bool) {

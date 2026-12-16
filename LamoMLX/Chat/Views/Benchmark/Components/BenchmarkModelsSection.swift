@@ -110,20 +110,10 @@ struct BenchmarkModelsSection: View {
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(
-                        isSelected
-                            ? LAMColor.accent.opacity(0.06) : Color.clear
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        isSelected
-                            ? LAMColor.accent.opacity(0.3) : LAMColor.border,
-                        lineWidth: 0.75
-                    )
+            .lamSurface(
+                RoundedRectangle(cornerRadius: 12, style: .continuous),
+                fill: isSelected ? LAMColor.accent.opacity(0.06) : Color.clear,
+                border: isSelected ? LAMColor.accent.opacity(0.3) : LAMColor.border
             )
             .contentShape(Rectangle())
         }

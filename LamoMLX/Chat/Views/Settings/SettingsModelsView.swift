@@ -66,27 +66,17 @@ struct SettingsModelsView: View {
 
         return CardSurface(cornerRadius: 20) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 6) {
-                        Text(String(localized: "Библиотека"))
-                            .font(.system(.caption2, design: .monospaced, weight: .medium))
-                            .tracking(1.2)
-                            .textCase(.uppercase)
-                            .foregroundStyle(LAMColor.textTertiary)
-
-                        SettingsInfoButton(
-                            help: SettingsHelp(
-                                title: String(localized: "Библиотека"),
-                                text: String(
-                                    localized: "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память."
-                                )
-                            ),
-                            side: 16
-                        )
-                    }
-
-                    Spacer(minLength: 8)
-
+                CardEyebrow(label: String(localized: "Библиотека")) {
+                    SettingsInfoButton(
+                        help: SettingsHelp(
+                            title: String(localized: "Библиотека"),
+                            text: String(
+                                localized: "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память."
+                            )
+                        ),
+                        side: 16
+                    )
+                } trailing: {
                     ModelPhasePill(style: phase)
                         .layoutPriority(1)
                 }
@@ -124,19 +114,13 @@ struct SettingsModelsView: View {
     }
 
     private var sectionHeader: some View {
-        HStack(alignment: .center, spacing: 8) {
-            CardSectionLabel(title: String(localized: "Семейства"))
-
-            SettingsInfoButton(
-                help: SettingsHelp(
-                    title: String(localized: "Семейства"),
-                    text: modelsFooter
-                ),
-                side: 16
+        CardSectionHeader(
+            title: String(localized: "Семейства"),
+            help: SettingsHelp(
+                title: String(localized: "Семейства"),
+                text: modelsFooter
             )
-
-            Spacer(minLength: 8)
-
+        ) {
             Text(familyCountLabel)
                 .font(LAMFont.micro(9))
                 .foregroundStyle(LAMColor.textTertiary)

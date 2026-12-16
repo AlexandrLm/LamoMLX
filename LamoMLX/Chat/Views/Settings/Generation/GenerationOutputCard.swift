@@ -85,27 +85,7 @@ struct GenerationOutputCard: View {
         return Button {
             draft.maxTokens = tokens
         } label: {
-            Text(tokenLabel(tokens))
-                .font(.system(.caption2, design: .monospaced, weight: .medium))
-                .foregroundStyle(
-                    isSelected ? LAMColor.onSignal : LAMColor.textSecondary
-                )
-                .monospacedDigit()
-                .lineLimit(1)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule().fill(
-                        isSelected ? LAMColor.signal : LAMColor.surfaceMuted
-                    )
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? Color.clear : LAMColor.border,
-                        lineWidth: 0.75
-                    )
-                )
-                .contentShape(Rectangle())
+            LAMChoiceChip(title: tokenLabel(tokens), isSelected: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "\(tokens) токенов"))
@@ -119,21 +99,15 @@ struct GenerationOutputCard: View {
     // MARK: - Context window
 
     private var contextHeader: some View {
-        HStack(alignment: .center, spacing: 8) {
-            CardSectionLabel(title: String(localized: "Окно контекста"))
-
-            SettingsInfoButton(
-                help: SettingsHelp(
-                    title: String(localized: "Окно контекста"),
-                    text: String(
-                        localized: "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш."
-                    )
-                ),
-                side: 16
+        CardSectionHeader(
+            title: String(localized: "Окно контекста"),
+            help: SettingsHelp(
+                title: String(localized: "Окно контекста"),
+                text: String(
+                    localized: "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш."
+                )
             )
-
-            Spacer(minLength: 8)
-
+        ) {
             Text("KV ≈ \(ByteSizeFormatter.label(draft.estimatedKVCacheBytes))")
                 .font(LAMFont.mono(9))
                 .foregroundStyle(LAMColor.textSecondary)
@@ -153,29 +127,12 @@ struct GenerationOutputCard: View {
                 Button {
                     selectContext(tokens)
                 } label: {
-                    Text("\(tokens / 1024)K")
-                        .font(.system(.caption, design: .monospaced, weight: .medium))
-                        .foregroundStyle(
-                            isSelected ? LAMColor.onSignal : LAMColor.textSecondary
-                        )
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(
-                                    isSelected
-                                        ? LAMColor.signal : LAMColor.surfaceMuted
-                                )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(
-                                    isSelected ? Color.clear : LAMColor.border,
-                                    lineWidth: 0.75
-                                )
-                        )
-                        .contentShape(Rectangle())
+                    LAMChoiceChip(
+                        title: "\(tokens / 1024)K",
+                        isSelected: isSelected,
+                        fillsWidth: true,
+                        rounded: true
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Окно \(tokens / 1024) тысяч токенов"))
@@ -232,11 +189,7 @@ struct GenerationOutputCard: View {
     // MARK: - Memory
 
     private var memoryHeader: some View {
-        HStack(alignment: .center, spacing: 8) {
-            CardSectionLabel(title: String(localized: "Память"))
-
-            Spacer(minLength: 8)
-
+        CardSectionHeader(title: String(localized: "Память")) {
             Text("≈ \(ByteSizeFormatter.label(estimatedTotalBytes))")
                 .font(LAMFont.mono(9.5))
                 .foregroundStyle(LAMColor.textSecondary)
