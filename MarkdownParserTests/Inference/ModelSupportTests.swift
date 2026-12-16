@@ -419,8 +419,8 @@ struct ModelRuntimeSupportTests {
                 temperature: 0.1, topP: 1, topK: 50, repetitionPenalty: 1.1,
                 maxTokens: 8_192, contextTokens: 1_000),
             physicalMemory: huge)
-        #expect(small.contextTokens == 4_096)
-        #expect(small.maxTokens == 4_096)
+        #expect(small.contextTokens == 2_048)
+        #expect(small.maxTokens == 2_048)
 
         var sparkDraft = GenerationSettings.defaults
         sparkDraft.contextTokens = 1_048_576

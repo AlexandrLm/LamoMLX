@@ -132,6 +132,7 @@ nonisolated enum InferenceEvent: Sendable, Equatable {
 nonisolated enum InferenceError: LocalizedError, Sendable {
     case notLoaded
     case alreadyLoaded
+    case insufficientMemory
 
     var errorDescription: String? {
         switch self {
@@ -139,6 +140,11 @@ nonisolated enum InferenceError: LocalizedError, Sendable {
             String(localized: "Модель ещё не загружена.")
         case .alreadyLoaded:
             String(localized: "Уже загружена другая модель. Выгрузите её перед загрузкой новой.")
+        case .insufficientMemory:
+            String(
+                localized:
+                    "Недостаточно свободной памяти для запуска модели. Выберите модель меньше или уменьшите окно контекста."
+            )
         }
     }
 }

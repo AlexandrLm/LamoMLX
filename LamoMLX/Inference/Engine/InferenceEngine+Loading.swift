@@ -27,13 +27,16 @@ extension InferenceEngine {
             try await apply(settings: settings, history: history)
             return
         }
+        #if os(iOS)
+            try validateLoadMemory(model: model, settings: settings)
+        #endif
         self.toolsEnabled = toolsEnabled
         contextTokens = settings.contextTokens
 
         // The default buffer pool is sized for a desktop GPU. Phones have far
         // less headroom, so keep the reusable buffer cache small.
         #if os(iOS)
-            Memory.cacheLimit = 64 * 1024 * 1024
+            Memory.cacheLimit = 20 * 1024 * 1024
         #endif
 
         #if DEBUG
@@ -46,6 +49,9 @@ extension InferenceEngine {
                 let container = try await VLMModelFactory.shared.loadContainer(
                     from: URL(fileURLWithPath: directory),
                     using: HuggingFaceTokenizerLoader())
+                #if os(iOS)
+                    try validateLoadedMemory(model: model, settings: settings)
+                #endif
                 self.container = container
                 self.session = makeSession(
                     container: container, settings: settings, history: history,
@@ -80,6 +86,10 @@ extension InferenceEngine {
                 progress: .download(reportProgress)
             )
         }
+        #if os(iOS)
+            try validateLoadedMemory(model: model, settings: settings)
+            Memory.clearCache()
+        #endif
         self.container = container
         self.session = makeSession(
             container: container, settings: settings, history: history,
@@ -177,7 +187,7 @@ extension InferenceEngine {
     private func makeParameters(_ settings: GenerationSettings) -> GenerateParameters {
         // Reasoning and the answer share this budget, so leave room for a
         // long thought plus a full reply.
-        GenerateParameters(
+        var parameters = GenerateParameters(
             maxTokens: settings.maxTokens,
             maxKVSize: settings.contextTokens,
             temperature: settings.temperature,
@@ -186,5 +196,48 @@ extension InferenceEngine {
             repetitionPenalty: settings.repetitionPenalty,
             repetitionContextSize: 64
         )
+        #if os(iOS)
+            // Smaller prefill chunks halve peak activation memory during the
+            // first forward on a phone.
+            parameters.prefill.stepSize = 256
+        #endif
+        return parameters
     }
+
+    #if os(iOS)
+        /// Refuses a model that cannot fit into the process memory budget, so
+        /// the app shows an error instead of being killed by Jetsam.
+        private func validateLoadMemory(
+            model: ModelVariant, settings: GenerationSettings
+        ) throws {
+            let required = GenerationMemoryBudget.requiredBytes(
+                weightsBytes: model.weightsBytes,
+                geometry: model.geometry,
+                contextTokens: settings.contextTokens
+            )
+            if let available = GenerationMemoryBudget.availableBytes {
+                if available < required {
+                    throw InferenceError.insufficientMemory
+                }
+            } else if !model.fitsInMemory(contextTokens: settings.contextTokens) {
+                throw InferenceError.insufficientMemory
+            }
+        }
+
+        /// Checks the real remaining budget after the weights are resident:
+        /// the KV cache and working memory must still fit, not only the load.
+        private func validateLoadedMemory(
+            model: ModelVariant, settings: GenerationSettings
+        ) throws {
+            let kv = model.geometry.kvCacheBytes(
+                contextTokens: settings.contextTokens)
+            let required = kv + GenerationMemoryBudget.runtimeReserveBytes
+            if let available = GenerationMemoryBudget.availableBytes,
+                available < required
+            {
+                Memory.clearCache()
+                throw InferenceError.insufficientMemory
+            }
+        }
+    #endif
 }

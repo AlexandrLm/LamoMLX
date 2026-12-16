@@ -72,6 +72,16 @@ extension InferenceEngine {
             return
         }
 
+        #if os(iOS)
+            if let available = GenerationMemoryBudget.availableBytes,
+                available < GenerationMemoryBudget.minimumSendBytes
+            {
+                continuation.finish(throwing: InferenceError.insufficientMemory)
+                return
+            }
+            Memory.clearCache()
+        #endif
+
         isGenerating = true
 
         let toolBudget = AgentToolPolicy.makeBudget()

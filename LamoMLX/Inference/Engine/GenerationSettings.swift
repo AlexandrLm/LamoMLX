@@ -1,5 +1,9 @@
 import Foundation
 
+#if os(iOS)
+    import os
+#endif
+
 /// Sampling preset recommended by one model family. Only the parameters a
 /// model card publishes live here; output and context limits are separate.
 nonisolated struct ModelSamplingPreset: Hashable, Sendable {
@@ -34,7 +38,7 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     )
 
     static let contextOptions = [
-        4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144, 524_288,
+        2048, 4096, 8192, 16_384, 32_768, 65_536, 131_072, 262_144, 524_288,
         1_048_576,
     ]
 
@@ -166,8 +170,16 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
 nonisolated enum GenerationMemoryBudget {
     #if os(iOS)
         static let residentFraction = 0.50
+        /// Prefill activations, tokenizer buffers, and MLX working tensors.
+        /// On a phone this must stay free beside weights and the KV cache, or
+        /// Jetsam kills the app on the first message.
+        static let runtimeReserveBytes = 512 * 1024 * 1024
+        /// Last-chance headroom before starting a stream.
+        static let minimumSendBytes = 256 * 1024 * 1024
     #else
         static let residentFraction = 0.60
+        static let runtimeReserveBytes = 0
+        static let minimumSendBytes = 0
     #endif
 
     static func limitBytes(
@@ -186,6 +198,18 @@ nonisolated enum GenerationMemoryBudget {
         max(0, weightsBytes) + geometry.kvCacheBytes(contextTokens: contextTokens)
     }
 
+    /// Total bytes that must fit into the process budget, including the
+    /// working-memory reserve on iOS.
+    static func requiredBytes(
+        weightsBytes: Int,
+        geometry: ModelGeometry,
+        contextTokens: Int
+    ) -> Int {
+        usedBytes(
+            weightsBytes: weightsBytes, geometry: geometry,
+            contextTokens: contextTokens) + runtimeReserveBytes
+    }
+
     static func fits(
         weightsBytes: Int,
         geometry: ModelGeometry,
@@ -193,9 +217,20 @@ nonisolated enum GenerationMemoryBudget {
         physicalMemory: Int,
         fraction: Double = residentFraction
     ) -> Bool {
-        usedBytes(
+        requiredBytes(
             weightsBytes: weightsBytes, geometry: geometry,
             contextTokens: contextTokens)
             <= limitBytes(physicalMemory: physicalMemory, fraction: fraction)
+    }
+
+    /// Remaining memory the OS allows this process to allocate, in bytes.
+    /// Available only on iOS; nil on macOS and in tests.
+    static var availableBytes: Int? {
+        #if os(iOS)
+            let available = Int(os_proc_available_memory())
+            return available > 0 ? available : nil
+        #else
+            return nil
+        #endif
     }
 }

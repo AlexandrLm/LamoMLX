@@ -139,6 +139,7 @@ struct ModelCatalogTests {
 
     @Test func contextPresetsRespectTheTrainedWindow() {
         let huge = 1 << 40
+        #expect(GenerationSettings.contextOptions.first == 2_048)
         #expect(ModelVariant.qwen35FourB4Bit.contextOptions.contains(262_144))
         #expect(!ModelVariant.miniCPM5OneB4Bit.contextOptions.contains(262_144))
         #expect(ModelVariant.miniCPM5OneB4Bit.contextOptions.last == 131_072)

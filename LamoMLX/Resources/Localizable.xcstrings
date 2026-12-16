@@ -2121,7 +2121,18 @@
         }
       }
     },
+    "Введите число или выберите пресет. Доступно всё окно контекста; промпт и ответ делят его, и ответ может закончиться раньше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a number or pick a preset. The whole context window is available; the prompt and answer share it, and the answer may still end earlier."
+          }
+        }
+      }
+    },
     "Введите число или выберите пресет. Ответ может закончиться раньше." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4728,6 +4739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not build a search query."
+          }
+        }
+      }
+    },
+    "Недостаточно свободной памяти для запуска модели. Выберите модель меньше или уменьшите окно контекста." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough free memory to run this model. Choose a smaller model or reduce the context window."
           }
         }
       }
@@ -8830,16 +8851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "Введите число или выберите пресет. Доступно всё окно контекста; промпт и ответ делят его, и ответ может закончиться раньше." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a number or pick a preset. The whole context window is available; the prompt and answer share it, and the answer may still end earlier."
           }
         }
       }
