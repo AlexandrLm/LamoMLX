@@ -50,20 +50,21 @@ nonisolated enum AgentTools {
         }
     }
 
+    /// The model gets only the network tools. Memory search stays internal and
+    /// is never advertised to the model; the `memory` parameter is ignored and
+    /// kept for source compatibility.
     static var schemas: [ToolSpec] {
-        schemas(network: true, memory: true)
+        schemas(network: true)
     }
 
-    static func schemas(network: Bool, memory: Bool) -> [ToolSpec] {
-        var schemas = memory ? [MemorySearchTool.definition.schema] : []
-        if network {
-            schemas.append(contentsOf: [
-                WebSearchTool.definition.schema,
-                LinkReaderTool.definition.schema,
-                WeatherTool.definition.schema,
-            ])
-        }
-        return schemas
+    static func schemas(network: Bool, memory: Bool = false) -> [ToolSpec] {
+        _ = memory
+        guard network else { return [] }
+        return [
+            WebSearchTool.definition.schema,
+            LinkReaderTool.definition.schema,
+            WeatherTool.definition.schema,
+        ]
     }
 
     static func execute(

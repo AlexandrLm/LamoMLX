@@ -82,7 +82,6 @@ struct ContentView: View {
                 if newPhase == .active {
                     model.handleSceneBecameActive()
                 } else if newPhase == .background {
-                    model.memory.handleAppBackground()
                     Task { await model.flushHistory() }
                 }
             }

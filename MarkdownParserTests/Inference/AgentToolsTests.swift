@@ -5,26 +5,25 @@ import Testing
 @testable import LamoMLX
 
 struct AgentToolsTests {
-    @Test func schemasExposeTheFourSupportedTools() {
+    @Test func schemasExposeOnlyNetworkTools() {
         let names: [String] = AgentTools.schemas.compactMap { spec in
             let function = spec["function"] as? [String: any Sendable]
             return function?["name"] as? String
         }
-        #expect(names.count == 4)
+        #expect(names.count == 3)
         #expect(
             Set(names) == Set([
                 AgentToolName.webSearch.rawValue,
                 AgentToolName.openLink.rawValue,
                 AgentToolName.weather.rawValue,
-                AgentToolName.searchMemory.rawValue,
             ]))
+        #expect(!names.contains(AgentToolName.searchMemory.rawValue))
     }
 
     @Test func requiredArgumentsMatchTheHandlers() {
         #expect(requiredArguments("web_search") == ["query"])
         #expect(requiredArguments("open_link") == ["url"])
         #expect(requiredArguments("get_weather").isEmpty)
-        #expect(requiredArguments("search_memory") == ["query"])
     }
 
     @Test func traceArgumentsKeepOnlyDeclaredKeys() {

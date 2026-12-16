@@ -79,10 +79,6 @@ extension ChatModel {
         // The failed or replaced answer must leave the live session too: rebuild
         // it from the transcript up to (not including) the prompt being re-sent.
         let syncHistory = Array(messages[..<userIndex])
-        if let conversationID = currentConversationID {
-            memory.removeTurnChunk(
-                conversationID: conversationID, messageIndex: index)
-        }
         messages.remove(at: index)
         expandedReasoningIDs.remove(id)
         startGeneration(
@@ -242,16 +238,6 @@ extension ChatModel {
                 lastFlush = now
             }
 
-            // Memory is a passive store: it never adds a block to the prompt.
-            // The tool reads it through this closure, so the engine never opens
-            // the database and only sees the tool result. A missing database
-            // removes the tool instead of advertising a channel that cannot
-            // return anything.
-            let memorySearch: MemorySearchProvider? =
-                self.memory.isAvailable
-                ? Self.memorySearchProvider(for: self.memory)
-                : nil
-
             // The engine owns the final order of the turn's data and question.
             let turn = PromptComposition.Turn(
                 text: prompt,
@@ -274,7 +260,7 @@ extension ChatModel {
                 for try await event in engine.stream(
                     turn: turn,
                     images: images,
-                    memorySearch: memorySearch,
+                    memorySearch: nil,
                     runtime: runtime
                 ) {
                     if Task.isCancelled {
@@ -348,15 +334,6 @@ extension ChatModel {
             }
         }
         return count
-    }
-
-    /// Builds the engine's memory lookup outside the main actor. The closure
-    /// must be `nonisolated @Sendable`, and only `await` hops back because
-    /// `MemoryController` is main-actor isolated.
-    nonisolated static func memorySearchProvider(
-        for memory: MemoryController
-    ) -> MemorySearchProvider {
-        { query, limit in await memory.search(query: query, limit: limit) }
     }
 
     /// The streaming assistant is almost always the last message, so check it
@@ -496,17 +473,6 @@ extension ChatModel {
         agentLiveProject = nil
         persistConversation()
         await flushHistory()
-
-        let failed = messages.first { $0.id == assistantID }?.errorMessage != nil
-        if !cancelled, !failed, let conversationID = currentConversationID {
-            // Every successful turn is stored, without an LLM call. Fact
-            // extraction is a separate channel and also only writes rows;
-            // neither path touches the next prompt.
-            memory.indexTurn(
-                conversationID: conversationID, messages: messages)
-            memory.enqueueExtraction(
-                conversationID: conversationID, messages: messages)
-        }
 
         isGenerating = false
         isStopping = false

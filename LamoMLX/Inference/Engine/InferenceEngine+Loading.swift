@@ -118,10 +118,7 @@ extension InferenceEngine {
     func setToolsEnabled(_ enabled: Bool) async {
         toolsEnabled = enabled
         guard !isGenerating else { return }
-        // The memory schema is bound per stream, so this temporary state only
-        // needs the network half; the next generation re-applies the full set.
-        session?.tools = PromptComposition.toolSchemas(
-            network: enabled, memory: false)
+        session?.tools = PromptComposition.toolSchemas(network: enabled)
     }
 
     func setAutoReadLinksEnabled(_ enabled: Bool) async {
@@ -149,8 +146,7 @@ extension InferenceEngine {
             processing: UserInput.Processing(
                 maxPixels: PromptComposition.imageMaxPixels),
             additionalContext: additionalContext,
-            tools: PromptComposition.toolSchemas(
-                network: toolsEnabled, memory: false)
+            tools: PromptComposition.toolSchemas(network: toolsEnabled)
         )
     }
 

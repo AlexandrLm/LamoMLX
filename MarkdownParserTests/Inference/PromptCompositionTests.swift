@@ -42,20 +42,12 @@ struct PromptCompositionTests {
         #expect(prompt == "[USER REQUEST]\nСколько времени?")
     }
 
-    @Test func memoryToolHintComesBeforeTheQuestion() throws {
-        let without = PromptComposition.Turn(text: "Какой у меня проект?")
+    @Test func memoryToolIsNeverInjectedIntoThePrompt() {
+        let prompt = PromptComposition.Turn(text: "Какой у меня проект?")
             .prompt()
-        #expect(!without.contains("search_memory"))
-
-        let with = PromptComposition.Turn(text: "Какой у меня проект?")
-            .prompt(memoryToolAvailable: true)
-        #expect(with.contains("search_memory"))
-        #expect(with.contains("Never call it for greetings"))
-        #expect(with.hasSuffix("[USER REQUEST]\nКакой у меня проект?"))
-
-        let hint = try #require(with.range(of: "[MEMORY TOOL]"))
-        let question = try #require(with.range(of: "[USER REQUEST]"))
-        #expect(hint.lowerBound < question.lowerBound)
+        #expect(!prompt.contains("search_memory"))
+        #expect(!prompt.contains("[MEMORY TOOL]"))
+        #expect(prompt == "[USER REQUEST]\nКакой у меня проект?")
     }
 
     @Test func miniAppProjectGoesBeforeTheQuestion() throws {
@@ -97,7 +89,7 @@ struct PromptCompositionTests {
 
     @Test func toolSchemasAreOnlyIncludedWhenToolsAreOn() {
         #expect(PromptComposition.toolSchemas(enabled: false).isEmpty)
-        #expect(PromptComposition.toolSchemas(enabled: true).count == 4)
+        #expect(PromptComposition.toolSchemas(enabled: true).count == 3)
         #expect(PromptComposition.toolSchemaText(enabled: false).isEmpty)
 
         let text = PromptComposition.toolSchemaText(enabled: true)
@@ -105,22 +97,12 @@ struct PromptCompositionTests {
         #expect(text.contains(AgentToolName.openLink.rawValue))
     }
 
-    @Test func memorySchemaSurvivesWhenNetworkToolsAreOff() {
-        let memoryOnly = PromptComposition.toolSchemas(
-            network: false, memory: true)
-        #expect(memoryOnly.count == 1)
-        let memoryText = PromptComposition.toolSchemaText(
-            network: false, memory: true)
-        #expect(memoryText.contains(AgentToolName.searchMemory.rawValue))
-        #expect(!memoryText.contains(AgentToolName.webSearch.rawValue))
-
-        let networkOnly = PromptComposition.toolSchemas(
-            network: true, memory: false)
-        #expect(networkOnly.count == 3)
+    @Test func memoryToolIsNeverExposed() {
+        #expect(PromptComposition.toolSchemas(network: false, memory: true).isEmpty)
+        #expect(PromptComposition.toolSchemas(network: true, memory: true).count == 3)
         #expect(
-            !PromptComposition.toolSchemaText(network: true, memory: false)
+            !PromptComposition.toolSchemaText(network: true, memory: true)
                 .contains(AgentToolName.searchMemory.rawValue))
-
         #expect(PromptComposition.toolSchemas(network: false, memory: false).isEmpty)
         #expect(PromptComposition.toolSchemaText(network: false, memory: false).isEmpty)
     }

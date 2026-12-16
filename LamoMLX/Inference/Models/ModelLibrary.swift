@@ -71,6 +71,10 @@ final class ModelLibrary {
     private var downloadTask: Task<Void, Never>?
     /// Avoids republishing the same progress value and hammering the UI.
     private var lastProgress: [String: Double] = [:]
+    #if DEBUG
+        /// Previews pin a fixed cache state; `refresh()` must not overwrite it.
+        private var isPreviewStub = false
+    #endif
 
     init() {
         models = ModelCatalog.variants
@@ -100,6 +104,9 @@ final class ModelLibrary {
     /// Re-checks the cache. Safe to call when Settings opens, after a model
     /// was downloaded by the engine, or after returning from the background.
     func refresh() {
+        #if DEBUG
+            if isPreviewStub { return }
+        #endif
         for model in models where model.id != activeDownloadID {
             states[model.id] = Self.cacheStatus(for: model)
         }
@@ -293,3 +300,17 @@ final class ModelLibrary {
             }
     }
 }
+
+#if DEBUG
+    extension ModelLibrary {
+        /// Library that reports the given checkpoints as downloaded, for previews.
+        static func preview(downloaded ids: Set<String>) -> ModelLibrary {
+            let library = ModelLibrary()
+            library.isPreviewStub = true
+            for variant in library.models {
+                library.states[variant.id] = ids.contains(variant.id) ? .downloaded : .notDownloaded
+            }
+            return library
+        }
+    }
+#endif

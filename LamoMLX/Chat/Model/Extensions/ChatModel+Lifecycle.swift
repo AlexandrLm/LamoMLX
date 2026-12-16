@@ -37,7 +37,6 @@ extension ChatModel {
     func releaseModel() async {
         guard isReady, !isGenerating, !isBusy else { return }
         await engine.unload()
-        memory.recoverFromLowMemoryIfPossible()
         offersDownloadResume = false
         phase = .idle
     }
@@ -168,7 +167,6 @@ extension ChatModel {
                 phase = .ready
                 sessionDirty = false
                 applySettingsIfNeeded()
-                memory.handleEngineReady()
             } catch is CancellationError {
                 phase = .idle
             } catch {

@@ -171,8 +171,6 @@ extension ChatModel {
         conversationSearchIndex[id] = nil
         scheduleHistoryWrite()
         await flushHistory()
-        await memory.removeConversationChunks(conversationID: id)
-        _ = await memory.removeConversationSources(conversationID: id)
     }
 
     private static func titleName(for attachment: ChatAttachment) -> String {

@@ -13,8 +13,8 @@ import MLXLMCommon
 /// 1. **Session prompt** — built once by `ChatSession` from `instructions`,
 ///    `toolSchemas` and `history`. It starts the KV cache, so it is the first
 ///    thing lost when the context window fills up.
-/// 2. **Per-turn prompt** — attachments → external page → an optional memory
-///    tool policy → the question. The question closes the turn.
+/// 2. **Per-turn prompt** — attachments → external page → the question.
+///    The question closes the turn.
 ///
 /// The whole prompt must fit `contextTokens`. With `maxKVSize` set to that
 /// value MLX keeps only the newest tokens; once the window is full the oldest
@@ -135,25 +135,27 @@ nonisolated enum PromptComposition {
         settings.effectiveSystemPrompt
     }
 
-    /// Tools exposed to the model. Network tools and the local memory tool are
-    /// independent: turning off search must not disable the archive.
-    static func toolSchemas(network: Bool, memory: Bool) -> [ToolSpec] {
-        AgentTools.schemas(network: network, memory: memory)
+    /// Tools exposed to the model. Memory search is not exposed: the archive
+    /// stays local and never adds instructions or tool schemas to the prompt.
+    static func toolSchemas(network: Bool, memory: Bool = false) -> [ToolSpec] {
+        _ = memory
+        return AgentTools.schemas(network: network)
     }
 
-    /// Backwards-compatible shape: one switch used to control every tool.
+    /// Backwards-compatible shape: one switch used to control network tools.
     static func toolSchemas(enabled: Bool) -> [ToolSpec] {
-        toolSchemas(network: enabled, memory: enabled)
+        toolSchemas(network: enabled)
     }
 
     /// Compact JSON of the tool schemas. This is what the chat template
     /// inserts into the session prompt, so its size is the tool overhead.
-    static func toolSchemaText(network: Bool, memory: Bool) -> String {
-        schemaText(toolSchemas(network: network, memory: memory))
+    static func toolSchemaText(network: Bool, memory: Bool = false) -> String {
+        _ = memory
+        return schemaText(toolSchemas(network: network))
     }
 
     static func toolSchemaText(enabled: Bool) -> String {
-        toolSchemaText(network: enabled, memory: enabled)
+        toolSchemaText(network: enabled)
     }
 
     private static func schemaText(_ schemas: [ToolSpec]) -> String {
@@ -200,19 +202,6 @@ nonisolated enum PromptComposition {
     /// answer. Kept short: it is a boundary marker, not an instruction.
     static let questionHeader = "[USER REQUEST]"
 
-    /// Injected before the question when the memory tool is bound. The archive
-    /// stays passive: this tells the model when to search, without putting any
-    /// saved content into the prompt. A small model rarely calls a tool just
-    /// from its JSON description, so the policy sits next to the request.
-    static let memoryToolHint =
-        "[MEMORY TOOL] Call search_memory only when the request itself names or "
-        + "clearly implies the user's own history — a project, person, place, "
-        + "preference, earlier decision or past event. Never call it for greetings, "
-        + "small talk, questions about you or what you can do, general knowledge or "
-        + "current events. If a direct answer does not need personal context, do not "
-        + "search. Use a short query with the concrete topic, never the whole "
-        + "message, and never ask permission."
-
     /// The current user turn, kept structured so the blocks can be ordered in
     /// one place instead of being concatenated at the call site.
     struct Turn: Sendable {
@@ -231,12 +220,11 @@ nonisolated enum PromptComposition {
             self.projectContext = projectContext
         }
 
-        /// Attachments and the automatically read page come first, then an
-        /// optional memory-tool policy, then the question. The last tokens
-        /// before decoding are the actual request, not a wall of injected text.
+        /// Attachments and the automatically read page come first, then the
+        /// question. The last tokens before decoding are the actual request,
+        /// not a wall of injected text.
         func prompt(
-            externalLink: LinkContent? = nil,
-            memoryToolAvailable: Bool = false
+            externalLink: LinkContent? = nil
         ) -> String {
             var blocks: [String] = []
 
@@ -258,10 +246,6 @@ nonisolated enum PromptComposition {
             }
 
             let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if memoryToolAvailable, !trimmedText.isEmpty {
-                blocks.append(memoryToolHint)
-            }
-
             if !trimmedText.isEmpty {
                 blocks.append(questionHeader + "\n" + text)
             }
@@ -325,7 +309,6 @@ nonisolated enum PromptComposition {
         prompt: String,
         attachments: [ChatAttachment] = [],
         toolsEnabled: Bool = true,
-        memoryToolsEnabled: Bool? = nil,
         imageCount: Int = 0,
         externalPage: String? = nil,
         projectContext: String? = nil
@@ -334,9 +317,7 @@ nonisolated enum PromptComposition {
             part(.systemInstructions, instructions(settings) ?? ""),
             part(
                 .toolSchemas,
-                toolSchemaText(
-                    network: toolsEnabled,
-                    memory: memoryToolsEnabled ?? toolsEnabled)),
+                toolSchemaText(network: toolsEnabled)),
             part(
                 .history,
                 turns.map(historyContent(for:)).joined(separator: "\n\n")),

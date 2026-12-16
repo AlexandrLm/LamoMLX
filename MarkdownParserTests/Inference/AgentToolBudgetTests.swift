@@ -31,7 +31,7 @@ struct AgentToolBudgetTests {
         }
 
         #expect(!schemaNames.isEmpty)
-        #expect(schemaNames.count == AgentToolPolicy.perToolNames.count)
+        #expect(AgentToolPolicy.perToolNames.count >= schemaNames.count)
         for name in schemaNames {
             #expect((AgentToolPolicy.perToolNames[name] ?? 0) > 0, "\(name)")
         }

@@ -35,12 +35,12 @@ extension InferenceEngine {
         memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        AsyncThrowingStream { continuation in
+        _ = memorySearch
+        return AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
                     turn: turn,
                     images: images,
-                    memorySearch: memorySearch,
                     runtime: runtime,
                     into: continuation)
             }
@@ -53,11 +53,10 @@ extension InferenceEngine {
     private func generate(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) async {
-        // A user request has priority over memory extraction. Set the flag
+        // A user request has priority over a utility completion. Set the flag
         // before waiting so a running utility completion can unwind.
         interruptUtilityCompletion()
         // Wait for a previous stream that is still unwinding instead of racing
@@ -91,14 +90,13 @@ extension InferenceEngine {
         let isCodeTurn = runtime != nil
         session.tools =
             runtime?.profile.toolSet.schemas
-            ?? PromptComposition.toolSchemas(
-                network: networkToolsEnabled, memory: memorySearch != nil)
+            ?? PromptComposition.toolSchemas(network: networkToolsEnabled)
         if let runtime {
             // File tools own their budget and must not be cached by the network
             // loop guard: local reads are cheap and a patch invalidates a read.
             session.toolDispatch = Self.runtimeToolDispatch(
                 runtime: runtime, continuation: continuation)
-        } else if networkToolsEnabled || memorySearch != nil {
+        } else if networkToolsEnabled {
             session.toolDispatch = { call in
                 let activityID = UUID()
                 let detail = AgentTools.detail(for: call)
@@ -195,8 +193,7 @@ extension InferenceEngine {
                     let result = try await AgentTools.execute(
                         call,
                         configuration: searchConfig,
-                        networkToolsEnabled: networkToolsEnabled,
-                        memorySearch: memorySearch)
+                        networkToolsEnabled: networkToolsEnabled)
                     AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
                     await loopGuard.record(signature, result: result)
                     let finishedDetail = result.detailSuffix.map {
@@ -319,9 +316,7 @@ extension InferenceEngine {
             }
         }
 
-        let effectivePrompt = turn.prompt(
-            externalLink: externalLink,
-            memoryToolAvailable: !isCodeTurn && memorySearch != nil)
+        let effectivePrompt = turn.prompt(externalLink: externalLink)
         let userImages = PromptComposition.images(from: images)
 
         do {

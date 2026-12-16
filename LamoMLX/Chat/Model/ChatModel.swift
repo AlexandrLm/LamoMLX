@@ -112,9 +112,6 @@ final class ChatModel {
     @ObservationIgnored let historyWriter: ChatHistoryWriter
     /// Serializes snapshot hand-off so `flushHistory()` sees the latest one.
     @ObservationIgnored var historyEnqueueTask: Task<Void, Never>?
-    /// Long-term memory facade. Injected in tests/previews so a chat never
-    /// touches the real database by accident.
-    let memory: MemoryController
     // Bookkeeping that no view reads: keeping it out of observation avoids
     // pointless invalidation work on every change.
     @ObservationIgnored var generationTask: Task<Void, Never>?
@@ -182,18 +179,12 @@ final class ChatModel {
     init(
         engine: (any InferenceEngineProtocol)? = nil,
         historyStore: ChatHistoryStore = ChatHistoryStore(),
-        memory: MemoryController? = nil,
         agentRuntimeEnabled: Bool = AgentRuntimeSettings.isEnabled
     ) {
         let resolvedEngine = engine ?? InferenceEngine()
         self.engine = resolvedEngine
         self.historyStore = historyStore
         self.historyWriter = ChatHistoryWriter(store: historyStore)
-        self.memory =
-            memory
-            ?? MemoryController(
-                engine: resolvedEngine,
-                historyStore: historyStore)
         self.agentRuntimeEnabled = agentRuntimeEnabled
         let storedVariant = Self.storedVariant()
         variant = storedVariant
@@ -293,7 +284,6 @@ final class ChatModel {
     /// resumed from the cache. Offer that when the app becomes active again,
     /// but only for an interrupted download, and only once per failure.
     func handleSceneBecameActive() {
-        memory.handleSceneActive()
         guard phase.isFailure, canResumeDownload, !resumeOfferDismissed else { return }
         offersDownloadResume = true
     }

@@ -62,22 +62,6 @@ struct SettingsView: View {
 
                     section(title: String(localized: "Данные и сеть")) {
                         menuLink(
-                            icon: "brain",
-                            title: String(localized: "Память"),
-                            subtitle: memorySubtitle,
-                            badge: SettingsMenuBadge(
-                                text: model.memory.isAvailable
-                                    ? String(localized: "Локально")
-                                    : String(localized: "Выкл"),
-                                isActive: model.memory.isAvailable
-                            )
-                        ) {
-                            SettingsMemoryView(model: model)
-                        }
-
-                        rowDivider
-
-                        menuLink(
                             icon: "network",
                             title: String(localized: "Инструменты"),
                             subtitle: toolsSubtitle,
@@ -111,7 +95,6 @@ struct SettingsView: View {
                     showsModels = true
                 }
                 library.refresh()
-                await model.memory.refreshStats()
             }
             .navigationDestination(isPresented: $showsModels) {
                 SettingsModelsView(model: model, library: library)
@@ -224,15 +207,6 @@ struct SettingsView: View {
         let temperature = LAMFormat.decimal(Double(draft.temperature))
         let topP = LAMFormat.decimal(Double(draft.topP))
         return "T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
-    }
-
-    private var memorySubtitle: String {
-        let memory = model.memory
-        guard memory.isAvailable else { return String(localized: "Недоступна") }
-        return String(
-            localized:
-                "Фактов: \(memory.stats.active) · фрагментов: \(memory.stats.chunks)"
-        )
     }
 
     private var toolsSubtitle: String {
