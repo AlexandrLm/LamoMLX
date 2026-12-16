@@ -72,7 +72,6 @@ LamoMLX.app/Contents/MacOS/LamoMLX --memory-smoke-test
 - **`LamoMLX/Inference/Engine`** — `InferenceEngine` (единственный владелец MLX-контейнера и `ChatSession`), протокол движка, события, настройки генерации, ходы диалога и энергопрофилирование. `PromptComposition` — единственный владелец сборки промпта: системная инструкция, схемы инструментов, история, вложения и граница внешних данных. Порядок фиксирован: стабильная сессия → история → вложения → прочитанная ссылка → вопрос последним, чтобы модель не искала запрос в середине данных. Его `breakdown` считает вклад каждого слоя в токенах и сверяет с окном контекста.
 - **`LamoMLX/Inference/Models`** — каталог вариантов, проверка HF-кэша, загрузка весов и адаптеры Hugging Face.
 - **`LamoMLX/Inference/Benchmark`** — набор заданий, скоринг и прогон бенчмарка.
-- **`LamoMLX/Inference/Vision`** — локальная реализация LFM3-VL: конфигурация, vision tower, проектор, image processor и `LFM3VLFactory` — отдельный `VLMModelFactory` с `model_type: "lfm3_vl"`. Текстовая часть переиспользует `LFM3Model`, поэтому генерация ведёт себя одинаково с текстовыми чекпойнтами.
 - **`LamoMLX/Inference/Tools`** — реестр `AgentTools` и реализации `web_search`, `open_link`, `get_weather` на публичных HTTP-эндпоинтах без API-ключей, а также локальный `search_memory` по пассивному архиву. Если город не назван, `get_weather` берёт текущую геопозицию через `DeviceLocation` (CoreLocation, кэш на 10 минут).
 - **`LamoMLX/Chat/Markdown`** — собственный блочный парсер, inline-разметка, incremental-кэш и рендер. Сборка мини-приложения из fence-блоков, песочница документа и файловая модель проекта живут в `LamoMLX/Chat/MiniApp`, их UI — в `Chat/Views/MiniApp`.
 
@@ -99,7 +98,7 @@ LamoMLX.app/Contents/MacOS/LamoMLX --memory-smoke-test
 
 ### Зависимости
 
-Пакеты зафиксированы на конкретных ревизиях, потому что поддержка LFM3 ещё не вошла в релизы: `alvarogarciapiz/mlx-swift-lm @ ac7e54a` (продукты `MLXLLM`, `MLXLMCommon`, `MLXVLM`, `MLXEmbedders`), `swift-transformers @ 93e4db6`, `swift-huggingface 1.0.0`, `mlx-swift 0.33.0`, `GRDB.swift 7.12.0`. Не обновляйте их «за компанию» — реализация LFM3 может сломаться.
+Пакеты закреплены точными версиями и ревизиями: `ml-explore/mlx-swift-lm @ dd8fa1f` (upstream `main`; продукты `MLXLLM`, `MLXLMCommon`, `MLXVLM`, `MLXEmbedders`; текстовая LFM3 уже в релизе 3.33.0, LFM3-VL пока только в `main`), `swift-transformers 1.4.0`, `swift-huggingface 1.0.2`, `mlx-swift 0.33.1`, `GRDB.swift 7.12.1`. Не обновляйте их «за компанию» — реализация LFM3 может сломаться. LFM3-VL (`lfm3_vl` и процессор `Lfm3VlProcessor`) берётся из upstream `MLXVLM` через `VLMModelFactory.shared`.
 
 ## Тесты
 

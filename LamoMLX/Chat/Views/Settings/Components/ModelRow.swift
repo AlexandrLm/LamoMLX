@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// One quantization inside a model family card. Two lines are enough: the
-/// precision and its badges, then the note with memory cost. The action stays
-/// on the trailing edge, so rows line up as a comparison table.
+/// Compact single-line quantization row inside a model family card.
 struct ModelRow: View {
     let variant: ModelVariant
     let state: ModelLibrary.ModelState
@@ -15,7 +13,7 @@ struct ModelRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .center, spacing: 8) {
                 selectionButton
                 action
@@ -23,17 +21,17 @@ struct ModelRow: View {
 
             if case .downloading(let progress) = state {
                 LAMProgressBar(value: progress)
-                    .padding(.leading, 25)
+                    .padding(.leading, 22)
                     .padding(.trailing, 2)
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .lamSurface(
-            RoundedRectangle(cornerRadius: 10, style: .continuous),
-            fill: isSelected ? LAMColor.accent.opacity(0.06) : Color.clear,
-            border: isSelected ? LAMColor.accent.opacity(0.34) : LAMColor.border
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isSelected ? LAMColor.accent.opacity(0.07) : Color.clear)
         )
+        .contentShape(Rectangle())
         .contextMenu {
             contextItems
         }
@@ -47,47 +45,38 @@ struct ModelRow: View {
                 onSelect()
             }
         } label: {
-            HStack(alignment: .center, spacing: 9) {
+            HStack(alignment: .center, spacing: 8) {
                 indicator
 
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 5) {
-                        Text(variant.shortTitle)
-                            .font(.system(.footnote, weight: .semibold))
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .lineLimit(1)
-
-                        badges
-
-                        Spacer(minLength: 0)
-                    }
-
-                    HStack(spacing: 5) {
-                        Text(variant.note)
-                            .foregroundStyle(LAMColor.textSecondary)
-
-                        Text("·")
-                            .foregroundStyle(LAMColor.textTertiary)
-
-                        Text("\(variant.approximateSize) · \(variant.bits)-bit")
-                            .foregroundStyle(LAMColor.textTertiary)
-                    }
-                    .font(.system(.caption2, design: .monospaced))
+                Text(variant.shortTitle)
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                }
 
-                Spacer(minLength: 0)
+                badges
+
+                Text(variant.approximateSize)
+                    .font(LAMFont.mono(10.5))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            LAMPressableStyle(
+                highlight: isSelectionEnabled ? LAMColor.surfaceMuted.opacity(0.5) : nil
+            )
+        )
         .disabled(!isSelectionEnabled)
+        .help("\(variant.note) · \(variant.approximateSize)")
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             String(
                 localized:
-                    "\(variant.title), \(variant.approximateSize), \(accessibilityState)"
+                    "\(variant.title), \(variant.note), \(variant.approximateSize), \(accessibilityState)"
             )
         )
         .accessibilityHint(
@@ -102,24 +91,21 @@ struct ModelRow: View {
         if isSelected {
             ZStack {
                 Circle()
-                    .fill(LAMColor.signal)
+                    .fill(LAMColor.accent)
 
                 Circle()
                     .fill(LAMColor.onSignal)
-                    .frame(width: 5, height: 5)
+                    .frame(width: 4.5, height: 4.5)
             }
-            .frame(width: 16, height: 16)
+            .frame(width: 14, height: 14)
         } else if isDownloaded {
             Circle()
-                .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-                .frame(width: 16, height: 16)
+                .strokeBorder(LAMColor.borderStrong, lineWidth: 1.25)
+                .frame(width: 14, height: 14)
         } else {
             Circle()
-                .strokeBorder(
-                    LAMColor.border,
-                    style: StrokeStyle(lineWidth: 1, dash: [2.5, 2.5])
-                )
-                .frame(width: 16, height: 16)
+                .strokeBorder(LAMColor.border, lineWidth: 1)
+                .frame(width: 14, height: 14)
         }
     }
 
@@ -128,17 +114,16 @@ struct ModelRow: View {
     @ViewBuilder
     private var badges: some View {
         if variant.isRecommended {
-            LAMBadge(
-                text: String(localized: "Рекомендуем"),
-                leading: .dot(LAMColor.accent),
-                size: .compact,
-                tracking: 0.3
-            )
+            Circle()
+                .fill(LAMColor.accent)
+                .frame(width: 5, height: 5)
+                .help(String(localized: "Рекомендуем"))
+                .accessibilityLabel(String(localized: "Рекомендуем"))
         }
 
         if variant.isHeavy {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 8, weight: .semibold))
+                .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(LAMColor.warning)
                 .help(String(localized: "Много памяти"))
                 .accessibilityLabel(String(localized: "Много памяти"))
@@ -154,16 +139,16 @@ struct ModelRow: View {
                 .font(LAMFont.micro(10))
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
-                .frame(minWidth: 38, alignment: .trailing)
+                .frame(minWidth: 34, alignment: .trailing)
         } else if isSelected {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 activeBadge
                 deleteButton
             }
         } else if isDownloaded {
             deleteButton
         } else if case .partial = state {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 downloadButton
                 deleteButton
             }
@@ -174,9 +159,19 @@ struct ModelRow: View {
 
     private var downloadButton: some View {
         Button(action: onDownload) {
-            Label(downloadLabel, systemImage: "arrow.down")
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 9.5, weight: .semibold))
+                Text(downloadLabel)
+                    .font(LAMFont.label(11.5))
+            }
+            .foregroundStyle(LAMColor.textPrimary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(LAMColor.surfaceMuted))
+            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
         }
-        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+        .buttonStyle(LAMPressableStyle(shape: .capsule, scale: 0.97))
         .disabled(!canDownload)
         .accessibilityLabel(String(localized: "Скачать \(variant.title)"))
     }
@@ -184,10 +179,11 @@ struct ModelRow: View {
     private var activeBadge: some View {
         LAMBadge(
             text: String(localized: "Активна"),
-            tint: LAMColor.onSignal,
-            fill: .solid(LAMColor.signal),
-            borderTint: .clear,
-            leading: .icon("checkmark"),
+            tint: LAMColor.textPrimary,
+            fill: .tinted(LAMColor.accent),
+            borderTint: LAMColor.accent.opacity(0.35),
+            leading: .dot(LAMColor.accent),
+            size: .compact,
             tracking: 0.4
         )
     }
@@ -202,9 +198,9 @@ struct ModelRow: View {
             Image(systemName: "trash")
                 .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(
-                    canDelete ? LAMColor.danger : LAMColor.textTertiary.opacity(0.4)
+                    canDelete ? LAMColor.textTertiary : LAMColor.textTertiary.opacity(0.35)
                 )
-                .frame(width: 28, height: 28)
+                .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
     }

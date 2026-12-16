@@ -525,10 +525,10 @@
 /* Begin XCRemoteSwiftPackageReference section */
 		AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/alvarogarciapiz/mlx-swift-lm";
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
 			requirement = {
 				kind = revision;
-				revision = ac7e54a770e01e60d18c65d381fba91ef541e638;
+				revision = dd8fa1f7219a26a2e04d18ea543ef1313d0ac41f;
 			};
 		};
 		AC0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {
@@ -536,15 +536,15 @@
 			repositoryURL = "https://github.com/huggingface/swift-huggingface";
 			requirement = {
 				kind = exactVersion;
-				version = 1.0.0;
+				version = 1.0.2;
 			};
 		};
 		AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/huggingface/swift-transformers";
 			requirement = {
-				kind = revision;
-				revision = 93e4db644f7fda4460c61211c4b10fb67c1d0bdb;
+				kind = exactVersion;
+				version = 1.4.0;
 			};
 		};
 		AE0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
@@ -552,7 +552,7 @@
 			repositoryURL = "https://github.com/ml-explore/mlx-swift";
 			requirement = {
 				kind = exactVersion;
-				version = 0.33.0;
+				version = 0.33.1;
 			};
 		};
 		AF0000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB" */ = {
@@ -560,7 +560,7 @@
 			repositoryURL = "https://github.com/groue/GRDB.swift";
 			requirement = {
 				kind = exactVersion;
-				version = 7.12.0;
+				version = 7.12.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

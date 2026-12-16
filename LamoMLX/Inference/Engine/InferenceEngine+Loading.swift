@@ -42,7 +42,7 @@ extension InferenceEngine {
                 let directory = ProcessInfo.processInfo.environment["LAMOMLX_VL_MODEL_DIR"],
                 !directory.isEmpty
             {
-                let container = try await LFM3VLFactory.shared.loadContainer(
+                let container = try await VLMModelFactory.shared.loadContainer(
                     from: URL(fileURLWithPath: directory),
                     using: HuggingFaceTokenizerLoader())
                 self.container = container
@@ -64,18 +64,18 @@ extension InferenceEngine {
 
         let container: ModelContainer
         if model.supportsImages {
-            container = try await LFM3VLFactory.shared.loadContainer(
+            container = try await VLMModelFactory.shared.loadContainer(
                 from: HubDownloader(),
                 using: HuggingFaceTokenizerLoader(),
                 configuration: configuration,
-                progressHandler: reportProgress
+                progress: .download(reportProgress)
             )
         } else {
             container = try await loadModelContainer(
                 from: HubDownloader(),
                 using: HuggingFaceTokenizerLoader(),
                 configuration: configuration,
-                progressHandler: reportProgress
+                progress: .download(reportProgress)
             )
         }
         self.container = container
@@ -152,9 +152,9 @@ extension InferenceEngine {
             generatedTokens: info.generationTokenCount,
             stopReason: {
                 switch info.stopReason {
-                case .stop: return .stop
+                case .stop, .steered: return .stop
                 case .length: return .length
-                case .cancelled: return .cancelled
+                case .cancelled, .interrupted: return .cancelled
                 }
             }()
         )

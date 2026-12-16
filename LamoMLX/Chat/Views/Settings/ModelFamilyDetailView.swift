@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One model family: choose a quantization first, then read the model card.
-/// The active checkpoint and the next action stay visible on every row.
+/// One model family: compact summary header, quantization list, and concise
+/// model card details without repeating the title or specs.
 struct ModelFamilyDetailView: View {
     let family: ModelFamily
     let model: ChatModel
@@ -12,8 +12,8 @@ struct ModelFamilyDetailView: View {
 
     var body: some View {
         SettingsScreen(title: family.title) {
-            VStack(alignment: .leading, spacing: 14) {
-                hero
+            VStack(alignment: .leading, spacing: 12) {
+                headerStrip
 
                 if model.isBusy {
                     ModelBusyBanner(model: model)
@@ -49,23 +49,48 @@ struct ModelFamilyDetailView: View {
         }
     }
 
-    // MARK: - Hero
+    // MARK: - Header
 
-    private var hero: some View {
-        SettingsHeroCard(
-            eyebrow: String(localized: "Семейство"),
-            icon: family.icon,
-            title: family.title,
-            summary: family.tagline,
-            status: heroStatus
-        ) {
-            LAMTag(text: family.parameters)
-                .fixedSize()
-            LAMTag(text: family.context)
-                .fixedSize()
-            LAMTag(text: family.capability)
-                .fixedSize()
+    private var headerStrip: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                HFAvatarBadge(author: family.author, side: 14)
+
+                Text(family.author)
+                    .font(LAMFont.micro(10))
+                    .tracking(0.8)
+                    .textCase(.uppercase)
+                    .foregroundStyle(LAMColor.textSecondary)
+
+                Text("·")
+                    .foregroundStyle(LAMColor.textTertiary)
+
+                Text("\(family.parameters) · \(family.context) · \(family.capability)")
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Spacer(minLength: 8)
+
+                if let status = headerStatus {
+                    LAMBadge(
+                        text: status.label,
+                        tint: status.isActive ? LAMColor.textPrimary : status.tint,
+                        fill: status.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
+                        borderTint: status.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
+                        leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
+                        size: .compact
+                    )
+                }
+            }
+
+            Text(family.tagline)
+                .font(LAMFont.body(13))
+                .foregroundStyle(LAMColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, 4)
     }
 
     private func downloadStatus(_ progress: Double) -> SettingsHeroStatus {
@@ -79,7 +104,7 @@ struct ModelFamilyDetailView: View {
         )
     }
 
-    private var heroStatus: SettingsHeroStatus {
+    private var headerStatus: SettingsHeroStatus? {
         if model.variant.familyID == family.id {
             switch model.phase {
             case .downloading(let progress):
@@ -95,17 +120,8 @@ struct ModelFamilyDetailView: View {
                     label: String(localized: "Ошибка"),
                     tint: LAMColor.danger
                 )
-            case .ready:
-                return SettingsHeroStatus(
-                    label: String(localized: "Активна · \(model.variant.shortTitle)"),
-                    tint: LAMColor.textPrimary,
-                    isActive: true
-                )
-            case .idle:
-                return SettingsHeroStatus(
-                    label: String(localized: "Выбрана · \(model.variant.shortTitle)"),
-                    tint: LAMColor.textSecondary
-                )
+            case .ready, .idle:
+                return nil
             }
         }
 
@@ -113,24 +129,14 @@ struct ModelFamilyDetailView: View {
             return downloadStatus(progress)
         }
 
-        if downloadedCount > 0 {
-            return SettingsHeroStatus(
-                label: String(localized: "Скачано \(downloadedCount) из \(family.variants.count)"),
-                tint: LAMColor.textSecondary
-            )
-        }
-
-        return SettingsHeroStatus(
-            label: String(localized: "Не скачана"),
-            tint: LAMColor.textTertiary
-        )
+        return nil
     }
 
     // MARK: - Variants
 
     private var variantsCard: some View {
         SettingsCard(
-            title: String(localized: "Варианты модели"),
+            title: String(localized: "Варианты"),
             icon: "square.stack.3d.up",
             subtitle: String(localized: "\(downloadedCount) из \(family.variants.count)"),
             info: SettingsHelp(
@@ -140,8 +146,13 @@ struct ModelFamilyDetailView: View {
                 )
             )
         ) {
-            VStack(spacing: 8) {
-                ForEach(family.variants) { variant in
+            VStack(spacing: 0) {
+                ForEach(Array(family.variants.enumerated()), id: \.element.id) { index, variant in
+                    if index > 0 {
+                        LAMDivider()
+                            .padding(.leading, 36)
+                    }
+
                     ModelRow(
                         variant: variant,
                         state: library.status(for: variant),
@@ -196,6 +207,7 @@ struct ModelFamilyDetailView: View {
                     }
                 }
             }
+            .padding(.horizontal, -6)
 
             if model.isGenerating {
                 Label(
@@ -215,14 +227,14 @@ struct ModelFamilyDetailView: View {
         SettingsCard(
             title: String(localized: "О модели"),
             icon: "doc.text",
-            subtitle: family.author
+            subtitle: nil
         ) {
             Text(family.summary)
-                .font(LAMFont.body(13))
+                .font(LAMFont.body(12.5))
                 .foregroundStyle(LAMColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 CardSectionLabel(title: String(localized: "Сильные стороны"))
                 highlights
             }
@@ -231,10 +243,8 @@ struct ModelFamilyDetailView: View {
                 caveatCallout(caveat)
             }
 
-            LAMDivider()
-
-            VStack(alignment: .leading, spacing: 8) {
-                CardSectionLabel(title: String(localized: "Характеристики"))
+            if !filteredFacts.isEmpty {
+                LAMDivider()
                 facts
             }
 
@@ -246,7 +256,7 @@ struct ModelFamilyDetailView: View {
     }
 
     private var highlights: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             ForEach(family.highlights, id: \.self) { highlight in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Circle()
@@ -255,7 +265,7 @@ struct ModelFamilyDetailView: View {
                         .accessibilityHidden(true)
 
                     Text(highlight)
-                        .font(LAMFont.body(12.5))
+                        .font(LAMFont.body(12))
                         .foregroundStyle(LAMColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -295,17 +305,20 @@ struct ModelFamilyDetailView: View {
 
     // MARK: - Facts
 
-    /// Two compact columns on a wide sheet, one on a phone. Labels are quiet;
-    /// values stay readable without a nested surface inside the card.
+    private var filteredFacts: [ModelFact] {
+        family.facts.filter { $0.value != family.parameters }
+    }
+
+    /// Two compact columns on a wide sheet, one on a phone.
     private var facts: some View {
         LazyVGrid(
             columns: [
-                GridItem(.adaptive(minimum: 230), spacing: 16, alignment: .leading)
+                GridItem(.adaptive(minimum: 220), spacing: 14, alignment: .leading)
             ],
             alignment: .leading,
-            spacing: 10
+            spacing: 8
         ) {
-            ForEach(family.facts) { fact in
+            ForEach(filteredFacts) { fact in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(fact.label)
                         .font(LAMFont.mono(9))

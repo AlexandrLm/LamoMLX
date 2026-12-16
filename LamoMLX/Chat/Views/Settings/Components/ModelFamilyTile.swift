@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Compact model tile in the library grid. Identity, installed variants and
-/// download state are visible before opening the family screen.
+/// Compact model tile in the library grid. Every piece of information appears
+/// once: identity and active badge at the top, tagline in the middle, and
+/// specs paired with variant dots at the bottom.
 struct ModelFamilyTile: View {
     let family: ModelFamily
     let library: ModelLibrary
@@ -9,22 +10,18 @@ struct ModelFamilyTile: View {
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 header
 
                 Text(family.tagline)
-                    .font(LAMFont.body(13))
+                    .font(LAMFont.body(12.5))
                     .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
 
-                tags
-
-                LAMDivider()
-
-                footer
+                bottomRow
             }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background(isActive ? LAMColor.accent.opacity(0.05) : Color.clear)
         }
@@ -45,20 +42,24 @@ struct ModelFamilyTile: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
-            LAMIconTile(systemName: family.icon, side: 38)
+            LAMIconTile(systemName: family.icon, side: 34)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(family.title)
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
-                Text(family.author)
-                    .font(LAMFont.micro(9))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    HFAvatarBadge(author: family.author, side: 12)
+
+                    Text(family.author)
+                        .font(LAMFont.micro(9))
+                        .tracking(0.8)
+                        .textCase(.uppercase)
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .lineLimit(1)
+                }
             }
 
             Spacer(minLength: 8)
@@ -68,7 +69,7 @@ struct ModelFamilyTile: View {
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 24, height: 24)
+                .frame(width: 22, height: 22)
                 .background(LAMColor.surfaceMuted, in: Circle())
         }
     }
@@ -94,43 +95,33 @@ struct ModelFamilyTile: View {
         }
     }
 
-    private var tags: some View {
-        HStack(spacing: 5) {
-            LAMTag(text: family.parameters)
-            LAMTag(text: family.context)
-            LAMTag(text: family.capability)
-        }
-    }
-
     @ViewBuilder
-    private var footer: some View {
+    private var bottomRow: some View {
         if let progress = downloadProgress {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(String(localized: "Скачивается"))
-                        .font(LAMFont.micro(9.5))
-                        .foregroundStyle(LAMColor.textSecondary)
-
-                    Spacer(minLength: 8)
-
-                    Text(
-                        progress,
-                        format: .percent.precision(.fractionLength(0)))
-                        .font(LAMFont.data(10))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .monospacedDigit()
-                }
-
+            HStack(spacing: 8) {
                 LAMProgressBar(value: progress)
+
+                Text(
+                    progress,
+                    format: .percent.precision(.fractionLength(0))
+                )
+                .font(LAMFont.data(10))
+                .foregroundStyle(LAMColor.textSecondary)
+                .monospacedDigit()
             }
+            .padding(.top, 2)
         } else {
-            HStack(spacing: 10) {
-                LAMStatusCaption(text: statusText, isActive: isActive)
+            HStack(spacing: 8) {
+                Text("\(family.parameters) · \(family.context) · \(family.capability)")
+                    .font(LAMFont.mono(10))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
 
                 Spacer(minLength: 8)
 
                 variantDots
             }
+            .padding(.top, 2)
         }
     }
 
@@ -179,19 +170,6 @@ struct ModelFamilyTile: View {
 
     private var downloadedCount: Int {
         family.variants.count { library.isDownloaded($0) }
-    }
-
-    private var statusText: String {
-        if let activeVariant {
-            return String(localized: "активна · \(activeVariant.shortTitle)")
-        }
-        if downloadedCount == 0 {
-            return String(localized: "не скачана")
-        }
-        if downloadedCount == family.variants.count {
-            return String(localized: "все варианты")
-        }
-        return String(localized: "скачано \(downloadedCount) из \(family.variants.count)")
     }
 
     private var downloadProgress: Double? {
