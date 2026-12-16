@@ -145,9 +145,15 @@ struct GenerationSamplingCard: View {
                 HStack(spacing: 5) {
                     Image(systemName: character.icon)
                         .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(
+                            isSelected ? LAMColor.accent : LAMColor.textSecondary
+                        )
 
                     Text(character.title)
                         .font(.system(.caption, weight: .medium))
+                        .foregroundStyle(
+                            isSelected ? LAMColor.textPrimary : LAMColor.textSecondary
+                        )
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
 
@@ -159,9 +165,6 @@ struct GenerationSamplingCard: View {
                             .frame(width: 4, height: 4)
                     }
                 }
-                .foregroundStyle(
-                    isSelected ? LAMColor.textPrimary : LAMColor.textSecondary
-                )
 
                 Text(character.detail)
                     .font(LAMFont.mono(8.5))
@@ -180,7 +183,7 @@ struct GenerationSamplingCard: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LAMPressableStyle(scale: 0.98))
         .accessibilityLabel("\(character.title), \(character.detail)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

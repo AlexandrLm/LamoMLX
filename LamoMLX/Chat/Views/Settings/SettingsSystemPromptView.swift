@@ -29,6 +29,7 @@ struct SettingsSystemPromptView: View {
     private var hero: some View {
         SettingsHeroCard(
             eyebrow: String(localized: "Инструкция"),
+            icon: "text.cursor",
             title: String(localized: "Правила для каждого ответа"),
             summary:
                 String(localized: "Модель получает этот текст в начале диалога. Пустое поле отключает системную инструкцию."),
@@ -103,41 +104,56 @@ struct SettingsSystemPromptView: View {
                 .padding(.leading, 5)
                 .opacity(isEditorFocused ? 1 : 0)
         }
-        .animation(.easeOut(duration: 0.18), value: isEditorFocused)
+        .lamAnimation(.easeOut(duration: 0.18), value: isEditorFocused)
     }
 
     private var editorFooter: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
-                    .frame(width: 4, height: 4)
-
-                Text(isActive ? String(localized: "Инструкция включена") : String(localized: "Инструкция выключена"))
-                    .font(LAMFont.micro(9.5))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(1)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                statusCaption
+                Spacer(minLength: 8)
+                actionButtons
             }
-
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-
-                Button(String(localized: "Очистить")) {
-                    draft.systemPrompt = ""
+            VStack(alignment: .leading, spacing: 10) {
+                statusCaption
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    actionButtons
                 }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-                .disabled(prompt.isEmpty)
-                .help(String(localized: "Убрать системную инструкцию"))
-
-                Button(String(localized: "Стандартный")) {
-                    draft.systemPrompt = ModelCatalog.systemPrompt
-                }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-                .disabled(isDefault)
-                .help(String(localized: "Вернуть стандартный системный промпт"))
             }
+        }
+    }
+
+    private var statusCaption: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
+                .frame(width: 4, height: 4)
+
+            Text(isActive ? String(localized: "Инструкция включена") : String(localized: "Инструкция выключена"))
+                .font(LAMFont.micro(9.5))
+                .tracking(0.8)
+                .textCase(.uppercase)
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(1)
+        }
+    }
+
+    private var actionButtons: some View {
+        HStack(spacing: 8) {
+            Button(String(localized: "Очистить")) {
+                draft.systemPrompt = ""
+            }
+            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .disabled(prompt.isEmpty)
+            .help(String(localized: "Убрать системную инструкцию"))
+
+            Button(String(localized: "Стандартный")) {
+                draft.systemPrompt = ModelCatalog.systemPrompt
+            }
+            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .disabled(isDefault)
+            .help(String(localized: "Вернуть стандартный системный промпт"))
         }
     }
 

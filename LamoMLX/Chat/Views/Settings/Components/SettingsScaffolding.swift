@@ -100,14 +100,28 @@ struct SettingsRowHeader<Trailing: View>: View {
 }
 import SwiftUI
 
-/// One entry in the settings index: icon, title, short state line and a
-/// chevron. The row itself carries no background so cards stay in charge.
+/// One entry in the settings index or inside a card. `tile` is the full-bleed
+/// index row with an icon plate; `inline` is a lighter row that aligns with
+/// the card header and sits next to dividers or pickers.
 struct SettingsMenuRow: View {
+    enum Style {
+        case tile
+        case inline
+    }
+
     let icon: String
     let title: String
     let subtitle: String
+    var style: Style = .tile
 
     var body: some View {
+        switch style {
+        case .tile: tileBody
+        case .inline: inlineBody
+        }
+    }
+
+    private var tileBody: some View {
         HStack(spacing: 10) {
             LAMIconTile(systemName: icon, side: 34)
 
@@ -134,6 +148,81 @@ struct SettingsMenuRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .contentShape(Rectangle())
+    }
+
+    private var inlineBody: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(LAMColor.textSecondary)
+                .frame(width: 18)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(.footnote, weight: .medium))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                Text(subtitle)
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(LAMColor.textTertiary)
+                .frame(width: 24, height: 24)
+                .background(LAMColor.surfaceMuted, in: Circle())
+        }
+        .padding(.vertical, 9)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Title on the left and a menu picker on the right, aligned with the inline
+/// menu row so a card reads as one list.
+struct SettingsPickerRow<Value: Hashable, Options: View>: View {
+    let title: String
+    let icon: String
+    @Binding var selection: Value
+    private let options: Options
+
+    init(
+        title: String,
+        icon: String,
+        selection: Binding<Value>,
+        @ViewBuilder options: () -> Options
+    ) {
+        self.title = title
+        self.icon = icon
+        _selection = selection
+        self.options = options()
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(LAMColor.textSecondary)
+                .frame(width: 18)
+
+            Text(title)
+                .font(.system(.footnote, weight: .medium))
+                .foregroundStyle(LAMColor.textPrimary)
+
+            Spacer(minLength: 8)
+
+            Picker(title, selection: $selection) {
+                options
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .font(LAMFont.body(13))
+        }
+        .padding(.vertical, 6)
     }
 }
 import SwiftUI

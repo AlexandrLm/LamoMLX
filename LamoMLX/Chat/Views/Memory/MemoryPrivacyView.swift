@@ -14,10 +14,34 @@ struct MemoryPrivacyView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Приватность памяти")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
+                heroCard
                 explanationCard
                 clearCard
             }
+        }
+    }
+
+    private var heroCard: some View {
+        SettingsHeroCard(
+            eyebrow: String(localized: "Память"),
+            icon: "lock.shield",
+            title: String(localized: "Приватность"),
+            summary: String(
+                localized: "Что лежит в памяти, что отбрасывает фильтр и что удалит очистка."
+            ),
+            status: SettingsHeroStatus(
+                label: memory.isAvailable
+                    ? String(localized: "хранится локально")
+                    : String(localized: "недоступна"),
+                tint: memory.isAvailable ? LAMColor.accent : LAMColor.textTertiary,
+                isActive: memory.isAvailable
+            )
+        ) {
+            LAMTag(text: String(localized: "\(memory.stats.total) фактов"))
+                .fixedSize()
+            LAMTag(text: MetricsFormatter.bytes(Int(memory.stats.databaseBytes)))
+                .fixedSize()
         }
     }
 
@@ -68,11 +92,8 @@ struct MemoryPrivacyView: View {
                 showsClear = true
             } label: {
                 Label(String(localized: "Очистить всю память"), systemImage: "trash")
-                    .font(LAMFont.label(13))
-                    .foregroundStyle(LAMColor.danger)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LAMDangerButtonStyle())
             .disabled(!hasData)
 
             if memory.stats.pendingJobs > 0 {

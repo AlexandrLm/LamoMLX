@@ -44,7 +44,9 @@ struct SettingsModelsView: View {
                                 activeVariantID: model.variant.id
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(
+                            LAMPressableStyle(scale: 0.985, pressedOpacity: 0.96)
+                        )
                         .accessibilityHint(
                             String(localized: "Открыть описание модели, варианты и файлы для скачивания")
                         )

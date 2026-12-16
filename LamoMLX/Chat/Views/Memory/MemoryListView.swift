@@ -29,11 +29,12 @@ struct MemoryListView: View {
     @State private var isLoading = false
     @State private var hasMore = false
     @State private var reloadToken = UUID()
+    @FocusState private var isSearchFocused: Bool
     private let pageSize = 100
 
     var body: some View {
         SettingsScreen(title: String(localized: "Воспоминания")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 searchCard
                 listCard
             }
@@ -50,6 +51,8 @@ struct MemoryListView: View {
         }
     }
 
+    // MARK: - Search
+
     private var searchCard: some View {
         SettingsCard(
             title: String(localized: "Поиск"),
@@ -58,9 +61,22 @@ struct MemoryListView: View {
                 ? nil
                 : String(localized: "Показано: \(items.count)")
         ) {
-            TextField(String(localized: "Фраза из воспоминания"), text: $query)
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
+            searchField
+
+            HStack(spacing: 6) {
+                kindChip(String(localized: "Все типы"), value: nil)
+                kindChip(String(localized: "Факты"), value: .semantic)
+                kindChip(String(localized: "События"), value: .episodic)
+                Spacer(minLength: 0)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Filter.allCases) { value in
+                        filterChip(value)
+                    }
+                }
+            }
 
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "info.circle")
@@ -77,22 +93,71 @@ struct MemoryListView: View {
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             }
-
-            Picker(String(localized: "Тип"), selection: $kind) {
-                Text(String(localized: "Все типы")).tag(MemoryKind?.none)
-                Text(String(localized: "Факты")).tag(MemoryKind?.some(.semantic))
-                Text(String(localized: "События")).tag(MemoryKind?.some(.episodic))
-            }
-            .pickerStyle(.segmented)
-
-            Picker(String(localized: "Фильтр"), selection: $filter) {
-                ForEach(Filter.allCases) { value in
-                    Text(value.title).tag(value)
-                }
-            }
-            .pickerStyle(.menu)
         }
     }
+
+    private var searchField: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(LAMColor.textTertiary)
+
+            TextField(String(localized: "Фраза из воспоминания"), text: $query)
+                .textFieldStyle(.plain)
+                .font(LAMFont.body(14))
+                .foregroundStyle(LAMColor.textPrimary)
+                .autocorrectionDisabled()
+                .focused($isSearchFocused)
+
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Очистить поиск"))
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .lamSurface(
+            RoundedRectangle(cornerRadius: 10, style: .continuous),
+            fill: LAMColor.surfaceMuted,
+            border: isSearchFocused ? LAMColor.borderStrong : LAMColor.border,
+            borderWidth: isSearchFocused ? 1 : 0.75
+        )
+    }
+
+    private func kindChip(_ title: String, value: MemoryKind?) -> some View {
+        let isSelected = kind == value
+
+        return Button {
+            kind = value
+        } label: {
+            LAMChoiceChip(title: title, isSelected: isSelected)
+        }
+        .buttonStyle(LAMPressableStyle(scale: 0.97))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func filterChip(_ value: Filter) -> some View {
+        let isSelected = filter == value
+
+        return Button {
+            filter = value
+        } label: {
+            LAMChoiceChip(title: value.title, isSelected: isSelected)
+        }
+        .buttonStyle(LAMPressableStyle(scale: 0.97))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: - List
 
     @ViewBuilder
     private var listCard: some View {
@@ -119,7 +184,9 @@ struct MemoryListView: View {
                         } label: {
                             MemoryItemRow(item: item)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(
+                            LAMPressableStyle(highlight: LAMColor.surfaceMuted.opacity(0.6))
+                        )
                         .contextMenu {
                             Button {
                                 Task {
@@ -160,27 +227,34 @@ struct MemoryListView: View {
                         Button {
                             Task { await reload(reset: false) }
                         } label: {
-                            HStack(spacing: 8) {
-                                Text(String(localized: "Показать ещё"))
-                                Spacer()
+                            HStack(spacing: 7) {
                                 if isLoading {
-                                    ProgressView()
-                                        .controlSize(.small)
+                                    LAMActivityDots(active: true)
+                                } else {
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 9, weight: .semibold))
                                 }
+
+                                Text(String(localized: "Показать ещё"))
                             }
                             .font(LAMFont.label(13))
                             .foregroundStyle(LAMColor.textSecondary)
+                            .frame(maxWidth: .infinity)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 13)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(
+                            LAMPressableStyle(highlight: LAMColor.surfaceMuted.opacity(0.6))
+                        )
                         .disabled(isLoading)
                     }
                 }
             }
         }
     }
+
+    // MARK: - Copy
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)

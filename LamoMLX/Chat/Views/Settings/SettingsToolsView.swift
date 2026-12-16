@@ -17,6 +17,7 @@ struct SettingsToolsView: View {
     var body: some View {
         SettingsScreen(title: String(localized: "Сеть")) {
             VStack(spacing: 10) {
+                hero
                 toolsCard
                 searchCard
             }
@@ -41,6 +42,36 @@ struct SettingsToolsView: View {
         configuration.searXNGBaseURL = value
         model.updateSearchConfiguration(configuration)
     }
+
+    // MARK: - Hero
+
+    private var hero: some View {
+        SettingsHeroCard(
+            eyebrow: String(localized: "Сеть"),
+            icon: "network",
+            title: String(localized: "Сетевые инструменты"),
+            summary: String(
+                localized: "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн."
+            ),
+            status: SettingsHeroStatus(
+                label: model.networkToolsEnabled
+                    ? String(localized: "Включены")
+                    : String(localized: "Выключены"),
+                tint: model.networkToolsEnabled
+                    ? LAMColor.textPrimary : LAMColor.textTertiary,
+                isActive: model.networkToolsEnabled
+            )
+        ) {
+            LAMTag(text: model.searchConfiguration.provider.title)
+                .fixedSize()
+            if model.networkToolsEnabled, model.autoReadLinksEnabled {
+                LAMTag(text: String(localized: "ссылки"))
+                    .fixedSize()
+            }
+        }
+    }
+
+    // MARK: - Tools
 
     private var toolsCard: some View {
         SettingsCard(
@@ -164,19 +195,21 @@ struct SettingsToolsView: View {
     }
 
     private var privacyNote: some View {
-        HStack(alignment: .top, spacing: 7) {
-            Image(systemName: "lock")
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(LAMColor.textTertiary)
-                .padding(.top, 2)
+        LAMBannerShell {
+            HStack(alignment: .top, spacing: 7) {
+                Image(systemName: "lock")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .padding(.top, 2)
 
-            Text(
-                String(localized: "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. ")
-                    + String(localized: "Модель, история и изображения остаются на устройстве.")
-            )
-            .font(LAMFont.mono(9.5))
-            .foregroundStyle(LAMColor.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    String(localized: "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. ")
+                        + String(localized: "Модель, история и изображения остаются на устройстве.")
+                )
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

@@ -25,7 +25,14 @@ struct SettingsView: View {
             SettingsScreen(title: String(localized: "Настройки")) {
                 VStack(spacing: 12) {
                     modelHero
-                    actionsCard
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        CardSectionHeader(title: String(localized: "Разделы"))
+                            .padding(.horizontal, 4)
+
+                        actionsCard
+                    }
+
                     footer
                 }
             }
@@ -71,7 +78,7 @@ struct SettingsView: View {
         } label: {
             SettingsModelHero(model: model, library: library)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LAMPressableStyle(scale: 0.992, pressedOpacity: 0.96))
         .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
     }
 
@@ -146,7 +153,9 @@ struct SettingsView: View {
         NavigationLink(destination: destination()) {
             SettingsMenuRow(icon: icon, title: title, subtitle: subtitle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            LAMPressableStyle(highlight: LAMColor.surfaceMuted.opacity(0.7))
+        )
     }
 
     private var rowDivider: some View {

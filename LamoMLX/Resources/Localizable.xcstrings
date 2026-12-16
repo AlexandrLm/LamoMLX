@@ -1777,6 +1777,7 @@
       }
     },
     "Вид" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4530,6 +4531,16 @@
         }
       }
     },
+    "Очистить поиск" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear search"
+          }
+        }
+      }
+    },
     "Очистка" : {
       "localizations" : {
         "en" : {
@@ -5591,6 +5602,16 @@
         }
       }
     },
+    "Разделы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sections"
+          }
+        }
+      }
+    },
     "Размер базы: %@" : {
       "localizations" : {
         "en" : {
@@ -6554,6 +6575,16 @@
         }
       }
     },
+    "ссылки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "links"
+          }
+        }
+      }
+    },
     "Стандартный" : {
       "localizations" : {
         "en" : {
@@ -6756,6 +6787,7 @@
       }
     },
     "Тип" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7208,6 +7240,7 @@
       }
     },
     "Фильтр" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7413,6 +7446,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading file"
+          }
+        }
+      }
+    },
+    "Что лежит в памяти, что отбрасывает фильтр и что удалит очистка." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What memory stores, what the filter drops, and what clearing removes."
           }
         }
       }

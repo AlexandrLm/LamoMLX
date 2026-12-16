@@ -45,6 +45,7 @@ struct SettingsHeroStatus {
 /// what the controls below change and carries the current state as chips.
 struct SettingsHeroCard<Chips: View>: View {
     let eyebrow: String
+    let icon: String?
     let title: String
     let summary: String
     let status: SettingsHeroStatus?
@@ -52,12 +53,14 @@ struct SettingsHeroCard<Chips: View>: View {
 
     init(
         eyebrow: String,
+        icon: String? = nil,
         title: String,
         summary: String,
         status: SettingsHeroStatus? = nil,
         @ViewBuilder chips: () -> Chips
     ) {
         self.eyebrow = eyebrow
+        self.icon = icon
         self.title = title
         self.summary = summary
         self.status = status
@@ -68,18 +71,7 @@ struct SettingsHeroCard<Chips: View>: View {
         CardSurface(cornerRadius: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 eyebrowRow
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title)
-                        .font(.system(.title2, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(summary)
-                        .font(.system(.footnote))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                titleBlock
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) { chips }
@@ -88,6 +80,34 @@ struct SettingsHeroCard<Chips: View>: View {
             }
             .padding(16)
         }
+    }
+
+    @ViewBuilder
+    private var titleBlock: some View {
+        if let icon {
+            HStack(alignment: .top, spacing: 12) {
+                LAMIconTile(systemName: icon, side: 40)
+                titleText
+            }
+        } else {
+            titleText
+        }
+    }
+
+    private var titleText: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(.title2, weight: .semibold))
+                .foregroundStyle(LAMColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(summary)
+                .font(.system(.footnote))
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineSpacing(1)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var eyebrowRow: some View {

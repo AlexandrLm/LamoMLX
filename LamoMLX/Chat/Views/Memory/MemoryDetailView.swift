@@ -5,11 +5,17 @@ struct MemoryDetailView: View {
     let model: ChatModel
     @Environment(\.dismiss) private var dismiss
 
+    private enum Field: Hashable {
+        case text
+        case tags
+    }
+
     @State private var draft: MemoryItem
     @State private var tagsText: String
     @State private var sources: [MemorySource] = []
     @State private var showsDelete = false
     @State private var isSaving = false
+    @FocusState private var focusedField: Field?
 
     init(model: ChatModel, item: MemoryItem) {
         self.model = model
@@ -19,12 +25,15 @@ struct MemoryDetailView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Воспоминание")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 editorCard
                 metadataCard
                 sourcesCard
                 actionsCard
             }
+        }
+        .keyboardDoneToolbar {
+            focusedField = nil
         }
         .task {
             sources = await model.memory.sources(for: draft.id)
@@ -46,6 +55,8 @@ struct MemoryDetailView: View {
         }
     }
 
+    // MARK: - Editor
+
     private var editorCard: some View {
         SettingsCard(
             title: String(localized: "Текст"),
@@ -54,22 +65,62 @@ struct MemoryDetailView: View {
         ) {
             TextEditor(text: $draft.text)
                 .font(LAMFont.body(14))
-                .frame(minHeight: 130)
+                .foregroundStyle(LAMColor.textPrimary)
+                .lineSpacing(3)
                 .scrollContentBackground(.hidden)
+                .focused($focusedField, equals: .text)
+                .frame(minHeight: 130)
                 .padding(10)
-                .lamPanel()
+                .lamSurface(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous),
+                    fill: LAMColor.surfaceMuted,
+                    border: focusedField == .text
+                        ? LAMColor.borderStrong : LAMColor.border,
+                    borderWidth: focusedField == .text ? 1 : 0.75
+                )
 
-            Picker(String(localized: "Вид"), selection: $draft.kind) {
-                Text(String(localized: "Факт")).tag(MemoryKind.semantic)
-                Text(String(localized: "Событие")).tag(MemoryKind.episodic)
+            HStack(spacing: 6) {
+                kindChip(String(localized: "Факт"), value: .semantic)
+                kindChip(String(localized: "Событие"), value: .episodic)
+                Spacer(minLength: 0)
             }
-            .pickerStyle(.segmented)
 
-            TextField(String(localized: "Теги через запятую"), text: $tagsText)
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
+            HStack(spacing: 7) {
+                Image(systemName: "number")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(LAMColor.textTertiary)
+
+                TextField(String(localized: "Теги через запятую"), text: $tagsText)
+                    .textFieldStyle(.plain)
+                    .font(LAMFont.body(13))
+                    .autocorrectionDisabled()
+                    .focused($focusedField, equals: .tags)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+            .lamSurface(
+                RoundedRectangle(cornerRadius: 10, style: .continuous),
+                fill: LAMColor.surfaceMuted,
+                border: focusedField == .tags
+                    ? LAMColor.borderStrong : LAMColor.border,
+                borderWidth: focusedField == .tags ? 1 : 0.75
+            )
         }
     }
+
+    private func kindChip(_ title: String, value: MemoryKind) -> some View {
+        let isSelected = draft.kind == value
+
+        return Button {
+            draft.kind = value
+        } label: {
+            LAMChoiceChip(title: title, isSelected: isSelected)
+        }
+        .buttonStyle(LAMPressableStyle(scale: 0.97))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: - Metadata
 
     private var metadataCard: some View {
         SettingsCard(title: String(localized: "Оценка"), icon: "slider.horizontal.3", subtitle: nil) {
@@ -82,9 +133,12 @@ struct MemoryDetailView: View {
                 value: $draft.confidence,
                 tint: LAMColor.textSecondary)
 
-            Toggle(String(localized: "Закрепить"), isOn: $draft.userPinned)
-                .font(LAMFont.body(14))
-                .tint(LAMColor.accent)
+            LAMDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Закрепить"),
+                isOn: $draft.userPinned
+            )
 
             if draft.needsReview {
                 VStack(alignment: .leading, spacing: 8) {
@@ -114,11 +168,13 @@ struct MemoryDetailView: View {
                                     LAMColor.accent.opacity(0.28), lineWidth: 0.75)
                             )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(LAMPressableStyle(scale: 0.98))
                 }
             }
         }
     }
+
+    // MARK: - Sources
 
     private var sourcesCard: some View {
         SettingsCard(
@@ -147,38 +203,31 @@ struct MemoryDetailView: View {
         }
     }
 
+    // MARK: - Actions
+
     private var actionsCard: some View {
         SettingsCard(title: String(localized: "Действия"), icon: "ellipsis.circle", subtitle: nil) {
             Button {
                 Task { await save() }
             } label: {
-                HStack {
+                HStack(spacing: 6) {
                     Text(isSaving ? String(localized: "Сохраняю…") : String(localized: "Сохранить изменения"))
-                    Spacer()
                     Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .semibold))
                 }
-                .font(LAMFont.label(14))
-                .foregroundStyle(LAMColor.onSignal)
-                .padding(.horizontal, 14)
-                .frame(height: 42)
-                .background(LAMColor.signal, in: RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LAMPrimaryButtonStyle())
             .disabled(!canSave)
-            .opacity(canSave ? 1 : 0.45)
-            .animation(.easeOut(duration: 0.12), value: canSave)
+            .lamAnimation(.easeOut(duration: 0.12), value: canSave)
 
             Button(role: .destructive) {
                 showsDelete = true
             } label: {
                 Label(String(localized: "Удалить воспоминание"), systemImage: "trash")
-                    .font(LAMFont.label(13))
-                    .foregroundStyle(LAMColor.danger)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LAMDangerButtonStyle())
             .disabled(isSaving)
-            .opacity(isSaving ? 0.45 : 1)
         }
     }
 

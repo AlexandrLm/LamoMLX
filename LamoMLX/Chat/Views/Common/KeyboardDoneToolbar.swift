@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Ends text editing from the keyboard accessory bar on iOS. No-op on macOS.
 private struct KeyboardDoneToolbar: ViewModifier {
-    let isFocused: FocusState<Bool>.Binding
+    let dismiss: () -> Void
 
     func body(content: Content) -> some View {
         #if os(iOS)
@@ -11,7 +11,7 @@ private struct KeyboardDoneToolbar: ViewModifier {
                     Spacer()
 
                     Button(String(localized: "Готово")) {
-                        isFocused.wrappedValue = false
+                        dismiss()
                     }
                     .font(.system(.footnote, weight: .medium))
                 }
@@ -25,6 +25,12 @@ private struct KeyboardDoneToolbar: ViewModifier {
 extension View {
     /// Adds the shared "Готово" keyboard toolbar button for `isFocused`.
     func keyboardDoneToolbar(isFocused: FocusState<Bool>.Binding) -> some View {
-        modifier(KeyboardDoneToolbar(isFocused: isFocused))
+        keyboardDoneToolbar { isFocused.wrappedValue = false }
+    }
+
+    /// Adds the shared "Готово" keyboard toolbar button for screens that
+    /// track focus with their own field state.
+    func keyboardDoneToolbar(dismiss: @escaping () -> Void) -> some View {
+        modifier(KeyboardDoneToolbar(dismiss: dismiss))
     }
 }

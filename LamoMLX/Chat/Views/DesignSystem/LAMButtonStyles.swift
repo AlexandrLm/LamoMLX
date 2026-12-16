@@ -70,6 +70,39 @@ struct LAMPressableStyle: ButtonStyle {
     }
 }
 
+/// Full-width destructive action on a quiet danger panel. Used for
+/// irreversible memory actions so they read as buttons, not links.
+struct LAMDangerButtonStyle: ButtonStyle {
+    var compact = false
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(LAMFont.label(compact ? 12 : 13))
+            .foregroundStyle(LAMColor.danger)
+            .padding(.horizontal, compact ? 12 : 14)
+            .padding(.vertical, compact ? 7 : 10)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+                    .fill(
+                        LAMColor.danger.opacity(
+                            configuration.isPressed ? 0.16 : 0.08
+                        )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+                    .strokeBorder(LAMColor.danger.opacity(0.25), lineWidth: 0.75)
+            )
+            .opacity(isEnabled ? 1 : 0.45)
+            .contentShape(
+                RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
+            )
+    }
+}
+
 struct LAMSecondaryButtonStyle: ButtonStyle {
     var compact = false
 

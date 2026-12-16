@@ -52,6 +52,7 @@ struct CardSurface<Content: View>: View {
 
     var body: some View {
         content
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .background {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(LAMColor.surface)

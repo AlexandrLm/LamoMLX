@@ -20,7 +20,7 @@ struct BenchmarkView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Бенчмарк")) {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 hero
 
                 BenchmarkModelsSection(
@@ -117,6 +117,7 @@ struct BenchmarkView: View {
     private var hero: some View {
         SettingsHeroCard(
             eyebrow: String(localized: "Проверка"),
+            icon: "chart.bar.xaxis",
             title: String(localized: "Сравнение моделей"),
             summary:
                 String(localized: "Одинаковые задания и жадное декодирование. Скорость, память и качество измеряются на устройстве, без сети."),

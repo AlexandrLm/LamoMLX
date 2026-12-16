@@ -54,6 +54,7 @@ struct ModelFamilyDetailView: View {
     private var hero: some View {
         SettingsHeroCard(
             eyebrow: String(localized: "Семейство"),
+            icon: family.icon,
             title: family.title,
             summary: family.tagline,
             status: heroStatus
@@ -282,19 +283,12 @@ struct ModelFamilyDetailView: View {
         Link(destination: family.hfURL) {
             HStack(spacing: 5) {
                 Text(String(localized: "Карточка на Hugging Face"))
-                    .font(LAMFont.label(11))
 
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 8, weight: .bold))
             }
-            .foregroundStyle(LAMColor.textPrimary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(LAMColor.surfaceMuted))
-            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
         .help(String(localized: "Открыть карточку \(family.title) на Hugging Face"))
         .accessibilityLabel(String(localized: "Открыть \(family.title) на Hugging Face"))
     }

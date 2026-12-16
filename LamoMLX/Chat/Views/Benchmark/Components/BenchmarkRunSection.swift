@@ -72,6 +72,7 @@ struct BenchmarkRunSection: View {
 
             Button(action: onStart) {
                 Label(String(localized: "Запустить бенчмарк"), systemImage: "play.fill")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(LAMPrimaryButtonStyle())
             .disabled(

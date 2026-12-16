@@ -106,6 +106,7 @@ struct SettingsModelHero: View {
             .foregroundStyle(LAMColor.textPrimary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
+            .background(Capsule().fill(LAMColor.surfaceMuted))
             .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
         }
     }

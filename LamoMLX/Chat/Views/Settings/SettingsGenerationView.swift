@@ -28,6 +28,7 @@ struct SettingsGenerationView: View {
     private var hero: some View {
         SettingsHeroCard(
             eyebrow: String(localized: "Генерация"),
+            icon: "dial.medium",
             title: String(localized: "Характер ответов"),
             summary:
                 String(localized: "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте."),

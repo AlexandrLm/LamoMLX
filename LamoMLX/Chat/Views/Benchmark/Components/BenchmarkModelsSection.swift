@@ -117,7 +117,7 @@ struct BenchmarkModelsSection: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LAMPressableStyle(scale: 0.99))
         .disabled(isRunning)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
