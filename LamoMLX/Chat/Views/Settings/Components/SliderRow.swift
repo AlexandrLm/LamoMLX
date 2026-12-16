@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Slider with a labelled value, optional icon and explanation. Parameters
-/// that differ from their default get a small reset button next to the value.
+/// Slider with its label and value on one line and the track right under
+/// it. Parameters that differ from their default get a small reset button
+/// next to the value.
 struct SliderRow: View {
     let title: String
     let valueText: String
@@ -15,7 +16,7 @@ struct SliderRow: View {
     var onReset: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
             SettingsRowHeader(
                 title: title,
                 icon: icon,
@@ -23,19 +24,18 @@ struct SliderRow: View {
                 isDefault: isDefault,
                 onReset: onReset
             ) {
-                LAMBadge(
-                    text: valueText,
-                    tint: LAMColor.textPrimary,
-                    fill: .solid(LAMColor.surfaceMuted),
-                    uppercase: false,
-                    tracking: 0
-                )
-                .monospacedDigit()
-                .contentTransition(.numericText())
+                Text(valueText)
+                    .font(.system(.footnote, design: .monospaced, weight: .semibold))
+                    .foregroundStyle(isDefault ? LAMColor.textPrimary : LAMColor.accent)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .frame(minWidth: 32, alignment: .trailing)
             }
 
             Slider(value: $value, in: range, step: step)
                 .tint(LAMColor.accent)
+                .accessibilityLabel(title)
+                .accessibilityValue(valueText)
 
             if let hint {
                 Text(hint)
@@ -44,6 +44,5 @@ struct SliderRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 1)
     }
 }

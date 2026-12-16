@@ -729,6 +729,7 @@
       }
     },
     "%lldK окно" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1222,6 +1223,7 @@
       }
     },
     "KV ≈ %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1855,11 +1857,23 @@
       }
     },
     "в выборке" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "in selection"
+          }
+        }
+      }
+    },
+    "в выборке %lld из %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld in play"
           }
         }
       }
@@ -2014,6 +2028,7 @@
       }
     },
     "Веса и KV-кэш" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4985,6 +5000,7 @@
       }
     },
     "отсечено" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5948,6 +5964,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "applied"
+          }
+        }
+      }
+    },
+    "Применить" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
           }
         }
       }
@@ -7416,6 +7443,7 @@
       }
     },
     "схема" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8166,6 +8194,7 @@
       }
     },
     "Характер ответов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

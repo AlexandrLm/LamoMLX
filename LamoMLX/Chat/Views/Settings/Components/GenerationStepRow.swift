@@ -14,19 +14,16 @@ struct GenerationStepRow: View {
     var onReset: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SettingsRowHeader(
-                title: title,
-                icon: icon,
-                help: help,
-                isDefault: isDefault,
-                onReset: onReset,
-                spacing: 10
-            ) {
-                stepper
-            }
+        SettingsRowHeader(
+            title: title,
+            icon: icon,
+            help: help,
+            isDefault: isDefault,
+            onReset: onReset,
+            spacing: 10
+        ) {
+            stepper
         }
-        .padding(.vertical, 1)
     }
 
     private var stepper: some View {
@@ -40,10 +37,10 @@ struct GenerationStepRow: View {
 
             Text(valueText)
                 .font(.system(.caption, design: .monospaced, weight: .medium))
-                .foregroundStyle(LAMColor.textPrimary)
+                .foregroundStyle(isDefault ? LAMColor.textPrimary : LAMColor.accent)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .frame(minWidth: 54)
+                .frame(minWidth: 40)
 
             StepButton(
                 symbol: "plus",

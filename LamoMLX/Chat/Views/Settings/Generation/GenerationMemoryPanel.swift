@@ -21,7 +21,7 @@ struct GenerationMemoryPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 7) {
             header
             meter
             legendRow
@@ -37,22 +37,19 @@ struct GenerationMemoryPanel: View {
 
     // MARK: - Parts
 
+    /// One line: what the weights and KV cache add up to and how much of
+    /// the device that is. Tinted once it passes half of physical memory.
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(String(localized: "Веса и KV-кэш"))
-                .font(.system(.footnote))
-                .foregroundStyle(LAMColor.textSecondary)
-
-            Spacer(minLength: 8)
-
+        CardSectionHeader(title: String(localized: "Память")) {
             Text(
-                String(
-                    localized:
-                        "\(LAMFormat.percent(usedShare)) из \(ByteSizeFormatter.label(physicalMemory))"
-                )
+                "≈ \(ByteSizeFormatter.label(weightsBytes + kvBytes)) · "
+                    + String(
+                        localized:
+                            "\(LAMFormat.percent(usedShare)) из \(ByteSizeFormatter.label(physicalMemory))"
+                    )
             )
-            .font(.system(.footnote, design: .monospaced, weight: .medium))
-            .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textPrimary)
+            .font(.system(.caption2, design: .monospaced, weight: .medium))
+            .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textSecondary)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -86,7 +83,7 @@ struct GenerationMemoryPanel: View {
             )
             legend(
                 title: String(localized: "KV-кэш ≈"),
-                value: draft.estimatedKVCacheBytes(geometry: geometry),
+                value: kvBytes,
                 color: LAMColor.accent.opacity(0.35)
             )
         }
@@ -113,6 +110,10 @@ struct GenerationMemoryPanel: View {
 
     // MARK: - Numbers
 
+    private var kvBytes: Int {
+        draft.estimatedKVCacheBytes(geometry: geometry)
+    }
+
     private var weightsShare: Double {
         min(1, Double(weightsBytes) / Double(physicalMemory))
     }
@@ -120,7 +121,7 @@ struct GenerationMemoryPanel: View {
     private var kvShare: Double {
         min(
             1 - weightsShare,
-            Double(draft.estimatedKVCacheBytes(geometry: geometry)) / Double(physicalMemory)
+            Double(kvBytes) / Double(physicalMemory)
         )
     }
 
@@ -129,13 +130,12 @@ struct GenerationMemoryPanel: View {
     }
 
     private var memoryWarning: String? {
-        let total = draft.estimatedKVCacheBytes(geometry: geometry) + weightsBytes
+        let total = kvBytes + weightsBytes
         let physical = physicalMemory
         if physical > 1, total > physical / 2 {
             return
                 String(localized: "Веса и KV-кэш ≈ \(ByteSizeFormatter.label(total)) — больше половины памяти устройства (\(ByteSizeFormatter.label(physical))). Приложение может быть остановлено системой.")
         }
-        let kvBytes = draft.estimatedKVCacheBytes(geometry: geometry)
         if kvBytes > 1_500_000_000 {
             return
                 String(localized: "KV-кэш займёт примерно \(ByteSizeFormatter.label(kvBytes)) — на телефоне это может закончиться нехваткой памяти.")

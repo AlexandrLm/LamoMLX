@@ -20,87 +20,77 @@ struct GenerationSamplingCard: View {
         ) {
             recommendationPanel
 
-            LAMDivider()
-
             SamplingShapeView(
                 temperature: draft.temperature,
                 topP: draft.topP,
                 topK: draft.topK
             )
 
-            LAMDivider()
-
-            SliderRow(
-                title: String(localized: "Температура"),
-                valueText: GenerationDraft.decimal(draft.temperature),
-                value: temperatureBinding,
-                range: 0...2,
-                step: 0.05,
-                icon: "thermometer.medium",
-                help: SettingsHelp(
+            // No dividers or icons between the controls: four labelled rows
+            // with even spacing read as one group and take half the height.
+            VStack(spacing: 12) {
+                SliderRow(
                     title: String(localized: "Температура"),
-                    text: String(
-                        localized:
-                            "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
-                    )
-                ),
-                isDefault: GenerationDraft.isSame(draft.temperature, recommended.temperature),
-                onReset: { draft.temperature = recommended.temperature }
-            )
+                    valueText: GenerationDraft.decimal(draft.temperature),
+                    value: temperatureBinding,
+                    range: 0...2,
+                    step: 0.05,
+                    help: SettingsHelp(
+                        title: String(localized: "Температура"),
+                        text: String(
+                            localized:
+                                "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
+                        )
+                    ),
+                    isDefault: GenerationDraft.isSame(draft.temperature, recommended.temperature),
+                    onReset: { draft.temperature = recommended.temperature }
+                )
 
-            LAMDivider()
-
-            SliderRow(
-                title: "Top-p",
-                valueText: GenerationDraft.decimal(draft.topP),
-                value: topPBinding,
-                range: 0.1...1,
-                step: 0.05,
-                icon: "chart.line.downtrend.xyaxis",
-                help: SettingsHelp(
+                SliderRow(
                     title: "Top-p",
-                    text: String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.")
-                ),
-                isDefault: GenerationDraft.isSame(draft.topP, recommended.topP),
-                onReset: { draft.topP = recommended.topP }
-            )
+                    valueText: GenerationDraft.decimal(draft.topP),
+                    value: topPBinding,
+                    range: 0.1...1,
+                    step: 0.05,
+                    help: SettingsHelp(
+                        title: "Top-p",
+                        text: String(localized: "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения.")
+                    ),
+                    isDefault: GenerationDraft.isSame(draft.topP, recommended.topP),
+                    onReset: { draft.topP = recommended.topP }
+                )
 
-            LAMDivider()
-
-            GenerationStepRow(
-                title: "Top-k",
-                help: SettingsHelp(
-                    title: "Top-k",
-                    text: String(localized: "Сколько наиболее вероятных токенов рассматривать. 0 отключает ограничение.")
-                ),
-                valueText: "\(draft.topK)",
-                value: $draft.topK,
-                range: 0...100,
-                step: 10,
-                icon: "list.number",
-                isDefault: draft.topK == recommended.topK,
-                onReset: { draft.topK = recommended.topK }
-            )
-
-            LAMDivider()
-
-            SliderRow(
-                title: String(localized: "Штраф за повторы"),
-                valueText: GenerationDraft.decimal(draft.repetitionPenalty),
-                value: repetitionBinding,
-                range: 1...1.5,
-                step: 0.05,
-                icon: "arrow.triangle.2.circlepath",
-                help: SettingsHelp(
+                SliderRow(
                     title: String(localized: "Штраф за повторы"),
-                    text: String(localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво.")
-                ),
-                isDefault: GenerationDraft.isSame(
-                    draft.repetitionPenalty,
-                    recommended.repetitionPenalty
-                ),
-                onReset: { draft.repetitionPenalty = recommended.repetitionPenalty }
-            )
+                    valueText: GenerationDraft.decimal(draft.repetitionPenalty),
+                    value: repetitionBinding,
+                    range: 1...1.5,
+                    step: 0.05,
+                    help: SettingsHelp(
+                        title: String(localized: "Штраф за повторы"),
+                        text: String(localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво.")
+                    ),
+                    isDefault: GenerationDraft.isSame(
+                        draft.repetitionPenalty,
+                        recommended.repetitionPenalty
+                    ),
+                    onReset: { draft.repetitionPenalty = recommended.repetitionPenalty }
+                )
+
+                GenerationStepRow(
+                    title: "Top-k",
+                    help: SettingsHelp(
+                        title: "Top-k",
+                        text: String(localized: "Сколько наиболее вероятных токенов рассматривать. 0 отключает ограничение.")
+                    ),
+                    valueText: "\(draft.topK)",
+                    value: $draft.topK,
+                    range: 0...100,
+                    step: 10,
+                    isDefault: draft.topK == recommended.topK,
+                    onReset: { draft.topK = recommended.topK }
+                )
+            }
         }
     }
 
@@ -117,7 +107,7 @@ struct GenerationSamplingCard: View {
     private var recommendationHelp: SettingsHelp {
         SettingsHelp(
             title: String(localized: "Рекомендации модели"),
-            text: recommendedSummary + "\n\n"
+            text: variant.samplingRecommendationNote + "\n\n" + recommendedSummary + "\n\n"
                 + String(
                     localized:
                         "Значения из карточки и generation_config.json выбранной модели. Кнопка меняет только T, top-p, top-k и штраф; лимиты ответа — ниже."
@@ -125,69 +115,53 @@ struct GenerationSamplingCard: View {
         )
     }
 
-    /// Applied recommendations need no panel: one confirming line with the
-    /// details behind `?`. The full panel with its button appears only once
-    /// a value drifts away, which is the only time it asks for an action.
-    @ViewBuilder
+    /// Always one line. Applied recommendations only confirm themselves;
+    /// once a value drifts the same line offers to bring them back. The
+    /// model card's note and the exact values sit behind `?`.
     private var recommendationPanel: some View {
-        if matchesRecommended {
-            HStack(alignment: .center, spacing: 9) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(LAMColor.accent)
-                    .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: matchesRecommended ? "checkmark.seal.fill" : "wand.and.sparkles")
+                .font(.system(size: 13))
+                .foregroundStyle(matchesRecommended ? LAMColor.accent : LAMColor.textSecondary)
+                .contentTransition(.symbolEffect(.replace))
+                .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "Рекомендации применены"))
-                        .font(.system(.footnote, weight: .medium))
-                        .foregroundStyle(LAMColor.textPrimary)
+            Text(
+                matchesRecommended
+                    ? String(localized: "Рекомендации применены")
+                    : String(localized: "Рекомендации модели")
+            )
+            .font(.system(.footnote, weight: .medium))
+            .foregroundStyle(LAMColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
 
-                    Text(variant.samplingRecommendationNote)
-                        .font(LAMFont.body(11.5))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            SettingsInfoButton(help: recommendationHelp, side: 16)
 
-                Spacer(minLength: 6)
+            Spacer(minLength: 6)
 
-                SettingsInfoButton(help: recommendationHelp, side: 16)
-            }
-            .padding(10)
-            .lamPanel(cornerRadius: 12, fill: LAMColor.wash(LAMColor.accent, 0.06), border: nil)
-            .accessibilityElement(children: .combine)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                CardSectionHeader(
-                    title: String(localized: "Рекомендации модели"),
-                    help: recommendationHelp
-                )
-
-                Text(recommendedSummary)
-                    .font(LAMFont.mono(10.5))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .monospacedDigit()
-
-                Text(variant.samplingRecommendationNote)
-                    .font(LAMFont.body(12))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Button(String(localized: "Применить рекомендации")) {
+            if !matchesRecommended {
+                Button {
                     withAnimation(.easeOut(duration: 0.22)) {
                         draft.applySampling(recommended)
                     }
+                } label: {
+                    Text(String(localized: "Применить"))
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .transition(.opacity)
             }
-            .padding(10)
-            .lamSurface(
-                RoundedRectangle(cornerRadius: 12, style: .continuous),
-                fill: LAMColor.surfaceMuted.opacity(0.7),
-                border: LAMColor.border,
-                borderWidth: 0.75
-            )
         }
+        .frame(minHeight: 30)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .lamPanel(
+            cornerRadius: 10,
+            fill: matchesRecommended
+                ? LAMColor.wash(LAMColor.accent, 0.06) : LAMColor.surfaceMuted.opacity(0.55),
+            border: nil
+        )
+        .animation(.easeOut(duration: 0.18), value: matchesRecommended)
     }
 
     // MARK: - Bindings

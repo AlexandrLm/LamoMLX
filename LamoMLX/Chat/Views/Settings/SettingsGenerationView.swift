@@ -12,39 +12,54 @@ struct SettingsGenerationView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Генерация")) {
-            VStack(spacing: 14) {
-                hero
+            // No hero: the sampling card already says whether the model's
+            // recommendation is in force, and reset lives in the toolbar.
+            VStack(spacing: 12) {
                 GenerationSamplingCard(draft: $draft, variant: variant)
                 GenerationOutputCard(
                     draft: $draft,
                     variant: variant,
                     physicalMemory: physicalMemory
                 )
+
+                Text(String(localized: "Применяется к следующему ответу"))
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    reset()
+                } label: {
+                    Text(String(localized: "Сбросить"))
+                }
+                .disabled(!isCustomized)
+                .help(
+                    String(
+                        localized:
+                            "Вернуть рекомендованные для модели параметры, сохранив системный промпт"
+                    )
+                )
             }
         }
     }
-
-    // MARK: - Hero
 
     private var isCustomized: Bool {
         GenerationDraft.isCustomized(
             draft, for: variant, physicalMemory: physicalMemory)
     }
 
-    /// Values live on the sliders and presets below; the hero only says
-    /// whether they still follow the model's recommendation.
-    private var hero: some View {
-        SettingsHeroCard(
-            icon: "slider.horizontal.3",
-            title: String(localized: "Характер ответов"),
-            summary:
-                String(localized: "Рекомендации модели задают сэмплинг, а лимиты — сколько модель может сказать и удержать в контексте."),
-            status: SettingsHeroStatus(
-                label: isCustomized ? String(localized: "Изменены") : String(localized: "Рекомендуемые"),
-                tint: isCustomized ? LAMColor.textPrimary : LAMColor.textSecondary,
-                isActive: isCustomized
-            )
-        )
+    /// Keeps the prompt when the numeric settings go back to the model's
+    /// recommendations.
+    private func reset() {
+        var reset = variant.recommendedSettings(physicalMemory: physicalMemory)
+        reset.systemPrompt = draft.systemPrompt
+        withAnimation(.easeOut(duration: 0.2)) {
+            draft = reset
+        }
     }
 }
 
