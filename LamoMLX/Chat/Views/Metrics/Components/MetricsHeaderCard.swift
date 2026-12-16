@@ -1,4 +1,3 @@
-import MLX
 import SwiftUI
 
 // MARK: - Header

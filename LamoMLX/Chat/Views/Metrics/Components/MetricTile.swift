@@ -11,9 +11,6 @@ struct MetricTile: View {
     var detail: String?
     var tint: Color = LAMColor.accent
     var progress: Double?
-    /// Recent readings, oldest first. A compact sparkline sits in the value
-    /// row so a trend costs no extra height.
-    var trend: [Double] = []
     /// A non-color signal for a critical value, such as a warning triangle.
     var valueAccessoryIcon: String?
     /// Spoken value for the combined accessibility element.
@@ -51,29 +48,20 @@ struct MetricTile: View {
                 }
             }
 
-            HStack(alignment: .center, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(value)
-                        .font(.system(.headline, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value)
+                    .font(.system(.headline, design: .monospaced, weight: .semibold))
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+
+                if let unit {
+                    Text(unit)
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-
-                    if let unit {
-                        Text(unit)
-                            .font(.system(.caption2, design: .monospaced))
-                            .foregroundStyle(LAMColor.textTertiary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 4)
-
-                if trend.count >= 2 {
-                    MetricsSparkline(values: trend, tint: tint)
-                        .frame(width: 42, height: 14)
                 }
             }
 
@@ -101,64 +89,6 @@ struct MetricTile: View {
         )
         .lamPanel(cornerRadius: 10, border: nil)
         .animation(.easeOut(duration: 0.25), value: value)
-    }
-}
-
-// MARK: - Sparkline
-
-/// Decode-speed trend in the brand's thin line vocabulary. It carries no
-/// labels: the value beside it is the current reading, and the shape only
-/// answers whether recent answers got slower or faster.
-private struct MetricsSparkline: View {
-    let values: [Double]
-    var tint: Color = LAMColor.accent
-
-    var body: some View {
-        GeometryReader { proxy in
-            let points = points(in: proxy.size)
-
-            if let last = points.last {
-                if points.count > 1 {
-                    Path { path in
-                        path.move(to: points[0])
-                        for point in points.dropFirst() {
-                            path.addLine(to: point)
-                        }
-                    }
-                    .stroke(
-                        tint,
-                        style: StrokeStyle(
-                            lineWidth: 1.25,
-                            lineCap: .round,
-                            lineJoin: .round
-                        )
-                    )
-                }
-
-                Circle()
-                    .fill(tint)
-                    .frame(width: 3, height: 3)
-                    .position(last)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func points(in size: CGSize) -> [CGPoint] {
-        let recent = Array(values.suffix(10)).filter { $0.isFinite }
-        guard !recent.isEmpty else { return [] }
-
-        let minimum = recent.min() ?? 0
-        let span = max((recent.max() ?? 0) - minimum, 0.0001)
-        let step = recent.count > 1 ? size.width / CGFloat(recent.count - 1) : 0
-        let usableHeight = max(size.height - 4, 1)
-
-        return recent.enumerated().map { index, value in
-            CGPoint(
-                x: CGFloat(index) * step,
-                y: size.height - 2 - CGFloat((value - minimum) / span) * usableHeight
-            )
-        }
     }
 }
 

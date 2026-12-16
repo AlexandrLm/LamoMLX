@@ -1339,6 +1339,17 @@
         }
       }
     },
+    "90 с" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "90 s"
+          }
+        }
+      }
+    },
     "130 560 токенов" : {
       "localizations" : {
         "en" : {
@@ -1492,6 +1503,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MLX"
+          }
+        }
+      }
+    },
+    "MLX %@ · пик %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MLX %1$@ · peak %2$@"
           }
         }
       }
@@ -2492,6 +2514,7 @@
       }
     },
     "Всего" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2807,6 +2830,17 @@
         }
       }
     },
+    "готовит ответ…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "preparing answer…"
+          }
+        }
+      }
+    },
     "готово" : {
       "localizations" : {
         "en" : {
@@ -3012,6 +3046,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Available to app"
+          }
+        }
+      }
+    },
+    "Другие" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
           }
         }
       }
@@ -3435,6 +3480,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benchmark in progress"
+          }
+        }
+      }
+    },
+    "из %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %@"
           }
         }
       }
@@ -4457,6 +4513,7 @@
       }
     },
     "модель не загружена" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5676,6 +5733,7 @@
       }
     },
     "Память MLX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5713,6 +5771,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memory works as an archive: it is never added to answers automatically. The automatic filter drops typical passwords, payment data, exact addresses, medical details and biometrics. This is a heuristic, not an absolute guarantee — review what is saved and delete anything unnecessary."
+          }
+        }
+      }
+    },
+    "Память устройства" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device memory"
           }
         }
       }
@@ -5909,6 +5978,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "keyword only (%@)"
+          }
+        }
+      }
+    },
+    "по ответам" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per answer"
           }
         }
       }
@@ -6521,6 +6601,17 @@
         }
       }
     },
+    "Приложение" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
     "применены" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6739,7 +6830,19 @@
         }
       }
     },
+    "процесс" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "process"
+          }
+        }
+      }
+    },
     "Процесс" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7250,6 +7353,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today"
+          }
+        }
+      }
+    },
+    "сейчас" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
           }
         }
       }
@@ -8354,6 +8468,7 @@
       }
     },
     "Токенов ≈" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8363,7 +8478,19 @@
         }
       }
     },
+    "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens and the KV cache are estimated from the model configuration. Speed during an answer is estimated from how fast the text grows; the exact value comes from the engine at the end. Energy comes from the system; without the system counter, battery and thermal state remain."
+          }
+        }
+      }
+    },
     "Токены и KV-кэш — оценка по конфигурации модели. Скорость, токены ответа и энергия приходят от движка и системы; без системного счётчика остаются батарея и нагрев." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

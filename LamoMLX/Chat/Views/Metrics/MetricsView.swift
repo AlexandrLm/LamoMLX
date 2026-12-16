@@ -1,11 +1,13 @@
 import SwiftUI
 
 /// Read-only dashboard. The hero answers where the context budget goes, the
-/// vitals strip keeps the four numbers users check most, and two cards below
-/// group the detail in a compact layout.
+/// resources card charts memory and speed live, and two cards below group
+/// the detail.
 ///
-/// System readings are polled by `MetricsSampler`; the body only formats the
-/// values it receives and computes `ConversationStats` once per update.
+/// The body never reads `model.messages`: while an answer streams that array
+/// changes every 40 ms. `MetricsSampler` reads the transcript and the system
+/// on its own 0.5–2 s clock and publishes only values that changed, so the
+/// sheet costs a couple of cheap redraws a second at most.
 @MainActor
 struct MetricsView: View {
     let model: ChatModel
@@ -14,12 +16,15 @@ struct MetricsView: View {
     @State private var sampler = MetricsSampler()
 
     var body: some View {
-        let stats = ConversationStats(
+        // Only the very first pass, before `start` publishes, reads the
+        // transcript here; every later pass takes the sampler's copy.
+        let stats = sampler.stats ?? ConversationStats(
             messages: model.messages,
             systemPrompt: model.settings.effectiveSystemPrompt,
             contextLimit: model.settings.contextTokens,
             geometry: model.variant.geometry
         )
+        let sample = sampler.sample
         let phase = ModelPhaseStyle(
             phase: model.phase,
             isGenerating: model.isGenerating
@@ -35,15 +40,18 @@ struct MetricsView: View {
                         weightsBytes: model.variant.weightsBytes,
                         phase: phase,
                         stats: stats,
-                        thermalState: sampler.sample.thermalState,
-                        lowPowerMode: sampler.sample.lowPowerMode
+                        thermalState: sample.thermalState,
+                        lowPowerMode: sample.lowPowerMode
                     )
                     MetricsVitalsCard(
-                        memory: sampler.sample.memory,
+                        sample: sample,
+                        timeline: sampler.timeline,
                         stats: stats,
+                        liveSpeed: sampler.liveSpeed,
+                        isGenerating: model.isGenerating,
                         turnEnergy: model.lastTurnEnergy
                     )
-                    MetricsSystemCard(sample: sampler.sample)
+                    MetricsSystemCard(sample: sample)
                     MetricsConversationCard(
                         stats: stats,
                         maxOutputTokens: model.settings.maxTokens
@@ -55,10 +63,7 @@ struct MetricsView: View {
         }
         .largeSheetChrome()
         .onAppear {
-            sampler.start(
-                isModelLoaded: model.isReady,
-                isGenerating: model.isGenerating
-            )
+            sampler.start(model: model)
         }
         .onDisappear {
             sampler.stop()
@@ -66,17 +71,11 @@ struct MetricsView: View {
         .onChange(of: scenePhase) { _, newPhase in
             sampler.setActive(newPhase == .active)
         }
-        .onChange(of: model.isGenerating) { _, generating in
-            sampler.update(
-                isModelLoaded: model.isReady,
-                isGenerating: generating
-            )
+        .onChange(of: model.isGenerating) {
+            sampler.modelStateChanged()
         }
-        .onChange(of: model.isReady) { _, ready in
-            sampler.update(
-                isModelLoaded: ready,
-                isGenerating: model.isGenerating
-            )
+        .onChange(of: model.isReady) {
+            sampler.modelStateChanged()
         }
     }
 
@@ -86,7 +85,7 @@ struct MetricsView: View {
 
             Text(
                 String(
-                    localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость, токены ответа и энергия приходят от движка и системы; без системного счётчика остаются батарея и нагрев."
+                    localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев."
                 )
             )
             .font(.system(.caption2, design: .monospaced))
@@ -95,7 +94,6 @@ struct MetricsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
-        .padding(.top, 0)
     }
 }
 
@@ -133,7 +131,20 @@ struct MetricsView: View {
             model.isGenerating = isGenerating
 
             if messages {
-                model.messages = [
+                // A dozen earlier turns give the speed chart something to draw.
+                let speeds: [Double] = [31.2, 35.8, 33.1, 40.4, 38.9, 36.2, 41.7, 39.5, 34.8, 42.3, 40.1]
+                for speed in speeds {
+                    model.messages.append(ChatMessage(role: .user, text: "Вопрос"))
+                    model.messages.append(
+                        ChatMessage(
+                            role: .assistant,
+                            text: "Ответ",
+                            tokensPerSecond: speed,
+                            generatedTokens: 64
+                        )
+                    )
+                }
+                model.messages += [
                     ChatMessage(
                         role: .user,
                         text: "Сколько памяти занимает модель и как быстро она отвечает?"

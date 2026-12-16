@@ -25,7 +25,7 @@ nonisolated struct ConversationStats: Equatable {
     /// Mean decode speed across every answer that reported one.
     let averageSpeed: Double?
     /// Decode speeds of the most recent answers, oldest first. Feeds the
-    /// sparkline in the speed tile.
+    /// speed chart, which shows as many as fit across the panel.
     let recentSpeeds: [Double]
     let lastStopReason: InferenceInfo.StopReason?
     let lastAnswerUsedTools: Bool
@@ -87,7 +87,7 @@ nonisolated struct ConversationStats: Equatable {
         self.generatedTokens = generated
         self.averageSpeed = speeds.isEmpty
             ? nil : speeds.reduce(0, +) / Double(speeds.count)
-        self.recentSpeeds = Array(speeds.suffix(10))
+        self.recentSpeeds = Array(speeds.suffix(Self.recentSpeedLimit))
         self.toolCallCount = toolCalls
         self.remainingContextTokens = max(
             resolvedContextLimit - estimatedContext, 0
@@ -112,6 +112,9 @@ nonisolated struct ConversationStats: Equatable {
         self.lastStopReason = lastAnswer?.stopReason
         self.lastAnswerUsedTools = !(lastAnswer?.toolActivities.isEmpty ?? true)
     }
+
+    /// More answers than a phone-width panel has columns for.
+    static let recentSpeedLimit = 40
 
     var contextFraction: Double {
         MetricsFormatter.contextFraction(tokens: estimatedContextTokens, limit: contextLimit)

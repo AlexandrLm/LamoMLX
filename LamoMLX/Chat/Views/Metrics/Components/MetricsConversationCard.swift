@@ -2,6 +2,8 @@ import SwiftUI
 
 // MARK: - Conversation
 
+/// Totals for the open chat. Context size, free tokens and speed already
+/// live in the hero and the resources card, so they are not repeated here.
 struct MetricsConversationCard: View {
     let stats: ConversationStats
     let maxOutputTokens: Int
@@ -17,42 +19,19 @@ struct MetricsConversationCard: View {
             HStack(alignment: .top, spacing: 8) {
                 cell(String(localized: "Сообщений"), stats.messageCount)
                 separator
-                cell(String(localized: "Токенов ≈"), stats.estimatedContextTokens)
-                separator
-                cell(String(localized: "Свободно"), stats.remainingContextTokens)
-                separator
                 cell(String(localized: "Сгенерировано"), stats.generatedTokens)
+                separator
+                cell(lastAnswerLabel, stats.lastAnswerTokens)
+                separator
+                cell(String(localized: "Инструменты"), stats.toolCallCount)
             }
 
             LAMDivider()
-
-            if let tokens = stats.lastAnswerTokens, tokens > 0 {
-                MetricRow(
-                    label: stats.lastAnswerTokensAreExact
-                        ? String(localized: "Последний ответ")
-                        : String(localized: "Последний ответ ≈"),
-                    value: tokens.formatted()
-                )
-            }
-
-            if let average = stats.averageSpeed {
-                MetricRow(
-                    label: String(localized: "Средняя скорость"),
-                    value: "\(MetricsFormatter.speed(average)) \(String(localized: "ток/с"))"
-                )
-            }
 
             MetricRow(
                 label: String(localized: "Максимум ответа, токенов"),
                 value: maxOutputTokens.formatted()
             )
-
-            if stats.toolCallCount > 0 {
-                MetricRow(
-                    label: String(localized: "Вызовов инструментов"),
-                    value: stats.toolCallCount.formatted()
-                )
-            }
 
             if let reason = stats.lastStopReason {
                 MetricRow(
@@ -70,12 +49,19 @@ struct MetricsConversationCard: View {
                 )
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundStyle(LAMColor.warning)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func cell(_ label: String, _ value: Int) -> some View {
+    private var lastAnswerLabel: String {
+        stats.lastAnswerTokensAreExact || stats.lastAnswerTokens == nil
+            ? String(localized: "Последний ответ")
+            : String(localized: "Последний ответ ≈")
+    }
+
+    private func cell(_ label: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(.system(.caption2, design: .monospaced))
@@ -83,7 +69,7 @@ struct MetricsConversationCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
 
-            Text(value.formatted())
+            Text(value.map { $0.formatted() } ?? "—")
                 .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                 .foregroundStyle(LAMColor.textPrimary)
                 .monospacedDigit()

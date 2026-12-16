@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Label on the left, value on the right. The value never wraps — "290.1 МБ"
+/// split over two lines reads as two numbers — so the label gives way first.
 struct MetricRow: View {
     let label: String
     let value: String
@@ -10,10 +12,8 @@ struct MetricRow: View {
             Text(label)
                 .font(.system(.caption))
                 .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
-                .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
 
             Spacer(minLength: 0)
 
@@ -21,10 +21,9 @@ struct MetricRow: View {
                 .font(.system(.caption, design: .monospaced, weight: .medium))
                 .foregroundStyle(valueTint)
                 .monospacedDigit()
-                .multilineTextAlignment(.trailing)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .fixedSize()
+                .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
     }
