@@ -69,12 +69,14 @@ struct GenerationOutputCard: View {
                 )
             }
 
-            HStack(spacing: 6) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 64), spacing: 6)],
+                alignment: .leading,
+                spacing: 6
+            ) {
                 ForEach(maxTokenPresets, id: \.self) { tokens in
                     tokenPreset(tokens)
                 }
-
-                Spacer(minLength: 0)
             }
         }
     }
@@ -85,9 +87,14 @@ struct GenerationOutputCard: View {
         return Button {
             draft.maxTokens = tokens
         } label: {
-            LAMChoiceChip(title: tokenLabel(tokens), isSelected: isSelected)
+            LAMChoiceChip(
+                title: tokenLabel(tokens),
+                isSelected: isSelected,
+                fillsWidth: true,
+                rounded: true
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LAMPressableStyle(scale: 0.98))
         .accessibilityLabel(String(localized: "\(tokens) токенов"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -117,9 +124,9 @@ struct GenerationOutputCard: View {
 
     private var contextChips: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 74), spacing: 8)],
+            columns: [GridItem(.adaptive(minimum: 74), spacing: 6)],
             alignment: .leading,
-            spacing: 8
+            spacing: 6
         ) {
             ForEach(contextOptions, id: \.self) { tokens in
                 let isSelected = draft.contextTokens == tokens
@@ -134,7 +141,7 @@ struct GenerationOutputCard: View {
                         rounded: true
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LAMPressableStyle(scale: 0.98))
                 .accessibilityLabel(String(localized: "Окно \(tokens / 1024) тысяч токенов"))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }

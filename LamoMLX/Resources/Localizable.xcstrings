@@ -564,6 +564,7 @@
       }
     },
     "%lld семейств" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -778,7 +779,19 @@
         }
       }
     },
+    "%lld фрагм." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld chunks"
+          }
+        }
+      }
+    },
     "%lld фрагментов" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1165,6 +1178,7 @@
       }
     },
     "LAM сохраняет историю, но не подмешивает её в ответы" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1588,11 +1602,23 @@
       }
     },
     "Библиотека" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Library"
+          }
+        }
+      }
+    },
+    "Библиотека моделей" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model library"
           }
         }
       }
@@ -2080,6 +2106,7 @@
       }
     },
     "Выбрано: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2407,6 +2434,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume download"
+          }
+        }
+      }
+    },
+    "Долговременная память" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long-Term Memory"
           }
         }
       }
@@ -2772,6 +2810,17 @@
         }
       }
     },
+    "Зрение" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vision"
+          }
+        }
+      }
+    },
     "идеи · тексты" : {
       "localizations" : {
         "en" : {
@@ -2955,6 +3004,7 @@
       }
     },
     "Индекс" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3175,6 +3225,7 @@
       }
     },
     "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву открывает инструмент поиска, когда модель сама его вызовет." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3205,11 +3256,23 @@
       }
     },
     "Кандидатов: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Candidates: %@"
+          }
+        }
+      }
+    },
+    "Кандидаты / выбрано" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Candidates / selected"
           }
         }
       }
@@ -3404,6 +3467,18 @@
         }
       }
     },
+    "локально" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "local"
+          }
+        }
+      }
+    },
     "Локально" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3539,11 +3614,23 @@
       }
     },
     "Модели на устройстве" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Models on device"
+          }
+        }
+      }
+    },
+    "Модели не найдены" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No models found"
           }
         }
       }
@@ -4337,6 +4424,9 @@
         }
       }
     },
+    "Ответы и извлечённые факты сохраняются локально с эмбеддингами. В промпт не подмешиваются — модель обращается к ним через поиск." : {
+
+    },
     "отвечает" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5049,6 +5139,17 @@
         }
       }
     },
+    "Поиск модели или автора…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search model or author…"
+          }
+        }
+      }
+    },
     "Поиск по ключевым словам. Смысловой поиск доступен инструменту в чате." : {
       "localizations" : {
         "en" : {
@@ -5090,6 +5191,7 @@
       }
     },
     "Поиск: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5269,6 +5371,17 @@
         }
       }
     },
+    "Попробуйте изменить поисковый запрос или сбросить фильтр." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try changing your search query or resetting the filter."
+          }
+        }
+      }
+    },
     "последний ответ" : {
       "localizations" : {
         "en" : {
@@ -5299,7 +5412,19 @@
         }
       }
     },
+    "Последний поиск" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last search"
+          }
+        }
+      }
+    },
     "Последний поиск: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5713,6 +5838,7 @@
       }
     },
     "Размер базы: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5748,6 +5874,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent mode"
+          }
+        }
+      }
+    },
+    "Режим поиска" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search mode"
           }
         }
       }
@@ -5873,6 +6010,17 @@
         }
       }
     },
+    "Сбросить фильтры" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset filters"
+          }
+        }
+      }
+    },
     "свёрнуто" : {
       "localizations" : {
         "en" : {
@@ -5955,6 +6103,7 @@
       }
     },
     "Сейчас" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5975,6 +6124,7 @@
       }
     },
     "Семейства" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6104,7 +6254,19 @@
         }
       }
     },
+    "Скачанные" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded"
+          }
+        }
+      }
+    },
     "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6114,7 +6276,19 @@
         }
       }
     },
+    "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится. Для телефона обычно подходит 4-bit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded models work offline. Deleting the active model will unload it from memory — your conversation will stay intact. 4-bit is usually best for phones."
+          }
+        }
+      }
+    },
     "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6706,6 +6880,17 @@
         }
       }
     },
+    "Статистика и индекс" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stats & Index"
+          }
+        }
+      }
+    },
     "Столица" : {
       "localizations" : {
         "en" : {
@@ -7219,7 +7404,19 @@
         }
       }
     },
+    "Устаревшие векторы" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stale vectors"
+          }
+        }
+      }
+    },
     "Устаревшие векторы: %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7652,5 +7849,5 @@
       }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }

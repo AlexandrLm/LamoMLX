@@ -95,16 +95,16 @@ struct SettingsHeroCard<Chips: View>: View {
     }
 
     private var titleText: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(.title2, weight: .semibold))
+                .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(LAMColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(summary)
                 .font(.system(.footnote))
                 .foregroundStyle(LAMColor.textSecondary)
-                .lineSpacing(1)
+                .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -112,12 +112,11 @@ struct SettingsHeroCard<Chips: View>: View {
 
     private var eyebrowRow: some View {
         CardEyebrow(label: eyebrow) {
-            Circle()
-                .fill(
-                    status?.isActive == true
-                        ? LAMColor.accent : LAMColor.textTertiary
-                )
-                .frame(width: 5, height: 5)
+            LAMSignalDot(
+                color: status?.isActive == true ? LAMColor.accent : LAMColor.textTertiary,
+                diameter: 5,
+                pulses: false
+            )
         } trailing: {
             if let status {
                 statusPill(status)
@@ -128,8 +127,9 @@ struct SettingsHeroCard<Chips: View>: View {
     private func statusPill(_ status: SettingsHeroStatus) -> some View {
         LAMBadge(
             text: status.label,
-            tint: status.tint,
-            fill: .solid(LAMColor.surfaceMuted),
+            tint: status.isActive ? LAMColor.textPrimary : status.tint,
+            fill: status.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
+            borderTint: status.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
             leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
             tracking: 0.8
         )

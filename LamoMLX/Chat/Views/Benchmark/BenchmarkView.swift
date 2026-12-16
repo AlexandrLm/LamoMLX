@@ -20,7 +20,7 @@ struct BenchmarkView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Бенчмарк")) {
-            VStack(spacing: 10) {
+            VStack(spacing: 14) {
                 hero
 
                 BenchmarkModelsSection(

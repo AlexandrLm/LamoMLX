@@ -16,7 +16,7 @@ struct SettingsToolsView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Сеть")) {
-            VStack(spacing: 10) {
+            VStack(spacing: 14) {
                 hero
                 toolsCard
                 searchCard
@@ -76,7 +76,7 @@ struct SettingsToolsView: View {
     private var toolsCard: some View {
         SettingsCard(
             title: String(localized: "Инструменты"),
-            icon: "network",
+            icon: "switch.2",
             subtitle: model.networkToolsEnabled
                 ? String(localized: "Включены")
                 : String(localized: "Выключены")
@@ -137,43 +137,53 @@ struct SettingsToolsView: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
             }
+            .opacity(model.networkToolsEnabled ? 1 : 0.45)
+            .disabled(!model.networkToolsEnabled)
 
             if model.searchConfiguration.provider == .searXNG {
                 LAMDivider()
 
-                HStack(spacing: 6) {
-                    TextField(
-                        "https://searx.example.org",
-                        text: $searxngDraft
-                    )
-                    .textFieldStyle(.plain)
-                    .font(LAMFont.body(13))
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                    #endif
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "link")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(LAMColor.textTertiary)
 
-                    SettingsInfoButton(
-                        help: SettingsHelp(
-                            title: String(localized: "Адрес инстанса"),
-                            text: String(
-                                localized: "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети."
-                            )
-                        ),
-                        side: 16
-                    )
-                }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 8)
-                .lamPanel(cornerRadius: 10)
+                        TextField(
+                            "https://searx.example.org",
+                            text: $searxngDraft
+                        )
+                        .textFieldStyle(.plain)
+                        .font(LAMFont.body(13))
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.URL)
+                        #endif
 
-                if let searxngValidation {
-                    Label(searxngValidation, systemImage: "exclamationmark")
-                        .font(LAMFont.mono(9.5))
-                        .foregroundStyle(LAMColor.warning)
-                        .fixedSize(horizontal: false, vertical: true)
+                        SettingsInfoButton(
+                            help: SettingsHelp(
+                                title: String(localized: "Адрес инстанса"),
+                                text: String(
+                                    localized: "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети."
+                                )
+                            ),
+                            side: 16
+                        )
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .lamPanel(cornerRadius: 10)
+
+                    if let searxngValidation {
+                        Label(searxngValidation, systemImage: "exclamationmark")
+                            .font(LAMFont.mono(9.5))
+                            .foregroundStyle(LAMColor.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .opacity(model.networkToolsEnabled ? 1 : 0.45)
+                .disabled(!model.networkToolsEnabled)
             }
 
             LAMDivider()

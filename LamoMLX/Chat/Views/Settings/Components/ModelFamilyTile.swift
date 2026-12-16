@@ -11,17 +11,22 @@ struct ModelFamilyTile: View {
         CardSurface {
             VStack(alignment: .leading, spacing: 10) {
                 header
-                tagline
-                tags
 
-                Spacer(minLength: 4)
+                Text(family.tagline)
+                    .font(LAMFont.body(13))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                tags
 
                 LAMDivider()
 
                 footer
             }
             .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 178, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(isActive ? LAMColor.accent.opacity(0.05) : Color.clear)
         }
         .contentShape(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
@@ -29,8 +34,8 @@ struct ModelFamilyTile: View {
         .overlay(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
                 .strokeBorder(
-                    isActive ? LAMColor.accent.opacity(0.5) : Color.clear,
-                    lineWidth: 1
+                    isActive ? LAMColor.accent.opacity(0.55) : Color.clear,
+                    lineWidth: 1.25
                 )
         )
         .accessibilityElement(children: .combine)
@@ -39,12 +44,12 @@ struct ModelFamilyTile: View {
     // MARK: - Blocks
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 9) {
+        HStack(alignment: .center, spacing: 10) {
             LAMIconTile(systemName: family.icon, side: 38)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(family.title)
-                    .font(.system(.headline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
@@ -58,6 +63,8 @@ struct ModelFamilyTile: View {
 
             Spacer(minLength: 8)
 
+            trailingBadge
+
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(LAMColor.textTertiary)
@@ -66,12 +73,25 @@ struct ModelFamilyTile: View {
         }
     }
 
-    private var tagline: some View {
-        Text(family.tagline)
-            .font(.system(.caption, design: .monospaced))
-            .foregroundStyle(LAMColor.textTertiary)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder
+    private var trailingBadge: some View {
+        if let activeVariant {
+            LAMBadge(
+                text: activeVariant.shortTitle,
+                tint: LAMColor.textPrimary,
+                fill: .tinted(LAMColor.accent),
+                borderTint: LAMColor.accent.opacity(0.35),
+                leading: .dot(LAMColor.accent),
+                size: .compact
+            )
+        } else if downloadedCount > 0 {
+            LAMBadge(
+                text: "\(downloadedCount)/\(family.variants.count)",
+                tint: LAMColor.textSecondary,
+                fill: .solid(LAMColor.surfaceMuted),
+                size: .compact
+            )
+        }
     }
 
     private var tags: some View {

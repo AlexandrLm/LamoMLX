@@ -11,7 +11,7 @@ struct SettingsGenerationView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Генерация")) {
-            VStack(spacing: 10) {
+            VStack(spacing: 14) {
                 hero
                 GenerationSamplingCard(draft: $draft)
                 GenerationOutputCard(draft: $draft, weightsBytes: weightsBytes)
@@ -28,7 +28,7 @@ struct SettingsGenerationView: View {
     private var hero: some View {
         SettingsHeroCard(
             eyebrow: String(localized: "Генерация"),
-            icon: "dial.medium",
+            icon: "slider.horizontal.3",
             title: String(localized: "Характер ответов"),
             summary:
                 String(localized: "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте."),

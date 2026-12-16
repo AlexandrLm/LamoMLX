@@ -1,21 +1,42 @@
 import Foundation
 import SwiftUI
 
-/// Model library index: a compact storage and state summary, then the two
-/// families as comparable tiles. Files and the model card live one level
-/// deeper.
+/// Model library index: compact storage bar, search and capability filters,
+/// and a scalable grid of model families.
 struct SettingsModelsView: View {
     let model: ChatModel
     let library: ModelLibrary
+
+    @State private var searchQuery = ""
+    @State private var filter: FamilyFilter = .all
 
     private let columns = [
         GridItem(.adaptive(minimum: 270), spacing: 10, alignment: .top)
     ]
 
+    private enum FamilyFilter: String, CaseIterable, Identifiable {
+        case all
+        case downloaded
+        case text
+        case vision
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .all: String(localized: "Все")
+            case .downloaded: String(localized: "Скачанные")
+            case .text: String(localized: "Текст")
+            case .vision: String(localized: "Зрение")
+            }
+        }
+    }
+
     var body: some View {
         SettingsScreen(title: String(localized: "Модели")) {
-            VStack(alignment: .leading, spacing: 10) {
-                hero
+            VStack(alignment: .leading, spacing: 12) {
+                statusBar
+                searchAndFilters
 
                 if model.isBusy {
                     ModelBusyBanner(model: model)
@@ -27,86 +48,194 @@ struct SettingsModelsView: View {
                     ModelDownloadBanner(variant: variant, library: library)
                 }
 
-                sectionHeader
-
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(ModelCatalog.families) { family in
-                        NavigationLink {
-                            ModelFamilyDetailView(
-                                family: family,
-                                model: model,
-                                library: library
+                if filteredFamilies.isEmpty {
+                    emptyState
+                } else {
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(filteredFamilies) { family in
+                            NavigationLink {
+                                ModelFamilyDetailView(
+                                    family: family,
+                                    model: model,
+                                    library: library
+                                )
+                            } label: {
+                                ModelFamilyTile(
+                                    family: family,
+                                    library: library,
+                                    activeVariantID: model.variant.id
+                                )
+                            }
+                            .buttonStyle(
+                                LAMPressableStyle(
+                                    shape: .rounded(LAMRadius.card),
+                                    highlight: LAMColor.surfaceMuted.opacity(0.45),
+                                    scale: 0.985,
+                                    pressedOpacity: 0.96
+                                )
                             )
-                        } label: {
-                            ModelFamilyTile(
-                                family: family,
-                                library: library,
-                                activeVariantID: model.variant.id
+                            .accessibilityHint(
+                                String(localized: "Открыть описание модели, варианты и файлы для скачивания")
                             )
                         }
-                        .buttonStyle(
-                            LAMPressableStyle(scale: 0.985, pressedOpacity: 0.96)
-                        )
-                        .accessibilityHint(
-                            String(localized: "Открыть описание модели, варианты и файлы для скачивания")
-                        )
                     }
                 }
             }
         }
     }
 
-    // MARK: - Hero
+    // MARK: - Top bar
 
-    /// One compact strip: what is installed, how much space it takes and the
-    /// current phase. The long explanation lives behind the question mark.
-    private var hero: some View {
+    private var statusBar: some View {
         let phase = ModelPhaseStyle(
             phase: model.phase,
             isGenerating: model.isGenerating
         )
 
-        return CardSurface(cornerRadius: 20) {
-            VStack(alignment: .leading, spacing: 10) {
-                CardEyebrow(label: String(localized: "Библиотека")) {
-                    SettingsInfoButton(
-                        help: SettingsHelp(
-                            title: String(localized: "Библиотека"),
-                            text: String(
-                                localized: "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память."
-                            )
-                        ),
-                        side: 16
-                    )
-                } trailing: {
-                    ModelPhasePill(style: phase)
-                        .layoutPriority(1)
-                }
+        return HStack(spacing: 8) {
+            Text(storageLabel)
+                .font(.system(.caption2, design: .monospaced))
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
-                HStack(alignment: .center, spacing: 12) {
-                    LAMIconTile(systemName: "square.stack.3d.up", side: 42)
+            SettingsInfoButton(
+                help: SettingsHelp(
+                    title: String(localized: "Библиотека моделей"),
+                    text: modelsFooter
+                ),
+                side: 16
+            )
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(String(localized: "Модели на устройстве"))
-                            .font(.system(.title3, weight: .semibold))
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.85)
-                            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
 
-                        Text(storageLabel)
-                            .font(.system(.caption2, design: .monospaced))
+            ModelPhasePill(style: phase)
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    // MARK: - Search & Filters
+
+    private var searchAndFilters: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(LAMColor.textTertiary)
+
+                TextField(
+                    String(localized: "Поиск модели или автора…"),
+                    text: $searchQuery
+                )
+                .textFieldStyle(.plain)
+                .font(LAMFont.body(13.5))
+                .autocorrectionDisabled()
+                #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                #endif
+
+                if !searchQuery.isEmpty {
+                    Button {
+                        searchQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 13))
                             .foregroundStyle(LAMColor.textTertiary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
                     }
-
-                    Spacer(minLength: 0)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Очистить поиск"))
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .lamSurface(
+                RoundedRectangle(cornerRadius: 12, style: .continuous),
+                fill: LAMColor.surface,
+                border: LAMColor.border
+            )
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(FamilyFilter.allCases) { item in
+                        Button {
+                            withAnimation(.easeOut(duration: 0.16)) {
+                                filter = item
+                            }
+                        } label: {
+                            LAMChoiceChip(
+                                title: chipTitle(for: item),
+                                isSelected: filter == item
+                            )
+                        }
+                        .buttonStyle(LAMPressableStyle(scale: 0.97))
+                    }
+                }
+            }
         }
     }
+
+    private func chipTitle(for item: FamilyFilter) -> String {
+        let count = count(for: item)
+        return "\(item.title) · \(count)"
+    }
+
+    private var emptyState: some View {
+        CardSurface {
+            VStack(spacing: 12) {
+                EmptyStateCard(
+                    icon: "magnifyingglass",
+                    title: String(localized: "Модели не найдены"),
+                    message: String(localized: "Попробуйте изменить поисковый запрос или сбросить фильтр."),
+                    size: .compact
+                )
+
+                Button(String(localized: "Сбросить фильтры")) {
+                    searchQuery = ""
+                    filter = .all
+                }
+                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .padding(.bottom, 18)
+            }
+        }
+    }
+
+    // MARK: - Filtering
+
+    private var filteredFamilies: [ModelFamily] {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return ModelCatalog.families.filter { family in
+            matchesFilter(family, filter: filter) && matchesQuery(family, query: query)
+        }
+    }
+
+    private func count(for item: FamilyFilter) -> Int {
+        ModelCatalog.families.count { matchesFilter($0, filter: item) }
+    }
+
+    private func matchesFilter(_ family: ModelFamily, filter: FamilyFilter) -> Bool {
+        switch filter {
+        case .all:
+            true
+        case .downloaded:
+            family.variants.contains { library.isDownloaded($0) }
+        case .text:
+            !family.supportsImages
+        case .vision:
+            family.supportsImages
+        }
+    }
+
+    private func matchesQuery(_ family: ModelFamily, query: String) -> Bool {
+        guard !query.isEmpty else { return true }
+        return family.title.localizedCaseInsensitiveContains(query)
+            || family.author.localizedCaseInsensitiveContains(query)
+            || family.tagline.localizedCaseInsensitiveContains(query)
+            || family.capability.localizedCaseInsensitiveContains(query)
+    }
+
+    // MARK: - Storage
 
     private var storageLabel: String {
         String(
@@ -114,24 +243,6 @@ struct SettingsModelsView: View {
         )
             + " · \(librarySizeLabel)"
     }
-
-    private var sectionHeader: some View {
-        CardSectionHeader(
-            title: String(localized: "Семейства"),
-            help: SettingsHelp(
-                title: String(localized: "Семейства"),
-                text: modelsFooter
-            )
-        ) {
-            Text(familyCountLabel)
-                .font(LAMFont.micro(9))
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 4)
-    }
-
-    // MARK: - Storage
 
     private var downloadedCount: Int {
         ModelCatalog.variants.count { library.isDownloaded($0) }
@@ -148,11 +259,6 @@ struct SettingsModelsView: View {
         return "≈ \(ByteSizeFormatter.label(downloadedBytes))"
     }
 
-    private var familyCountLabel: String {
-        String(localized: "\(ModelCatalog.families.count) семейств")
-    }
-
-
     private var modelsFooter: String {
         if library.activeDownloadID != nil {
             return
@@ -160,6 +266,6 @@ struct SettingsModelsView: View {
         }
 
         return
-            String(localized: "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится.")
+            String(localized: "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится. Для телефона обычно подходит 4-bit.")
     }
 }

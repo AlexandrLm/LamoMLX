@@ -12,7 +12,7 @@ struct ModelFamilyDetailView: View {
 
     var body: some View {
         SettingsScreen(title: family.title) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 14) {
                 hero
 
                 if model.isBusy {
@@ -140,7 +140,7 @@ struct ModelFamilyDetailView: View {
                 )
             )
         ) {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 ForEach(family.variants) { variant in
                     ModelRow(
                         variant: variant,

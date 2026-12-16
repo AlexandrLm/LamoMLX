@@ -16,7 +16,7 @@ struct SettingsSystemPromptView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Системный промпт")) {
-            VStack(spacing: 10) {
+            VStack(spacing: 14) {
                 hero
                 editorCard
             }
@@ -29,7 +29,7 @@ struct SettingsSystemPromptView: View {
     private var hero: some View {
         SettingsHeroCard(
             eyebrow: String(localized: "Инструкция"),
-            icon: "text.cursor",
+            icon: "text.bubble",
             title: String(localized: "Правила для каждого ответа"),
             summary:
                 String(localized: "Модель получает этот текст в начале диалога. Пустое поле отключает системную инструкцию."),
@@ -156,5 +156,4 @@ struct SettingsSystemPromptView: View {
             .help(String(localized: "Вернуть стандартный системный промпт"))
         }
     }
-
 }
