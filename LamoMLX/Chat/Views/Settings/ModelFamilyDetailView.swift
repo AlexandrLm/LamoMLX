@@ -53,35 +53,30 @@ struct ModelFamilyDetailView: View {
 
     private var headerStrip: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                HFAvatarBadge(author: family.author, side: 14)
+            // One line on a wide sheet; on a phone the specs drop below the
+            // author instead of shrinking or truncating next to the badge.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    authorLabel
 
-                Text(family.author)
-                    .font(LAMFont.micro(10))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textSecondary)
+                    Text("·")
+                        .foregroundStyle(LAMColor.textTertiary)
 
-                Text("·")
-                    .foregroundStyle(LAMColor.textTertiary)
+                    specsLabel
 
-                Text("\(family.parameters) · \(family.context) · \(family.capability)")
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
 
-                Spacer(minLength: 8)
+                    statusBadge
+                }
 
-                if let status = headerStatus {
-                    LAMBadge(
-                        text: status.label,
-                        tint: status.isActive ? LAMColor.textPrimary : status.tint,
-                        fill: status.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
-                        borderTint: status.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
-                        leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
-                        size: .compact
-                    )
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        authorLabel
+                        Spacer(minLength: 8)
+                        statusBadge
+                    }
+
+                    specsLabel
                 }
             }
 
@@ -91,6 +86,43 @@ struct ModelFamilyDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 4)
+    }
+
+    private var authorLabel: some View {
+        HStack(spacing: 6) {
+            HFAvatarBadge(author: family.author, side: 14)
+
+            Text(family.author)
+                .font(LAMFont.micro(10))
+                .tracking(0.8)
+                .textCase(.uppercase)
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(1)
+        }
+        .fixedSize()
+    }
+
+    private var specsLabel: some View {
+        Text("\(family.parameters) · \(family.context) · \(family.capability)")
+            .font(LAMFont.mono(10))
+            .foregroundStyle(LAMColor.textTertiary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private var statusBadge: some View {
+        if let status = headerStatus {
+            LAMBadge(
+                text: status.label,
+                tint: status.isActive ? LAMColor.textPrimary : status.tint,
+                fill: status.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
+                borderTint: status.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
+                leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
+                size: .compact
+            )
+            .fixedSize()
+        }
     }
 
     private func downloadStatus(_ progress: Double) -> SettingsHeroStatus {
@@ -149,8 +181,10 @@ struct ModelFamilyDetailView: View {
             VStack(spacing: 0) {
                 ForEach(Array(family.variants.enumerated()), id: \.element.id) { index, variant in
                     if index > 0 {
+                        // Row padding (10) + indicator (14) + spacing (8):
+                        // the divider starts under the variant title.
                         LAMDivider()
-                            .padding(.leading, 36)
+                            .padding(.leading, 32)
                     }
 
                     ModelRow(
@@ -170,41 +204,6 @@ struct ModelFamilyDetailView: View {
                             showsDeleteConfirmation = true
                         }
                     )
-                    .contextMenu {
-                        if interactionEnabled,
-                            library.isDownloaded(variant),
-                            variant.id != model.variant.id
-                        {
-                            Button {
-                                select(variant)
-                            } label: {
-                                Label(
-                                    String(localized: "Выбрать"),
-                                    systemImage: "checkmark.circle")
-                            }
-                        }
-
-                        if canStartDownload, !library.hasCachedData(variant) {
-                            Button {
-                                library.download(variant)
-                            } label: {
-                                Label(
-                                    String(localized: "Скачать"),
-                                    systemImage: "arrow.down.circle")
-                            }
-                        }
-
-                        if library.hasCachedData(variant) {
-                            Button(role: .destructive) {
-                                pendingDeletion = variant
-                                showsDeleteConfirmation = true
-                            } label: {
-                                Label(
-                                    String(localized: "Удалить"),
-                                    systemImage: "trash")
-                            }
-                        }
-                    }
                 }
             }
             .padding(.horizontal, -6)

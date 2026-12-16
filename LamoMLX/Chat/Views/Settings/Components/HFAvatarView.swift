@@ -165,32 +165,35 @@ actor HFAvatarCache {
     }
 }
 
-/// Small cached Hugging Face publisher avatar. Renders nothing while offline
-/// or uncached so the surrounding text stays aligned without placeholders.
+/// Small cached Hugging Face publisher avatar. The slot is always reserved:
+/// a monogram stands in while the image loads or when it is unavailable
+/// offline, so the author name never jumps sideways when the avatar arrives.
 struct HFAvatarBadge: View {
     let author: String
     var side: CGFloat = 13
 
     @State private var image: Image?
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
+    }
+
     var body: some View {
-        Group {
+        ZStack {
+            monogram
+
             if let image {
                 image
                     .resizable()
                     .scaledToFill()
-                    .frame(width: side, height: side)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
-                            .strokeBorder(LAMColor.border, lineWidth: 0.5)
-                    )
                     .transition(.opacity)
             }
         }
+        .frame(width: side, height: side)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.5))
         .task(id: author) {
+            image = nil
             if let data = await HFAvatarCache.shared.avatarData(for: author),
                 let decoded = HFAvatarCache.decodeImage(from: data)
             {
@@ -200,5 +203,23 @@ struct HFAvatarBadge: View {
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private var monogram: some View {
+        shape
+            .fill(LAMColor.surfaceMuted)
+            .overlay {
+                Text(verbatim: initial)
+                    .font(.system(size: side * 0.56, weight: .semibold, design: .rounded))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .minimumScaleFactor(0.5)
+            }
+    }
+
+    private var initial: String {
+        author
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .first
+            .map { String($0).uppercased() } ?? ""
     }
 }

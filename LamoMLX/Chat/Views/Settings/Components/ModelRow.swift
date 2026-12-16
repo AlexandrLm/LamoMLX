@@ -55,13 +55,24 @@ struct ModelRow: View {
 
                 badges
 
+                // The note is the only place iOS shows what a quantization is
+                // for (`.help` is hover-only), so it stays visible but yields
+                // width first on a narrow sheet.
+                Text(variant.note)
+                    .font(LAMFont.body(11.5))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(-1)
+
+                Spacer(minLength: 4)
+
                 Text(variant.approximateSize)
                     .font(LAMFont.mono(10.5))
                     .foregroundStyle(LAMColor.textTertiary)
                     .monospacedDigit()
                     .lineLimit(1)
-
-                Spacer(minLength: 4)
+                    .fixedSize()
             }
             .contentShape(Rectangle())
         }
@@ -71,7 +82,6 @@ struct ModelRow: View {
             )
         )
         .disabled(!isSelectionEnabled)
-        .help("\(variant.note) · \(variant.approximateSize)")
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             String(
@@ -114,9 +124,10 @@ struct ModelRow: View {
     @ViewBuilder
     private var badges: some View {
         if variant.isRecommended {
-            Circle()
-                .fill(LAMColor.accent)
-                .frame(width: 5, height: 5)
+            // A star, not a dot: an accent dot reads as the selection marker.
+            Image(systemName: "star.fill")
+                .font(.system(size: 8.5, weight: .semibold))
+                .foregroundStyle(LAMColor.accent)
                 .help(String(localized: "Рекомендуем"))
                 .accessibilityLabel(String(localized: "Рекомендуем"))
         }
@@ -205,24 +216,39 @@ struct ModelRow: View {
         }
     }
 
+    /// The only context menu for a variant: the detail screen does not add a
+    /// second one, so actions are not listed twice or in a different order.
     @ViewBuilder
     private var contextItems: some View {
-        Link(destination: variant.hfURL) {
-            Label(String(localized: "Открыть на Hugging Face"), systemImage: "arrow.up.right")
-        }
-
         if isDownloaded && !isSelected {
             Button {
                 onSelect()
             } label: {
-                Label(String(localized: "Использовать"), systemImage: "checkmark")
+                Label(String(localized: "Использовать"), systemImage: "checkmark.circle")
             }
             .disabled(!isSelectionEnabled)
         }
 
-        if isDownloaded {
-            Button(String(localized: "Удалить"), role: .destructive) {
+        if isDownloadable {
+            Button {
+                onDownload()
+            } label: {
+                Label(downloadLabel, systemImage: "arrow.down.circle")
+            }
+            .disabled(!canDownload)
+        }
+
+        Link(destination: variant.hfURL) {
+            Label(String(localized: "Открыть на Hugging Face"), systemImage: "arrow.up.right")
+        }
+
+        if hasCachedFiles {
+            Divider()
+
+            Button(role: .destructive) {
                 onDelete()
+            } label: {
+                Label(String(localized: "Удалить"), systemImage: "trash")
             }
             .disabled(!canDelete)
         }
@@ -235,6 +261,24 @@ struct ModelRow: View {
             return true
         }
         return false
+    }
+
+    private var isDownloadable: Bool {
+        switch state {
+        case .notDownloaded, .partial:
+            return true
+        case .downloading, .downloaded:
+            return false
+        }
+    }
+
+    private var hasCachedFiles: Bool {
+        switch state {
+        case .downloaded, .partial:
+            return true
+        case .notDownloaded, .downloading:
+            return false
+        }
     }
 
     private var downloadLabel: String {
