@@ -60,7 +60,11 @@ struct GenerationOutputCard: View {
     }
 
     private var maxTokenPresets: [Int] {
-        [512, 1024, 2048, 4096, 8192, 16_384].filter { $0 <= maxTokenLimit }
+        let presets = [
+            512, 1024, 2048, 4096, 8192, 16_384, 32_768, 65_536, 131_072,
+            262_144, 524_288, 1_048_576,
+        ].filter { $0 < maxTokenLimit && $0 >= 512 }
+        return presets + [maxTokenLimit]
     }
 
     private var maxTokensControl: some View {
@@ -74,7 +78,7 @@ struct GenerationOutputCard: View {
                     SettingsInfoButton(
                         help: SettingsHelp(
                             title: String(localized: "Максимум ответа"),
-                            text: String(localized: "Введите число или выберите пресет. Ответ может закончиться раньше.")
+                            text: String(localized: "Введите число или выберите пресет. Доступно всё окно контекста; промпт и ответ делят его, и ответ может закончиться раньше.")
                         ),
                         side: 16
                     )
@@ -120,7 +124,8 @@ struct GenerationOutputCard: View {
     }
 
     private func tokenLabel(_ tokens: Int) -> String {
-        tokens >= 1024 ? "\(tokens / 1024)K" : "\(tokens)"
+        if tokens >= 1_048_576 { return "1M" }
+        return tokens >= 1024 ? "\(tokens / 1024)K" : "\(tokens)"
     }
 
     // MARK: - Context window

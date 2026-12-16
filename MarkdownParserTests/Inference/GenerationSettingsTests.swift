@@ -46,20 +46,26 @@ struct GenerationSettingsTests {
         #expect(GenerationSettings.defaults.sanitized() == GenerationSettings.defaults)
     }
 
-    @Test func outputBudgetCannotExceedContext() {
+    @Test func outputBudgetCanUseTheWholeContext() {
         var settings = GenerationSettings.defaults
         settings.contextTokens = 4096
         settings.maxTokens = 4096
 
-        #expect(settings.sanitized().maxTokens == 3072)
+        #expect(settings.sanitized().maxTokens == 4096)
+
+        settings.maxTokens = 8192
+        #expect(settings.sanitized().maxTokens == 4096)
     }
 
-    @Test func outputBudgetIsCappedAtTheCeiling() {
+    @Test func outputBudgetHasNoSmallCeiling() {
         var settings = GenerationSettings.defaults
         settings.contextTokens = 131_072
         settings.maxTokens = 100_000
 
-        #expect(settings.sanitized().maxTokens == 32_768)
+        #expect(settings.sanitized().maxTokens == 100_000)
+
+        settings.maxTokens = 1_000_000
+        #expect(settings.sanitized().maxTokens == 131_072)
     }
 
     @Test func invalidContextResetsTheOutputBudget() {
@@ -70,7 +76,7 @@ struct GenerationSettingsTests {
         let sanitized = settings.sanitized()
 
         #expect(sanitized.contextTokens == ModelCatalog.defaultContextTokens)
-        #expect(sanitized.maxTokens == 7168)
+        #expect(sanitized.maxTokens == 8192)
     }
 
     @Test func samplingPresetsFollowModelCards() {
@@ -155,7 +161,7 @@ struct GenerationSettingsTests {
         let tight = ModelVariant.nanbeigeThreeB4Bit.recommendedSettings(
             physicalMemory: 7 << 30)
         #expect(tight.contextTokens == 4_096)
-        #expect(tight.maxTokens == 3_072)
+        #expect(tight.maxTokens == 4_096)
     }
 
     @Test func memoryBudgetCapsWeightsAndKVCache() {

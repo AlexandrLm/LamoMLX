@@ -38,17 +38,12 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         1_048_576,
     ]
 
-    /// A single answer beyond this is impractical on device even though the
-    /// checkpoints accept far more positions.
-    static let maxOutputTokensCeiling = 32_768
-
-    /// The answer shares the KV cache with the rendered prompt and history.
-    /// Reserving this much keeps the settings from promising the whole context
-    /// to the answer; the actual prompt can still be larger.
-    static let promptReserveTokens = 1_024
-
+    /// The answer may use the whole context window. Prompt and answer share
+    /// the KV cache, so a huge answer budget can rotate earlier prompt tokens
+    /// out; the settings screen shows the answer/context share to make that
+    /// tradeoff visible instead of hiding it behind a small ceiling.
     static func maxOutputTokens(for contextTokens: Int) -> Int {
-        min(maxOutputTokensCeiling, max(128, contextTokens - promptReserveTokens))
+        max(128, contextTokens)
     }
 
     init(

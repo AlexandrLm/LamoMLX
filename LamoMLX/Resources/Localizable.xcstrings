@@ -8833,6 +8833,16 @@
           }
         }
       }
+    },
+    "Введите число или выберите пресет. Доступно всё окно контекста; промпт и ответ делят его, и ответ может закончиться раньше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a number or pick a preset. The whole context window is available; the prompt and answer share it, and the answer may still end earlier."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

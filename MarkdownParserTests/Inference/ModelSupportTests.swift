@@ -417,10 +417,10 @@ struct ModelRuntimeSupportTests {
         let small = ModelVariant.qwen35TwoB4Bit.clampedSettings(
             GenerationSettings(
                 temperature: 0.1, topP: 1, topK: 50, repetitionPenalty: 1.1,
-                maxTokens: 4_096, contextTokens: 1_000),
+                maxTokens: 8_192, contextTokens: 1_000),
             physicalMemory: huge)
         #expect(small.contextTokens == 4_096)
-        #expect(small.maxTokens == 3_072)
+        #expect(small.maxTokens == 4_096)
 
         var sparkDraft = GenerationSettings.defaults
         sparkDraft.contextTokens = 1_048_576
