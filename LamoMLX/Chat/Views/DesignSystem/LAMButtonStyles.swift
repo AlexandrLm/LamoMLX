@@ -9,16 +9,12 @@ struct LAMPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(LAMFont.label(compact ? 12 : 13))
-            .padding(.horizontal, compact ? 12 : 16)
-            .padding(.vertical, compact ? 7 : 10)
+            .lamButtonLayout(compact: compact)
             .background(
-                Capsule()
-                    .fill(
-                        LAMColor.signal.opacity(
-                            isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.35
-                        )
-                    )
+                LAMColor.signal.opacity(
+                    isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.35
+                ),
+                in: Capsule()
             )
             .foregroundStyle(
                 isEnabled ? LAMColor.onSignal : LAMColor.textTertiary
@@ -74,24 +70,27 @@ struct LAMPressableStyle: ButtonStyle {
                 .lamAnimation(animation, value: configuration.isPressed)
                 .lamAnimation(.easeOut(duration: 0.14), value: isHovered)
                 .onHover { hovering in
-                    isHovered = hovering
+                    // Without a highlight hover has nothing to draw; skip the
+                    // state write so the row does not re-render on every pass.
+                    if highlight != nil { isHovered = hovering }
                 }
         }
 
         @ViewBuilder
         private var backdrop: some View {
             if let highlight, isEnabled {
-                let opacity: Double = configuration.isPressed ? 1 : (isHovered ? 0.55 : 0)
+                let fill = highlight.opacity(
+                    configuration.isPressed ? 1 : (isHovered ? 0.55 : 0)
+                )
                 switch shape {
                 case .none:
-                    highlight.opacity(opacity)
+                    fill
                 case .rounded(let radius):
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(highlight.opacity(opacity))
+                    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
                 case .capsule:
-                    Capsule().fill(highlight.opacity(opacity))
+                    Capsule().fill(fill)
                 case .circle:
-                    Circle().fill(highlight.opacity(opacity))
+                    Circle().fill(fill)
                 }
             }
         }
@@ -105,29 +104,23 @@ struct LAMDangerButtonStyle: ButtonStyle {
 
     @Environment(\.isEnabled) private var isEnabled
 
+    private let shape = RoundedRectangle(
+        cornerRadius: LAMRadius.control,
+        style: .continuous
+    )
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(LAMFont.label(compact ? 12 : 13))
             .foregroundStyle(LAMColor.danger)
-            .padding(.horizontal, compact ? 12 : 14)
-            .padding(.vertical, compact ? 7 : 10)
+            .lamButtonLayout(compact: compact, horizontal: 14)
             .frame(maxWidth: .infinity)
             .background(
-                RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                    .fill(
-                        LAMColor.danger.opacity(
-                            configuration.isPressed ? 0.16 : 0.08
-                        )
-                    )
+                LAMColor.danger.opacity(configuration.isPressed ? 0.16 : 0.08),
+                in: shape
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                    .strokeBorder(LAMColor.danger.opacity(0.25), lineWidth: 0.75)
-            )
+            .overlay(shape.strokeBorder(LAMColor.danger.opacity(0.25), lineWidth: 0.75))
             .opacity(isEnabled ? 1 : 0.45)
-            .contentShape(
-                RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-            )
+            .contentShape(shape)
     }
 }
 
@@ -138,17 +131,11 @@ struct LAMSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(LAMFont.label(compact ? 12 : 13))
             .foregroundStyle(LAMColor.textPrimary)
-            .padding(.horizontal, compact ? 12 : 16)
-            .padding(.vertical, compact ? 7 : 10)
+            .lamButtonLayout(compact: compact)
             .background(
-                Capsule()
-                    .fill(
-                        LAMColor.surfaceMuted.opacity(
-                            configuration.isPressed ? 0.55 : 1
-                        )
-                    )
+                LAMColor.surfaceMuted.opacity(configuration.isPressed ? 0.55 : 1),
+                in: Capsule()
             )
             .overlay(
                 Capsule()
@@ -156,5 +143,14 @@ struct LAMSecondaryButtonStyle: ButtonStyle {
             )
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(Capsule())
+    }
+}
+
+private extension View {
+    /// Shared type and padding for the label-sized buttons.
+    func lamButtonLayout(compact: Bool, horizontal: CGFloat = 16) -> some View {
+        font(LAMFont.label(compact ? 12 : 13))
+            .padding(.horizontal, compact ? 12 : horizontal)
+            .padding(.vertical, compact ? 7 : 10)
     }
 }

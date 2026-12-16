@@ -9,7 +9,7 @@ struct SidebarSearchBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GlassGroup(spacing: 8) {
+        GlassEffectContainer(spacing: 8) {
             Group {
                 if isSearching {
                     searchField

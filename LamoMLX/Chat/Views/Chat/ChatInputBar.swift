@@ -95,14 +95,14 @@ struct ChatInputBar: View {
     // MARK: - Body
 
     var body: some View {
-        GlassGroup(spacing: 6) {
+        GlassEffectContainer(spacing: 6) {
             HStack(alignment: .bottom, spacing: 8) {
                 attachButton
-                    .glassID("attach", in: glassNamespace)
+                    .glassEffectID("attach", in: glassNamespace)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
 
                 field
-                    .glassID("field", in: glassNamespace)
+                    .glassEffectID("field", in: glassNamespace)
 
                 // Кнопки нет, пока нечего отправлять. Когда появляется текст,
                 // она отделяется от строки ввода каплей, а когда текст

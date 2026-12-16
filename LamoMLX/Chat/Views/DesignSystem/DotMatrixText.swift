@@ -24,7 +24,6 @@ struct DotMatrixText: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startDate: Date?
-    @State private var hasAppeared = false
 
     private let layout: DotMatrixLayout
     private let particles: [Particle]
@@ -91,8 +90,9 @@ struct DotMatrixText: View {
             cloudRadius: cloudRadius
         )
         // The cloud starts outside the wordmark, so the canvas is drawn with a
-        // transparent margin; otherwise its bounds clip the flying dots.
-        self.bleed = cloudRadius * 1.1 + dotSize * 2
+        // transparent margin; otherwise its bounds clip the flying dots. A
+        // static mark never leaves its frame and skips the oversized canvas.
+        self.bleed = animates ? cloudRadius * 1.1 + dotSize * 2 : 0
     }
 
     var body: some View {
@@ -266,14 +266,12 @@ struct DotMatrixText: View {
     // MARK: Lifecycle
 
     private func startAssembly() {
-        guard animates, !reduceMotion, !hasAppeared else { return }
-        hasAppeared = true
+        guard animates, !reduceMotion, startDate == nil else { return }
         startDate = Date()
     }
 
     /// A new empty chat animates again instead of inheriting a finished mark.
     private func resetAssembly() {
-        hasAppeared = false
         startDate = nil
     }
 

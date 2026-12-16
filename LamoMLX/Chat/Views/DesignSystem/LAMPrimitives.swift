@@ -44,8 +44,7 @@ struct LAMBadge: View {
         .foregroundStyle(tint)
         .padding(.horizontal, size == .compact ? 6 : 8)
         .padding(.vertical, size == .compact ? 2 : 4)
-        .background(backgroundFill)
-        .clipShape(Capsule())
+        .background(backgroundFill, in: Capsule())
         .overlay(
             Capsule().strokeBorder(borderTint, lineWidth: 0.75)
         )
@@ -103,6 +102,12 @@ struct LAMChoiceChip: View {
     var rounded = false
 
     var body: some View {
+        // A circular corner larger than half the height is clamped to a
+        // capsule, so one insettable shape covers both looks.
+        let shape = rounded
+            ? RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
+            : RoundedRectangle(cornerRadius: 1_000, style: .circular)
+
         Text(title)
             .font(.system(.caption2, design: .monospaced, weight: .medium))
             .foregroundStyle(isSelected ? LAMColor.onSignal : LAMColor.textSecondary)
@@ -111,40 +116,15 @@ struct LAMChoiceChip: View {
             .padding(.horizontal, rounded ? 4 : 9)
             .padding(.vertical, rounded ? 7 : 5)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
-            .background(backgroundFill)
-            .overlay(borderStroke)
-            .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private var backgroundFill: some View {
-        if rounded {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected ? LAMColor.signal : LAMColor.surfaceMuted)
-        } else {
-            Capsule()
-                .fill(isSelected ? LAMColor.signal : LAMColor.surfaceMuted)
-        }
-    }
-
-    @ViewBuilder
-    private var borderStroke: some View {
-        if rounded {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(
-                    isSelected ? Color.clear : LAMColor.border,
-                    lineWidth: 0.75
-                )
-        } else {
-            Capsule()
-                .strokeBorder(
-                    isSelected ? Color.clear : LAMColor.border,
-                    lineWidth: 0.75
-                )
-        }
+            .background(isSelected ? LAMColor.signal : LAMColor.surfaceMuted, in: shape)
+            .overlay {
+                if !isSelected {
+                    shape.strokeBorder(LAMColor.border, lineWidth: 0.75)
+                }
+            }
+            .contentShape(shape)
     }
 }
-import SwiftUI
 
 /// Flat icon plate used at the head of cards. No gradients, no shadows.
 struct LAMIconTile: View {
@@ -152,18 +132,14 @@ struct LAMIconTile: View {
     var side: CGFloat = 38
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
+
         Image(systemName: systemName)
             .font(.system(size: side * 0.42, weight: .medium))
             .foregroundStyle(LAMColor.textPrimary)
             .frame(width: side, height: side)
-            .background(
-                RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
-                    .fill(LAMColor.surfaceMuted)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
-                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
-            )
+            .background(LAMColor.surfaceMuted, in: shape)
+            .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
     }
 }
 import SwiftUI
@@ -214,7 +190,7 @@ struct LAMSignalDot: View {
                 reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.55),
                 value: shown
             )
-            .task(id: pulses) {
+            .task(id: pulses && !reduceMotion) {
                 shown = true
                 if pulses, !reduceMotion {
                     bright = false
@@ -225,7 +201,6 @@ struct LAMSignalDot: View {
                     withAnimation(.easeOut(duration: 0.25)) { bright = true }
                 }
             }
-            .frame(width: diameter, height: diameter)
             .accessibilityHidden(true)
     }
 }
@@ -280,21 +255,24 @@ struct LAMDotField: View {
     var body: some View {
         GeometryReader { proxy in
             Canvas { context, size in
-                var rowY: CGFloat = spacing / 2
+                // One path and one fill: a full-screen grid is thousands of
+                // dots, and a fill per dot cost a draw call each.
+                var path = Path()
+                var rowY = spacing / 2
                 while rowY < size.height {
-                    var columnX: CGFloat = spacing / 2
+                    var columnX = spacing / 2
                     while columnX < size.width {
-                        let rect = CGRect(
+                        path.addEllipse(in: CGRect(
                             x: columnX - dotDiameter / 2,
                             y: rowY - dotDiameter / 2,
                             width: dotDiameter,
                             height: dotDiameter
-                        )
-                        context.fill(Path(ellipseIn: rect), with: .color(LAMColor.border))
+                        ))
                         columnX += spacing
                     }
                     rowY += spacing
                 }
+                context.fill(path, with: .color(LAMColor.border))
             }
             .mask(
                 RadialGradient(

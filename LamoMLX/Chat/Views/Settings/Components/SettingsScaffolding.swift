@@ -27,7 +27,6 @@ struct SettingsScreen<Content: View>: View {
         .navigationTitle(title)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationChromeBackground()
         #endif
     }
 }

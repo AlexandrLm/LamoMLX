@@ -161,7 +161,7 @@ enum LAMFont {
         let clamped = max(size, 11)
 
         #if os(iOS)
-            let scaledSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: clamped)
+            let scaledSize = UIFontMetrics.default.scaledValue(for: clamped)
             return .system(size: scaledSize, weight: weight, design: design)
         #else
             return .system(size: clamped, weight: weight, design: design)
@@ -178,7 +178,7 @@ enum LAMRadius {
     static let composer: CGFloat = 20
 }
 
-/// A 1 px rule that matches the brand's quiet separators.
+/// A 0.75 pt hairline that matches the brand's quiet separators.
 struct LAMDivider: View {
     var body: some View {
         Rectangle()

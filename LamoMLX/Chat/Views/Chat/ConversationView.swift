@@ -116,7 +116,7 @@ struct ConversationView: View {
         }
         .scrollPosition($scrollPosition)
         .scrollDismissesKeyboard(.interactively)
-        .softScrollEdges()
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .background(LAMColor.background)
         .onScrollGeometryChange(for: ScrollMetrics.self) { geometry in
             ScrollMetrics(

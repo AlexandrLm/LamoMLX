@@ -7,7 +7,7 @@ struct SourceChipsRow: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            GlassGroup(spacing: 6) {
+            GlassEffectContainer(spacing: 6) {
                 HStack(spacing: 6) {
                     ForEach(sources) { source in
                         if let url = URL(string: source.url) {

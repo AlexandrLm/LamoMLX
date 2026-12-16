@@ -250,7 +250,6 @@ struct ContentView: View {
                     onOpenMetrics: { present(.metrics) }
                 )
             }
-            .navigationChromeBackground()
         }
     }
 

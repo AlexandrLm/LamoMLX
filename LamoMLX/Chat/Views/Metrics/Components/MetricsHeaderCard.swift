@@ -107,16 +107,7 @@ struct MetricsHeaderCard: View {
                         .accessibilityLabel(String(localized: "Почти заполнен"))
                 }
 
-                Text(
-                    stats.contextFraction,
-                    format: .percent.precision(.fractionLength(0))
-                )
-                .font(.system(.headline, design: .monospaced, weight: .semibold))
-                .foregroundStyle(
-                    stats.pressure == .critical ? LAMColor.danger : LAMColor.textPrimary
-                )
-                .monospacedDigit()
-                .contentTransition(.numericText())
+                contextPercent
 
                 Text(
                     "\(stats.estimatedContextTokens.formatted()) / \(stats.contextLimit.formatted())"
@@ -153,6 +144,35 @@ struct MetricsHeaderCard: View {
 
     private var tint: Color {
         stats.pressure.tint
+    }
+
+    /// The brand dot face carries the context percentage digits; the units
+    /// stay in monospaced type because the face has no `%` glyph.
+    private var contextPercent: some View {
+        let digits = String(Int((stats.contextFraction * 100).rounded()))
+        let color: Color = stats.pressure == .critical
+            ? LAMColor.danger : LAMColor.textPrimary
+
+        return HStack(alignment: .firstTextBaseline, spacing: 2) {
+            DotMatrixText(
+                text: digits,
+                dotSize: 1.3,
+                spacing: 1.3,
+                color: color
+            )
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+
+            Text(verbatim: "%")
+                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
+                .foregroundStyle(color)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            Text(
+                stats.contextFraction,
+                format: .percent.precision(.fractionLength(0))
+            )
+        )
     }
 
     private var compositionSegments: [LAMDotMeter.Segment] {

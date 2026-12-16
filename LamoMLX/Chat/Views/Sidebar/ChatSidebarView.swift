@@ -143,7 +143,7 @@ struct ChatSidebarView: View {
 
     /// Слева настройки, справа зелёная кнопка нового чата.
     private var actions: some View {
-        GlassGroup(spacing: 10) {
+        GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 settingsButton
                 newChatButton
@@ -227,7 +227,7 @@ struct ChatSidebarView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .softScrollEdges(.bottom)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         // Прокрутка не выходит за рамки списка: без этого строки уезжали под
         // home-индикатор и в скруглённый угол панели.
         .clipped()
