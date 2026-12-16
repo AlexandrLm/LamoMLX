@@ -1,7 +1,11 @@
 import SwiftUI
 
-/// One model family: compact summary header, quantization list, and concise
-/// model card details without repeating the title or specs.
+/// One model family: the precision list first, since that is what people come
+/// here to change, then the model card details for anyone who wants them.
+/// The navigation title already names the family, so there is no hero.
+///
+/// Everything is derived from `ModelFamily`, so a new catalog entry renders
+/// without per-model layout work.
 struct ModelFamilyDetailView: View {
     let family: ModelFamily
     let model: ChatModel
@@ -9,12 +13,11 @@ struct ModelFamilyDetailView: View {
 
     @State private var pendingDeletion: ModelVariant?
     @State private var showsDeleteConfirmation = false
+    @State private var isEditingVariants = false
 
     var body: some View {
         SettingsScreen(title: family.title) {
             VStack(alignment: .leading, spacing: 12) {
-                headerStrip
-
                 if model.isBusy {
                     ModelBusyBanner(model: model)
                 }
@@ -26,6 +29,8 @@ struct ModelFamilyDetailView: View {
                 variantsCard
                 aboutCard
             }
+            .animation(.easeOut(duration: 0.2), value: downloadingVariant?.id)
+            .animation(.easeOut(duration: 0.2), value: model.isBusy)
         }
         .confirmationDialog(
             String(localized: "Удалить модель?"),
@@ -49,151 +54,31 @@ struct ModelFamilyDetailView: View {
         }
     }
 
-    // MARK: - Header
-
-    private var headerStrip: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // One line on a wide sheet; on a phone the specs drop below the
-            // author instead of shrinking or truncating next to the badge.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    authorLabel
-
-                    Text("·")
-                        .foregroundStyle(LAMColor.textTertiary)
-
-                    specsLabel
-
-                    Spacer(minLength: 8)
-
-                    statusBadge
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        authorLabel
-                        Spacer(minLength: 8)
-                        statusBadge
-                    }
-
-                    specsLabel
-                }
-            }
-
-            Text(family.tagline)
-                .font(LAMFont.body(13))
-                .foregroundStyle(LAMColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 4)
-    }
-
-    private var authorLabel: some View {
-        HStack(spacing: 6) {
-            HFAvatarBadge(author: family.author, side: 14)
-
-            Text(family.author)
-                .font(LAMFont.micro(10))
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
-        }
-        .fixedSize()
-    }
-
-    private var specsLabel: some View {
-        Text("\(family.parameters) · \(family.context) · \(family.capability)")
-            .font(LAMFont.mono(10))
-            .foregroundStyle(LAMColor.textTertiary)
-            .lineLimit(1)
-            .fixedSize()
-    }
-
-    @ViewBuilder
-    private var statusBadge: some View {
-        if let status = headerStatus {
-            LAMBadge(
-                text: status.label,
-                tint: status.isActive ? LAMColor.textPrimary : status.tint,
-                fill: status.isActive ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
-                borderTint: status.isActive ? LAMColor.accent.opacity(0.30) : LAMColor.border,
-                leading: .dot(status.isActive ? LAMColor.accent : LAMColor.textTertiary),
-                size: .compact
-            )
-            .fixedSize()
-        }
-    }
-
-    private func downloadStatus(_ progress: Double) -> SettingsHeroStatus {
-        SettingsHeroStatus(
-            label: String(
-                localized:
-                    "Скачивание \(LAMFormat.percent(progress))"
-            ),
-            tint: LAMColor.textPrimary,
-            isActive: true
-        )
-    }
-
-    private var headerStatus: SettingsHeroStatus? {
-        if model.variant.familyID == family.id {
-            switch model.phase {
-            case .downloading(let progress):
-                return downloadStatus(progress)
-            case .loading:
-                return SettingsHeroStatus(
-                    label: String(localized: "Загрузка"),
-                    tint: LAMColor.textPrimary,
-                    isActive: true
-                )
-            case .failed:
-                return SettingsHeroStatus(
-                    label: String(localized: "Ошибка"),
-                    tint: LAMColor.danger
-                )
-            case .ready, .idle:
-                return nil
-            }
-        }
-
-        if let progress = downloadingProgress {
-            return downloadStatus(progress)
-        }
-
-        return nil
-    }
-
     // MARK: - Variants
 
+    /// Built on `CardSurface` directly rather than `SettingsCard`: rows run
+    /// edge to edge with their own insets, and the header carries the edit
+    /// toggle instead of a counter.
     private var variantsCard: some View {
-        SettingsCard(
-            title: String(localized: "Варианты"),
-            icon: "square.stack.3d.up",
-            subtitle: String(localized: "\(downloadedCount) из \(family.variants.count)"),
-            info: SettingsHelp(
-                title: String(localized: "Квантование"),
-                text: String(
-                    localized: "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
-                )
-            )
-        ) {
-            VStack(spacing: 0) {
+        CardSurface {
+            VStack(alignment: .leading, spacing: 0) {
+                variantsHeader
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
+
                 ForEach(Array(family.variants.enumerated()), id: \.element.id) { index, variant in
                     if index > 0 {
-                        // Row padding (10) + indicator (14) + spacing (8):
-                        // the divider starts under the variant title.
                         LAMDivider()
-                            .padding(.leading, 32)
+                            .padding(.leading, 16)
                     }
 
                     ModelRow(
                         variant: variant,
                         state: library.status(for: variant),
                         isSelected: variant.id == model.variant.id,
-                        isSelectionEnabled: interactionEnabled
-                            && library.isDownloaded(variant)
-                            && variant.id != model.variant.id,
+                        isEditing: isEditingVariants,
+                        isSelectionEnabled: canSelect(variant),
                         canDelete: interactionEnabled
                             && library.hasCachedData(variant),
                         canDownload: canStartDownload,
@@ -205,87 +90,113 @@ struct ModelFamilyDetailView: View {
                         }
                     )
                 }
-            }
-            .padding(.horizontal, -6)
 
-            if model.isGenerating {
-                Label(
-                    String(localized: "Во время ответа модель не меняется — дождитесь завершения."),
-                    systemImage: "hourglass"
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+                if model.isGenerating {
+                    LAMDivider()
+
+                    Label(
+                        String(localized: "Во время ответа модель не меняется — дождитесь завершения."),
+                        systemImage: "hourglass"
+                    )
+                    .font(.system(.caption))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
             }
         }
+        .onChange(of: hasCachedVariants) { _, hasCached in
+            if !hasCached {
+                isEditingVariants = false
+            }
+        }
+    }
+
+    private var variantsHeader: some View {
+        HStack(spacing: 7) {
+            sectionTitle(String(localized: "Варианты"))
+
+            SettingsInfoButton(
+                help: SettingsHelp(
+                    title: String(localized: "Квантование"),
+                    text: String(
+                        localized: "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
+                    )
+                ),
+                side: 16
+            )
+
+            Spacer(minLength: 8)
+
+            if hasCachedVariants {
+                Button(
+                    isEditingVariants
+                        ? String(localized: "Готово")
+                        : String(localized: "Изменить")
+                ) {
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        isEditingVariants.toggle()
+                    }
+                }
+                .font(.system(.subheadline, weight: isEditingVariants ? .semibold : .regular))
+                .foregroundStyle(LAMColor.link)
+                .buttonStyle(.plain)
+            } else {
+                Text(String(localized: "\(downloadedCount) из \(family.variants.count)"))
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundStyle(LAMColor.textTertiary)
+            }
+        }
+        .frame(minHeight: 28)
     }
 
     // MARK: - About
 
     private var aboutCard: some View {
-        SettingsCard(
-            title: String(localized: "О модели"),
-            icon: "doc.text",
-            subtitle: nil
-        ) {
+        CardSurface {
+            VStack(alignment: .leading, spacing: 14) {
+            sectionTitle(String(localized: "О модели"))
+
             Text(family.summary)
-                .font(LAMFont.body(12.5))
+                .font(LAMFont.body(13))
                 .foregroundStyle(LAMColor.textSecondary)
+                .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 6) {
-                CardSectionLabel(title: String(localized: "Сильные стороны"))
-                highlights
+            if !family.highlights.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    CardSectionLabel(title: String(localized: "Сильные стороны"))
+                    highlights
+                }
             }
 
             if let caveat = family.caveat {
                 caveatCallout(caveat)
             }
 
-            if !filteredFacts.isEmpty {
-                LAMDivider()
-                facts
-            }
-
-            HStack(spacing: 8) {
-                Spacer(minLength: 8)
-                huggingFaceLink
-            }
-        }
-    }
-
-    private var highlights: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            ForEach(family.highlights, id: \.self) { highlight in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Circle()
-                        .fill(LAMColor.accent)
-                        .frame(width: 4, height: 4)
-                        .accessibilityHidden(true)
-
-                    Text(highlight)
-                        .font(LAMFont.body(12))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            if !allFacts.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    CardSectionLabel(title: String(localized: "Характеристики"))
+                    facts
                 }
             }
+
+            HStack {
+                Spacer(minLength: 0)
+                huggingFaceLink
+            }
+            }
+            .padding(16)
         }
     }
 
-    private func caveatCallout(_ text: String) -> some View {
-        LAMBannerShell(role: .warning, cornerRadius: 10) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(LAMColor.warning)
-                    .padding(.top, 1)
-
-                Text(text)
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+    /// Same face as the variants header, so both cards start alike.
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.subheadline, weight: .semibold))
+            .foregroundStyle(LAMColor.textPrimary)
+            .frame(minHeight: 28, alignment: .leading)
     }
 
     private var huggingFaceLink: some View {
@@ -302,41 +213,100 @@ struct ModelFamilyDetailView: View {
         .accessibilityLabel(String(localized: "Открыть \(family.title) на Hugging Face"))
     }
 
-    // MARK: - Facts
+    private var highlights: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(family.highlights, id: \.self) { highlight in
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(LAMColor.accent)
+                        .frame(width: 12)
+                        .accessibilityHidden(true)
 
-    private var filteredFacts: [ModelFact] {
-        family.facts.filter { $0.value != family.parameters }
+                    Text(highlight)
+                        .font(LAMFont.body(12.5))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 
-    /// Two compact columns on a wide sheet, one on a phone.
+    private func caveatCallout(_ text: String) -> some View {
+        LAMBannerShell(role: .warning, cornerRadius: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(LAMColor.warning)
+                    .padding(.top, 1)
+
+                Text(text)
+                    .font(LAMFont.body(12))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    // MARK: - Facts
+
+    /// The model-card facts plus the catalog specs (context, input) that the
+    /// card does not already list. Matched by label, so a family that states
+    /// its context in `facts` is not shown twice.
+    private var allFacts: [ModelFact] {
+        var result = family.facts
+        let labels = Set(result.map(\.label))
+        let specs = [
+            ModelFact(label: String(localized: "Параметры"), value: family.parameters),
+            ModelFact(label: String(localized: "Контекст"), value: family.context),
+            ModelFact(label: String(localized: "Вход"), value: family.capability),
+        ]
+        for spec in specs where !labels.contains(spec.label) && !spec.value.isEmpty {
+            result.append(spec)
+        }
+        return result
+    }
+
+    /// Small tiles: two per row on a phone, more on a wide sheet.
     private var facts: some View {
         LazyVGrid(
             columns: [
-                GridItem(.adaptive(minimum: 220), spacing: 14, alignment: .leading)
+                GridItem(.adaptive(minimum: 150), spacing: 8, alignment: .topLeading)
             ],
             alignment: .leading,
             spacing: 8
         ) {
-            ForEach(filteredFacts) { fact in
-                VStack(alignment: .leading, spacing: 2) {
+            ForEach(allFacts) { fact in
+                VStack(alignment: .leading, spacing: 3) {
                     Text(fact.label)
-                        .font(LAMFont.mono(9))
+                        .font(LAMFont.micro(9))
                         .tracking(0.6)
                         .textCase(.uppercase)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
 
                     Text(fact.value)
-                        .font(LAMFont.body(11.5))
-                        .foregroundStyle(LAMColor.textSecondary)
+                        .font(LAMFont.body(12))
+                        .foregroundStyle(LAMColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LAMColor.surfaceMuted)
+                )
+                .accessibilityElement(children: .combine)
             }
         }
     }
 
     // MARK: - State
+
+    private var hasCachedVariants: Bool {
+        family.variants.contains { library.hasCachedData($0) }
+    }
 
     private var downloadedCount: Int {
         family.variants.count { library.isDownloaded($0) }
@@ -414,6 +384,16 @@ struct ModelFamilyDetailView: View {
         }
         return String(
             localized: "\(variant.title) · \(variant.approximateSize). Файлы будут удалены из кэша — модель можно скачать снова."
+        )
+    }
+}
+
+#Preview("Модель") {
+    NavigationStack {
+        ModelFamilyDetailView(
+            family: ModelCatalog.families[0],
+            model: .preview(),
+            library: ModelLibrary()
         )
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Read-only dashboard. The hero answers where the context budget goes, the
 /// vitals strip keeps the four numbers users check most, and two cards below
-/// group the detail so the screen stays short.
+/// group the detail in a compact layout.
 ///
 /// System readings are polled by `MetricsSampler`; the body only formats the
 /// values it receives and computes `ConversationStats` once per update.
@@ -76,7 +76,7 @@ struct MetricsView: View {
     }
 
     private var footnote: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 6) {
             LAMDivider()
 
             Text(
@@ -90,7 +90,7 @@ struct MetricsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
-        .padding(.top, 4)
+        .padding(.top, 0)
     }
 }
 

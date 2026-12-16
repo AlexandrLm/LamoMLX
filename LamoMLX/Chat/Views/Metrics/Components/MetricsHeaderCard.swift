@@ -14,14 +14,14 @@ struct MetricsHeaderCard: View {
 
     var body: some View {
         CardSurface(cornerRadius: MetricsLayout.heroCornerRadius) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 eyebrow
                 titleBlock
                 warnings
                 LAMDivider()
                 contextBlock
             }
-            .padding(16)
+            .padding(MetricsLayout.cardPadding)
         }
     }
 
@@ -34,9 +34,9 @@ struct MetricsHeaderCard: View {
     }
 
     private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(variantTitle)
-                .font(.system(.title3, weight: .semibold))
+                .font(.system(.headline, weight: .semibold))
                 .foregroundStyle(LAMColor.textPrimary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
@@ -85,7 +85,7 @@ struct MetricsHeaderCard: View {
     }
 
     private var contextBlock: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 HStack(spacing: 5) {
                     Image(systemName: "text.alignleft")
@@ -111,7 +111,7 @@ struct MetricsHeaderCard: View {
                     stats.contextFraction,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(.system(.title3, design: .monospaced, weight: .semibold))
+                .font(.system(.headline, design: .monospaced, weight: .semibold))
                 .foregroundStyle(
                     stats.pressure == .critical ? LAMColor.danger : LAMColor.textPrimary
                 )
@@ -129,7 +129,7 @@ struct MetricsHeaderCard: View {
 
             MetricsContextMeter(segments: compositionSegments)
 
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 legend(
                     String(localized: "Промпт"),
                     tokens: stats.promptTokens,

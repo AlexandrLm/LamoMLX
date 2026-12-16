@@ -2,10 +2,13 @@ import SwiftUI
 
 /// Shared spacing and widths for the metrics sheet.
 enum MetricsLayout {
-    static let cardSpacing: CGFloat = 12
-    static let tileMinimumWidth: CGFloat = 150
-    static let tileMaximumWidth: CGFloat = 320
-    static let heroCornerRadius: CGFloat = 20
+    static let cardSpacing: CGFloat = 8
+    static let cardPadding: CGFloat = 12
+    static let cardHeaderSpacing: CGFloat = 10
+    static let cardContentSpacing: CGFloat = 8
+    static let tileMinimumWidth: CGFloat = 118
+    static let tileMaximumWidth: CGFloat = 220
+    static let heroCornerRadius: CGFloat = 16
 }
 
 extension MetricsFormatter.Pressure {

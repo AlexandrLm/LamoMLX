@@ -8,9 +8,12 @@ struct MetricsConversationCard: View {
     var body: some View {
         InfoCard(
             title: String(localized: "Диалог"),
-            icon: "bubble.left.and.bubble.right"
+            icon: "bubble.left.and.bubble.right",
+            padding: MetricsLayout.cardPadding,
+            headerSpacing: MetricsLayout.cardHeaderSpacing,
+            contentSpacing: MetricsLayout.cardContentSpacing
         ) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
                 cell(String(localized: "Сообщений"), stats.messageCount)
                 separator
                 cell(String(localized: "Символов"), stats.characterCount)
@@ -19,10 +22,8 @@ struct MetricsConversationCard: View {
                 separator
                 cell(String(localized: "Сгенерировано"), stats.generatedTokens)
             }
-            .padding(.vertical, 1)
 
             LAMDivider()
-                .padding(.vertical, 2)
 
             if let tokens = stats.lastAnswerTokens, tokens > 0 {
                 MetricRow(
@@ -53,7 +54,7 @@ struct MetricsConversationCard: View {
     }
 
     private func cell(_ label: String, _ value: Int) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundStyle(LAMColor.textTertiary)
@@ -61,7 +62,7 @@ struct MetricsConversationCard: View {
                 .minimumScaleFactor(0.6)
 
             Text(value.formatted())
-                .font(.system(.title3, design: .monospaced, weight: .medium))
+                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                 .foregroundStyle(LAMColor.textPrimary)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -75,7 +76,7 @@ struct MetricsConversationCard: View {
     private var separator: some View {
         Rectangle()
             .fill(LAMColor.border)
-            .frame(width: 0.75, height: 26)
+            .frame(width: 0.75, height: 22)
             .padding(.top, 2)
             .accessibilityHidden(true)
     }

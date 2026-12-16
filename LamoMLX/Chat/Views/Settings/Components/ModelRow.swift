@@ -1,10 +1,19 @@
 import SwiftUI
 
-/// Compact single-line quantization row inside a model family card.
+/// One quantization in the family's variant list.
+///
+/// Two short lines on the leading edge (precision, then what it is for) and
+/// one trailing slot that always says the next step in words: download,
+/// choose, or that the variant is already active. Labels replace glyphs, so
+/// the list needs no legend. Deleting lives behind the card's edit mode and
+/// the long-press menu, keeping a destructive control out of the resting
+/// layout.
 struct ModelRow: View {
     let variant: ModelVariant
     let state: ModelLibrary.ModelState
+    /// The variant the chat uses. Only shown as active once it is on device.
     let isSelected: Bool
+    let isEditing: Bool
     let isSelectionEnabled: Bool
     let canDelete: Bool
     let canDownload: Bool
@@ -13,218 +22,156 @@ struct ModelRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .center, spacing: 8) {
-                selectionButton
-                action
+        HStack(alignment: .center, spacing: 12) {
+            if isEditing {
+                deleteToggle
+                    .transition(.move(edge: .leading).combined(with: .opacity))
             }
 
-            if case .downloading(let progress) = state {
-                LAMProgressBar(value: progress)
-                    .padding(.leading, 22)
-                    .padding(.trailing, 2)
-            }
+            details
+
+            Spacer(minLength: 8)
+
+            trailing
+                .fixedSize()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected ? LAMColor.accent.opacity(0.07) : Color.clear)
-        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .background(isActive ? LAMColor.wash(LAMColor.accent) : Color.clear)
         .contentShape(Rectangle())
-        .contextMenu {
-            contextItems
-        }
-    }
-
-    // MARK: - Selectable content
-
-    private var selectionButton: some View {
-        Button {
-            if isSelectionEnabled {
+        .onTapGesture {
+            if isSelectionEnabled, !isEditing {
                 onSelect()
             }
-        } label: {
-            HStack(alignment: .center, spacing: 8) {
-                indicator
+        }
+        .contextMenu { menuItems }
+        .accessibilityElement(children: .contain)
+        .animation(.easeOut(duration: 0.18), value: isEditing)
+        .animation(.easeOut(duration: 0.18), value: isActive)
+    }
 
+    // MARK: - Leading
+
+    private var details: some View {
+        detailsContent
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityAddTraits(isActive ? .isSelected : [])
+            .accessibilityAction {
+                if isSelectionEnabled, !isEditing {
+                    onSelect()
+                }
+            }
+    }
+
+    private var detailsContent: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
                 Text(variant.shortTitle)
-                    .font(.system(.footnote, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
-                badges
+                if variant.isRecommended {
+                    LAMBadge(
+                        text: String(localized: "Рекомендуем"),
+                        tint: LAMColor.accent,
+                        fill: .tinted(LAMColor.accent),
+                        borderTint: .clear,
+                        size: .compact,
+                        tracking: 0.3
+                    )
+                }
+            }
 
-                // The note is the only place iOS shows what a quantization is
-                // for (`.help` is hover-only), so it stays visible but yields
-                // width first on a narrow sheet.
+            // What it is for, then what it costs. Heavy checkpoints tint the
+            // size instead of adding a warning glyph that needs a legend.
+            HStack(spacing: 5) {
                 Text(variant.note)
-                    .font(LAMFont.body(11.5))
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
-                    .truncationMode(.tail)
                     .layoutPriority(-1)
 
-                Spacer(minLength: 4)
+                Text(verbatim: "·")
+                    .foregroundStyle(LAMColor.textTertiary)
 
                 Text(variant.approximateSize)
-                    .font(LAMFont.mono(10.5))
-                    .foregroundStyle(LAMColor.textTertiary)
+                    .foregroundStyle(variant.isHeavy ? LAMColor.warning : LAMColor.textTertiary)
                     .monospacedDigit()
-                    .lineLimit(1)
                     .fixedSize()
             }
-            .contentShape(Rectangle())
+            .font(.system(.caption))
         }
-        .buttonStyle(
-            LAMPressableStyle(
-                highlight: isSelectionEnabled ? LAMColor.surfaceMuted.opacity(0.5) : nil
-            )
-        )
-        .disabled(!isSelectionEnabled)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            String(
-                localized:
-                    "\(variant.title), \(variant.note), \(variant.approximateSize), \(accessibilityState)"
-            )
-        )
-        .accessibilityHint(
-            isSelectionEnabled
-                ? String(localized: "Выбрать эту модель")
-                : String(localized: "Действие сейчас недоступно")
-        )
     }
 
+    /// iOS edit-mode style: a red minus only where there is something to
+    /// delete; other rows keep the same inset so titles stay aligned.
     @ViewBuilder
-    private var indicator: some View {
-        if isSelected {
-            ZStack {
-                Circle()
-                    .fill(LAMColor.accent)
-
-                Circle()
-                    .fill(LAMColor.onSignal)
-                    .frame(width: 4.5, height: 4.5)
+    private var deleteToggle: some View {
+        if hasCachedFiles {
+            Button(role: .destructive, action: onDelete) {
+                Image(systemName: "minus.circle.fill")
+                    .font(.system(size: 20))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(Color.white, LAMColor.danger)
+                    .frame(width: 22, height: 22)
+                    .padding(8)
+                    .contentShape(Rectangle())
+                    .padding(-8)
             }
-            .frame(width: 14, height: 14)
-        } else if isDownloaded {
-            Circle()
-                .strokeBorder(LAMColor.borderStrong, lineWidth: 1.25)
-                .frame(width: 14, height: 14)
+            .buttonStyle(LAMPressableStyle(scale: 0.9))
+            .disabled(!canDelete)
+            .opacity(canDelete ? 1 : 0.4)
+            .accessibilityLabel(String(localized: "Удалить \(variant.title)"))
         } else {
-            Circle()
-                .strokeBorder(LAMColor.border, lineWidth: 1)
-                .frame(width: 14, height: 14)
+            Color.clear
+                .frame(width: 22, height: 22)
+                .accessibilityHidden(true)
         }
     }
 
-    // MARK: - Badges
+    // MARK: - Trailing
 
     @ViewBuilder
-    private var badges: some View {
-        if variant.isRecommended {
-            // A star, not a dot: an accent dot reads as the selection marker.
-            Image(systemName: "star.fill")
-                .font(.system(size: 8.5, weight: .semibold))
+    private var trailing: some View {
+        if case .downloading(let progress) = state {
+            HStack(spacing: 6) {
+                ProgressRing(value: progress)
+
+                Text(progress, format: .percent.precision(.fractionLength(0)))
+                    .font(.system(.caption, weight: .medium))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .monospacedDigit()
+            }
+        } else if isActive {
+            Label(String(localized: "Активна"), systemImage: "checkmark")
+                .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(LAMColor.accent)
-                .help(String(localized: "Рекомендуем"))
-                .accessibilityLabel(String(localized: "Рекомендуем"))
-        }
-
-        if variant.isHeavy {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(LAMColor.warning)
-                .help(String(localized: "Много памяти"))
-                .accessibilityLabel(String(localized: "Много памяти"))
-        }
-    }
-
-    // MARK: - Action
-
-    @ViewBuilder
-    private var action: some View {
-        if case .downloading = state {
-            Text(percentLabel)
-                .font(LAMFont.micro(10))
-                .foregroundStyle(LAMColor.textSecondary)
-                .monospacedDigit()
-                .frame(minWidth: 34, alignment: .trailing)
-        } else if isSelected {
-            HStack(spacing: 4) {
-                activeBadge
-                deleteButton
-            }
+                .labelStyle(.titleAndIcon)
+        } else if isEditing {
+            // Edit mode is only about removing files; hide the other actions
+            // the way iOS hides row accessories while editing.
+            EmptyView()
         } else if isDownloaded {
-            deleteButton
-        } else if case .partial = state {
-            HStack(spacing: 4) {
-                downloadButton
-                deleteButton
-            }
+            Button(String(localized: "Выбрать"), action: onSelect)
+                .buttonStyle(RowActionStyle(prominent: true))
+                .disabled(!isSelectionEnabled)
         } else {
-            downloadButton
+            Button(downloadLabel, action: onDownload)
+                .buttonStyle(RowActionStyle())
+                .disabled(!canDownload)
         }
     }
 
-    private var downloadButton: some View {
-        Button(action: onDownload) {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.down")
-                    .font(.system(size: 9.5, weight: .semibold))
-                Text(downloadLabel)
-                    .font(LAMFont.label(11.5))
-            }
-            .foregroundStyle(LAMColor.textPrimary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(LAMColor.surfaceMuted))
-            .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        }
-        .buttonStyle(LAMPressableStyle(shape: .capsule, scale: 0.97))
-        .disabled(!canDownload)
-        .accessibilityLabel(String(localized: "Скачать \(variant.title)"))
-    }
-
-    private var activeBadge: some View {
-        LAMBadge(
-            text: String(localized: "Активна"),
-            tint: LAMColor.textPrimary,
-            fill: .tinted(LAMColor.accent),
-            borderTint: LAMColor.accent.opacity(0.35),
-            leading: .dot(LAMColor.accent),
-            size: .compact,
-            tracking: 0.4
-        )
-    }
-
-    private var deleteButton: some View {
-        LAMIconButton(
-            label: String(localized: "Удалить \(variant.title)"),
-            role: .destructive,
-            isEnabled: canDelete,
-            action: onDelete
-        ) {
-            Image(systemName: "trash")
-                .font(.system(size: 11, weight: .regular))
-                .foregroundStyle(
-                    canDelete ? LAMColor.textTertiary : LAMColor.textTertiary.opacity(0.35)
-                )
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
-        }
-    }
-
-    /// The only context menu for a variant: the detail screen does not add a
-    /// second one, so actions are not listed twice or in a different order.
+    /// Shared by the long-press menu; mirrors the visible controls.
     @ViewBuilder
-    private var contextItems: some View {
+    private var menuItems: some View {
         if isDownloaded && !isSelected {
             Button {
                 onSelect()
             } label: {
-                Label(String(localized: "Использовать"), systemImage: "checkmark.circle")
+                Label(String(localized: "Выбрать"), systemImage: "checkmark.circle")
             }
             .disabled(!isSelectionEnabled)
         }
@@ -255,6 +202,12 @@ struct ModelRow: View {
     }
 
     // MARK: - State
+
+    /// Active means "the chat runs on this": selected and on device. A
+    /// selected variant that is not downloaded yet just offers the download.
+    private var isActive: Bool {
+        isSelected && isDownloaded
+    }
 
     private var isDownloaded: Bool {
         if case .downloaded = state {
@@ -288,27 +241,124 @@ struct ModelRow: View {
         return String(localized: "Скачать")
     }
 
-    private var percentLabel: String {
-        if case .downloading(let progress) = state {
-            return LAMFormat.percent(progress)
+    private var accessibilityLabel: String {
+        let status: String
+        if isActive {
+            status = String(localized: "активна")
+        } else {
+            switch state {
+            case .notDownloaded:
+                status = String(localized: "не скачано")
+            case .downloading:
+                status = String(localized: "скачивается")
+            case .downloaded:
+                status = String(localized: "скачано")
+            case .partial:
+                status = String(localized: "частично скачано")
+            }
         }
-        return ""
-    }
-
-    private var accessibilityState: String {
-        if isSelected {
-            return String(localized: "активна")
-        }
-
-        switch state {
-        case .notDownloaded:
-            return String(localized: "не скачано")
-        case .downloading:
-            return String(localized: "скачивается")
-        case .downloaded:
-            return String(localized: "скачано")
-        case .partial:
-            return String(localized: "частично скачано")
-        }
+        return String(
+            localized: "\(variant.title), \(variant.note), \(variant.approximateSize), \(status)"
+        )
     }
 }
+
+/// Small determinate ring for an inline download.
+private struct ProgressRing: View {
+    let value: Double
+
+    var body: some View {
+        let fraction = min(max(value.isFinite ? value : 0, 0), 1)
+
+        ZStack {
+            Circle()
+                .stroke(LAMColor.border, lineWidth: 2)
+
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(LAMColor.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 0.2), value: fraction)
+        }
+        .frame(width: 14, height: 14)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Small capsule for the one action a row offers. Lighter than the shared
+/// secondary button so a column of them does not dominate the list;
+/// `prominent` tints it for "choose", the action that changes the chat.
+private struct RowActionStyle: ButtonStyle {
+    var prominent = false
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.footnote, weight: .semibold))
+            .foregroundStyle(prominent ? LAMColor.accent : LAMColor.textPrimary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                Capsule().fill(
+                    prominent ? LAMColor.wash(LAMColor.accent) : LAMColor.surfaceMuted
+                )
+            )
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
+            .contentShape(Capsule())
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+#if DEBUG
+    #Preview("Состояния варианта") {
+        let noop = {}
+        ScrollView {
+            CardSurface {
+                VStack(spacing: 0) {
+                    ModelRow(
+                        variant: .fourBit, state: .downloaded, isSelected: true, isEditing: false,
+                        isSelectionEnabled: false, canDelete: true, canDownload: true,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                    LAMDivider().padding(.leading, 16)
+                    ModelRow(
+                        variant: .optiQ4Bit, state: .downloaded, isSelected: false, isEditing: false,
+                        isSelectionEnabled: true, canDelete: true, canDownload: true,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                    LAMDivider().padding(.leading, 16)
+                    ModelRow(
+                        variant: .fiveBit, state: .downloading(0.42), isSelected: false, isEditing: false,
+                        isSelectionEnabled: false, canDelete: false, canDownload: false,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                    LAMDivider().padding(.leading, 16)
+                    ModelRow(
+                        variant: .sixBit, state: .partial, isSelected: false, isEditing: false,
+                        isSelectionEnabled: false, canDelete: true, canDownload: true,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                    LAMDivider().padding(.leading, 16)
+                    ModelRow(
+                        variant: .textBF16, state: .notDownloaded, isSelected: false, isEditing: false,
+                        isSelectionEnabled: false, canDelete: false, canDownload: true,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                }
+            }
+            .padding(16)
+
+            CardSurface {
+                VStack(spacing: 0) {
+                    ModelRow(
+                        variant: .fourBit, state: .downloaded, isSelected: true, isEditing: true,
+                        isSelectionEnabled: false, canDelete: true, canDownload: true,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                    LAMDivider().padding(.leading, 16)
+                    ModelRow(
+                        variant: .eightBit, state: .notDownloaded, isSelected: false, isEditing: true,
+                        isSelectionEnabled: false, canDelete: false, canDownload: true,
+                        onSelect: noop, onDownload: noop, onDelete: noop)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .background(Color.screenBackground)
+    }
+#endif

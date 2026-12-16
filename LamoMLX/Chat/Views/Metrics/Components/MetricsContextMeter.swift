@@ -10,8 +10,8 @@ struct MetricsContextMeter: View {
     var body: some View {
         LAMDotMeter(
             segments: segments,
-            dotDiameter: 4,
-            dotSpacing: 3.2,
+            dotDiameter: 3.4,
+            dotSpacing: 3,
             label: String(localized: "Контекст")
         )
         .accessibilityHidden(true)

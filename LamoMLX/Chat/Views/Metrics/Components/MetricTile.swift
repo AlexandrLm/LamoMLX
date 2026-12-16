@@ -26,7 +26,7 @@ struct MetricTile: View {
     }
 
     private var tile: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 5) {
                 Image(systemName: icon)
                     .font(.system(.caption2, weight: .semibold))
@@ -54,7 +54,7 @@ struct MetricTile: View {
             HStack(alignment: .center, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value)
-                        .font(.system(.title3, design: .monospaced, weight: .semibold))
+                        .font(.system(.headline, design: .monospaced, weight: .semibold))
                         .foregroundStyle(LAMColor.textPrimary)
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -73,7 +73,7 @@ struct MetricTile: View {
 
                 if trend.count >= 2 {
                     MetricsSparkline(values: trend, tint: tint)
-                        .frame(width: 46, height: 16)
+                        .frame(width: 42, height: 14)
                 }
             }
 
@@ -93,14 +93,13 @@ struct MetricTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(12)
+        .padding(10)
         .frame(
             maxWidth: .infinity,
-            minHeight: 92,
             maxHeight: .infinity,
             alignment: .topLeading
         )
-        .lamPanel(cornerRadius: 12, border: nil)
+        .lamPanel(cornerRadius: 10, border: nil)
         .animation(.easeOut(duration: 0.25), value: value)
     }
 }

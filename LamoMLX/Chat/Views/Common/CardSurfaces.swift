@@ -184,6 +184,7 @@ struct InfoCard<Content: View>: View {
     let subtitle: String?
     let footer: String?
     let padding: CGFloat
+    let headerSpacing: CGFloat
     let contentSpacing: CGFloat?
     private let content: Content
 
@@ -193,6 +194,7 @@ struct InfoCard<Content: View>: View {
         subtitle: String? = nil,
         footer: String? = nil,
         padding: CGFloat = 16,
+        headerSpacing: CGFloat = 14,
         contentSpacing: CGFloat? = 12,
         @ViewBuilder content: () -> Content
     ) {
@@ -201,13 +203,14 @@ struct InfoCard<Content: View>: View {
         self.subtitle = subtitle
         self.footer = footer
         self.padding = padding
+        self.headerSpacing = headerSpacing
         self.contentSpacing = contentSpacing
         self.content = content()
     }
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: headerSpacing) {
                 CardHeader(title: title, icon: icon, subtitle: subtitle)
 
                 if let contentSpacing {

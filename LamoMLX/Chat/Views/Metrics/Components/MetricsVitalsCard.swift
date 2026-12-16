@@ -16,9 +16,12 @@ struct MetricsVitalsCard: View {
         InfoCard(
             title: String(localized: "Ресурсы"),
             icon: "gauge.with.dots.needle.50percent",
-            subtitle: String(localized: "на устройстве")
+            subtitle: String(localized: "на устройстве"),
+            padding: MetricsLayout.cardPadding,
+            headerSpacing: MetricsLayout.cardHeaderSpacing,
+            contentSpacing: MetricsLayout.cardContentSpacing
         ) {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                 MetricTile(
                     title: String(localized: "Память MLX"),
                     value: MetricsFormatter.bytes(memory?.activeMemory),
@@ -70,9 +73,9 @@ struct MetricsVitalsCard: View {
                         ? 230 : MetricsLayout.tileMinimumWidth,
                     maximum: MetricsLayout.tileMaximumWidth
                 ),
-                spacing: 10,
+                spacing: 8,
                 alignment: .leading
-            )
+            ),
         ]
     }
 
