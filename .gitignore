@@ -1,15 +1,50 @@
+# macOS
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+Thumbs.db
+
+# Xcode
 build/
 DerivedData/
-*.xcresult
-*.xcuserstate
 xcuserdata/
-.*
-Benchmarks/eval/.venv/
-Benchmarks/eval/__pycache__/
-Benchmarks/eval/**/__pycache__/
-Benchmarks/eval/.pytest_cache/
+*.xcuserstate
+*.xcresult
+*.xcarchive
+*.xccheckout
+*.xcscmblueprint
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Local agent/editor state
+.agents/
+.freebuff/
+.claude/
+.idea/
+.vscode/
+*.swp
+*~
+
+# Python (Benchmarks/eval)
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Benchmark artifacts (large/regenerated; see Benchmarks/README.md)
 Benchmarks/eval/results/raw/
-Benchmarks/eval/results/manifests/
-Benchmarks/eval/results/plots/
-Benchmarks/eval/results/parity/
