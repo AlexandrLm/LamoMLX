@@ -5,3 +5,11 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 .*
+Benchmarks/eval/.venv/
+Benchmarks/eval/__pycache__/
+Benchmarks/eval/**/__pycache__/
+Benchmarks/eval/.pytest_cache/
+Benchmarks/eval/results/raw/
+Benchmarks/eval/results/manifests/
+Benchmarks/eval/results/plots/
+Benchmarks/eval/results/parity/

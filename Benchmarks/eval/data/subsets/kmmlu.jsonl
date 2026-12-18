@@ -1,0 +1,300 @@
+{"id": "kmmlu:1010", "index": 1010, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:10168", "index": 10168, "subject": "Electronics Engineering"}
+{"id": "kmmlu:10208", "index": 10208, "subject": "Electronics Engineering"}
+{"id": "kmmlu:10510", "index": 10510, "subject": "Electronics Engineering"}
+{"id": "kmmlu:10639", "index": 10639, "subject": "Electronics Engineering"}
+{"id": "kmmlu:10749", "index": 10749, "subject": "Electronics Engineering"}
+{"id": "kmmlu:10750", "index": 10750, "subject": "Electronics Engineering"}
+{"id": "kmmlu:10777", "index": 10777, "subject": "Electronics Engineering"}
+{"id": "kmmlu:11027", "index": 11027, "subject": "Electronics Engineering"}
+{"id": "kmmlu:11028", "index": 11028, "subject": "Electronics Engineering"}
+{"id": "kmmlu:11309", "index": 11309, "subject": "Energy Management"}
+{"id": "kmmlu:11341", "index": 11341, "subject": "Energy Management"}
+{"id": "kmmlu:11443", "index": 11443, "subject": "Energy Management"}
+{"id": "kmmlu:11470", "index": 11470, "subject": "Energy Management"}
+{"id": "kmmlu:11576", "index": 11576, "subject": "Energy Management"}
+{"id": "kmmlu:11626", "index": 11626, "subject": "Energy Management"}
+{"id": "kmmlu:11637", "index": 11637, "subject": "Energy Management"}
+{"id": "kmmlu:11646", "index": 11646, "subject": "Energy Management"}
+{"id": "kmmlu:11855", "index": 11855, "subject": "Energy Management"}
+{"id": "kmmlu:1194", "index": 1194, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:12176", "index": 12176, "subject": "Environmental Science"}
+{"id": "kmmlu:12223", "index": 12223, "subject": "Environmental Science"}
+{"id": "kmmlu:12229", "index": 12229, "subject": "Environmental Science"}
+{"id": "kmmlu:12308", "index": 12308, "subject": "Environmental Science"}
+{"id": "kmmlu:1232", "index": 1232, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:12506", "index": 12506, "subject": "Environmental Science"}
+{"id": "kmmlu:12527", "index": 12527, "subject": "Environmental Science"}
+{"id": "kmmlu:12628", "index": 12628, "subject": "Environmental Science"}
+{"id": "kmmlu:12653", "index": 12653, "subject": "Environmental Science"}
+{"id": "kmmlu:12868", "index": 12868, "subject": "Environmental Science"}
+{"id": "kmmlu:13160", "index": 13160, "subject": "Fashion"}
+{"id": "kmmlu:13450", "index": 13450, "subject": "Fashion"}
+{"id": "kmmlu:13504", "index": 13504, "subject": "Fashion"}
+{"id": "kmmlu:13525", "index": 13525, "subject": "Fashion"}
+{"id": "kmmlu:13613", "index": 13613, "subject": "Fashion"}
+{"id": "kmmlu:13752", "index": 13752, "subject": "Fashion"}
+{"id": "kmmlu:13828", "index": 13828, "subject": "Fashion"}
+{"id": "kmmlu:13856", "index": 13856, "subject": "Fashion"}
+{"id": "kmmlu:14049", "index": 14049, "subject": "Fashion"}
+{"id": "kmmlu:14219", "index": 14219, "subject": "Food Processing"}
+{"id": "kmmlu:14228", "index": 14228, "subject": "Food Processing"}
+{"id": "kmmlu:14264", "index": 14264, "subject": "Food Processing"}
+{"id": "kmmlu:14339", "index": 14339, "subject": "Food Processing"}
+{"id": "kmmlu:14343", "index": 14343, "subject": "Food Processing"}
+{"id": "kmmlu:14379", "index": 14379, "subject": "Food Processing"}
+{"id": "kmmlu:14448", "index": 14448, "subject": "Food Processing"}
+{"id": "kmmlu:14969", "index": 14969, "subject": "Food Processing"}
+{"id": "kmmlu:15108", "index": 15108, "subject": "Food Processing"}
+{"id": "kmmlu:15301", "index": 15301, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15309", "index": 15309, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15387", "index": 15387, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15423", "index": 15423, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15495", "index": 15495, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:1552", "index": 1552, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:15634", "index": 15634, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15808", "index": 15808, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15809", "index": 15809, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:15875", "index": 15875, "subject": "Gas Technology and Engineering"}
+{"id": "kmmlu:16200", "index": 16200, "subject": "Geomatics"}
+{"id": "kmmlu:16273", "index": 16273, "subject": "Geomatics"}
+{"id": "kmmlu:1630", "index": 1630, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:16561", "index": 16561, "subject": "Geomatics"}
+{"id": "kmmlu:16567", "index": 16567, "subject": "Geomatics"}
+{"id": "kmmlu:16787", "index": 16787, "subject": "Geomatics"}
+{"id": "kmmlu:16819", "index": 16819, "subject": "Geomatics"}
+{"id": "kmmlu:1682", "index": 1682, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:1683", "index": 1683, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:16855", "index": 16855, "subject": "Geomatics"}
+{"id": "kmmlu:16885", "index": 16885, "subject": "Geomatics"}
+{"id": "kmmlu:16886", "index": 16886, "subject": "Geomatics"}
+{"id": "kmmlu:171", "index": 171, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:17208", "index": 17208, "subject": "Health"}
+{"id": "kmmlu:1734", "index": 1734, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:17404", "index": 17404, "subject": "Industrial Engineer"}
+{"id": "kmmlu:17749", "index": 17749, "subject": "Industrial Engineer"}
+{"id": "kmmlu:17853", "index": 17853, "subject": "Industrial Engineer"}
+{"id": "kmmlu:17857", "index": 17857, "subject": "Industrial Engineer"}
+{"id": "kmmlu:17885", "index": 17885, "subject": "Industrial Engineer"}
+{"id": "kmmlu:18004", "index": 18004, "subject": "Industrial Engineer"}
+{"id": "kmmlu:1806", "index": 1806, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:18134", "index": 18134, "subject": "Industrial Engineer"}
+{"id": "kmmlu:18193", "index": 18193, "subject": "Industrial Engineer"}
+{"id": "kmmlu:18249", "index": 18249, "subject": "Information Technology"}
+{"id": "kmmlu:18253", "index": 18253, "subject": "Information Technology"}
+{"id": "kmmlu:18254", "index": 18254, "subject": "Information Technology"}
+{"id": "kmmlu:18375", "index": 18375, "subject": "Information Technology"}
+{"id": "kmmlu:18430", "index": 18430, "subject": "Information Technology"}
+{"id": "kmmlu:18440", "index": 18440, "subject": "Information Technology"}
+{"id": "kmmlu:18873", "index": 18873, "subject": "Information Technology"}
+{"id": "kmmlu:19037", "index": 19037, "subject": "Information Technology"}
+{"id": "kmmlu:19250", "index": 19250, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:19417", "index": 19417, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:19501", "index": 19501, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:19541", "index": 19541, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:19620", "index": 19620, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:19714", "index": 19714, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:1976", "index": 1976, "subject": "Aviation Engineering and Maintenance"}
+{"id": "kmmlu:20071", "index": 20071, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:20109", "index": 20109, "subject": "Interior Architecture and Design"}
+{"id": "kmmlu:20343", "index": 20343, "subject": "Law"}
+{"id": "kmmlu:20397", "index": 20397, "subject": "Law"}
+{"id": "kmmlu:20526", "index": 20526, "subject": "Law"}
+{"id": "kmmlu:20546", "index": 20546, "subject": "Law"}
+{"id": "kmmlu:20618", "index": 20618, "subject": "Law"}
+{"id": "kmmlu:20659", "index": 20659, "subject": "Law"}
+{"id": "kmmlu:20791", "index": 20791, "subject": "Law"}
+{"id": "kmmlu:20846", "index": 20846, "subject": "Law"}
+{"id": "kmmlu:21357", "index": 21357, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:21462", "index": 21462, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:21524", "index": 21524, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:21635", "index": 21635, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:21676", "index": 21676, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:21874", "index": 21874, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:21934", "index": 21934, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:22161", "index": 22161, "subject": "Machine Design and Manufacturing"}
+{"id": "kmmlu:22249", "index": 22249, "subject": "Management"}
+{"id": "kmmlu:22430", "index": 22430, "subject": "Management"}
+{"id": "kmmlu:22811", "index": 22811, "subject": "Management"}
+{"id": "kmmlu:23076", "index": 23076, "subject": "Management"}
+{"id": "kmmlu:2312", "index": 2312, "subject": "Biology"}
+{"id": "kmmlu:23137", "index": 23137, "subject": "Management"}
+{"id": "kmmlu:23163", "index": 23163, "subject": "Management"}
+{"id": "kmmlu:23197", "index": 23197, "subject": "Management"}
+{"id": "kmmlu:23215", "index": 23215, "subject": "Management"}
+{"id": "kmmlu:23256", "index": 23256, "subject": "Maritime Engineering"}
+{"id": "kmmlu:23340", "index": 23340, "subject": "Maritime Engineering"}
+{"id": "kmmlu:23541", "index": 23541, "subject": "Maritime Engineering"}
+{"id": "kmmlu:23744", "index": 23744, "subject": "Maritime Engineering"}
+{"id": "kmmlu:23751", "index": 23751, "subject": "Maritime Engineering"}
+{"id": "kmmlu:24092", "index": 24092, "subject": "Marketing"}
+{"id": "kmmlu:24469", "index": 24469, "subject": "Marketing"}
+{"id": "kmmlu:24571", "index": 24571, "subject": "Marketing"}
+{"id": "kmmlu:246", "index": 246, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:24627", "index": 24627, "subject": "Marketing"}
+{"id": "kmmlu:24706", "index": 24706, "subject": "Marketing"}
+{"id": "kmmlu:24730", "index": 24730, "subject": "Marketing"}
+{"id": "kmmlu:24759", "index": 24759, "subject": "Marketing"}
+{"id": "kmmlu:24818", "index": 24818, "subject": "Marketing"}
+{"id": "kmmlu:24948", "index": 24948, "subject": "Materials Engineering"}
+{"id": "kmmlu:24966", "index": 24966, "subject": "Materials Engineering"}
+{"id": "kmmlu:24983", "index": 24983, "subject": "Materials Engineering"}
+{"id": "kmmlu:25030", "index": 25030, "subject": "Materials Engineering"}
+{"id": "kmmlu:25034", "index": 25034, "subject": "Materials Engineering"}
+{"id": "kmmlu:25153", "index": 25153, "subject": "Materials Engineering"}
+{"id": "kmmlu:25575", "index": 25575, "subject": "Materials Engineering"}
+{"id": "kmmlu:25580", "index": 25580, "subject": "Materials Engineering"}
+{"id": "kmmlu:2586", "index": 2586, "subject": "Biology"}
+{"id": "kmmlu:2612", "index": 2612, "subject": "Biology"}
+{"id": "kmmlu:26202", "index": 26202, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26215", "index": 26215, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26382", "index": 26382, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:2641", "index": 2641, "subject": "Biology"}
+{"id": "kmmlu:26475", "index": 26475, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26537", "index": 26537, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26639", "index": 26639, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26671", "index": 26671, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26798", "index": 26798, "subject": "Mechanical Engineering"}
+{"id": "kmmlu:26856", "index": 26856, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:26923", "index": 26923, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:2700", "index": 2700, "subject": "Biology"}
+{"id": "kmmlu:27109", "index": 27109, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:2722", "index": 2722, "subject": "Biology"}
+{"id": "kmmlu:27251", "index": 27251, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:27392", "index": 27392, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:27493", "index": 27493, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:27552", "index": 27552, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:27760", "index": 27760, "subject": "Nondestructive Testing"}
+{"id": "kmmlu:27909", "index": 27909, "subject": "Patent"}
+{"id": "kmmlu:28106", "index": 28106, "subject": "Political Science and Sociology"}
+{"id": "kmmlu:28158", "index": 28158, "subject": "Political Science and Sociology"}
+{"id": "kmmlu:28167", "index": 28167, "subject": "Political Science and Sociology"}
+{"id": "kmmlu:28265", "index": 28265, "subject": "Psychology"}
+{"id": "kmmlu:28430", "index": 28430, "subject": "Psychology"}
+{"id": "kmmlu:28818", "index": 28818, "subject": "Psychology"}
+{"id": "kmmlu:28863", "index": 28863, "subject": "Psychology"}
+{"id": "kmmlu:28875", "index": 28875, "subject": "Psychology"}
+{"id": "kmmlu:28962", "index": 28962, "subject": "Psychology"}
+{"id": "kmmlu:29135", "index": 29135, "subject": "Psychology"}
+{"id": "kmmlu:2920", "index": 2920, "subject": "Biology"}
+{"id": "kmmlu:29211", "index": 29211, "subject": "Psychology"}
+{"id": "kmmlu:29410", "index": 29410, "subject": "Public Safety"}
+{"id": "kmmlu:29633", "index": 29633, "subject": "Public Safety"}
+{"id": "kmmlu:29655", "index": 29655, "subject": "Public Safety"}
+{"id": "kmmlu:2969", "index": 2969, "subject": "Biology"}
+{"id": "kmmlu:29784", "index": 29784, "subject": "Public Safety"}
+{"id": "kmmlu:29937", "index": 29937, "subject": "Public Safety"}
+{"id": "kmmlu:30031", "index": 30031, "subject": "Public Safety"}
+{"id": "kmmlu:30050", "index": 30050, "subject": "Public Safety"}
+{"id": "kmmlu:30051", "index": 30051, "subject": "Public Safety"}
+{"id": "kmmlu:30360", "index": 30360, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:30473", "index": 30473, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:30507", "index": 30507, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:30563", "index": 30563, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:30625", "index": 30625, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:3066", "index": 3066, "subject": "Biology"}
+{"id": "kmmlu:31032", "index": 31032, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:31036", "index": 31036, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:3111", "index": 3111, "subject": "Chemical Engineering"}
+{"id": "kmmlu:31207", "index": 31207, "subject": "Railway and Automotive Engineering"}
+{"id": "kmmlu:31272", "index": 31272, "subject": "Real Estate"}
+{"id": "kmmlu:31385", "index": 31385, "subject": "Real Estate"}
+{"id": "kmmlu:31442", "index": 31442, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:31448", "index": 31448, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:31671", "index": 31671, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:31696", "index": 31696, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:31862", "index": 31862, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:32087", "index": 32087, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:32233", "index": 32233, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:32260", "index": 32260, "subject": "Refrigerating Machinery"}
+{"id": "kmmlu:3230", "index": 3230, "subject": "Chemical Engineering"}
+{"id": "kmmlu:32452", "index": 32452, "subject": "Social Welfare"}
+{"id": "kmmlu:32482", "index": 32482, "subject": "Social Welfare"}
+{"id": "kmmlu:32502", "index": 32502, "subject": "Social Welfare"}
+{"id": "kmmlu:32593", "index": 32593, "subject": "Social Welfare"}
+{"id": "kmmlu:32963", "index": 32963, "subject": "Social Welfare"}
+{"id": "kmmlu:33016", "index": 33016, "subject": "Social Welfare"}
+{"id": "kmmlu:33139", "index": 33139, "subject": "Social Welfare"}
+{"id": "kmmlu:33248", "index": 33248, "subject": "Social Welfare"}
+{"id": "kmmlu:3338", "index": 3338, "subject": "Chemical Engineering"}
+{"id": "kmmlu:33537", "index": 33537, "subject": "Taxation"}
+{"id": "kmmlu:33578", "index": 33578, "subject": "Taxation"}
+{"id": "kmmlu:33702", "index": 33702, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:33728", "index": 33728, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:33818", "index": 33818, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:33908", "index": 33908, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:33960", "index": 33960, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:340", "index": 340, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:3425", "index": 3425, "subject": "Chemical Engineering"}
+{"id": "kmmlu:34369", "index": 34369, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:34417", "index": 34417, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:34529", "index": 34529, "subject": "Telecommunications and Wireless Technology"}
+{"id": "kmmlu:34633", "index": 34633, "subject": "Korean History"}
+{"id": "kmmlu:34743", "index": 34743, "subject": "Math"}
+{"id": "kmmlu:34853", "index": 34853, "subject": "Math"}
+{"id": "kmmlu:34951", "index": 34951, "subject": "Math"}
+{"id": "kmmlu:3544", "index": 3544, "subject": "Chemical Engineering"}
+{"id": "kmmlu:3731", "index": 3731, "subject": "Chemical Engineering"}
+{"id": "kmmlu:382", "index": 382, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:3852", "index": 3852, "subject": "Chemical Engineering"}
+{"id": "kmmlu:3970", "index": 3970, "subject": "Chemical Engineering"}
+{"id": "kmmlu:4031", "index": 4031, "subject": "Chemical Engineering"}
+{"id": "kmmlu:4245", "index": 4245, "subject": "Chemistry"}
+{"id": "kmmlu:4273", "index": 4273, "subject": "Chemistry"}
+{"id": "kmmlu:439", "index": 439, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:4568", "index": 4568, "subject": "Chemistry"}
+{"id": "kmmlu:457", "index": 457, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:4627", "index": 4627, "subject": "Chemistry"}
+{"id": "kmmlu:4676", "index": 4676, "subject": "Chemistry"}
+{"id": "kmmlu:4735", "index": 4735, "subject": "Civil Engineering"}
+{"id": "kmmlu:4767", "index": 4767, "subject": "Civil Engineering"}
+{"id": "kmmlu:5006", "index": 5006, "subject": "Civil Engineering"}
+{"id": "kmmlu:5316", "index": 5316, "subject": "Civil Engineering"}
+{"id": "kmmlu:5393", "index": 5393, "subject": "Civil Engineering"}
+{"id": "kmmlu:5482", "index": 5482, "subject": "Civil Engineering"}
+{"id": "kmmlu:5633", "index": 5633, "subject": "Civil Engineering"}
+{"id": "kmmlu:5645", "index": 5645, "subject": "Civil Engineering"}
+{"id": "kmmlu:5677", "index": 5677, "subject": "Civil Engineering"}
+{"id": "kmmlu:5744", "index": 5744, "subject": "Computer Science"}
+{"id": "kmmlu:5800", "index": 5800, "subject": "Computer Science"}
+{"id": "kmmlu:5816", "index": 5816, "subject": "Computer Science"}
+{"id": "kmmlu:5961", "index": 5961, "subject": "Computer Science"}
+{"id": "kmmlu:6040", "index": 6040, "subject": "Computer Science"}
+{"id": "kmmlu:6120", "index": 6120, "subject": "Computer Science"}
+{"id": "kmmlu:6252", "index": 6252, "subject": "Computer Science"}
+{"id": "kmmlu:6422", "index": 6422, "subject": "Computer Science"}
+{"id": "kmmlu:6501", "index": 6501, "subject": "Computer Science"}
+{"id": "kmmlu:6888", "index": 6888, "subject": "Construction"}
+{"id": "kmmlu:6959", "index": 6959, "subject": "Construction"}
+{"id": "kmmlu:7012", "index": 7012, "subject": "Construction"}
+{"id": "kmmlu:7036", "index": 7036, "subject": "Construction"}
+{"id": "kmmlu:7060", "index": 7060, "subject": "Construction"}
+{"id": "kmmlu:712", "index": 712, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:7221", "index": 7221, "subject": "Construction"}
+{"id": "kmmlu:7237", "index": 7237, "subject": "Construction"}
+{"id": "kmmlu:734", "index": 734, "subject": "Agricultural Sciences"}
+{"id": "kmmlu:7549", "index": 7549, "subject": "Construction"}
+{"id": "kmmlu:7593", "index": 7593, "subject": "Construction"}
+{"id": "kmmlu:7829", "index": 7829, "subject": "Criminal Law"}
+{"id": "kmmlu:7852", "index": 7852, "subject": "Criminal Law"}
+{"id": "kmmlu:7929", "index": 7929, "subject": "Ecology"}
+{"id": "kmmlu:7991", "index": 7991, "subject": "Ecology"}
+{"id": "kmmlu:8190", "index": 8190, "subject": "Ecology"}
+{"id": "kmmlu:8286", "index": 8286, "subject": "Ecology"}
+{"id": "kmmlu:8447", "index": 8447, "subject": "Ecology"}
+{"id": "kmmlu:8516", "index": 8516, "subject": "Ecology"}
+{"id": "kmmlu:8692", "index": 8692, "subject": "Ecology"}
+{"id": "kmmlu:8783", "index": 8783, "subject": "Ecology"}
+{"id": "kmmlu:8866", "index": 8866, "subject": "Ecology"}
+{"id": "kmmlu:8966", "index": 8966, "subject": "Economics"}
+{"id": "kmmlu:9", "index": 9, "subject": "Accounting"}
+{"id": "kmmlu:9039", "index": 9039, "subject": "Education"}
+{"id": "kmmlu:9388", "index": 9388, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9406", "index": 9406, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9501", "index": 9501, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9552", "index": 9552, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9589", "index": 9589, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9697", "index": 9697, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9773", "index": 9773, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9812", "index": 9812, "subject": "Electrical Engineering"}
+{"id": "kmmlu:9827", "index": 9827, "subject": "Electrical Engineering"}

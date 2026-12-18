@@ -470,7 +470,7 @@ extension InferenceEngine {
         interruptedBeforeUtilityGeneration = utilityGeneration
     }
 
-    private func finishGeneration() {
+    func finishGeneration() {
         isGenerating = false
         session?.toolDispatch = nil
         let waiters = idleWaiters

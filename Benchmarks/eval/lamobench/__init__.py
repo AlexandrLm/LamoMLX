@@ -1,0 +1,13 @@
+"""LamoMLX quality benchmark (Part A).
+
+The package runs checkpoints with mlx-lm on a Mac, scores every answer with
+strict scorers, and writes raw JSONL plus summary tables. Device performance
+lives in Part B (Swift, LamoMLX/Diagnostics/PerfBench).
+"""
+
+SCORER_VERSION = "1.0.0"
+# 1.1.0: multiple choice is scored by the answer letter, not the choice text;
+# HAE-RAE prompts end with the letter instruction.
+PROTOCOL_VERSION = "1.1.0"
+MANIFEST_VERSION = "1.0.0"
+SEED = 2027

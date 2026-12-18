@@ -1,0 +1,39 @@
+# Checkpoints for the quality benchmark.
+#
+# Revisions are pinned commit hashes from the Hugging Face API
+# (https://huggingface.co/api/models/<repo_id>). Never replace a revision
+# silently: results from different revisions are not comparable.
+#
+# `enable_thinking: false` is passed to the official chat template so the
+# answer budget is spent on the answer, not on a reasoning trace. The template
+# default for LFM3 is `enable_thinking = true`.
+models:
+  lfm3-1.7b:
+    family: LFM3-1.7B
+    chat_template: official
+    enable_thinking: false
+    quants:
+      bf16:
+        repo_id: LiquidAI/LFM3-1.7B-MLX-bf16
+        revision: 52041852d5b5c59bfe120c075d2744ab97959d91
+        bits: 16
+      int8:
+        repo_id: LiquidAI/LFM3-1.7B-MLX-8bit
+        revision: 4d6d94c9c2c2f249f1f740f4f08e071b0dbfe099
+        bits: 8
+      int6:
+        repo_id: LiquidAI/LFM3-1.7B-MLX-6bit
+        revision: 7e92df02a197ab86eca60819c432994a16347b2b
+        bits: 6
+      int5:
+        repo_id: LiquidAI/LFM3-1.7B-MLX-5bit
+        revision: abaec11c2cb1054185008b34e0448be626bb0b99
+        bits: 5
+      int4:
+        repo_id: LiquidAI/LFM3-1.7B-MLX-4bit
+        revision: 91f34088d6946482cbcae11b85d4657093618c34
+        bits: 4
+      optiq-4bit:
+        repo_id: mlx-community/LFM3-1.7B-OptiQ-4bit
+        revision: 82d0e45972a9343db2ab5534b257b2d6fb3edd46
+        bits: 4

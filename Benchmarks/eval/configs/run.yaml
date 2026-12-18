@@ -1,0 +1,31 @@
+# Matrix for `python -m lamobench.run_quality --all`.
+#
+# Greedy decoding, no repetition penalty, thinking disabled. `max_tokens` per
+# dataset lives in datasets.yaml; the value below is the fallback.
+seed: 2027
+temperature: 0.0
+top_p: 1.0
+top_k: 1
+repetition_penalty: 1.0
+enable_thinking: false
+max_tokens: 512
+
+models:
+  - lfm3-1.7b
+
+quants:
+  - bf16
+  - int8
+  - int6
+  - int5
+  - int4
+  - optiq-4bit
+
+datasets:
+  - gsm8k
+  - mmlu
+  - kmmlu
+  - hae-rae
+  - ifeval
+  - needle
+  - legacy

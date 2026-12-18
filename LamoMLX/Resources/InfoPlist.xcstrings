@@ -7,8 +7,8 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "LAM"
+            "state" : "translated",
+            "value" : "lam"
           }
         },
         "ru" : {

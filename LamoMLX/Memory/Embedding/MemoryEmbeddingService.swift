@@ -82,7 +82,7 @@ actor MemoryEmbeddingService {
             let available = os_proc_available_memory()
             if available > 0, available < 1_100_000_000 {
                 throw MemoryError.unavailable(
-                    "Недостаточно свободной памяти для модели эмбеддингов.")
+                    String(localized: "Недостаточно свободной памяти для модели эмбеддингов."))
             }
         #endif
         guard let directory = MemoryEmbeddingModel.cachedDirectory(modelID: modelID) else {

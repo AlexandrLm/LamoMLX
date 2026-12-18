@@ -358,21 +358,21 @@ private final class MiniAppWebViewCoordinator: NSObject, WKNavigationDelegate, W
 
         observations = [
             webView.observe(\.estimatedProgress, options: [.new]) { [weak self] webView, _ in
-                let progress = webView.estimatedProgress
-                Task { @MainActor [weak self] in
-                    self?.onProgressChange?(progress)
+                Task { @MainActor [weak self, weak webView] in
+                    guard let self, let webView else { return }
+                    self.onProgressChange?(webView.estimatedProgress)
                 }
             },
             webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
-                let loading = webView.isLoading
-                Task { @MainActor [weak self] in
-                    self?.onLoadingChange?(loading)
+                Task { @MainActor [weak self, weak webView] in
+                    guard let self, let webView else { return }
+                    self.onLoadingChange?(webView.isLoading)
                 }
             },
             webView.observe(\.title, options: [.new]) { [weak self] webView, _ in
-                let title = webView.title
-                Task { @MainActor [weak self] in
-                    self?.onTitleChange?(title)
+                Task { @MainActor [weak self, weak webView] in
+                    guard let self, let webView else { return }
+                    self.onTitleChange?(webView.title)
                 }
             }
         ]

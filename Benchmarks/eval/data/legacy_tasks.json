@@ -1,0 +1,271 @@
+[
+  {
+    "id": "math-basket",
+    "title": "Составная задача",
+    "category": "math",
+    "prompt": "В корзине 3 яблока. Добавили ещё 4, потом съели 2. Сколько яблок осталось? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 5
+    }
+  },
+  {
+    "id": "math-discount",
+    "title": "Проценты",
+    "category": "math",
+    "prompt": "Товар стоит 2400 рублей. Скидка 25%. Сколько рублей стоит товар после скидки? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 1800
+    }
+  },
+  {
+    "id": "math-speed",
+    "title": "Скорость и время",
+    "category": "math",
+    "prompt": "Поезд едет 2,5 часа со скоростью 80 километров в час. Какое расстояние он проедет? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 200
+    }
+  },
+  {
+    "id": "logic-roses",
+    "title": "Логический вывод",
+    "category": "reasoning",
+    "prompt": "Все розы — цветы. Некоторые цветы быстро вянут. Следует ли из этого, что некоторые розы быстро вянут? Ответь «да» или «нет».",
+    "check": {
+      "type": "oneOf",
+      "options": [
+        "нет",
+        "не следует"
+      ]
+    }
+  },
+  {
+    "id": "logic-sequence",
+    "title": "Последовательность",
+    "category": "reasoning",
+    "prompt": "Продолжи последовательность: 2, 6, 12, 20, 30, ? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 42
+    }
+  },
+  {
+    "id": "logic-anna",
+    "title": "Сравнение",
+    "category": "reasoning",
+    "prompt": "У Ани больше конфет, чем у Бори, но меньше, чем у Веры. У кого больше всех конфет? Ответь только именем.",
+    "check": {
+      "type": "oneOf",
+      "options": [
+        "вера",
+        "веры",
+        "у веры"
+      ]
+    }
+  },
+  {
+    "id": "language-spelling",
+    "title": "Орфография",
+    "category": "language",
+    "prompt": "Какое слово написано правильно: «прекрасный» или «прекрастный»? Ответь только правильным словом.",
+    "check": {
+      "type": "exact",
+      "value": "прекрасный"
+    }
+  },
+  {
+    "id": "language-odd",
+    "title": "Лишнее слово",
+    "category": "language",
+    "prompt": "Какое слово лишнее: «бежать», «прыгать», «красивый»? Ответь только лишним словом.",
+    "check": {
+      "type": "exact",
+      "value": "красивый"
+    }
+  },
+  {
+    "id": "language-letters",
+    "title": "Буквы в слове",
+    "category": "language",
+    "prompt": "Сколько букв в слове «синхрофазотрон»? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 13
+    }
+  },
+  {
+    "id": "code-python",
+    "title": "Приоритет операций",
+    "category": "code",
+    "prompt": "Что выведет print(2 + 3 * 4) в Python? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 14
+    }
+  },
+  {
+    "id": "code-list",
+    "title": "Отрицательный индекс",
+    "category": "code",
+    "prompt": "Что выведет print([1, 2, 3][-1]) в Python? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 3
+    }
+  },
+  {
+    "id": "code-js-typeof",
+    "title": "typeof null",
+    "category": "code",
+    "prompt": "Что вернёт typeof null в JavaScript? Ответь одним словом.",
+    "check": {
+      "type": "oneOf",
+      "options": [
+        "object",
+        "объект"
+      ]
+    }
+  },
+  {
+    "id": "extraction-json",
+    "title": "Извлечение в JSON",
+    "category": "extraction",
+    "prompt": "Из текста «Иван, 34 года» верни JSON без пояснений: {\"name\": ..., \"age\": ...}.",
+    "check": {
+      "type": "jsonStrict",
+      "fields": {
+        "name": "Иван",
+        "age": "34"
+      }
+    }
+  },
+  {
+    "id": "extraction-city",
+    "title": "Город и страна",
+    "category": "extraction",
+    "prompt": "Из текста «Париж — столица Франции» верни JSON без пояснений: {\"city\": ..., \"country\": ...}.",
+    "check": {
+      "type": "jsonStrict",
+      "fields": {
+        "city": "Париж",
+        "country": "Франция"
+      }
+    }
+  },
+  {
+    "id": "extraction-colors",
+    "title": "Список из текста",
+    "category": "extraction",
+    "prompt": "Назови через запятую цвета из текста «Красная машина, синий дом, зелёное поле». Ответь только цветами.",
+    "check": {
+      "type": "allWords",
+      "words": [
+        "красн",
+        "син",
+        "зелен"
+      ]
+    }
+  },
+  {
+    "id": "knowledge-planets",
+    "title": "Планеты",
+    "category": "knowledge",
+    "prompt": "Сколько планет в Солнечной системе? Ответь только числом.",
+    "check": {
+      "type": "finalNumber",
+      "value": 8
+    }
+  },
+  {
+    "id": "knowledge-capital",
+    "title": "Столица",
+    "category": "knowledge",
+    "prompt": "Назови столицу Австралии. Ответь одним словом.",
+    "check": {
+      "type": "contains",
+      "value": "канберра"
+    }
+  },
+  {
+    "id": "knowledge-ocean",
+    "title": "Океан",
+    "category": "knowledge",
+    "prompt": "Назови самый большой океан на Земле. Ответь только названием.",
+    "check": {
+      "type": "contains",
+      "value": "тихий"
+    }
+  },
+  {
+    "id": "translation-cat",
+    "title": "Перевод на английский",
+    "category": "translation",
+    "prompt": "Переведи на английский: «Кошка спит». Ответь только переводом.",
+    "check": {
+      "type": "allWords",
+      "words": [
+        "cat",
+        "sleep"
+      ]
+    }
+  },
+  {
+    "id": "translation-book",
+    "title": "Перевод на русский",
+    "category": "translation",
+    "prompt": "Переведи на русский: «The book is on the table». Ответь только переводом.",
+    "check": {
+      "type": "allWords",
+      "words": [
+        "книга",
+        "стол"
+      ]
+    }
+  },
+  {
+    "id": "translation-tea",
+    "title": "Перевод на английский",
+    "category": "translation",
+    "prompt": "Переведи на английский: «Я люблю зелёный чай». Ответь только переводом.",
+    "check": {
+      "type": "allWords",
+      "words": [
+        "green",
+        "tea"
+      ]
+    }
+  },
+  {
+    "id": "instruction-capital",
+    "title": "Одно слово",
+    "category": "instruction",
+    "prompt": "Назови столицу Австралии. Ответь ровно одним словом.",
+    "check": {
+      "type": "exact",
+      "value": "канберра"
+    }
+  },
+  {
+    "id": "instruction-lowercase",
+    "title": "Строчные буквы",
+    "category": "instruction",
+    "prompt": "Напиши слово «ПРИВЕТ» строчными буквами. Ответь только словом.",
+    "check": {
+      "type": "exact",
+      "value": "привет"
+    }
+  },
+  {
+    "id": "instruction-three-words",
+    "title": "Ровно три слова",
+    "category": "instruction",
+    "prompt": "Напиши ровно три слова о зиме, разделённые пробелами. Без пояснений.",
+    "check": {
+      "type": "wordCount",
+      "count": 3
+    }
+  }
+]

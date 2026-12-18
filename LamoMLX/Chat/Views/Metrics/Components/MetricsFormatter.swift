@@ -46,26 +46,10 @@ nonisolated enum MetricsFormatter {
         estimatedTokens(utf8Bytes: text.utf8.count)
     }
 
-    // MARK: - Russian plurals
+    // MARK: - Layers
 
     static func layers(_ count: Int) -> String {
-        plural(count, one: "слой", few: "слоя", many: "слоёв")
-    }
-
-    static func plural(_ count: Int, one: String, few: String, many: String) -> String {
-        let mod100 = abs(count) % 100
-        let mod10 = mod100 % 10
-        let word: String
-        if (11...14).contains(mod100) {
-            word = many
-        } else if mod10 == 1 {
-            word = one
-        } else if (2...4).contains(mod10) {
-            word = few
-        } else {
-            word = many
-        }
-        return "\(count) \(word)"
+        String(localized: "\(count) слоёв")
     }
 
     // MARK: - Values

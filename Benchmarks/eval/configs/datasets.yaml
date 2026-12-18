@@ -1,0 +1,98 @@
+# Dataset definitions and fixed subsets.
+#
+# `seed` is used for every deterministic subsample. Subset IDs are written to
+# data/subsets/<name>.jsonl and committed, so a rerun selects the same items
+# even if the upstream dataset changes.
+seed: 2027
+
+datasets:
+  gsm8k:
+    hf_id: openai/gsm8k
+    config: main
+    split: test
+    revision: 740312add88f781978c0658806c59bc2815b9866
+    size: 250
+    mode: generation
+    max_tokens: 512
+    fields:
+      question: question
+      answer: answer
+
+  mmlu:
+    hf_id: cais/mmlu
+    config: all
+    split: test
+    revision: c30699e8356da336a370243923dbaf21066bb9fe
+    size: 300
+    stratify: subject
+    mode: loglikelihood
+    max_tokens: 8
+    fields:
+      question: question
+      choices: choices
+      answer: answer
+      subject: subject
+
+  kmmlu:
+    hf_id: HAERAE-HUB/KMMLU
+    # KMMLU has one config per subject; `configs: all` loads every subject
+    # and uses the config name as the subject field.
+    configs: all
+    split: test
+    revision: d61b3f19e552c576bf5960dd24289763edc36a88
+    size: 300
+    stratify: subject
+    mode: loglikelihood
+    max_tokens: 8
+    fields:
+      question: question
+      choices: [A, B, C, D]
+      answer: answer
+      subject: Category
+
+  hae-rae:
+    hf_id: HAERAE-HUB/HAE_RAE_BENCH_1.1
+    configs: all
+    split: test
+    revision: b480e81024913f27783d2b05d2f0b10089db19ad
+    size: 200
+    stratify: subject
+    mode: loglikelihood
+    max_tokens: 8
+    fields:
+      question: query
+      options: options
+      answer: answer
+      subject: config
+
+  ifeval:
+    hf_id: google/IFEval
+    config: default
+    split: train
+    revision: 966cd89545d6b6acfd7638bc708b98261ca58e84
+    size: 250
+    mode: generation
+    max_tokens: 1024
+    fields:
+      prompt: prompt
+      instruction_id_list: instruction_id_list
+      kwargs: kwargs
+      key: key
+
+  needle:
+    generator: needle
+    size: 90
+    mode: generation
+    max_tokens: 32
+    # 3 lengths x 10 depths x 3 languages = 90 items
+    lengths: [2048, 4096, 8192]
+    depths: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+    languages: [en, ko, ru]
+
+  legacy:
+    file: data/legacy_tasks.json
+    size: 24
+    mode: generation
+    max_tokens: 256
+    # Regression and sanity check only; never part of the main conclusions.
+    regression_only: true
