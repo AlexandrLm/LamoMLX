@@ -307,9 +307,22 @@ nonisolated enum PerfBuildInfo {
     }
 
     static func optimizationLevel() -> String {
-        if _isDebugAssertConfiguration() { return "-Onone" }
-        if _isFastAssertConfiguration() { return "-Ounchecked" }
+        if isDebugAssertConfiguration() { return "-Onone" }
+        if isFastAssertConfiguration() { return "-Ounchecked" }
         return "-O"
+    }
+
+    // The compiler folds the assertion-configuration builtins into constants,
+    // which makes the other branches trigger "will never be executed" warnings.
+    // Wrapping them in non-inlined helpers keeps the checks runtime-visible.
+    @inline(never)
+    private static func isDebugAssertConfiguration() -> Bool {
+        _isDebugAssertConfiguration()
+    }
+
+    @inline(never)
+    private static func isFastAssertConfiguration() -> Bool {
+        _isFastAssertConfiguration()
     }
 }
 
