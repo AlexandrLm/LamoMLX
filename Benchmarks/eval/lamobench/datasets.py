@@ -32,6 +32,8 @@ class DatasetSpec:
     hf_id: str | None = None
     config: str | None = None
     configs: str | None = None
+    # Explicit config names so an offline run never calls the Hub.
+    config_list: list[str] | None = None
     split: str = "test"
     revision: str | None = None
     size: int = 0
@@ -64,15 +66,17 @@ def dataset_specs(config_dir: str | Path | None = None) -> dict[str, DatasetSpec
     specs: dict[str, DatasetSpec] = {}
     for name, entry in raw.get("datasets", {}).items():
         known = {
-            "hf_id", "config", "configs", "split", "revision", "size", "mode",
-            "max_tokens", "stratify", "fields", "generator", "file",
-            "regression_only",
+            "hf_id", "config", "configs", "config_list", "split", "revision",
+            "size", "mode", "max_tokens", "stratify", "fields", "generator",
+            "file", "regression_only",
         }
+        config_list = entry.get("config_list")
         specs[name] = DatasetSpec(
             name=name,
             hf_id=entry.get("hf_id"),
             config=entry.get("config"),
             configs=entry.get("configs"),
+            config_list=[str(x) for x in config_list] if config_list else None,
             split=entry.get("split", "test"),
             revision=entry.get("revision"),
             size=int(entry.get("size", 0)),
@@ -198,7 +202,11 @@ def load_raw_items(spec: DatasetSpec) -> list[dict[str, Any]]:
 
     rows: list[tuple[dict[str, Any], str | None]] = []
     if spec.configs == "all":
-        configs = get_dataset_config_names(spec.hf_id, revision=spec.revision)
+        # Prefer the committed config list: `get_dataset_config_names` talks to
+        # the Hub and returns a bogus `['default']` when offline.
+        configs = spec.config_list
+        if not configs:
+            configs = get_dataset_config_names(spec.hf_id, revision=spec.revision)
         for config_name in configs:
             split = load_dataset(
                 spec.hf_id,

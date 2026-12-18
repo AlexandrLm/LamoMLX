@@ -23,6 +23,7 @@ from typing import Any, Iterable
 
 from . import SEED
 from .datasets import dataset_specs, load_configs
+from .manifest import resolve_model_dir
 from .prompts import build_prompt
 from .run_quality import QualityRunner
 from .scorers import score
@@ -33,17 +34,62 @@ def load_jsonl(path: str | Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def eos_token_ids(
+    tokenizer: Any, model_dir: str | Path | None = None
+) -> set[int]:
+    """Full stop-token list from generation_config.json and the tokenizer.
+
+    `eos_token_id` in `generation_config.json` may be an int or a list. The
+    tokenizer EOS and `<|im_end|>` (LFM3's end-of-turn token) are added too so
+    Python and Swift stop on the same tokens before appending one to the row.
+    """
+    ids: set[int] = set()
+    if model_dir:
+        config_path = Path(model_dir) / "generation_config.json"
+        if config_path.exists():
+            try:
+                payload = json.loads(config_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                payload = {}
+            raw = payload.get("eos_token_id")
+            if isinstance(raw, int):
+                ids.add(raw)
+            elif isinstance(raw, (list, tuple)):
+                ids.update(int(x) for x in raw if isinstance(x, int))
+    tokenizer_eos = getattr(tokenizer, "eos_token_id", None)
+    if isinstance(tokenizer_eos, int):
+        ids.add(tokenizer_eos)
+    elif isinstance(tokenizer_eos, (list, tuple)):
+        ids.update(int(x) for x in tokenizer_eos if isinstance(x, int))
+    convert = getattr(tokenizer, "convert_tokens_to_ids", None)
+    if callable(convert):
+        try:
+            im_end = convert("<|im_end|>")
+        except Exception:
+            im_end = None
+        if isinstance(im_end, int) and im_end >= 0:
+            unk = getattr(tokenizer, "unk_token_id", None)
+            if im_end != unk:
+                ids.add(im_end)
+    return ids
+
+
 def run_python_side(
     items: list[dict[str, Any]],
     runner: QualityRunner,
     max_tokens: int,
+    stop_token_ids: set[int] | None = None,
 ) -> list[dict[str, Any]]:
     """Generate with mlx-lm and return token IDs plus text."""
     from mlx_lm import stream_generate
     from mlx_lm.sample_utils import make_sampler
 
     sampler = make_sampler(temp=0.0, top_p=1.0, top_k=1)
-    eos_token_id = getattr(runner.tokenizer, "eos_token_id", None)
+    stops = (
+        stop_token_ids
+        if stop_token_ids is not None
+        else eos_token_ids(runner.tokenizer, runner.model_dir)
+    )
     results: list[dict[str, Any]] = []
     for item in items:
         prompt = item["prompt"]
@@ -61,9 +107,9 @@ def run_python_side(
             sampler=sampler,
         ):
             token = int(response.token)
-            # The Swift side stops before appending EOS; match it so the
-            # first-32-token comparison is about content, not the terminator.
-            if eos_token_id is not None and token == eos_token_id:
+            # The Swift side stops before appending any stop token; match it so
+            # the first-32-token comparison is about content, not the terminator.
+            if token in stops:
                 break
             chunks.append(response.text)
             token_ids.append(token)
@@ -191,6 +237,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--dataset", default=None)
     parser.add_argument("--max-tokens", type=int, default=512)
     parser.add_argument("--model-dir", default=None)
+    parser.add_argument("--allow-revision-mismatch", action="store_true")
     parser.add_argument("--config-dir", default=None)
     parser.add_argument("--out", default=None)
     parser.add_argument("--report", default=None)
@@ -199,16 +246,31 @@ def main(argv: Iterable[str] | None = None) -> int:
     configs = load_configs(args.config_dir)
     model_cfg = configs["models"]["models"][args.model]
     quant_cfg = model_cfg["quants"][args.quant]
+    pinned_revision = quant_cfg.get("revision")
+    resolved_model_dir = resolve_model_dir(
+        quant_cfg["repo_id"],
+        pinned_revision,
+        args.model_dir,
+        allow_revision_mismatch=args.allow_revision_mismatch,
+    )
     runner = QualityRunner(
         quant_cfg["repo_id"],
-        quant_cfg.get("revision"),
-        model_dir=args.model_dir,
+        pinned_revision,
+        model_dir=resolved_model_dir,
         enable_thinking=False,
         temperature=0.0,
         top_p=1.0,
         top_k=1,
         repetition_penalty=1.0,
     )
+    if resolved_model_dir is None:
+        resolved_model_dir = resolve_model_dir(
+            quant_cfg["repo_id"],
+            pinned_revision,
+            None,
+            allow_revision_mismatch=args.allow_revision_mismatch,
+        )
+        runner.model_dir = resolved_model_dir
     swift_rows = load_jsonl(args.swift)
     if args.prompts:
         prompts = {row["item_id"]: row["prompt"] for row in load_jsonl(args.prompts)}

@@ -8,6 +8,9 @@ lives in Part B (Swift, LamoMLX/Diagnostics/PerfBench).
 SCORER_VERSION = "1.0.0"
 # 1.1.0: multiple choice is scored by the answer letter, not the choice text;
 # HAE-RAE prompts end with the letter instruction.
-PROTOCOL_VERSION = "1.1.0"
+# 1.2.0: needle prompts keep whitespace between the needle, paragraphs and
+# question; long-run energy excludes prompt reprocessing; parity uses the
+# full stop-token list from generation_config.json.
+PROTOCOL_VERSION = "1.2.0"
 MANIFEST_VERSION = "1.0.0"
 SEED = 2027

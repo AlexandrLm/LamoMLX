@@ -24,6 +24,7 @@ nonisolated struct PerfRunConfig: Codable, Equatable, Sendable {
     var seed: UInt64?
     var longRunSeconds: Int?
     var longRunSampleSeconds: Int?
+    var cooldownSeconds: Int?
     var kvBits: Int?
     var kvGroupSize: Int?
     var quantizedKVStart: Int?
@@ -60,6 +61,7 @@ nonisolated struct PerfRunConfig: Codable, Equatable, Sendable {
         longRunSeconds = try value(Int.self, "long_run_seconds", "longRunSeconds")
         longRunSampleSeconds = try value(
             Int.self, "long_run_sample_seconds", "longRunSampleSeconds")
+        cooldownSeconds = try value(Int.self, "cooldown_seconds", "cooldownSeconds")
         kvBits = try value(Int.self, "kv_bits", "kvBits")
         kvGroupSize = try value(Int.self, "kv_group_size", "kvGroupSize")
         quantizedKVStart = try value(
@@ -86,6 +88,8 @@ nonisolated struct PerfRunConfig: Codable, Equatable, Sendable {
         try container.encodeIfPresent(
             longRunSampleSeconds,
             forKey: ConfigKey(stringValue: "long_run_sample_seconds"))
+        try container.encodeIfPresent(
+            cooldownSeconds, forKey: ConfigKey(stringValue: "cooldown_seconds"))
         try container.encodeIfPresent(
             kvBits, forKey: ConfigKey(stringValue: "kv_bits"))
         try container.encodeIfPresent(
@@ -124,6 +128,10 @@ nonisolated struct PerfRunConfig: Codable, Equatable, Sendable {
         max(1, longRunSampleSeconds ?? PerfProtocol.defaultLongRunSampleSeconds)
     }
 
+    var resolvedCooldownSeconds: Int {
+        max(0, cooldownSeconds ?? PerfProtocol.defaultCooldownSeconds)
+    }
+
     var resolvedKVGroupSize: Int {
         max(1, kvGroupSize ?? 64)
     }
@@ -142,7 +150,9 @@ nonisolated protocol PerfTokenSource {
 /// Fixed protocol constants and deterministic helpers.
 nonisolated enum PerfProtocol {
     // 1.1.0: TTFT ends at the first token; decode excludes it.
-    static let version = "1.1.0"
+    // 1.2.0: long-run energy skips prompt reprocessing; fixed cooldown pause;
+    // parity uses the full stop-token list from generation_config.json.
+    static let version = "1.2.0"
     static let defaultPrefillLengths = [128, 1024, 4096, 8192]
     static let defaultDecodeTokens = 256
     static let defaultWarmups = 1
@@ -150,6 +160,10 @@ nonisolated enum PerfProtocol {
     static let defaultSeed: UInt64 = 2027
     static let defaultLongRunSeconds = 600
     static let defaultLongRunSampleSeconds = 5
+    static let defaultCooldownSeconds = 5
+    /// Long-run iterator budget: a larger budget avoids frequent prompt
+    /// reprocessing, and the remaining restarts are excluded in the engine.
+    static let longRunDecodeTokens = 4096
 
     /// Neutral prose used to build a prompt of an exact token length. It is
     /// not an instruction and never goes through `PromptComposition`.
@@ -279,6 +293,64 @@ nonisolated struct PerfDecodeMarks<Mark> {
     let end: Mark
     /// Tokens in the decode window, without the first token.
     let decodedTokens: Int
+}
+
+/// Build settings recorded in the manifest and checked before performance runs.
+nonisolated enum PerfBuildInfo {
+    /// Debug builds run at `-Onone` and decode about six times slower.
+    static func isDebug() -> Bool {
+        _isDebugAssertConfiguration()
+    }
+
+    static func configuration() -> String {
+        isDebug() ? "Debug" : "Release"
+    }
+
+    static func optimizationLevel() -> String {
+        if _isDebugAssertConfiguration() { return "-Onone" }
+        if _isFastAssertConfiguration() { return "-Ounchecked" }
+        return "-O"
+    }
+}
+
+/// Stop tokens shared by the parity check and the Python runner.
+nonisolated enum PerfStopTokens {
+    static let imEndToken = "<|im_end|>"
+
+    /// Reads `eos_token_id` (int or list) from `generation_config.json`.
+    static func parseGenerationConfig(_ data: Data) -> Set<Int> {
+        guard
+            let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+            let raw = object["eos_token_id"]
+        else { return [] }
+        if let single = raw as? Int { return [single] }
+        if let list = raw as? [Any] {
+            var ids: Set<Int> = []
+            for value in list {
+                if let id = value as? Int {
+                    ids.insert(id)
+                } else if let number = value as? NSNumber {
+                    ids.insert(number.intValue)
+                }
+            }
+            return ids
+        }
+        if let number = raw as? NSNumber { return [number.intValue] }
+        return []
+    }
+
+    /// Combines the generation config list with tokenizer stop tokens.
+    static func resolve(
+        generationConfig: Data?,
+        tokenizerEosId: Int?,
+        imEndId: Int?
+    ) -> Set<Int> {
+        var ids = generationConfig.map(parseGenerationConfig) ?? []
+        if let tokenizerEosId { ids.insert(tokenizerEosId) }
+        if let imEndId, imEndId >= 0 { ids.insert(imEndId) }
+        return ids
+    }
 }
 
 /// Small deterministic generator so scenario order is reproducible.

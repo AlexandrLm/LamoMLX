@@ -61,6 +61,10 @@ def normalize_number(value: str | int | float | Decimal) -> Decimal | None:
     if not text:
         return None
     text = text.replace("\u2212", "-").replace("\u2013", "-")
+    # `3, 4` is a list of two numbers, not 34. A comma followed by space
+    # between digits must stay a format error instead of gluing numbers.
+    if re.search(r"\d,\s+\d", text):
+        return None
     # Drop currency symbols and common suffixes.
     text = re.sub(r"[$€£¥₩₽₹]", "", text)
     text = text.replace("\u00a0", "").replace("\u202f", "").replace(" ", "")

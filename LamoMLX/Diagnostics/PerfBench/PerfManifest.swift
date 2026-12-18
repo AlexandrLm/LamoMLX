@@ -20,7 +20,7 @@ nonisolated struct PerfModelManifest: Codable, Equatable, Sendable {
 
 /// Everything needed to compare two performance runs.
 nonisolated struct PerfManifest: Codable, Equatable, Sendable {
-    static let version = "1.0.0"
+    static let version = "1.1.0"
 
     /// Pinned in `Package.resolved`; used when the bundle has no copy.
     static let pinnedMlxSwiftVersion = "0.33.1"
@@ -36,6 +36,8 @@ nonisolated struct PerfManifest: Codable, Equatable, Sendable {
     let appVersion: String
     let appBuild: String
     let appGitCommit: String?
+    let buildConfiguration: String
+    let optimizationLevel: String
     let device: String
     let os: String
     let physicalMemoryBytes: Int
@@ -62,6 +64,8 @@ nonisolated struct PerfManifest: Codable, Equatable, Sendable {
             appVersion: info?["CFBundleShortVersionString"] as? String ?? "unknown",
             appBuild: info?["CFBundleVersion"] as? String ?? "unknown",
             appGitCommit: appGitCommit(),
+            buildConfiguration: PerfBuildInfo.configuration(),
+            optimizationLevel: PerfBuildInfo.optimizationLevel(),
             device: deviceIdentifier(),
             os: operatingSystem(),
             physicalMemoryBytes: Int(ProcessInfo.processInfo.physicalMemory),
@@ -120,11 +124,14 @@ nonisolated struct PerfManifest: Codable, Equatable, Sendable {
     static func snapshotDirectory(for variant: ModelVariant) -> URL? {
         guard let repoID = Repo.ID(rawValue: variant.id) else { return nil }
         let cache = HubCache.default
+        let revision = variant.revision ?? "main"
         if let config = cache.cachedFilePath(
-            repo: repoID, kind: .model, revision: "main", filename: "config.json")
+            repo: repoID, kind: .model, revision: revision, filename: "config.json")
         {
             return config.deletingLastPathComponent()
         }
+        // A pinned variant must not fall back to another snapshot.
+        guard variant.revision == nil else { return nil }
         let snapshots = cache.snapshotsDirectory(repo: repoID, kind: .model)
         guard
             let commits = try? FileManager.default.contentsOfDirectory(

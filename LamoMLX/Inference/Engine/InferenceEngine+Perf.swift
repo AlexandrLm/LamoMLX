@@ -132,7 +132,9 @@ extension InferenceEngine {
 
     /// Decodes continuously for `durationSeconds`, restarting the iterator
     /// when its token budget is reached, and reports a sample every
-    /// `sampleSeconds`. Energy is measured only around decode windows.
+    /// `sampleSeconds`. Energy is measured only around decode windows; when
+    /// the iterator restarts, the prompt-pass token and its energy are
+    /// excluded from the decode accounting.
     func perfLongRun(
         durationSeconds: Int,
         sampleSeconds: Int,
@@ -151,8 +153,10 @@ extension InferenceEngine {
         isGenerating = true
         defer { finishGeneration() }
 
+        // One extra token: the first one comes from the prompt pass and is
+        // excluded from the decode window after every iterator restart.
         let parameters = GenerateParameters(
-            maxTokens: decodeTokens,
+            maxTokens: decodeTokens + 1,
             maxKVSize: nil,
             kvBits: kvBits,
             kvGroupSize: kvGroupSize,
@@ -197,9 +201,19 @@ extension InferenceEngine {
             }
 
             while clock.now < deadline {
+                if tokensSinceSample > 0 {
+                    await emitSample(at: clock.now)
+                }
                 let input = LMInput(text: .init(tokens: MLXArray(tokens)))
                 var iterator = try TokenIterator(
                     input: input, model: context.model, parameters: parameters)
+                // The first token waits for the prompt pass. Restarting the
+                // iterator re-runs the prompt, so exclude that window from
+                // both time and energy accounting.
+                guard iterator.next() != nil else { break }
+                lastSampleAt = clock.now
+                lastEnergy = PerfProbes.energyNanojoules()
+                tokensSinceSample = 0
                 while clock.now < deadline, iterator.next() != nil {
                     tokensSinceSample += 1
                     let now = clock.now
@@ -222,7 +236,8 @@ extension InferenceEngine {
     func perfParityGenerate(
         prompt: String,
         maxTokens: Int,
-        enableThinking: Bool
+        enableThinking: Bool,
+        stopTokenIds: Set<Int> = []
     ) async throws -> PerfParityOutput {
         await waitUntilIdle()
         guard container != nil else { throw InferenceError.notLoaded }
@@ -256,11 +271,15 @@ extension InferenceEngine {
             let start = clock.now
             var iterator = try TokenIterator(
                 input: input, model: context.model, parameters: parameters)
+            var stops = stopTokenIds
+            if let eos = tokenizer.eosTokenId { stops.insert(eos) }
+            if let imEnd = tokenizer.convertTokenToId(PerfStopTokens.imEndToken) {
+                stops.insert(imEnd)
+            }
             var generated: [Int] = []
-            let eos = tokenizer.eosTokenId
             for _ in 0..<maxTokens {
                 guard let token = iterator.next() else { break }
-                if let eos, token == eos { break }
+                if stops.contains(token) { break }
                 generated.append(token)
             }
             let output = tokenizer.decode(

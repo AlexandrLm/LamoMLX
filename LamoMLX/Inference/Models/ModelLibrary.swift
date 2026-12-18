@@ -133,7 +133,7 @@ final class ModelLibrary {
             do {
                 _ = try await client.downloadSnapshot(
                     of: repoID,
-                    revision: "main",
+                    revision: model.revision ?? "main",
                     matching: Self.downloadPatterns,
                     progressHandler: { progress in
                         let fraction = progress.fractionCompleted
@@ -227,10 +227,11 @@ final class ModelLibrary {
         let requiredFiles = Self.requiredFiles(for: model)
         let metadataFiles = requiredFiles.filter { $0 != "model.safetensors" }
 
+        let revision = model.revision ?? "main"
         if let configPath = cache.cachedFilePath(
             repo: repoID,
             kind: .model,
-            revision: "main",
+            revision: revision,
             filename: "config.json"
         ) {
             let snapshot = configPath.deletingLastPathComponent()
@@ -245,31 +246,33 @@ final class ModelLibrary {
             }
         }
 
-        // Fall back to any snapshot when refs/main is missing, for example
-        // after a download made with an explicit revision.
-        let snapshots = cache.snapshotsDirectory(repo: repoID, kind: .model)
-        guard
-            let commits = try? FileManager.default.contentsOfDirectory(
-                at: snapshots,
-                includingPropertiesForKeys: [.isDirectoryKey],
-                options: [.skipsHiddenFiles]
-            )
-        else {
-            return hasCacheData ? .partial : .notDownloaded
-        }
-
-        for commit in commits {
-            let isDirectory = try? commit.resourceValues(forKeys: [.isDirectoryKey]).isDirectory
-            guard isDirectory == true else { continue }
-
-            let complete = metadataFiles.allSatisfy { filename in
-                FileManager.default.fileExists(
-                    atPath: commit.appendingPathComponent(filename).path)
+        // Legacy fallback for unpinned checkpoints when refs/main is missing.
+        // A pinned variant must resolve its exact commit snapshot.
+        if model.revision == nil {
+            let snapshots = cache.snapshotsDirectory(repo: repoID, kind: .model)
+            guard
+                let commits = try? FileManager.default.contentsOfDirectory(
+                    at: snapshots,
+                    includingPropertiesForKeys: [.isDirectoryKey],
+                    options: [.skipsHiddenFiles]
+                )
+            else {
+                return hasCacheData ? .partial : .notDownloaded
             }
-            if complete, Self.hasChatTemplate(in: commit),
-                Self.hasCompleteWeights(in: commit)
-            {
-                return .downloaded
+
+            for commit in commits {
+                let isDirectory = try? commit.resourceValues(forKeys: [.isDirectoryKey]).isDirectory
+                guard isDirectory == true else { continue }
+
+                let complete = metadataFiles.allSatisfy { filename in
+                    FileManager.default.fileExists(
+                        atPath: commit.appendingPathComponent(filename).path)
+                }
+                if complete, Self.hasChatTemplate(in: commit),
+                    Self.hasCompleteWeights(in: commit)
+                {
+                    return .downloaded
+                }
             }
         }
 

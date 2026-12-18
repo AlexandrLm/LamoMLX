@@ -31,6 +31,8 @@ from .datasets import (
 from .manifest import (
     build_manifest,
     find_cached_model_dir,
+    offline_mode,
+    resolve_model_dir,
     sha256_file,
     sha256_text,
     write_manifest,
@@ -39,7 +41,6 @@ from .prompts import MC_ANSWER_PREFIX, build_prompt, chat_messages, mc_letters
 from .scorers import ensure_ifeval_resources, score
 
 RAW_DIR = EVAL_ROOT / "results" / "raw"
-MANIFEST_DIR = EVAL_ROOT / "results" / "manifests"
 
 
 def make_run_id(
@@ -100,8 +101,10 @@ class QualityRunner:
 
         if model_dir:
             self.model, self.tokenizer = load(str(model_dir))
+            self.model_dir = Path(model_dir)
         else:
             self.model, self.tokenizer = load(repo_id, revision=revision)
+            self.model_dir = None
         self.enable_thinking = enable_thinking
         self.temperature = temperature
         self.top_p = top_p
@@ -357,6 +360,7 @@ def run_dataset(
     kv_bits: int | None = None,
     kv_group_size: int = 64,
     quantized_kv_start: int = 0,
+    allow_revision_mismatch: bool = False,
     runner: QualityRunner | None = None,
 ) -> Path:
     configs = load_configs(config_dir)
@@ -411,11 +415,25 @@ def run_dataset(
     if spec.name == "ifeval":
         ensure_ifeval_resources()
 
+    pinned_revision = quant_cfg.get("revision")
+    resolved_model_dir = resolve_model_dir(
+        quant_cfg["repo_id"],
+        pinned_revision,
+        model_dir,
+        allow_revision_mismatch=allow_revision_mismatch,
+    )
+
     if runner is None:
+        if resolved_model_dir is None and offline_mode():
+            raise RuntimeError(
+                f"pinned snapshot {pinned_revision} for {quant_cfg['repo_id']} "
+                "is not in the local cache and HF_HUB_OFFLINE is set; "
+                "download it or pass --model-dir"
+            )
         runner = QualityRunner(
             quant_cfg["repo_id"],
-            quant_cfg.get("revision"),
-            model_dir=model_dir,
+            pinned_revision,
+            model_dir=resolved_model_dir,
             enable_thinking=bool(
                 model_cfg.get("enable_thinking", run_cfg.get("enable_thinking", False))
             ),
@@ -427,23 +445,18 @@ def run_dataset(
             kv_group_size=kv_group_size,
             quantized_kv_start=quantized_kv_start,
         )
+        if resolved_model_dir is None:
+            resolved_model_dir = find_cached_model_dir(
+                quant_cfg["repo_id"], pinned_revision
+            )
+            resolve_model_dir(
+                quant_cfg["repo_id"],
+                pinned_revision,
+                resolved_model_dir,
+                allow_revision_mismatch=allow_revision_mismatch,
+            )
 
     subset_file = subset_path(dataset, subset_dir)
-    resolved_model_dir = model_dir or find_cached_model_dir(
-        quant_cfg["repo_id"], quant_cfg.get("revision"))
-    snapshot_revision = (
-        Path(resolved_model_dir).name if resolved_model_dir else None
-    )
-    if (
-        snapshot_revision
-        and len(snapshot_revision) == 40
-        and snapshot_revision != quant_cfg.get("revision")
-    ):
-        print(
-            "WARNING: model snapshot "
-            f"{snapshot_revision} differs from pinned revision "
-            f"{quant_cfg.get('revision')}"
-        )
     manifest = build_manifest(
         model=model,
         quant=quant,
@@ -471,9 +484,9 @@ def run_dataset(
         repo_root=EVAL_ROOT.parent.parent,
         extra={"run_id": run_id},
     )
-    manifest_dir = MANIFEST_DIR
-    manifest_dir.mkdir(parents=True, exist_ok=True)
-    write_manifest(manifest_dir / f"{run_id}.json", manifest)
+    # Keep the manifest next to its JSONL so custom --out-dir runs are
+    # self-contained and default trial manifests no longer pile up elsewhere.
+    write_manifest(raw_dir / f"{run_id}.json", manifest)
 
     with open(raw_path, "a", encoding="utf-8") as handle:
         for index, item in enumerate(pending, start=1):
@@ -508,6 +521,7 @@ def run_all(
     kv_bits: int | None = None,
     kv_group_size: int = 64,
     quantized_kv_start: int = 0,
+    allow_revision_mismatch: bool = False,
 ) -> list[Path]:
     configs = load_configs(config_dir)
     run_cfg = configs["run"]
@@ -529,6 +543,7 @@ def run_all(
                         kv_bits=kv_bits,
                         kv_group_size=kv_group_size,
                         quantized_kv_start=quantized_kv_start,
+                        allow_revision_mismatch=allow_revision_mismatch,
                     )
                 )
     return paths
@@ -561,6 +576,11 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     parser.add_argument("--kv-group-size", type=int, default=64)
     parser.add_argument("--quantized-kv-start", type=int, default=0)
+    parser.add_argument(
+        "--allow-revision-mismatch",
+        action="store_true",
+        help="allow a cached snapshot that differs from the pinned revision",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     if args.all:
@@ -574,6 +594,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             kv_bits=args.kv_bits,
             kv_group_size=args.kv_group_size,
             quantized_kv_start=args.quantized_kv_start,
+            allow_revision_mismatch=args.allow_revision_mismatch,
         )
     else:
         run_dataset(
@@ -592,6 +613,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             kv_bits=args.kv_bits,
             kv_group_size=args.kv_group_size,
             quantized_kv_start=args.quantized_kv_start,
+            allow_revision_mismatch=args.allow_revision_mismatch,
         )
     return 0
 

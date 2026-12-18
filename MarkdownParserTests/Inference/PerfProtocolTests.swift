@@ -113,14 +113,15 @@ struct PerfProtocolTests {
         #expect(config.resolvedSeed == 2027)
         #expect(config.resolvedLongRunSeconds == 600)
         #expect(config.resolvedLongRunSampleSeconds == 5)
+        #expect(config.resolvedCooldownSeconds == 5)
     }
 
     @Test func configDecodesSnakeCaseAndCamelCase() throws {
         let snake = """
             {"variants":["m"],"prefill_tokens":[128,1024],"decode_tokens":32,
              "warmups":0,"reps":2,"seed":7,"long_run_seconds":60,
-             "long_run_sample_seconds":2,"kv_bits":8,"kv_group_size":32,
-             "quantized_kv_start":10,"output_dir":"/tmp/out"}
+             "long_run_sample_seconds":2,"cooldown_seconds":3,"kv_bits":8,
+             "kv_group_size":32,"quantized_kv_start":10,"output_dir":"/tmp/out"}
             """
         let decoded = try JSONDecoder().decode(
             PerfRunConfig.self, from: Data(snake.utf8))
@@ -132,6 +133,7 @@ struct PerfProtocolTests {
         #expect(decoded.resolvedSeed == 7)
         #expect(decoded.resolvedLongRunSeconds == 60)
         #expect(decoded.resolvedLongRunSampleSeconds == 2)
+        #expect(decoded.resolvedCooldownSeconds == 3)
         #expect(decoded.kvBits == 8)
         #expect(decoded.resolvedKVGroupSize == 32)
         #expect(decoded.resolvedQuantizedKVStart == 10)
@@ -147,6 +149,18 @@ struct PerfProtocolTests {
         let text = String(decoding: encoded, as: UTF8.self)
         #expect(text.contains("\"kv_bits\":8"))
         #expect(text.contains("\"long_run_seconds\":60"))
+        #expect(text.contains("\"cooldown_seconds\":3"))
+    }
+
+    @Test func stopTokensUseGenerationConfigAndTokenizerIDs() {
+        let data = Data("{\"eos_token_id\":[124900,124901]}".utf8)
+        #expect(PerfStopTokens.parseGenerationConfig(data) == [124900, 124901])
+        let single = Data("{\"eos_token_id\":7}".utf8)
+        #expect(PerfStopTokens.parseGenerationConfig(single) == [7])
+        let resolved = PerfStopTokens.resolve(
+            generationConfig: data, tokenizerEosId: 5, imEndId: 124900)
+        #expect(resolved == [5, 124900, 124901])
+        #expect(PerfStopTokens.parseGenerationConfig(Data("{}".utf8)).isEmpty)
     }
 
     @Test func secondsFromDuration() {
@@ -240,7 +254,8 @@ struct PerfProtocolTests {
         let manifest = PerfManifest(
             manifestVersion: "1.0.0", protocolVersion: "1.0.0", runId: "run-1",
             startedAt: "2026-12-18T00:00:00Z", appVersion: "1.0", appBuild: "1",
-            appGitCommit: nil, device: "Mac15,3", os: "macOS 27.2",
+            appGitCommit: nil, buildConfiguration: "Release",
+            optimizationLevel: "-O", device: "Mac15,3", os: "macOS 27.2",
             physicalMemoryBytes: 1, mlxSwiftVersion: "0.33.1",
             mlxCoreVersion: "0.32.5",
             mlxSwiftLMRevision: "dd8fa1f", models: [], config: PerfRunConfig(),

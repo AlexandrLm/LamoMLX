@@ -49,6 +49,39 @@ def test_insert_needle_depth():
     assert len(insert_needle(haystack, needle, 50)) == 101
 
 
+class CharTokenizer:
+    """Character tokenizer that decodes exactly what encode saw, no spaces added."""
+
+    def encode(self, text):
+        return [ord(char) for char in text]
+
+    def decode(self, token_ids):
+        return "".join(chr(token) for token in token_ids)
+
+
+def test_needle_and_paragraphs_keep_whitespace(tmp_path):
+    filler_dir = tmp_path / "char"
+    filler_dir.mkdir()
+    (filler_dir / "en.jsonl").write_text(
+        json.dumps({"source": "test", "text": "Around the valley the river runs."}) + "\n",
+        encoding="utf-8",
+    )
+    tokenizer = CharTokenizer()
+    items = generate_items(
+        tokenizer,
+        lengths=(120,),
+        depths=(50,),
+        languages=("en",),
+        seed=2027,
+        filler_dir=filler_dir,
+    )
+    prompt = items[0]["prompt"]
+    assert "Remember it. " in prompt
+    assert "Remember it.Around" not in prompt
+    # Paragraphs are separated, not glued together.
+    assert "runs.Around" not in prompt
+
+
 def test_generate_items_deterministic_and_contains_needle(tmp_path):
     filler_dir = _filler_dir(tmp_path)
     tokenizer = WhitespaceTokenizer()

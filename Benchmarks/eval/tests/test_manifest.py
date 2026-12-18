@@ -1,6 +1,15 @@
 import json
 
-from lamobench.manifest import build_manifest, sha256_file, sha256_text, write_manifest
+import pytest
+
+from lamobench.manifest import (
+    build_manifest,
+    sha256_file,
+    sha256_text,
+    snapshot_revision,
+    verify_model_revision,
+    write_manifest,
+)
 
 
 def test_sha256_text_known_value():
@@ -40,3 +49,18 @@ def test_build_manifest_records_model_files(tmp_path):
     write_manifest(path, manifest)
     loaded = json.loads(path.read_text(encoding="utf-8"))
     assert loaded["repo_id"] == "LiquidAI/LFM3-1.7B-MLX-4bit"
+
+
+def test_revision_mismatch_is_an_error(tmp_path):
+    pinned = "a" * 40
+    other = "b" * 40
+    snapshot = tmp_path / other
+    snapshot.mkdir()
+    assert snapshot_revision(snapshot) == other
+    with pytest.raises(RuntimeError, match="differs from pinned revision"):
+        verify_model_revision(snapshot, pinned)
+    assert verify_model_revision(snapshot, pinned, allow_mismatch=True) == other
+    local = tmp_path / "local-checkpoint"
+    local.mkdir()
+    assert snapshot_revision(local) is None
+    verify_model_revision(local, pinned)

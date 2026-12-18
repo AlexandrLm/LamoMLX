@@ -64,6 +64,7 @@ extension InferenceEngine {
 
         let configuration = ModelConfiguration(
             id: model.id,
+            revision: model.revision ?? "main",
             defaultPrompt: "Hello!"
         )
         let reportProgress: @Sendable (Progress) -> Void = { update in

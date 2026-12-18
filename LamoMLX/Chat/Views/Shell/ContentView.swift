@@ -297,10 +297,12 @@ struct ContentView: View {
     }
 }
 
-#Preview("Разговор") {
-    ContentView(model: .previewWithConversation())
-}
+#if DEBUG
+    #Preview("Разговор") {
+        ContentView(model: .previewWithConversation())
+    }
 
-#Preview("Пустой чат") {
-    ContentView(model: .preview())
-}
+    #Preview("Пустой чат") {
+        ContentView(model: .preview())
+    }
+#endif

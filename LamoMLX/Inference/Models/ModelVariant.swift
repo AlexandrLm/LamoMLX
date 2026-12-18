@@ -17,6 +17,8 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     let supportsImages: Bool
     let isRecommended: Bool
     let isOptiQ: Bool
+    /// Pinned Hugging Face commit so the app and Python use the same weights.
+    let revision: String?
     /// Files the checkpoint needs beyond the shared required set.
     let extraRequiredFiles: [String]
     /// Architecture geometry used for the KV-cache estimate in settings and metrics.
@@ -36,6 +38,7 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         supportsImages: Bool = false,
         isRecommended: Bool = false,
         isOptiQ: Bool = false,
+        revision: String? = nil,
         extraRequiredFiles: [String] = [],
         geometry: ModelGeometry = .lfm3,
         maxContextTokens: Int = 262_144
@@ -51,6 +54,7 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         self.supportsImages = supportsImages
         self.isRecommended = isRecommended
         self.isOptiQ = isOptiQ
+        self.revision = revision
         self.extraRequiredFiles = extraRequiredFiles
         self.geometry = geometry
         self.maxContextTokens = maxContextTokens
@@ -393,7 +397,8 @@ nonisolated extension ModelVariant {
         note: String(localized: "Базовый вариант"),
         approximateSize: String(localized: "≈ 1,0 ГБ"),
         weightsBytes: 973_083_386,
-        isRecommended: true
+        isRecommended: true,
+        revision: "91f34088d6946482cbcae11b85d4657093618c34"
     )
 
     static let optiQ4Bit = ModelVariant(
@@ -405,7 +410,8 @@ nonisolated extension ModelVariant {
         note: String(localized: "Смешанная точность"),
         approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_341_304_990,
-        isOptiQ: true
+        isOptiQ: true,
+        revision: "82d0e45972a9343db2ab5534b257b2d6fb3edd46"
     )
 
     static let fiveBit = ModelVariant(
@@ -416,7 +422,8 @@ nonisolated extension ModelVariant {
         shortTitle: "5-bit",
         note: String(localized: "Точнее 4-bit"),
         approximateSize: String(localized: "≈ 1,2 ГБ"),
-        weightsBytes: 1_189_135_385
+        weightsBytes: 1_189_135_385,
+        revision: "abaec11c2cb1054185008b34e0448be626bb0b99"
     )
 
     static let sixBit = ModelVariant(
@@ -427,7 +434,8 @@ nonisolated extension ModelVariant {
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
         approximateSize: String(localized: "≈ 1,4 ГБ"),
-        weightsBytes: 1_405_187_179
+        weightsBytes: 1_405_187_179,
+        revision: "7e92df02a197ab86eca60819c432994a16347b2b"
     )
 
     static let eightBit = ModelVariant(
@@ -438,7 +446,8 @@ nonisolated extension ModelVariant {
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
         approximateSize: String(localized: "≈ 1,8 ГБ"),
-        weightsBytes: 1_837_290_805
+        weightsBytes: 1_837_290_805,
+        revision: "4d6d94c9c2c2f249f1f740f4f08e071b0dbfe099"
     )
 
     static let textBF16 = ModelVariant(
@@ -449,7 +458,8 @@ nonisolated extension ModelVariant {
         shortTitle: "BF16",
         note: String(localized: "Референс, много памяти"),
         approximateSize: String(localized: "≈ 3,5 ГБ"),
-        weightsBytes: 3_457_639_585
+        weightsBytes: 3_457_639_585,
+        revision: "52041852d5b5c59bfe120c075d2744ab97959d91"
     )
 
     // MARK: LFM3-VL-2B

@@ -1,5 +1,6 @@
 from lamobench.datasets import (
     apply_subset,
+    dataset_specs,
     normalize_item,
     select_subset,
     write_subset,
@@ -15,6 +16,15 @@ def _items(n=100, subjects=("math", "history", "biology")):
         }
         for i in range(n)
     ]
+
+
+def test_dataset_specs_store_config_lists_for_offline_runs():
+    specs = dataset_specs()
+    assert specs["kmmlu"].config_list is not None
+    assert "Accounting" in specs["kmmlu"].config_list
+    assert len(specs["kmmlu"].config_list) == 45
+    assert specs["hae-rae"].config_list is not None
+    assert len(specs["hae-rae"].config_list) == 13
 
 
 def test_subset_is_deterministic():

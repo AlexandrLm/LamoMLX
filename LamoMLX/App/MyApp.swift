@@ -12,8 +12,9 @@ import SwiftUI
         #endif
         if CommandLine.arguments.contains("--perf-bench") {
             let path = Self.argument(after: "--perf-bench")
+            let allowDebug = CommandLine.arguments.contains("--allow-debug")
             Task { @MainActor in
-                await PerfRunner.run(configPath: path)
+                await PerfRunner.run(configPath: path, allowDebug: allowDebug)
             }
         }
         if CommandLine.arguments.contains("--parity-check") {

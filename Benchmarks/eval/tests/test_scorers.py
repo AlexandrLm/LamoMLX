@@ -45,6 +45,13 @@ def test_gsm8k_answer_line_without_number_is_format_error():
     assert result["status"] == FORMAT_ERROR
 
 
+def test_gsm8k_comma_with_space_is_format_error():
+    # `3, 4` is a list of two numbers, not 34.
+    assert normalize_number("3, 4") is None
+    result = score_gsm8k("Answer: 3, 4", "#### 34")
+    assert result["status"] == FORMAT_ERROR
+
+
 def test_gsm8k_wrong_number():
     result = score_gsm8k("Answer: 17", "#### 18")
     assert result["status"] == WRONG

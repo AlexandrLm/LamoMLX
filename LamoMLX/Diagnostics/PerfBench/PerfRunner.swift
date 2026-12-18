@@ -22,8 +22,14 @@ nonisolated struct PerfParityRow: Encodable, Sendable {
 enum PerfRunner {
     // MARK: - Performance run
 
-    static func run(configPath: String?) async {
+    static func run(configPath: String?, allowDebug: Bool = false) async {
         let config = loadConfig(configPath)
+        if PerfBuildInfo.isDebug(), !allowDebug {
+            fail(
+                "unoptimized Debug build (-Onone) decodes about 6x slower; "
+                    + "build Release or pass --allow-debug"
+            )
+        }
         let variants = resolveVariants(config)
         guard !variants.isEmpty else {
             fail("no variants selected")
@@ -117,7 +123,12 @@ enum PerfRunner {
                         quantizedKVStart: scenario.quantizedKVStart
                     )
                 }
+                let fixedPause = config.resolvedCooldownSeconds
                 for rep in 0..<scenario.reps {
+                    var preWait = 0.0
+                    if PerfProbes.thermalState() != "nominal" {
+                        preWait = await PerfProbes.waitForCoolDown(timeout: 120)
+                    }
                     let thermalBefore = PerfProbes.thermalState()
                     do {
                         let raw = try await engine.perfMeasure(
@@ -130,11 +141,17 @@ enum PerfRunner {
                         let thermalAfter = PerfProbes.thermalState()
                         let battery = PerfProbes.batteryInfo()
                         let phys = PerfProbes.physFootprintBytes()
-                        var cooldown: Double?
+                        var totalCooldown = preWait
                         if thermalAfter != "nominal" {
-                            cooldown = await PerfProbes.waitForCoolDown(
+                            totalCooldown += await PerfProbes.waitForCoolDown(
                                 timeout: 120)
                         }
+                        if fixedPause > 0 {
+                            try? await Task.sleep(for: .seconds(fixedPause))
+                            totalCooldown += Double(fixedPause)
+                        }
+                        let cooldown: Double? =
+                            totalCooldown > 0 ? totalCooldown : nil
                         let sample = PerfSample(
                             protocolVersion: PerfProtocol.version,
                             runId: runId,
@@ -195,7 +212,9 @@ enum PerfRunner {
                         durationSeconds: config.resolvedLongRunSeconds,
                         sampleSeconds: config.resolvedLongRunSampleSeconds,
                         prefillTokens: longTokens,
-                        decodeTokens: 1024,
+                        decodeTokens: max(
+                            PerfProtocol.longRunDecodeTokens,
+                            config.resolvedDecodeTokens),
                         kvBits: config.kvBits,
                         kvGroupSize: config.resolvedKVGroupSize,
                         quantizedKVStart: config.resolvedQuantizedKVStart,
@@ -344,13 +363,21 @@ enum PerfRunner {
             fail("could not load \(variant.id): \(error.localizedDescription)")
         }
 
+        let snapshot = PerfManifest.snapshotDirectory(for: variant)
+        let generationConfig = snapshot.flatMap {
+            try? Data(
+                contentsOf: $0.appendingPathComponent("generation_config.json"))
+        }
+        let stopTokenIds = generationConfig.map(
+            PerfStopTokens.parseGenerationConfig) ?? []
         var rows: [PerfParityRow] = []
         for item in items {
             do {
                 let result = try await engine.perfParityGenerate(
                     prompt: item.prompt,
                     maxTokens: maxTokens,
-                    enableThinking: false
+                    enableThinking: false,
+                    stopTokenIds: stopTokenIds
                 )
                 let row = PerfParityRow(
                     item_id: item.item_id,

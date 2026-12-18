@@ -210,7 +210,9 @@ def build_haystack_tokens(
     while len(tokens) < target_tokens:
         rng.shuffle(pool)
         for paragraph in pool:
-            tokens.extend(tokenizer.encode(paragraph))
+            # A separator keeps paragraphs from gluing together when the
+            # tokenizer sees the decoded concatenation (`word.Next`).
+            tokens.extend(tokenizer.encode("\n\n" + paragraph))
             if len(tokens) >= target_tokens:
                 break
     return tokens[:target_tokens]
@@ -251,7 +253,9 @@ def generate_items(
                 needle_text = templates["needle"].format(code=code)
                 question = templates["question"]
                 haystack = build_haystack_tokens(filler, length, tokenizer, rng)
-                needle_tokens = tokenizer.encode(needle_text)
+                # Spaces on both sides keep the needle separate from the
+                # surrounding paragraphs (`Remember it.Around...` -> `Remember it. Around...`).
+                needle_tokens = tokenizer.encode(" " + needle_text + " ")
                 prompt_tokens = insert_needle(haystack, needle_tokens, depth)
                 prompt = tokenizer.decode(prompt_tokens) + "\n\n" + question
                 items.append(

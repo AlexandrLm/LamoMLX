@@ -38,6 +38,54 @@ datasets:
     # KMMLU has one config per subject; `configs: all` loads every subject
     # and uses the config name as the subject field.
     configs: all
+    # Order is part of the item IDs (`kmmlu:<index>`); keep it in sync with
+    # the order `get_dataset_config_names` returns on the Hub.
+    config_list:
+      - Accounting
+      - Agricultural-Sciences
+      - Aviation-Engineering-and-Maintenance
+      - Biology
+      - Chemical-Engineering
+      - Chemistry
+      - Civil-Engineering
+      - Computer-Science
+      - Construction
+      - Criminal-Law
+      - Ecology
+      - Economics
+      - Education
+      - Electrical-Engineering
+      - Electronics-Engineering
+      - Energy-Management
+      - Environmental-Science
+      - Fashion
+      - Food-Processing
+      - Gas-Technology-and-Engineering
+      - Geomatics
+      - Health
+      - Industrial-Engineer
+      - Information-Technology
+      - Interior-Architecture-and-Design
+      - Law
+      - Machine-Design-and-Manufacturing
+      - Management
+      - Maritime-Engineering
+      - Marketing
+      - Materials-Engineering
+      - Mechanical-Engineering
+      - Nondestructive-Testing
+      - Patent
+      - Political-Science-and-Sociology
+      - Psychology
+      - Public-Safety
+      - Railway-and-Automotive-Engineering
+      - Real-Estate
+      - Refrigerating-Machinery
+      - Social-Welfare
+      - Taxation
+      - Telecommunications-and-Wireless-Technology
+      - Korean-History
+      - Math
     split: test
     revision: d61b3f19e552c576bf5960dd24289763edc36a88
     size: 300
@@ -53,6 +101,21 @@ datasets:
   hae-rae:
     hf_id: HAERAE-HUB/HAE_RAE_BENCH_1.1
     configs: all
+    # Same order as the Hub config list; item IDs depend on it.
+    config_list:
+      - correct_definition_matching
+      - csat_geo
+      - csat_law
+      - csat_socio
+      - date_understanding
+      - general_knowledge
+      - history
+      - loan_words
+      - lyrics_denoising
+      - proverbs_denoising
+      - rare_words
+      - standard_nomenclature
+      - reading_comprehension
     split: test
     revision: b480e81024913f27783d2b05d2f0b10089db19ad
     size: 200

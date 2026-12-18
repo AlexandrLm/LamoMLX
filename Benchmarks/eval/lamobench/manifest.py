@@ -72,6 +72,72 @@ def find_cached_model_dir(
     return commits[-1] if commits else None
 
 
+def snapshot_revision(model_dir: str | os.PathLike | None) -> str | None:
+    """HF cache snapshots are named by the 40-char commit hash."""
+    if not model_dir:
+        return None
+    name = Path(model_dir).name
+    if len(name) == 40 and all(c in "0123456789abcdef" for c in name):
+        return name
+    return None
+
+
+def verify_model_revision(
+    model_dir: str | os.PathLike | None,
+    expected_revision: str | None,
+    *,
+    allow_mismatch: bool = False,
+) -> str | None:
+    """Fail when a cached snapshot differs from the pinned revision.
+
+    A local directory whose name is not a commit hash cannot be checked here.
+    `allow_mismatch` is the explicit escape hatch for old cached snapshots.
+    """
+    actual = snapshot_revision(model_dir)
+    if (
+        actual
+        and expected_revision
+        and actual != expected_revision
+        and not allow_mismatch
+    ):
+        raise RuntimeError(
+            f"model snapshot {actual} differs from pinned revision "
+            f"{expected_revision}; download the pinned revision or pass "
+            "--allow-revision-mismatch"
+        )
+    return actual
+
+
+def resolve_model_dir(
+    repo_id: str,
+    preferred_revision: str | None,
+    model_dir: str | os.PathLike | None = None,
+    *,
+    allow_revision_mismatch: bool = False,
+) -> Path | None:
+    """Pick a local checkpoint directory and enforce the pinned revision."""
+    resolved = (
+        Path(model_dir)
+        if model_dir
+        else find_cached_model_dir(repo_id, preferred_revision)
+    )
+    if resolved is not None:
+        verify_model_revision(
+            resolved,
+            preferred_revision,
+            allow_mismatch=allow_revision_mismatch,
+        )
+    return resolved
+
+
+def offline_mode() -> bool:
+    return os.environ.get("HF_HUB_OFFLINE", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
 def model_files(model_dir: str | os.PathLike) -> list[dict[str, Any]]:
     """Weight and config files with their sha256, sorted by name."""
     root = Path(model_dir)
@@ -118,7 +184,7 @@ def build_manifest(
         "repo_id": repo_id,
         "revision": revision,
         "model_dir": str(model_dir) if model_dir else None,
-        "model_snapshot_revision": _snapshot_revision(model_dir),
+        "model_snapshot_revision": snapshot_revision(model_dir),
         "model_files": model_files(model_dir) if model_dir else [],
         "dataset": dataset,
         "subset_sha256": subset_sha256,
@@ -152,16 +218,6 @@ def write_manifest(path: str | os.PathLike, manifest: dict[str, Any]) -> None:
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-
-
-def _snapshot_revision(model_dir: str | os.PathLike | None) -> str | None:
-    """HF cache snapshots are named by the 40-char commit hash."""
-    if not model_dir:
-        return None
-    name = Path(model_dir).name
-    if len(name) == 40 and all(c in "0123456789abcdef" for c in name):
-        return name
-    return None
 
 
 def _chip_name() -> str | None:

@@ -29,6 +29,13 @@ uv run python -m lamobench.plots --summary results/tables/summary.csv --raw resu
 uv run pytest
 ```
 
+Offline runs work with `HF_HUB_OFFLINE=1`: KMMLU and HAE-RAE config lists are
+saved in `configs/datasets.yaml`, and `run_quality` / `parity` select the
+pinned snapshot from the HF cache. Pass `--model-dir <snapshot>/<commit>` to
+force a local checkpoint; a snapshot directory named by another commit hash
+fails with a revision mismatch error. `--allow-revision-mismatch` is the
+explicit escape hatch for old cached snapshots.
+
 ### Datasets and licenses
 
 | Dataset | Source | Size | License |
@@ -56,7 +63,8 @@ Normalization uses Unicode NFKC + `casefold()` and keeps letters of any script
 
 - **GSM8K:** only the final `Answer: <number>` line counts. Numbers accept
   spaces, thousands separators, currency and `.0` (`1 800`, `1,800`, `$18.00`,
-  `1800.0`).
+  `1800.0`). A comma followed by a space (`Answer: 3, 4`) is a `format_error`,
+  not `34`.
 - **MMLU / KMMLU / HAE-RAE:** log-likelihood over choices is the main mode
   (no format dependence); generation mode requires a single letter `A`–`D`
   (or `(A)`), anything else is `format_error`.
@@ -67,31 +75,41 @@ Normalization uses Unicode NFKC + `casefold()` and keeps letters of any script
 ### Raw record
 
 ```json
-{"run_id": "...", "protocol_version": "1.0.0", "scorer_version": "1.0.0",
+{"run_id": "...", "protocol_version": "1.2.0", "scorer_version": "1.0.0",
  "model": "lfm3-1.7b", "quant": "int4", "dataset": "gsm8k", "item_id": "gsm8k:12",
  "subject": null, "mode": "generation", "prompt_hash": "...", "max_tokens": 512,
  "gold": "#### 18", "output": "...", "status": "correct", "extracted": "18",
  "reason": "number matches", "truncated": false, "gen_tokens": 143, "seconds": 2.1}
 ```
 
-`results/raw/` is not committed (large); keep it local or in LFS.
+Every run writes its manifest next to the JSONL (`results/raw/<run_id>.json`),
+not in a shared manifests directory. Raw JSONL, manifests, tables and plots are
+tracked in git; `.gitignore` only excludes `.venv`, `__pycache__` and pytest
+caches.
 
 ## Part B: device performance
 
-Build and run on macOS:
+Build and run on macOS with an optimized Release build:
 
 ```bash
-xcodebuild build -project LamoMLX.xcodeproj -scheme LamoMLX -destination 'platform=macOS'
+xcodebuild build -project LamoMLX.xcodeproj -scheme LamoMLX -configuration Release -destination 'platform=macOS'
 LamoMLX.app/Contents/MacOS/LamoMLX --perf-bench perf-config.json
 # Sandboxed macOS cannot read arbitrary paths; stdin works:
 LamoMLX.app/Contents/MacOS/LamoMLX --perf-bench - < perf-config.json
 ```
 
+`PerfRunner` stops with `PERF FAILED` on Debug builds (`-Onone` decodes about
+6x slower); pass `--allow-debug` only for UI checks. The manifest records
+`build_configuration` and `optimization_level`.
+
 On iOS pass the same flag through the scheme's Arguments (or set
 `LAMOMLX_PERF_CONFIG` to the JSON text). The app checks that
 the checkpoint is already downloaded and never downloads weights during a
-measurement. Results go to `Documents/PerfRuns/<run_id>/` (`samples.jsonl`,
-`long_run.jsonl`, `manifest.json`); on iOS a share sheet opens at the end.
+measurement. On sandboxed macOS the app uses its container HF cache
+(`Library/Caches/huggingface/hub`), not `~/.cache/huggingface/hub`, so download
+the pinned variant in the app first. Results go to
+`Documents/PerfRuns/<run_id>/` (`samples.jsonl`, `long_run.jsonl`,
+`manifest.json`); on iOS a share sheet opens at the end.
 
 `perf-config.json`:
 
@@ -105,11 +123,12 @@ measurement. Results go to `Documents/PerfRuns/<run_id>/` (`samples.jsonl`,
   "seed": 2027,
   "long_run_seconds": 600,
   "long_run_sample_seconds": 5,
+  "cooldown_seconds": 5,
   "kv_bits": null
 }
 ```
 
-Protocol:
+Protocol (quality protocol `1.2.0`, Swift protocol `1.2.0`, manifest `1.1.0`):
 
 - Prefill is a fixed token length (128 / 1024 / 4096 / 8192) built from
   neutral text and cut by the model's own tokenizer. No `PromptComposition`,
@@ -122,11 +141,18 @@ Protocol:
   `phys_footprint` are recorded separately.
 - Energy (`task_energy`) is measured only around the prefill and decode
   windows, never around model loading; J/token is derived from decode energy.
+- Variants are pinned to HF commit revisions in `ModelVariant.swift` (all six
+  LFM3-1.7B quants match `configs/models.yaml`; int4 is `91f340…`). Pinned
+  variants require the exact snapshot; the manifest records that revision.
 - Thermal state is recorded before and after every measurement. If it is above
-  `.nominal`, the runner waits for cool-down (with a timeout) and records the
-  wait.
-- Battery level, Low Power Mode and charging state are recorded for the
-  10-minute continuous decode test (sample every 5 seconds).
+  `.nominal`, the runner waits for cool-down (timeout 120 s) before the
+  repetition. Every measured repetition also ends with a fixed pause
+  (`cooldown_seconds`, default 5 s). Total wait is in `cooldown_wait_s`.
+- The 10-minute long-run test decodes continuously and samples every 5 s. The
+  iterator has a 4096-token budget; on restart, the prompt prefill window is
+  excluded from time, token and energy accounting. J/token and tok/s cover
+  decode tokens only. Battery level, Low Power Mode and charging state are
+  sampled.
 
 ### Parity check
 
@@ -139,18 +165,22 @@ cd Benchmarks/eval
 uv run python -m lamobench.parity --swift swift.jsonl --model lfm3-1.7b --quant int4 --max-tokens 512
 ```
 
-On macOS the app prints every row as `PARITY_ROW <json>` to stdout, so
-`swift.jsonl` can also be collected from stdout when the container path is not
-readable. `LAMOMLX_PARITY_INPUT` can carry the JSONL text instead of stdin.
+Pass `--model-dir <snapshot>` to the Python side for offline/pinned runs; a
+mismatched snapshot fails unless `--allow-revision-mismatch` is set. On macOS
+the app prints every row as `PARITY_ROW <json>` to stdout, so `swift.jsonl` can
+also be collected from stdout when the container path is not readable.
+`LAMOMLX_PARITY_INPUT` can carry the JSONL text instead of stdin.
 
-The Swift side uses an empty system prompt, network tools off, no
-`search_memory` provider, greedy decoding (`temperature = 0`, `topK = 1`) and
-`enable_thinking = false`. The report compares the prompt token count, the
-first 32 token IDs, the full token sequence, the answer text and the scorer
-status.
+Both sides stop before appending any stop token: all `eos_token_id` entries
+from the snapshot's `generation_config.json` (int or list), the tokenizer EOS
+and `<|im_end|>`. The Swift side uses an empty system prompt, network tools
+off, no `search_memory` provider, greedy decoding (`temperature = 0`,
+`topK = 1`) and `enable_thinking = false`. The report compares the prompt token
+count, the first 32 token IDs, the full token sequence, the answer text and
+the scorer status.
 
 Measured on 2026-12-18 with 50 prompts (25 GSM8K + 25 MMLU), one 4-bit
-checkpoint, `--max-tokens 128`:
+checkpoint (`91f340…`), `--max-tokens 128`, protocol 1.2.0:
 
 | Check | Match |
 |---|---|
@@ -170,9 +200,14 @@ the Swift manifest records both versions.
 ## Rules
 
 - _KV-cache:_ `--kv-bits 8|4 --quantized-kv-start N` is passed to `mlx-lm`.
-  The pinned `mlx-lm` currently raises `RotatingKVCache Quantization NYI`
-  for LFM3, so the run stops with a clear error; the flag works for models whose
-  cache supports `to_quantized`.
+  For LFM3 the pinned `mlx-lm` raises `RotatingKVCache Quantization NYI` because
+  its sliding-attention layers use `RotatingKVCache`. Checked in Swift on LFM3
+  4-bit (`mlx-swift-lm @ dd8fa1f`): `RotatingKVCache` quantization is also not
+  implemented and is silently skipped, so only `full_attention` layers are
+  quantized. At 4096-token prefill, `kv_bits=8` lowered active memory by about
+  25 MB but left peak memory and speed unchanged. Do not compare KV-quantized
+  Python and Swift runs on LFM3; RQ4 needs another model or a plan change.
+- Raw JSONL, manifests, tables and plots are tracked in git.
 - Do not compute one overall score across categories.
 - Do not measure decode on answers that decide when to stop.
 - Do not mix weight-loading energy with generation energy.
