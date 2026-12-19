@@ -1111,11 +1111,11 @@ nonisolated enum ModelCatalog {
     /// enough memory.
     static let defaultContextTokens = 8192
     static let systemPrompt = String(
-        localized: "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу.")
+        localized: "Ты — полезный ассистент. Отвечай на языке пользователя. Отвечай кратко и по делу.")
     /// Model-facing default for checkpoints that understand English better
     /// than Russian. Kept in English on purpose: it is sent to the model.
     static let englishSystemPrompt =
-        "You are a helpful assistant. Answer in Russian when the user writes in Russian; otherwise answer in the user's language. Be concise and accurate."
+        "You are a helpful assistant. Answer in the user's language. Be concise and accurate."
 
     static func defaultSystemPrompt(for variant: ModelVariant?) -> String {
         variant?.prefersEnglishInstructions == true ? englishSystemPrompt : systemPrompt
