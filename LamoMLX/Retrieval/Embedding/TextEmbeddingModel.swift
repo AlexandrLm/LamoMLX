@@ -5,9 +5,17 @@ import HuggingFace
 /// service never downloads implicitly during retrieval: a missing model falls
 /// back to NaturalLanguage/FTS5 until the user asks for the download.
 nonisolated enum TextEmbeddingModel {
-    static let repositoryID = "mlx-community/embeddinggemma-2-8bit"
+    /// Text-only split of mlx-community/embeddinggemma-2-8bit published as
+    /// alexLam03/EmbeddingGemma2-8bit-mlx. `model.safetensors` holds only the
+    /// text encoder; audio and vision weights sit in separate optional files
+    /// that the app never downloads.
+    static let repositoryID = "alexLam03/EmbeddingGemma2-8bit-mlx"
+    /// Pinned so a re-upload cannot change the stored vectors.
+    static let revision = "2671752b3d2b1b3235784cfee02596b667e01264"
     static let displayName = "EmbeddingGemma 2 · 8-bit"
-    static let approximateBytes: Int64 = 1_266_408_941
+    /// Text encoder (288.1 MB) + tokenizer.json (32.2 MB); the optional audio
+    /// and vision files are not part of the download.
+    static let approximateBytes: Int64 = 320_286_310
     static let fullDimension = 768
     static let requiredFiles = [
         "config.json",
@@ -15,7 +23,9 @@ nonisolated enum TextEmbeddingModel {
         "tokenizer_config.json",
         "model.safetensors",
     ]
-    static let downloadPatterns = ["*.safetensors", "*.json", "*.jinja"]
+    /// Only the text weights and metadata. The optional `model-audio` and
+    /// `model-vision` files are never matched, so they stay on the server.
+    static let downloadPatterns = ["model.safetensors", "*.json", "*.jinja"]
 
     /// Resolves the cached snapshot without contacting the network. Returns
     /// nil until every required file is present, so a partial download does not
@@ -27,9 +37,15 @@ nonisolated enum TextEmbeddingModel {
         guard let repo = Repo.ID(rawValue: modelID) else { return nil }
         let cache = HubCache.default
         var candidates: [URL] = []
-        if let revision = cache.resolveRevision(repo: repo, kind: .model, ref: "main"),
+        if modelID == repositoryID,
             let directory = try? cache.snapshotPath(
                 repo: repo, kind: .model, commitHash: revision)
+        {
+            candidates.append(directory)
+        }
+        if let resolved = cache.resolveRevision(repo: repo, kind: .model, ref: "main"),
+            let directory = try? cache.snapshotPath(
+                repo: repo, kind: .model, commitHash: resolved)
         {
             candidates.append(directory)
         }

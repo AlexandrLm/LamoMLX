@@ -31,15 +31,16 @@ actor TextEmbeddingService {
         TextEmbeddingModel.cachedDirectory(modelID: modelID)
     }
 
-    /// Downloads the snapshot only. The UI calls this from the model card, so a
-    /// 1.2 GB transfer never starts as a side effect of a chat message.
+    /// Downloads the text snapshot only. The UI calls this from the model card,
+    /// so a 320 MB transfer never starts as a side effect of a chat message.
     func download(
         modelID: String = TextEmbeddingModel.repositoryID,
         progress: @Sendable @escaping (Double) -> Void
     ) async throws -> URL {
         _ = try await HubDownloader().download(
             id: modelID,
-            revision: nil,
+            revision: modelID == TextEmbeddingModel.repositoryID
+                ? TextEmbeddingModel.revision : nil,
             matching: TextEmbeddingModel.downloadPatterns,
             useLatest: false,
             progressHandler: { update in
@@ -51,8 +52,9 @@ actor TextEmbeddingService {
         return directory
     }
 
-    /// Loads the already-downloaded text component. Media components are
-    /// excluded explicitly, matching the plan's RAM policy.
+    /// Loads the already-downloaded text component. Audio and vision weights
+    /// are not downloaded at all; excluding the media components keeps the
+    /// loader from expecting their tensors.
     func loadIfNeeded(modelID: String = TextEmbeddingModel.repositoryID) async throws {
         guard !isUnloading else { throw RetrievalError.modelUnavailable }
         guard container == nil else { return }
