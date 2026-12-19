@@ -52,7 +52,7 @@ extension InferenceEngine {
                 self.container = container
                 self.session = makeSession(
                     container: container, settings: settings, history: history,
-                    additionalContext: model.chatTemplateContext)
+                    additionalContext: model.chatTemplateContext(thinking: settings.thinkingEnabled))
                 self.sessionSettings = settings
                 self.loadedModelID = model.id
                 return
@@ -91,7 +91,7 @@ extension InferenceEngine {
         self.container = container
         self.session = makeSession(
             container: container, settings: settings, history: history,
-            additionalContext: model.chatTemplateContext)
+            additionalContext: model.chatTemplateContext(thinking: settings.thinkingEnabled))
         self.sessionSettings = settings
         self.loadedModelID = model.id
     }
@@ -106,7 +106,7 @@ extension InferenceEngine {
         contextTokens = settings.contextTokens
         session = makeSession(
             container: container, settings: settings, history: history,
-            additionalContext: loadedVariant?.chatTemplateContext)
+            additionalContext: loadedVariant?.chatTemplateContext(thinking: settings.thinkingEnabled))
         sessionSettings = settings
     }
 

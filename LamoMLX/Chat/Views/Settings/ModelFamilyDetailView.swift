@@ -27,6 +27,7 @@ struct ModelFamilyDetailView: View {
                 }
 
                 variantsCard
+                deviceCard
                 aboutCard
             }
             .animation(.easeOut(duration: 0.2), value: downloadingVariant?.id)
@@ -87,7 +88,9 @@ struct ModelFamilyDetailView: View {
                         onDelete: {
                             pendingDeletion = variant
                             showsDeleteConfirmation = true
-                        }
+                        },
+                        onCancel: { library.cancel(.variant(variant.id)) },
+                        fitNote: ModelFitNote.make(for: variant)
                     )
                 }
 
@@ -149,6 +152,107 @@ struct ModelFamilyDetailView: View {
             }
         }
         .frame(minHeight: 28)
+    }
+
+    // MARK: - Device
+
+    /// The variant the device card describes: the active one if it belongs
+    /// to this family, otherwise the recommended or first precision.
+    private var describedVariant: ModelVariant {
+        family.variants.first { $0.id == model.variant.id }
+            ?? family.variants.first { $0.isRecommended }
+            ?? family.variants[0]
+    }
+
+    /// What this family can do here: memory at the default context, the
+    /// largest safe context and how much a notebook can read at once.
+    private var deviceCard: some View {
+        let variant = describedVariant
+        let physicalMemory = Int(ProcessInfo.processInfo.physicalMemory)
+        let context = variant.defaultContextTokens(physicalMemory: physicalMemory)
+        let safeContext = variant.maxSafeContextTokens(physicalMemory: physicalMemory)
+        let fits = variant.fitsInMemory(
+            contextTokens: variant.contextOptions.first ?? context,
+            physicalMemory: physicalMemory)
+        let profile = NotebookModelProfile.profile(for: variant)
+        let budget = NotebookBudget.make(
+            variant: variant, profile: profile, thinking: false,
+            prefillTokensPerSecond: PrefillSpeedStore.speed(for: variant.id))
+
+        return CardSurface {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 7) {
+                    sectionTitle(String(localized: "На этом устройстве"))
+                    SettingsInfoButton(
+                        help: SettingsHelp(
+                            title: String(localized: "Оценка для устройства"),
+                            text: String(
+                                localized:
+                                    "Расчёт по памяти устройства и архитектуре модели для варианта \(variant.shortTitle). Блокнот читает источники целиком, если они помещаются в его окно; иначе берёт найденные фрагменты."
+                            )
+                        ),
+                        side: 16
+                    )
+                    Spacer(minLength: 8)
+                    Text(variant.shortTitle)
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(LAMColor.textTertiary)
+                }
+
+                if !fits {
+                    caveatCallout(
+                        String(
+                            localized:
+                                "Этой модели не хватит памяти устройства даже с минимальным контекстом. Выберите вариант с меньшей точностью или другое семейство."
+                        ))
+                }
+
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 150), spacing: 8, alignment: .topLeading)],
+                    alignment: .leading, spacing: 8
+                ) {
+                    deviceFact(
+                        String(localized: "Память"),
+                        String(
+                            localized:
+                                "≈ \(ByteSizeFormatter.label(variant.estimatedMemoryBytes(contextTokens: context))) при \(context / 1024)K"
+                        ))
+                    deviceFact(
+                        String(localized: "Контекст до"),
+                        safeContext >= 1_048_576 ? "1M" : "\(safeContext / 1024)K")
+                    deviceFact(
+                        String(localized: "Блокнот целиком"),
+                        String(localized: "до \(LAMFormat.compactCount(budget.fullModeTokens)) ток."))
+                    deviceFact(
+                        String(localized: "Фрагментов в ответе"),
+                        "\(profile.maxPassages)")
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func deviceFact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(LAMFont.micro(9))
+                .tracking(0.6)
+                .textCase(.uppercase)
+                .foregroundStyle(LAMColor.textTertiary)
+                .lineLimit(1)
+            Text(value)
+                .font(LAMFont.body(12))
+                .foregroundStyle(LAMColor.textPrimary)
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LAMColor.surfaceMuted)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - About
@@ -316,8 +420,9 @@ struct ModelFamilyDetailView: View {
         !model.isBusy && !model.isGenerating
     }
 
+    /// Downloads queue behind each other, so only a model load blocks them.
     private var canStartDownload: Bool {
-        library.activeDownloadID == nil && !model.isBusy
+        !model.isBusy
     }
 
     private var downloadingVariant: ModelVariant? {
@@ -355,28 +460,20 @@ struct ModelFamilyDetailView: View {
 
     private func delete(_ variant: ModelVariant) {
         pendingDeletion = nil
-
         Task {
-            // A loaded checkpoint is memory-mapped from its files. Unload it
-            // first so deleting the cache cannot pull files out from under it.
-            if variant.id == model.variant.id, model.isReady {
-                await model.releaseModel()
-                guard !model.isReady else {
-                    library.errorMessage =
-                        String(localized: "Не удалось выгрузить модель из памяти — файлы не удалены.")
-                    return
-                }
-            }
-
-            do {
-                try library.delete(variant)
-            } catch {
-                library.errorMessage = error.localizedDescription
-            }
+            await model.removeVariant(variant, library: library)
         }
     }
 
     private func deleteMessage(for variant: ModelVariant) -> String {
+        if variant.id == model.variant.id,
+            let fallback = ChatModel.fallbackVariant(
+                after: variant, downloaded: library.downloadedVariants)
+        {
+            return String(
+                localized: "\(variant.title) · \(variant.approximateSize). Чат переключится на \(fallback.title), диалог сохранится. Файлы будут удалены из кэша — модель можно скачать снова."
+            )
+        }
         if variant.id == model.variant.id, model.isReady {
             return String(
                 localized: "\(variant.title) · \(variant.approximateSize). Модель будет выгружена из памяти, диалог сохранится. Файлы будут удалены из кэша — модель можно скачать снова."

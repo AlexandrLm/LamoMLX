@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     let model: ChatModel
     let library: ModelLibrary
+    let notebooks: NotebookController
     /// The chat picker found no installed checkpoint and asked for the model
     /// library directly.
     let opensModels: Bool
@@ -13,9 +14,13 @@ struct SettingsView: View {
     @State private var draft: GenerationSettings
     @State private var showsModels = false
 
-    init(model: ChatModel, library: ModelLibrary, opensModels: Bool = false) {
+    init(
+        model: ChatModel, library: ModelLibrary, notebooks: NotebookController,
+        opensModels: Bool = false
+    ) {
         self.model = model
         self.library = library
+        self.notebooks = notebooks
         self.opensModels = opensModels
         _draft = State(initialValue: model.settings)
     }
@@ -43,6 +48,10 @@ struct SettingsView: View {
 
                         rowDivider
 
+                        reasoningRow
+
+                        rowDivider
+
                         menuLink(
                             icon: "slider.horizontal.3",
                             title: String(localized: "Параметры генерации"),
@@ -56,7 +65,29 @@ struct SettingsView: View {
                         }
                     }
 
-                    section(title: String(localized: "Данные и сеть")) {
+                    section(title: String(localized: "Модели и данные")) {
+                        menuLink(
+                            icon: "internaldrive",
+                            title: String(localized: "Хранилище"),
+                            subtitle: storageSubtitle,
+                            badge: downloadBadge
+                        ) {
+                            SettingsStorageView(model: model, library: library)
+                        }
+
+                        rowDivider
+
+                        menuLink(
+                            icon: "books.vertical",
+                            title: String(localized: "Блокноты"),
+                            subtitle: notebooksSubtitle
+                        ) {
+                            SettingsNotebooksView(
+                                model: model, library: library, notebooks: notebooks)
+                        }
+                    }
+
+                    section(title: String(localized: "Сеть")) {
                         menuLink(
                             icon: "network",
                             title: String(localized: "Инструменты"),
@@ -86,6 +117,11 @@ struct SettingsView: View {
             }
             .onChange(of: draft) { _, newSettings in
                 model.updateSettings(newSettings)
+            }
+            // Switching models loads that family's parameters; the draft
+            // follows so the screens show what the new model will use.
+            .onChange(of: model.variant.id) { _, _ in
+                draft = model.settings
             }
             .onChange(of: model.phase) { _, phase in
                 if phase == .ready {
@@ -165,6 +201,59 @@ struct SettingsView: View {
         )
     }
 
+    /// Reasoning is the setting people flip most, so it sits on the index
+    /// instead of one level down.
+    private var reasoningRow: some View {
+        HStack(spacing: 10) {
+            LAMIconTile(systemName: "brain", side: 34)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Рассуждения"))
+                    .font(.system(.subheadline, weight: .medium))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                Text(
+                    draft.thinkingEnabled
+                        ? String(localized: "Думает перед ответом")
+                        : String(localized: "Отвечает сразу")
+                )
+                .font(.system(.caption2, design: .monospaced))
+                .foregroundStyle(LAMColor.textTertiary)
+                .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Toggle("", isOn: $draft.thinkingEnabled)
+                .labelsHidden()
+                .tint(LAMColor.accent)
+                .accessibilityLabel(String(localized: "Рассуждения"))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private var storageSubtitle: String {
+        let used = library.totalDiskBytes
+        let usedText = used > 0 ? ByteSizeFormatter.label(used) : String(localized: "пусто")
+        guard let free = library.availableDiskBytes else { return usedText }
+        return String(localized: "\(usedText) · свободно \(ByteSizeFormatter.label(free))")
+    }
+
+    private var downloadBadge: SettingsMenuBadge? {
+        let count = (library.activeDownload == nil ? 0 : 1) + library.queue.count
+        guard count > 0 else { return nil }
+        return SettingsMenuBadge(text: String(localized: "Загрузка · \(count)"), isActive: true)
+    }
+
+    private var notebooksSubtitle: String {
+        let companions = CompanionModel.allCases.count { library.isDownloaded($0) }
+        return String(
+            localized:
+                "\(notebooks.notebooks.count) блокн. · доп. модели \(companions) из \(CompanionModel.allCases.count)"
+        )
+    }
+
     private var rowDivider: some View {
         LAMDivider()
             .padding(.leading, 58)
@@ -191,7 +280,8 @@ struct SettingsView: View {
     private var generationSubtitle: String {
         let temperature = LAMFormat.decimal(Double(draft.temperature))
         let topP = LAMFormat.decimal(Double(draft.topP))
-        return "T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
+        let family = ModelCatalog.family(for: model.variant)?.title ?? model.variant.shortTitle
+        return "\(family) · T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
     }
 
     private var toolsSubtitle: String {
@@ -232,11 +322,14 @@ struct SettingsView: View {
 
 #if DEBUG
     #Preview("Настройки") {
+        let model = ChatModel.preview()
+        let library = ModelLibrary.preview(
+            downloaded: Set(ModelCatalog.families.prefix(3).flatMap { $0.variants.prefix(2) }.map(\.id))
+        )
         SettingsView(
-            model: .preview(),
-            library: .preview(
-                downloaded: Set(ModelCatalog.families.prefix(3).flatMap { $0.variants.prefix(2) }.map(\.id))
-            )
+            model: model,
+            library: library,
+            notebooks: NotebookController(chat: model, library: library)
         )
     }
 #endif

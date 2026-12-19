@@ -74,14 +74,19 @@ struct ModelDownloadBanner: View {
                     LAMProgressBar(value: progress)
                 }
 
-                Text(
-                    String(localized: "\(variant.approximateSize) · загрузка продолжится, если закрыть экран")
-                )
+                Text(footnote)
                 .font(LAMFont.mono(9.5))
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var footnote: String {
+        let base = String(
+            localized: "\(variant.approximateSize) · загрузка продолжится, если закрыть экран")
+        guard !library.queue.isEmpty else { return base }
+        return base + " · " + String(localized: "ещё в очереди: \(library.queue.count)")
     }
 
     private var progress: Double? {

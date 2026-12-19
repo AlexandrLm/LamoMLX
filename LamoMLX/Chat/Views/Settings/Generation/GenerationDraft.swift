@@ -43,6 +43,7 @@ nonisolated enum GenerationDraft {
             || !isSame(draft.repetitionPenalty, recommended.repetitionPenalty)
             || draft.maxTokens != recommended.maxTokens
             || draft.contextTokens != recommended.contextTokens
+            || draft.thinkingEnabled != recommended.thinkingEnabled
     }
 
     /// Describes the temperature in words for the slider's help text.

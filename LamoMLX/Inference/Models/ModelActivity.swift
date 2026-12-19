@@ -9,4 +9,6 @@ enum ModelActivity {
     static var libraryDownloadID: String?
     /// The chat engine is loading weights into memory.
     static var isEngineLoading = false
+    /// The checkpoint the engine is loading (and maybe downloading).
+    static var engineLoadingID: String?
 }

@@ -13,7 +13,7 @@ struct ModelCatalogTests {
             ])
         #expect(ModelCatalog.families.prefix(2).allSatisfy { $0.variants.count == 6 })
         #expect(ModelCatalog.families.filter(\.supportsImages).count == 3)
-        #expect(ModelCatalog.variants.count == 31)
+        #expect(ModelCatalog.variants.count == 32)
     }
 
     @Test func variantsBelongToTheirFamily() {
@@ -117,8 +117,10 @@ struct ModelCatalogTests {
         let spark1_7B = try #require(ModelCatalog.family(for: ModelVariant.sparkOnePointSevenB4Bit))
         #expect(spark1_7B.variants.map(\.id) == [
             "Oscilla/Spark-X2.6-1.7B-4bit-mlx",
+            "alexLam03/Spark-X2.6-1.7B-6bit-mlx",
             "alexLam03/Spark-X2.6-1.7B-8bit-mlx",
         ])
+        #expect(ModelVariant.sparkOnePointSevenB6Bit.bits == 6)
         #expect(ModelVariant.sparkOnePointSevenB8Bit.bits == 8)
         #expect(spark4B.context == "1M")
         #expect(spark1_7B.context == "1M")

@@ -20,6 +20,11 @@ struct ModelRow: View {
     let onSelect: () -> Void
     let onDownload: () -> Void
     let onDelete: () -> Void
+    /// Cancels a queued or running download.
+    var onCancel: () -> Void = {}
+    /// Device fit, shown under the size when the variant is tight or too
+    /// large for this device.
+    var fitNote: ModelFitNote?
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -102,6 +107,15 @@ struct ModelRow: View {
                     .fixedSize()
             }
             .font(.system(.caption))
+
+            if let fitNote {
+                Label(fitNote.text, systemImage: fitNote.isBlocking
+                    ? "exclamationmark.triangle.fill" : "gauge.with.dots.needle.33percent")
+                    .font(.system(.caption2))
+                    .foregroundStyle(fitNote.isBlocking ? LAMColor.warning : LAMColor.textTertiary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -143,6 +157,16 @@ struct ModelRow: View {
                     .font(.system(.caption, weight: .medium))
                     .foregroundStyle(LAMColor.textSecondary)
                     .monospacedDigit()
+
+                cancelButton
+            }
+        } else if case .queued = state {
+            HStack(spacing: 6) {
+                Text(String(localized: "В очереди"))
+                    .font(.system(.caption, weight: .medium))
+                    .foregroundStyle(LAMColor.textTertiary)
+
+                cancelButton
             }
         } else if isActive {
             Label(String(localized: "Активна"), systemImage: "checkmark")
@@ -162,6 +186,16 @@ struct ModelRow: View {
                 .buttonStyle(RowActionStyle())
                 .disabled(!canDownload)
         }
+    }
+
+    private var cancelButton: some View {
+        Button(action: onCancel) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 16))
+                .foregroundStyle(LAMColor.textTertiary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Отменить скачивание \(variant.title)"))
     }
 
     /// Shared by the long-press menu; mirrors the visible controls.
@@ -220,7 +254,7 @@ struct ModelRow: View {
         switch state {
         case .notDownloaded, .partial:
             return true
-        case .downloading, .downloaded:
+        case .queued, .downloading, .downloaded:
             return false
         }
     }
@@ -229,7 +263,7 @@ struct ModelRow: View {
         switch state {
         case .downloaded, .partial:
             return true
-        case .notDownloaded, .downloading:
+        case .notDownloaded, .queued, .downloading:
             return false
         }
     }
@@ -249,6 +283,8 @@ struct ModelRow: View {
             switch state {
             case .notDownloaded:
                 status = String(localized: "не скачано")
+            case .queued:
+                status = String(localized: "в очереди")
             case .downloading:
                 status = String(localized: "скачивается")
             case .downloaded:
@@ -263,8 +299,34 @@ struct ModelRow: View {
     }
 }
 
+/// How a checkpoint fits this device, for the variant list.
+struct ModelFitNote: Equatable {
+    let text: String
+    /// Even the smallest context does not fit: loading will likely fail.
+    let isBlocking: Bool
+
+    /// Nil when the variant comfortably runs the default context.
+    static func make(
+        for variant: ModelVariant,
+        physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
+    ) -> ModelFitNote? {
+        let smallest = variant.contextOptions.first ?? ModelCatalog.defaultContextTokens
+        guard variant.fitsInMemory(contextTokens: smallest, physicalMemory: physicalMemory)
+        else {
+            return ModelFitNote(
+                text: String(localized: "Слишком большая для этого устройства"),
+                isBlocking: true)
+        }
+        let safe = variant.maxSafeContextTokens(physicalMemory: physicalMemory)
+        guard safe < ModelCatalog.defaultContextTokens else { return nil }
+        return ModelFitNote(
+            text: String(localized: "Поместится с контекстом до \(safe / 1024)K"),
+            isBlocking: false)
+    }
+}
+
 /// Small determinate ring for an inline download.
-private struct ProgressRing: View {
+struct ProgressRing: View {
     let value: Double
 
     var body: some View {
@@ -288,7 +350,7 @@ private struct ProgressRing: View {
 /// Small capsule for the one action a row offers. Lighter than the shared
 /// secondary button so a column of them does not dominate the list;
 /// `prominent` tints it for "choose", the action that changes the chat.
-private struct RowActionStyle: ButtonStyle {
+struct RowActionStyle: ButtonStyle {
     var prominent = false
 
     @Environment(\.isEnabled) private var isEnabled

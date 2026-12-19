@@ -8,15 +8,39 @@ import Observation
 @MainActor
 @Observable
 final class ModelLibrary {
-    enum ModelState: Equatable {
+    nonisolated enum ModelState: Equatable, Sendable {
         case notDownloaded
+        /// Waiting for the download in front of it.
+        case queued
         case downloading(Double)
         case downloaded
         /// Some cache files exist, but the checkpoint is incomplete.
         case partial
     }
 
-    private static let baseRequiredFiles = [
+    /// Anything the library can download: a chat checkpoint or a companion.
+    nonisolated enum DownloadTarget: Hashable, Sendable {
+        case variant(String)
+        case companion(CompanionModel)
+
+        var repositoryID: String {
+            switch self {
+            case .variant(let id): id
+            case .companion(let companion): companion.repositoryID
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .variant(let id):
+                ModelCatalog.variants.first { $0.id == id }?.title ?? id
+            case .companion(let companion):
+                companion.title
+            }
+        }
+    }
+
+    nonisolated private static let baseRequiredFiles = [
         "config.json",
         "tokenizer.json",
         "tokenizer_config.json",
@@ -26,7 +50,7 @@ final class ModelLibrary {
     /// Some checkpoints ship `chat_template.jinja` beside the tokenizer (LFM3,
     /// most MLX conversions), while others embed the template in
     /// `tokenizer_config.json` (Nanbeige, Qwen, MiniCPM5). Accept either.
-    static func hasChatTemplate(in directory: URL) -> Bool {
+    nonisolated static func hasChatTemplate(in directory: URL) -> Bool {
         let manager = FileManager.default
         let jinja = directory.appendingPathComponent("chat_template.jinja")
         if manager.fileExists(atPath: jinja.path),
@@ -53,24 +77,41 @@ final class ModelLibrary {
     /// Vision checkpoints add the image processor settings. OptiQ keeps the
     /// bf16 tower in a separate sidecar; the official MLX conversions pack it
     /// into `model.safetensors`.
-    private static func requiredFiles(for model: ModelVariant) -> [String] {
+    nonisolated private static func requiredFiles(for model: ModelVariant) -> [String] {
         baseRequiredFiles + model.extraRequiredFiles
     }
 
     /// Root-level JSON, weights and the chat template. Auxiliary model-card
     /// files are not needed to run inference and would only waste space.
-    private static let downloadPatterns = ["*.json", "*.safetensors", "*.jinja", "*.model"]
+    nonisolated private static let downloadPatterns = ["*.json", "*.safetensors", "*.jinja", "*.model"]
 
     private(set) var states: [String: ModelState] = [:]
-    private(set) var activeDownloadID: String?
+    private(set) var companionStates: [CompanionModel: ModelState] = [:]
+    /// What is downloading now, if anything.
+    private(set) var activeDownload: DownloadTarget?
+    /// Waiting downloads, first in first out.
+    private(set) var queue: [DownloadTarget] = []
+    /// Bytes each repository takes on disk, measured from the cache.
+    private(set) var diskUsage: [String: Int] = [:]
+    /// Free space on the volume that holds the cache.
+    private(set) var availableDiskBytes: Int?
     var errorMessage: String?
+
+    /// The chat checkpoint being downloaded, for callers that only care
+    /// about chat models.
+    var activeDownloadID: String? {
+        if case .variant(let id) = activeDownload { return id }
+        return nil
+    }
 
     private let models: [ModelVariant]
     private let client = HubClient()
     private let cache = HubCache.default
     private var downloadTask: Task<Void, Never>?
+    private var diskUsageTask: Task<Void, Never>?
+    private var companionObservers: [(CompanionModel, Bool) -> Void] = []
     /// Avoids republishing the same progress value and hammering the UI.
-    private var lastProgress: [String: Double] = [:]
+    private var lastProgress: [DownloadTarget: Double] = [:]
     #if DEBUG
         /// Previews pin a fixed cache state; `refresh()` must not overwrite it.
         private var isPreviewStub = false
@@ -85,8 +126,19 @@ final class ModelLibrary {
         states[model.id] ?? .notDownloaded
     }
 
+    func status(for companion: CompanionModel) -> ModelState {
+        companionStates[companion] ?? .notDownloaded
+    }
+
     func isDownloaded(_ model: ModelVariant) -> Bool {
         if case .downloaded = status(for: model) {
+            return true
+        }
+        return false
+    }
+
+    func isDownloaded(_ companion: CompanionModel) -> Bool {
+        if case .downloaded = status(for: companion) {
             return true
         }
         return false
@@ -101,96 +153,270 @@ final class ModelLibrary {
         }
     }
 
+    /// Chat checkpoints that are fully on device.
+    var downloadedVariants: [ModelVariant] {
+        models.filter { isDownloaded($0) }
+    }
+
+    /// Checkpoints and companions with files left from an interrupted download.
+    var partialTargets: [DownloadTarget] {
+        models.filter { status(for: $0) == .partial }.map { .variant($0.id) }
+            + CompanionModel.allCases.filter { status(for: $0) == .partial }.map {
+                .companion($0)
+            }
+    }
+
+    /// Measured bytes of a repository, or the catalog estimate until the
+    /// measurement arrives.
+    func diskBytes(for model: ModelVariant) -> Int {
+        diskUsage[model.id] ?? (isDownloaded(model) ? model.weightsBytes : 0)
+    }
+
+    func diskBytes(for companion: CompanionModel) -> Int {
+        diskUsage[companion.repositoryID]
+            ?? (isDownloaded(companion) ? companion.approximateBytes : 0)
+    }
+
+    /// Everything the app's models take on disk.
+    var totalDiskBytes: Int {
+        models.reduce(0) { total, model in
+            total + (hasCachedData(model) ? diskBytes(for: model) : 0)
+        }
+            + CompanionModel.allCases.reduce(0) { total, companion in
+                switch status(for: companion) {
+                case .downloaded, .partial: total + diskBytes(for: companion)
+                default: total
+                }
+            }
+    }
+
     /// Re-checks the cache. Safe to call when Settings opens, after a model
     /// was downloaded by the engine, or after returning from the background.
     func refresh() {
         #if DEBUG
             if isPreviewStub { return }
         #endif
-        for model in models where model.id != activeDownloadID {
+        for model in models {
+            let target = DownloadTarget.variant(model.id)
+            guard target != activeDownload, !queue.contains(target) else { continue }
             states[model.id] = Self.cacheStatus(for: model)
+        }
+        for companion in CompanionModel.allCases {
+            let target = DownloadTarget.companion(companion)
+            guard target != activeDownload, !queue.contains(target) else { continue }
+            companionStates[companion] = Self.cacheStatus(for: companion)
+        }
+        refreshDiskUsage()
+    }
+
+    /// Measures every repository with files in the cache, off the main actor.
+    func refreshDiskUsage() {
+        #if DEBUG
+            if isPreviewStub { return }
+        #endif
+        let repositories =
+            models.filter { hasCachedData($0) }.map(\.id)
+            + CompanionModel.allCases.filter {
+                status(for: $0) == .downloaded || status(for: $0) == .partial
+            }.map(\.repositoryID)
+        let cacheRoot = cache.cacheDirectory
+        diskUsageTask?.cancel()
+        diskUsageTask = Task {
+            let measured = await Task.detached(priority: .utility) {
+                var usage: [String: Int] = [:]
+                for id in repositories {
+                    guard let repo = Repo.ID(rawValue: id) else { continue }
+                    let directory = HubCache.default.repoDirectory(repo: repo, kind: .model)
+                    usage[id] = ModelStorage.allocatedBytes(in: directory)
+                }
+                return (usage, ModelStorage.availableBytes(near: cacheRoot))
+            }.value
+            guard !Task.isCancelled else { return }
+            diskUsage = measured.0
+            availableDiskBytes = measured.1
         }
     }
 
+    // MARK: - Downloads
+
     func download(_ model: ModelVariant) {
-        guard activeDownloadID == nil, !isDownloaded(model) else { return }
-        guard !ModelActivity.isEngineLoading else {
-            errorMessage = String(localized: "Сначала дождитесь загрузки модели в чат.")
+        guard !isDownloaded(model) else { return }
+        guard ModelActivity.engineLoadingID != model.id else {
+            errorMessage = String(localized: "Эта модель уже скачивается для чата — дождитесь окончания.")
             return
         }
-        guard let repoID = Repo.ID(rawValue: model.id) else {
+        guard Repo.ID(rawValue: model.id) != nil else {
             errorMessage = String(localized: "Некорректный идентификатор модели.")
             return
         }
+        enqueue(.variant(model.id))
+    }
 
+    func download(_ companion: CompanionModel) {
+        guard !isDownloaded(companion) else { return }
+        enqueue(.companion(companion))
+    }
+
+    private func enqueue(_ target: DownloadTarget) {
+        guard activeDownload != target, !queue.contains(target) else { return }
         errorMessage = nil
-        activeDownloadID = model.id
-        ModelActivity.libraryDownloadID = model.id
-        states[model.id] = .downloading(0)
-        lastProgress[model.id] = 0
+        queue.append(target)
+        setState(.queued, for: target)
+        startNextDownload()
+    }
+
+    private func startNextDownload() {
+        guard activeDownload == nil, !queue.isEmpty else { return }
+        let target = queue.removeFirst()
+
+        let needed = expectedBytes(for: target)
+        let alreadyOnDisk = diskUsage[target.repositoryID] ?? 0
+        let available = ModelStorage.availableBytes(near: cache.cacheDirectory)
+        availableDiskBytes = available
+        if let shortfall = ModelStorage.shortfall(
+            needed: needed, alreadyOnDisk: alreadyOnDisk, available: available)
+        {
+            setState(cachedState(for: target), for: target)
+            errorMessage = String(
+                localized:
+                    "Не хватает места для \(target.title): нужно ещё ≈ \(ByteSizeFormatter.label(shortfall)). Удалите ненужные модели в «Хранилище» или освободите место на устройстве."
+            )
+            startNextDownload()
+            return
+        }
+
+        activeDownload = target
+        if case .variant(let id) = target {
+            ModelActivity.libraryDownloadID = id
+        }
+        setState(.downloading(0), for: target)
+        lastProgress[target] = 0
 
         downloadTask = Task {
             do {
-                _ = try await client.downloadSnapshot(
-                    of: repoID,
-                    revision: model.revision ?? "main",
-                    matching: Self.downloadPatterns,
-                    progressHandler: { progress in
-                        let fraction = progress.fractionCompleted
-                        Task { @MainActor in
-                            self.updateDownload(modelID: model.id, fraction: fraction)
-                        }
-                    }
-                )
-
-                guard activeDownloadID == model.id else { return }
-                activeDownloadID = nil
-                if ModelActivity.libraryDownloadID == model.id {
-                    ModelActivity.libraryDownloadID = nil
-                }
-                downloadTask = nil
-                lastProgress[model.id] = nil
-                let state = Self.cacheStatus(for: model)
-                states[model.id] = state
+                try await perform(target)
+                guard activeDownload == target else { return }
+                finishDownload(target)
+                let state = cachedState(for: target)
+                setState(state, for: target)
                 if state != .downloaded {
-                    errorMessage = String(localized: "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз.")
+                    errorMessage = String(
+                        localized:
+                            "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз.")
+                } else if case .companion(let companion) = target {
+                    notifyCompanion(companion, downloaded: true)
                 }
             } catch {
-                guard activeDownloadID == model.id else { return }
-                activeDownloadID = nil
-                if ModelActivity.libraryDownloadID == model.id {
-                    ModelActivity.libraryDownloadID = nil
-                }
-                downloadTask = nil
-                lastProgress[model.id] = nil
-                states[model.id] = Self.cacheStatus(for: model)
-                if !Task.isCancelled {
+                guard activeDownload == target else { return }
+                finishDownload(target)
+                setState(cachedState(for: target), for: target)
+                if !Task.isCancelled, !(error is CancellationError) {
                     errorMessage = error.localizedDescription
                 }
             }
+            refreshDiskUsage()
+            startNextDownload()
         }
     }
 
-    /// Stops the active snapshot download. Files already fetched stay in the
-    /// cache, so a later download resumes from them.
-    func cancelDownload() {
-        guard let id = activeDownloadID else { return }
-        downloadTask?.cancel()
-        downloadTask = nil
-        activeDownloadID = nil
-        if ModelActivity.libraryDownloadID == id {
+    private func perform(_ target: DownloadTarget) async throws {
+        let report: @Sendable (Double) -> Void = { fraction in
+            Task { @MainActor in
+                self.updateDownload(target, fraction: fraction)
+            }
+        }
+        switch target {
+        case .variant(let id):
+            guard let model = models.first(where: { $0.id == id }),
+                let repoID = Repo.ID(rawValue: id)
+            else { return }
+            _ = try await client.downloadSnapshot(
+                of: repoID,
+                revision: model.revision ?? "main",
+                matching: Self.downloadPatterns,
+                progressHandler: { progress in report(progress.fractionCompleted) }
+            )
+        case .companion(let companion):
+            try await companion.download(progress: report)
+        }
+    }
+
+    private func finishDownload(_ target: DownloadTarget) {
+        activeDownload = nil
+        if case .variant(let id) = target, ModelActivity.libraryDownloadID == id {
             ModelActivity.libraryDownloadID = nil
         }
-        lastProgress[id] = nil
-        if let model = models.first(where: { $0.id == id }) {
-            states[id] = Self.cacheStatus(for: model)
+        downloadTask = nil
+        lastProgress[target] = nil
+    }
+
+    /// Stops the active download. Files already fetched stay in the cache,
+    /// so a later download resumes from them.
+    func cancelDownload() {
+        guard let target = activeDownload else { return }
+        cancel(target)
+    }
+
+    /// Cancels an active or queued download.
+    func cancel(_ target: DownloadTarget) {
+        if let index = queue.firstIndex(of: target) {
+            queue.remove(at: index)
+            setState(cachedState(for: target), for: target)
+            return
         }
+        guard activeDownload == target else { return }
+        downloadTask?.cancel()
+        finishDownload(target)
+        setState(cachedState(for: target), for: target)
+        refreshDiskUsage()
+        startNextDownload()
     }
 
     func delete(_ model: ModelVariant) throws {
-        guard activeDownloadID != model.id else { return }
-        guard let repoID = Repo.ID(rawValue: model.id) else { return }
+        let target = DownloadTarget.variant(model.id)
+        guard activeDownload != target else { return }
+        queue.removeAll { $0 == target }
+        try removeCache(repositoryID: model.id)
+        states[model.id] = .notDownloaded
+        diskUsage[model.id] = nil
+        ModelUsageLog.forget(model.id)
+        refreshDiskUsage()
+    }
 
+    /// Unloads the companion, then removes its files.
+    func delete(_ companion: CompanionModel) async throws {
+        let target = DownloadTarget.companion(companion)
+        guard activeDownload != target else { return }
+        queue.removeAll { $0 == target }
+        await companion.unload()
+        try removeCache(repositoryID: companion.repositoryID)
+        companionStates[companion] = .notDownloaded
+        diskUsage[companion.repositoryID] = nil
+        notifyCompanion(companion, downloaded: false)
+        refreshDiskUsage()
+    }
+
+    /// Removes files left by interrupted downloads.
+    func deletePartialDownloads() throws {
+        for target in partialTargets {
+            try removeCache(repositoryID: target.repositoryID)
+            setState(.notDownloaded, for: target)
+            diskUsage[target.repositoryID] = nil
+        }
+        refreshDiskUsage()
+    }
+
+    /// Called with a companion and whether it is now on device.
+    func observeCompanions(_ observer: @escaping (CompanionModel, Bool) -> Void) {
+        companionObservers.append(observer)
+    }
+
+    private func notifyCompanion(_ companion: CompanionModel, downloaded: Bool) {
+        for observer in companionObservers { observer(companion, downloaded) }
+    }
+
+    private func removeCache(repositoryID: String) throws {
+        guard let repoID = Repo.ID(rawValue: repositoryID) else { return }
         let manager = FileManager.default
         for directory in [
             cache.repoDirectory(repo: repoID, kind: .model),
@@ -198,24 +424,71 @@ final class ModelLibrary {
         ] where manager.fileExists(atPath: directory.path) {
             try manager.removeItem(at: directory)
         }
-
-        states[model.id] = .notDownloaded
     }
 
     func clearError() {
         errorMessage = nil
     }
 
-    private func updateDownload(modelID: String, fraction: Double) {
-        guard activeDownloadID == modelID else { return }
+    private func updateDownload(_ target: DownloadTarget, fraction: Double) {
+        guard activeDownload == target else { return }
         let clamped = min(max(fraction, 0), 0.99)
-        let previous = lastProgress[modelID] ?? 0
+        let previous = lastProgress[target] ?? 0
         guard clamped >= 1 || clamped - previous >= 0.01 else { return }
-        lastProgress[modelID] = clamped
-        states[modelID] = .downloading(clamped)
+        lastProgress[target] = clamped
+        setState(.downloading(clamped), for: target)
     }
 
-    private static func cacheStatus(for model: ModelVariant) -> ModelState {
+    private func setState(_ state: ModelState, for target: DownloadTarget) {
+        switch target {
+        case .variant(let id): states[id] = state
+        case .companion(let companion): companionStates[companion] = state
+        }
+    }
+
+    private func cachedState(for target: DownloadTarget) -> ModelState {
+        switch target {
+        case .variant(let id):
+            guard let model = models.first(where: { $0.id == id }) else { return .notDownloaded }
+            return Self.cacheStatus(for: model)
+        case .companion(let companion):
+            return Self.cacheStatus(for: companion)
+        }
+    }
+
+    private func expectedBytes(for target: DownloadTarget) -> Int {
+        switch target {
+        case .variant(let id): models.first { $0.id == id }?.weightsBytes ?? 0
+        case .companion(let companion): companion.approximateBytes
+        }
+    }
+
+    nonisolated private static func cacheStatus(for companion: CompanionModel) -> ModelState {
+        if companion.isDownloaded { return .downloaded }
+        guard let repo = Repo.ID(rawValue: companion.repositoryID) else { return .notDownloaded }
+        let directory = HubCache.default.repoDirectory(repo: repo, kind: .model)
+        return FileManager.default.fileExists(atPath: directory.path) ? .partial : .notDownloaded
+    }
+
+    /// Whether the checkpoint is fully in the cache, without a library
+    /// instance (the chat checks it before a first-message download).
+    nonisolated static func isCached(_ model: ModelVariant) -> Bool {
+        cacheStatus(for: model) == .downloaded
+    }
+
+    /// Bytes still missing on disk for a checkpoint the chat is about to
+    /// download, or nil when it fits.
+    nonisolated static func downloadShortfall(for model: ModelVariant) -> Int? {
+        guard let repo = Repo.ID(rawValue: model.id) else { return nil }
+        let cache = HubCache.default
+        let directory = cache.repoDirectory(repo: repo, kind: .model)
+        return ModelStorage.shortfall(
+            needed: model.weightsBytes,
+            alreadyOnDisk: ModelStorage.allocatedBytes(in: directory),
+            available: ModelStorage.availableBytes(near: cache.cacheDirectory))
+    }
+
+    nonisolated private static func cacheStatus(for model: ModelVariant) -> ModelState {
         guard let repoID = Repo.ID(rawValue: model.id) else {
             return .notDownloaded
         }
@@ -281,7 +554,7 @@ final class ModelLibrary {
 
     /// Accepts both a single `model.safetensors` and a sharded checkpoint with
     /// `model.safetensors.index.json` plus every shard it references.
-    private static func hasCompleteWeights(in directory: URL) -> Bool {
+    nonisolated private static func hasCompleteWeights(in directory: URL) -> Bool {
         let manager = FileManager.default
         let direct = directory.appendingPathComponent("model.safetensors")
         if manager.fileExists(atPath: direct.path) { return true }
@@ -308,6 +581,9 @@ final class ModelLibrary {
             library.isPreviewStub = true
             for variant in library.models {
                 library.states[variant.id] = ids.contains(variant.id) ? .downloaded : .notDownloaded
+            }
+            for companion in CompanionModel.allCases {
+                library.companionStates[companion] = .notDownloaded
             }
             return library
         }

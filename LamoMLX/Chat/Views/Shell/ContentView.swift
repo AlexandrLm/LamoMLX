@@ -16,7 +16,7 @@ struct ContentView: View {
 
     @State private var model: ChatModel
     @State private var notebooks: NotebookController
-    @State private var library = ModelLibrary()
+    @State private var library: ModelLibrary
     /// Лист, который показан сейчас. Один лист вместо пяти флагов: два листа
     /// одновременно показать нельзя, и это видно по типу.
     @State private var sheet: ActiveSheet?
@@ -42,8 +42,10 @@ struct ContentView: View {
     }
 
     init(model: ChatModel) {
+        let library = ModelLibrary()
         _model = State(initialValue: model)
-        _notebooks = State(initialValue: NotebookController(chat: model))
+        _library = State(initialValue: library)
+        _notebooks = State(initialValue: NotebookController(chat: model, library: library))
     }
 
     init() {
@@ -123,6 +125,7 @@ struct ContentView: View {
             SettingsView(
                 model: model,
                 library: library,
+                notebooks: notebooks,
                 opensModels: opensModels
             )
         case .modelPicker:

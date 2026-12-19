@@ -41,6 +41,51 @@ extension ChatModel {
         phase = .idle
     }
 
+    /// Removes a checkpoint's files. The active model is unloaded first;
+    /// when it was the active one and another checkpoint is on device, the
+    /// chat switches to that one, so the next message does not start a
+    /// download. Returns the variant switched to, if any.
+    @discardableResult
+    func removeVariant(_ target: ModelVariant, library: ModelLibrary) async -> ModelVariant? {
+        guard !isGenerating, !isBusy else {
+            library.errorMessage = String(localized: "Дождитесь окончания ответа — модель сейчас занята.")
+            return nil
+        }
+        // A loaded checkpoint is memory-mapped from its files. Unload it first
+        // so deleting the cache cannot pull files out from under it.
+        if target.id == variant.id, isReady {
+            await releaseModel()
+            guard !isReady else {
+                library.errorMessage =
+                    String(localized: "Не удалось выгрузить модель из памяти — файлы не удалены.")
+                return nil
+            }
+        }
+        do {
+            try library.delete(target)
+        } catch {
+            library.errorMessage = error.localizedDescription
+            return nil
+        }
+        guard target.id == variant.id,
+            let fallback = Self.fallbackVariant(
+                after: target, downloaded: library.downloadedVariants)
+        else { return nil }
+        applyVariant(fallback)
+        return fallback
+    }
+
+    /// The checkpoint to use after `removed` is deleted: the same family
+    /// first, then a recommended one, then the smallest.
+    static func fallbackVariant(
+        after removed: ModelVariant, downloaded: [ModelVariant]
+    ) -> ModelVariant? {
+        let candidates = downloaded.filter { $0.id != removed.id }
+        return candidates.first { $0.familyID == removed.familyID }
+            ?? candidates.first { $0.isRecommended }
+            ?? candidates.min { $0.weightsBytes < $1.weightsBytes }
+    }
+
     func applyVariant(_ newVariant: ModelVariant) {
         // Switching from a failed first load should not leave a prompt queued
         // for the old checkpoint. Put it back into the composer instead.
@@ -53,17 +98,42 @@ extension ChatModel {
         }
         dismissAttachmentNotice()
 
+        let previousFamily = variant.familyID
         variant = newVariant
         UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
+
+        // Each family keeps its own parameters: the one being left is
+        // remembered, the one being entered gets its saved values or the
+        // model card's recommendation. The system prompt is shared.
+        var base = settings
+        if newVariant.familyID != previousFamily {
+            FamilySettingsStore.save(settings, familyID: previousFamily)
+            base = Self.familySettings(for: newVariant, keeping: settings)
+        }
 
         // The context budget follows the checkpoint: MiniCPM5 stops at 131K,
         // and switching back from a larger preset must not keep an impossible
         // value in the settings draft.
-        let adapted = newVariant.adaptedSettings(settings)
+        let adapted = newVariant.adaptedSettings(base)
         if adapted != settings {
             settings = adapted
-            settings.save()
+            persistSettings()
         }
+    }
+
+    /// Saved parameters of the variant's family, or its recommendation when
+    /// the family was never configured. Only the prompt comes from `current`.
+    static func familySettings(
+        for variant: ModelVariant, keeping current: GenerationSettings,
+        defaults: UserDefaults = .standard
+    ) -> GenerationSettings {
+        if var stored = FamilySettingsStore.load(familyID: variant.familyID, defaults: defaults) {
+            stored.systemPrompt = current.systemPrompt
+            return stored
+        }
+        var fresh = variant.recommendedSettings()
+        fresh.systemPrompt = current.systemPrompt
+        return fresh
     }
 
     func restorePendingPromptToDraft(supportsImages: Bool) {
@@ -115,14 +185,32 @@ extension ChatModel {
             return
         }
 
-        guard ModelActivity.libraryDownloadID == nil else {
-            phase = .failed(String(localized: "Сейчас скачивается модель из настроек. Дождитесь окончания."))
+        // Two downloaders on one repository would fight over the same
+        // files; other models may download alongside.
+        guard ModelActivity.libraryDownloadID != variant.id else {
+            phase = .failed(String(localized: "Эта модель сейчас скачивается в настройках. Дождитесь окончания."))
             return
         }
         offersDownloadResume = false
         settingsNeedApply = false
         downloadCompleted = false
         phase = .downloading(0)
+
+        // A first message downloads the checkpoint; fail early and say why
+        // instead of filling the disk halfway. The phase is set first, so a
+        // second load cannot slip in during the check.
+        let checked = variant
+        let shortfall: Int? = await Task.detached(priority: .userInitiated) {
+            ModelLibrary.isCached(checked) ? nil : ModelLibrary.downloadShortfall(for: checked)
+        }.value
+        if let shortfall {
+            phase = .failed(
+                String(
+                    localized:
+                        "Не хватает места, чтобы скачать \(checked.title): нужно ещё ≈ \(ByteSizeFormatter.label(shortfall)). Удалите ненужные модели в «Настройки → Хранилище» или освободите место на устройстве."
+                ))
+            return
+        }
 
         #if targetEnvironment(simulator)
             phase = .failed(
@@ -138,7 +226,11 @@ extension ChatModel {
             #endif
 
             ModelActivity.isEngineLoading = true
-            defer { ModelActivity.isEngineLoading = false }
+            ModelActivity.engineLoadingID = variant.id
+            defer {
+                ModelActivity.isEngineLoading = false
+                ModelActivity.engineLoadingID = nil
+            }
 
             do {
                 await engine.setAutoReadLinksEnabled(autoReadLinksEnabled)
@@ -160,6 +252,7 @@ extension ChatModel {
                     return
                 }
                 phase = .ready
+                ModelUsageLog.record(variant.id)
                 sessionDirty = false
                 applySettingsIfNeeded()
             } catch is CancellationError {

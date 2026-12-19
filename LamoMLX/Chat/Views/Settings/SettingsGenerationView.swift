@@ -15,6 +15,8 @@ struct SettingsGenerationView: View {
             // No hero: the sampling card already says whether the model's
             // recommendation is in force, and reset lives in the toolbar.
             VStack(spacing: 12) {
+                familyNote
+                GenerationReasoningCard(draft: $draft, variant: variant)
                 GenerationSamplingCard(draft: $draft, variant: variant)
                 GenerationOutputCard(
                     draft: $draft,
@@ -45,6 +47,20 @@ struct SettingsGenerationView: View {
                 )
             }
         }
+    }
+
+    /// Parameters are remembered per family; saying so up front explains
+    /// why switching models changes them.
+    private var familyNote: some View {
+        let title = ModelCatalog.family(for: variant)?.title ?? variant.title
+        return Label(
+            String(localized: "Параметры для \(title). У каждого семейства моделей — свои."),
+            systemImage: "square.stack.3d.up"
+        )
+        .font(.system(.caption))
+        .foregroundStyle(LAMColor.textSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
     }
 
     private var isCustomized: Bool {

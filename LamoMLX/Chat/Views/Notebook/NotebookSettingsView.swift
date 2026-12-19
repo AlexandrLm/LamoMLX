@@ -66,71 +66,22 @@ struct NotebookSettingsView: View {
 
     private var optionalModelsSection: some View {
         Section {
-            NotebookOptionalModelRow(
-                title: "EmbeddingGemma 2",
-                detail: String(localized: "Поиск по смыслу, ~1,3 ГБ"),
-                isDownloaded: notebooks.isEmbeddingModelDownloaded,
-                progress: notebooks.embeddingDownloadProgress,
-                onDownload: notebooks.downloadEmbeddingModel)
-            NotebookOptionalModelRow(
-                title: "Qwen3-Reranker 0.6B",
-                detail: String(localized: "Точнее выбирает фрагменты, ~350 МБ"),
-                isDownloaded: notebooks.isRerankerDownloaded,
-                progress: notebooks.rerankerDownloadProgress,
-                onDownload: notebooks.downloadReranker)
+            ForEach(CompanionModel.allCases) { companion in
+                CompanionModelRow(companion: companion, library: notebooks.library)
+            }
             if notebooks.isRerankerDownloaded {
                 Toggle("Переранжировать фрагменты", isOn: $notebooks.rerankerEnabled)
             }
-            NotebookOptionalModelRow(
-                title: "OvisOCR3",
-                detail: String(localized: "Точное распознавание сканов и таблиц, ~1,7 ГБ"),
-                isDownloaded: notebooks.isOCRModelDownloaded,
-                progress: notebooks.ocrDownloadProgress,
-                onDownload: notebooks.downloadOCRModel)
         } header: {
             Text("Дополнительные модели")
         } footer: {
             Text(
-                "Без них блокнот работает на системном поиске и распознавании Apple. Сканы, распознанные моделью, отмечаются в меню источника: «Распознать точнее»."
+                "Без них блокнот работает на системном поиске и распознавании Apple. Модели общие для всех блокнотов; удалить их можно здесь или в «Настройки → Хранилище»."
             )
         }
     }
 
     private func tokens(_ value: Int) -> String {
         String(localized: "\(LAMFormat.compactCount(value)) ток.")
-    }
-}
-
-struct NotebookOptionalModelRow: View {
-    let title: String
-    let detail: String
-    let isDownloaded: Bool
-    let progress: Double?
-    let onDownload: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(LAMFont.label(14))
-                Text(detail)
-                    .font(LAMFont.micro(11))
-                    .foregroundStyle(LAMColor.textTertiary)
-            }
-            Spacer(minLength: 8)
-            if isDownloaded {
-                Label("Скачана", systemImage: "checkmark.circle.fill")
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(LAMColor.accent)
-                    .accessibilityLabel(String(localized: "Скачана"))
-            } else if let progress {
-                ProgressView(value: progress)
-                    .frame(width: 80)
-                    .tint(LAMColor.accent)
-            } else {
-                Button("Скачать", action: onDownload)
-                    .buttonStyle(.bordered)
-            }
-        }
     }
 }

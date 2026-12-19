@@ -26,6 +26,9 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     /// Instructions prepended to every chat session. An empty value disables
     /// the system message entirely.
     var systemPrompt: String
+    /// The model may think before answering. Off answers sooner and uses
+    /// fewer tokens; every catalog family can switch it per request.
+    var thinkingEnabled: Bool
 
     static let defaults = GenerationSettings(
         temperature: 0.1,
@@ -57,7 +60,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         repetitionPenalty: Float,
         maxTokens: Int,
         contextTokens: Int,
-        systemPrompt: String = ModelCatalog.systemPrompt
+        systemPrompt: String = ModelCatalog.systemPrompt,
+        thinkingEnabled: Bool = true
     ) {
         self.temperature = temperature
         self.topP = topP
@@ -66,6 +70,7 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         self.maxTokens = maxTokens
         self.contextTokens = contextTokens
         self.systemPrompt = systemPrompt
+        self.thinkingEnabled = thinkingEnabled
     }
 
     /// Settings saved before the prompt became editable do not contain the
@@ -82,6 +87,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         systemPrompt =
             try container.decodeIfPresent(String.self, forKey: .systemPrompt)
             ?? ModelCatalog.systemPrompt
+        thinkingEnabled =
+            try container.decodeIfPresent(Bool.self, forKey: .thinkingEnabled) ?? true
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -92,6 +99,7 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         case maxTokens
         case contextTokens
         case systemPrompt
+        case thinkingEnabled
     }
 
     var estimatedKVCacheBytes: Int {
@@ -161,6 +169,45 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     }
 
     private static let storageKey = "generationSettings.v1"
+}
+
+/// Generation settings remembered per model family, so LFM3 keeps its
+/// near-greedy sampling and Qwen3.5 its own values when the user switches
+/// between them. The system prompt is shared and not taken from here.
+nonisolated enum FamilySettingsStore {
+    static let storageKey = "generationSettings.byFamily.v1"
+
+    static func load(
+        familyID: String, defaults: UserDefaults = .standard
+    ) -> GenerationSettings? {
+        guard let data = all(defaults)[familyID],
+            let settings = try? JSONDecoder().decode(GenerationSettings.self, from: data)
+        else { return nil }
+        return settings.sanitized()
+    }
+
+    static func save(
+        _ settings: GenerationSettings, familyID: String, defaults: UserDefaults = .standard
+    ) {
+        guard let data = try? JSONEncoder().encode(settings) else { return }
+        var stored = all(defaults)
+        stored[familyID] = data
+        defaults.set(stored, forKey: storageKey)
+    }
+
+    static func remove(familyID: String, defaults: UserDefaults = .standard) {
+        var stored = all(defaults)
+        stored[familyID] = nil
+        defaults.set(stored, forKey: storageKey)
+    }
+
+    static func storedFamilyIDs(defaults: UserDefaults = .standard) -> Set<String> {
+        Set(all(defaults).keys)
+    }
+
+    private static func all(_ defaults: UserDefaults) -> [String: Data] {
+        defaults.dictionary(forKey: storageKey) as? [String: Data] ?? [:]
+    }
 }
 
 

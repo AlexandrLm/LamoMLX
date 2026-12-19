@@ -18,7 +18,7 @@ extension ChatModel {
         settingsSaveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled, let self else { return }
-            self.settings.save()
+            self.persistSettings()
             self.settingsSaveTask = nil
         }
     }
@@ -28,7 +28,21 @@ extension ChatModel {
     func flushSettingsSave() {
         settingsSaveTask?.cancel()
         settingsSaveTask = nil
+        persistSettings()
+    }
+
+    /// The active settings and the copy remembered for the model's family.
+    func persistSettings() {
         settings.save()
+        FamilySettingsStore.save(settings, familyID: variant.familyID)
+    }
+
+    /// Turns reasoning on or off for the next answers of this model family.
+    func setThinkingEnabled(_ enabled: Bool) {
+        var next = settings
+        next.thinkingEnabled = enabled
+        updateSettings(next)
+        applySettingsIfNeeded()
     }
 
     // MARK: - Network tools

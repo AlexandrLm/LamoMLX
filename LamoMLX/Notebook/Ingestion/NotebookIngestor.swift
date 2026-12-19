@@ -71,11 +71,25 @@ actor NotebookIngestor {
 
     /// Re-embeds sources that only have system vectors once Gemma is there.
     func upgradeVectors(notebookID: UUID) async {
-        guard await embedder.gemmaReady(),
-            let sources = try? database.fetchSources(notebookID: notebookID),
-            let spaceID = try? spaceID(for: NotebookEmbedder.gemmaSpace)
-        else { return }
+        await refreshVectors(notebookID: notebookID)
+    }
+
+    /// Embeds every ready source that has no vectors in the best space
+    /// available now: Gemma once it is downloaded, the system embeddings for
+    /// its language after Gemma was removed.
+    func refreshVectors(notebookID: UUID) async {
+        guard let sources = try? database.fetchSources(notebookID: notebookID) else { return }
+        let gemma = await embedder.gemmaReady()
         for source in sources where source.status == .ready {
+            let space: EmbeddingSpace?
+            if gemma {
+                space = NotebookEmbedder.gemmaSpace
+            } else {
+                let sample = ((try? database.fetchChunks(sourceID: source.id)) ?? [])
+                    .prefix(6).map(\.chunk.text).joined(separator: "\n")
+                space = await embedder.naturalLanguageSpace(for: sample)
+            }
+            guard let space, let spaceID = try? spaceID(for: space) else { continue }
             let count = (try? database.vectorCount(
                 sourceID: source.id, spaceID: spaceID, ownerKind: "chunk")) ?? 0
             if count == 0 { enqueueEmbedding(source.id) }

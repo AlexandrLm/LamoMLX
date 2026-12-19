@@ -201,6 +201,9 @@ extension InferenceEngine {
             {
                 settings.topP = topP
             }
+            if environment["LAMOMLX_SMOKE_THINKING"] == "0" {
+                settings.thinkingEnabled = false
+            }
             if let prompt = environment["LAMOMLX_SMOKE_SYSTEM_PROMPT"] {
                 settings.systemPrompt = prompt
             }

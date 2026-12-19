@@ -52,7 +52,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         // during that await could touch it concurrently.
         session = makeSession(
             container: container, settings: settings, history: [],
-            additionalContext: loadedVariant?.chatTemplateContext)
+            additionalContext: loadedVariant?.chatTemplateContext(thinking: settings.thinkingEnabled))
     }
 
     func unload() async {

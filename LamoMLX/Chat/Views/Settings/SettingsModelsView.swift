@@ -110,6 +110,15 @@ struct SettingsModelsView: View {
 
             Spacer(minLength: 8)
 
+            NavigationLink {
+                SettingsStorageView(model: model, library: library)
+            } label: {
+                Label(String(localized: "Хранилище"), systemImage: "internaldrive")
+                    .font(.system(.caption, weight: .medium))
+                    .foregroundStyle(LAMColor.link)
+            }
+            .buttonStyle(.plain)
+
             ModelPhasePill(style: phase)
                 .layoutPriority(1)
         }
@@ -237,9 +246,7 @@ struct SettingsModelsView: View {
     }
 
     private var downloadedBytes: Int {
-        ModelCatalog.variants.reduce(0) { total, variant in
-            total + (library.isDownloaded(variant) ? variant.weightsBytes : 0)
-        }
+        library.downloadedVariants.reduce(0) { $0 + library.diskBytes(for: $1) }
     }
 
     private var librarySizeLabel: String {
@@ -250,7 +257,7 @@ struct SettingsModelsView: View {
     private var modelsFooter: String {
         if library.activeDownloadID != nil {
             return
-                String(localized: "Скачивание можно прервать кнопкой «Отменить»; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них.")
+                String(localized: "Модели скачиваются по очереди. Скачивание можно прервать; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них.")
         }
 
         return

@@ -27,13 +27,12 @@ final class NotebookController {
     var notice: String?
     /// Database could not be opened; the notebook screen shows it.
     var storageError: String?
-    /// Download progress of EmbeddingGemma, nil when not downloading.
-    var embeddingDownloadProgress: Double?
-    var isEmbeddingModelDownloaded = TextEmbeddingService.isDownloaded()
-    var rerankerDownloadProgress: Double?
-    var isRerankerDownloaded = RerankerService.isDownloaded()
-    var ocrDownloadProgress: Double?
-    var isOCRModelDownloaded = DocumentOCREngine.isDownloaded()
+    /// Companion models (embeddings, reranker, OCR) are downloaded and
+    /// removed through the shared library, beside the chat checkpoints.
+    let library: ModelLibrary
+    var isEmbeddingModelDownloaded: Bool { library.isDownloaded(.embedding) }
+    var isRerankerDownloaded: Bool { library.isDownloaded(.reranker) }
+    var isOCRModelDownloaded: Bool { library.isDownloaded(.documentOCR) }
     /// Sources whose guide is being written right now.
     var enrichingSourceIDs: Set<UUID> = []
 
@@ -61,8 +60,9 @@ final class NotebookController {
         didSet { UserDefaults.standard.set(rerankerEnabled, forKey: Self.rerankerEnabledKey) }
     }
 
-    init(chat: ChatModel, database: NotebookDatabase? = nil) {
+    init(chat: ChatModel, library: ModelLibrary, database: NotebookDatabase? = nil) {
         self.chat = chat
+        self.library = library
         backgroundGuidesEnabled =
             (UserDefaults.standard.object(forKey: Self.backgroundGuidesKey) as? Bool) ?? true
         rerankerEnabled =
@@ -87,6 +87,9 @@ final class NotebookController {
             enricher = NotebookEnricher(database: resolved)
             notebooks = (try? resolved.fetchNotebooks()) ?? []
             Task { await self.startBackgroundWork() }
+            library.observeCompanions { [weak self] companion, downloaded in
+                self?.companionChanged(companion, downloaded: downloaded)
+            }
         } else {
             vectorIndex = nil
             ingestor = nil
@@ -759,53 +762,16 @@ final class NotebookController {
 
     // MARK: - Optional models
 
-    func downloadEmbeddingModel() {
-        guard embeddingDownloadProgress == nil else { return }
-        embeddingDownloadProgress = 0
+    /// Search embeddings changed: every notebook is re-embedded in the best
+    /// space now available (Gemma after a download, system vectors after a
+    /// removal), in the background.
+    private func companionChanged(_ companion: CompanionModel, downloaded: Bool) {
+        guard companion == .embedding, let ingestor else { return }
+        let ids = notebooks.map(\.id)
         Task {
-            do {
-                _ = try await TextEmbeddingService.shared.download { value in
-                    Task { @MainActor in self.embeddingDownloadProgress = value }
-                }
-                isEmbeddingModelDownloaded = true
-                await NotebookEmbedder.shared.resetAvailability()
-                if let id = currentID { await ingestor?.upgradeVectors(notebookID: id) }
-            } catch {
-                showNotice(error.localizedDescription)
-            }
-            embeddingDownloadProgress = nil
-        }
-    }
-
-    func downloadReranker() {
-        guard rerankerDownloadProgress == nil else { return }
-        rerankerDownloadProgress = 0
-        Task {
-            do {
-                try await RerankerService.shared.download { value in
-                    Task { @MainActor in self.rerankerDownloadProgress = value }
-                }
-                isRerankerDownloaded = true
-            } catch {
-                showNotice(error.localizedDescription)
-            }
-            rerankerDownloadProgress = nil
-        }
-    }
-
-    func downloadOCRModel() {
-        guard ocrDownloadProgress == nil else { return }
-        ocrDownloadProgress = 0
-        Task {
-            do {
-                try await DocumentOCREngine.shared.download { value in
-                    Task { @MainActor in self.ocrDownloadProgress = value }
-                }
-                isOCRModelDownloaded = true
-            } catch {
-                showNotice(error.localizedDescription)
-            }
-            ocrDownloadProgress = nil
+            await NotebookEmbedder.shared.resetAvailability()
+            await vectorIndex?.invalidateAll()
+            for id in ids { await ingestor.refreshVectors(notebookID: id) }
         }
     }
 

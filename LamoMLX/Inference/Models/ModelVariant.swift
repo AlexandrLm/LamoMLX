@@ -89,6 +89,16 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Template arguments for a chat turn with reasoning on or off. Every
+    /// catalog template reads `enable_thinking`; LFM3 defaults it to true,
+    /// so turning it off must always be explicit.
+    func chatTemplateContext(thinking: Bool) -> [String: any Sendable]? {
+        guard !thinking else { return chatTemplateContext }
+        var context = chatTemplateContext ?? [:]
+        context["enable_thinking"] = false
+        return context
+    }
+
     /// Context presets that fit the checkpoint's trained window.
     var contextOptions: [Int] {
         let options = GenerationSettings.contextOptions.filter { $0 <= maxContextTokens }
@@ -770,6 +780,19 @@ nonisolated extension ModelVariant {
         maxContextTokens: 1_048_576
     )
 
+    static let sparkOnePointSevenB6Bit = ModelVariant(
+        id: "alexLam03/Spark-X2.6-1.7B-6bit-mlx",
+        familyID: ModelFamily.sparkOnePointSevenBID,
+        bits: 6,
+        title: "Spark-X2.6-1.7B · 6-bit",
+        shortTitle: "6-bit",
+        note: String(localized: "Выше точность"),
+        approximateSize: String(localized: "≈ 1,4 ГБ"),
+        weightsBytes: 1_387_673_908,
+        geometry: .sparkOnePointSevenB,
+        maxContextTokens: 1_048_576
+    )
+
     static let sparkOnePointSevenB8Bit = ModelVariant(
         id: "alexLam03/Spark-X2.6-1.7B-8bit-mlx",
         familyID: ModelFamily.sparkOnePointSevenBID,
@@ -1027,7 +1050,7 @@ nonisolated enum ModelCatalog {
             capability: String(localized: "Текст"),
             hfURL: URL(string: "https://huggingface.co/XHToken/Spark-X2.6-1.7B")!,
             variants: [
-                .sparkOnePointSevenB4Bit, .sparkOnePointSevenB8Bit
+                .sparkOnePointSevenB4Bit, .sparkOnePointSevenB6Bit, .sparkOnePointSevenB8Bit
             ]
         ),
         ModelFamily(
