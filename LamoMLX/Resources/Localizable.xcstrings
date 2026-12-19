@@ -151,17 +151,6 @@
         }
       }
     },
-    "%@ · свободно %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ free"
-          }
-        }
-      }
-    },
     "%@ · ссылки" : {
       "localizations" : {
         "en" : {
@@ -459,16 +448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "<1 mJ"
-          }
-        }
-      }
-    },
-    "≈ %@ при %lldK" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %1$@ at %2$lldK"
           }
         }
       }
@@ -1395,16 +1374,6 @@
         }
       }
     },
-    "Блокнот целиком" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Whole notebook"
-          }
-        }
-      }
-    },
     "Блокноты" : {
       "localizations" : {
         "en" : {
@@ -2099,16 +2068,6 @@
         }
       }
     },
-    "до %@ ток." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "up to %@ tok."
-          }
-        }
-      }
-    },
     "Добавить" : {
       "localizations" : {
         "en" : {
@@ -2287,17 +2246,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Thinking"
-          }
-        }
-      }
-    },
-    "Думает перед ответом" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thinks before answering"
           }
         }
       }
@@ -2817,6 +2765,16 @@
         }
       }
     },
+    "Использовать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use"
+          }
+        }
+      }
+    },
     "Использовать в ответе" : {
       "localizations" : {
         "en" : {
@@ -3173,16 +3131,6 @@
         }
       }
     },
-    "Контекст до" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context up to"
-          }
-        }
-      }
-    },
     "Контекст заполнен на %lld процентов" : {
       "localizations" : {
         "en" : {
@@ -3452,17 +3400,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Models use"
-          }
-        }
-      }
-    },
-    "Модели и данные" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Models and data"
           }
         }
       }
@@ -4776,17 +4713,6 @@
         }
       }
     },
-    "Отвечает сразу" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answers right away"
-          }
-        }
-      }
-    },
     "Отключён" : {
       "localizations" : {
         "en" : {
@@ -4997,6 +4923,16 @@
         }
       }
     },
+    "Отменить загрузку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel download"
+          }
+        }
+      }
+    },
     "Отменить правки агента" : {
       "localizations" : {
         "en" : {
@@ -5087,12 +5023,12 @@
         }
       }
     },
-    "Оценка для устройства" : {
+    "Оценка памяти" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Device estimate"
+            "value" : "Memory estimate"
           }
         }
       }
@@ -5177,6 +5113,38 @@
         }
       }
     },
+    "Память при %lldK: ≈ %@ · не помещается" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память при %1$lldK: ≈ %2$@ · не помещается"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory at %1$lldK: ≈ %2$@ · does not fit"
+          }
+        }
+      }
+    },
+    "Память при %lldK: ≈ %@ · помещается" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память при %1$lldK: ≈ %2$@ · помещается"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory at %1$lldK: ≈ %2$@ · fits"
+          }
+        }
+      }
+    },
     "Память устройства" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5194,17 +5162,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parameters"
-          }
-        }
-      }
-    },
-    "Параметры генерации" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Generation parameters"
           }
         }
       }
@@ -6198,16 +6155,6 @@
         }
       }
     },
-    "Расчёт по памяти устройства и архитектуре модели для варианта %@. Блокнот читает источники целиком, если они помещаются в его окно; иначе берёт найденные фрагменты." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated from the device memory and the model architecture for %@. A notebook reads sources whole when they fit its window; otherwise it uses the passages it finds."
-          }
-        }
-      }
-    },
     "Редактируется" : {
       "localizations" : {
         "en" : {
@@ -6554,16 +6501,6 @@
         }
       }
     },
-    "Сильные стороны" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strengths"
-          }
-        }
-      }
-    },
     "Система" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6693,6 +6630,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download"
+          }
+        }
+      }
+    },
+    "Скачать · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download · %@"
           }
         }
       }
@@ -7901,12 +7848,12 @@
         }
       }
     },
-    "Фрагментов в ответе" : {
+    "Фрагменты" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passages per answer"
+            "value" : "Passages"
           }
         }
       }
@@ -7917,16 +7864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passages will be chosen without reranking. You can download the model again."
-          }
-        }
-      }
-    },
-    "Характеристики" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Specs"
           }
         }
       }
@@ -8225,22 +8162,122 @@
         }
       }
     },
-    "Этой модели не хватит памяти устройства даже с минимальным контекстом. Выберите вариант с меньшей точностью или другое семейство." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device does not have enough memory for this model even with the smallest context. Choose a lower precision or another family."
-          }
-        }
-      }
-    },
     "Языки" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
+          }
+        }
+      }
+    },
+    "контекст %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "context %@"
+          }
+        }
+      }
+    },
+    "Память — оценка весов и KV-кэша при контексте %lldK. Контекст — самое большое безопасное окно. Блокнот — сколько токенов источников помещается в ответ. Фрагменты — предел найденных фрагментов." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory is the estimated weights and KV cache at %lldK context. Context is the largest safe window. Notebook is how many source tokens fit into an answer. Passages is the maximum number of retrieved passages."
+          }
+        }
+      }
+    },
+    "README модели" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model README"
+          }
+        }
+      }
+    },
+    "С карточки Hugging Face" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the Hugging Face model card"
+          }
+        }
+      }
+    },
+    "Читать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read"
+          }
+        }
+      }
+    },
+    "Открыть README модели" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open model README"
+          }
+        }
+      }
+    },
+    "Загружаю README…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading README…"
+          }
+        }
+      }
+    },
+    "У модели нет README на Hugging Face." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This model has no README on Hugging Face."
+          }
+        }
+      }
+    },
+    "Превью README: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "README preview: %@"
+          }
+        }
+      }
+    },
+    "Не удалось загрузить README." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the README."
+          }
+        }
+      }
+    },
+    "README показан не полностью — продолжение на Hugging Face." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The README is truncated — continue on Hugging Face."
           }
         }
       }
