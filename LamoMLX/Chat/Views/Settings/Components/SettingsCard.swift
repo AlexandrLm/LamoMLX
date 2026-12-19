@@ -7,6 +7,10 @@ struct SettingsCard<Content: View>: View {
     let icon: String
     let subtitle: String?
     let info: SettingsHelp?
+    /// Row gap inside the card; cards made only of toggles pass a tighter
+    /// value so the switch rows do not float in empty space.
+    let spacing: CGFloat
+    let verticalPadding: CGFloat
     let content: Content
 
     init(
@@ -14,22 +18,27 @@ struct SettingsCard<Content: View>: View {
         icon: String,
         subtitle: String? = nil,
         info: SettingsHelp? = nil,
+        spacing: CGFloat = 14,
+        verticalPadding: CGFloat = 16,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.icon = icon
         self.subtitle = subtitle
         self.info = info
+        self.spacing = spacing
+        self.verticalPadding = verticalPadding
         self.content = content()
     }
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: spacing) {
                 CardHeader(title: title, icon: icon, subtitle: subtitle, info: info)
                 content
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, verticalPadding)
         }
     }
 }
@@ -131,5 +140,35 @@ extension SettingsHeroCard where Chips == EmptyView {
         self.status = status
         self.hasChips = false
         self.chips = EmptyView()
+    }
+}
+
+/// One label/value cell in the fact grid shared by the notebook settings
+/// screens: a muted tile with an uppercase micro label over the value.
+struct SettingsFactTile: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(LAMFont.micro(9))
+                .tracking(0.6)
+                .textCase(.uppercase)
+                .foregroundStyle(LAMColor.textTertiary)
+                .lineLimit(1)
+            Text(value)
+                .font(LAMFont.body(12))
+                .foregroundStyle(LAMColor.textPrimary)
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LAMColor.surfaceMuted)
+        )
+        .accessibilityElement(children: .combine)
     }
 }

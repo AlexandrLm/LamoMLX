@@ -71,12 +71,19 @@ struct SettingsNotebooksView: View {
                     columns: [GridItem(.adaptive(minimum: 140), spacing: 8, alignment: .topLeading)],
                     alignment: .leading, spacing: 8
                 ) {
-                    fact(String(localized: "Окно"), tokens(budget.contextTokens))
-                    fact(String(localized: "Целиком до"), tokens(budget.fullModeTokens))
-                    fact(String(localized: "Фрагментов"), "\(profile.maxPassages)")
-                    fact(
-                        String(localized: "Страницы-картинки"),
-                        profile.pageImages > 0 ? "\(profile.pageImages)" : String(localized: "нет"))
+                    SettingsFactTile(
+                        label: String(localized: "Окно"),
+                        value: tokens(budget.contextTokens))
+                    SettingsFactTile(
+                        label: String(localized: "Целиком до"),
+                        value: tokens(budget.fullModeTokens))
+                    SettingsFactTile(
+                        label: String(localized: "Фрагментов"),
+                        value: "\(profile.maxPassages)")
+                    SettingsFactTile(
+                        label: String(localized: "Страницы-картинки"),
+                        value: profile.pageImages > 0
+                            ? "\(profile.pageImages)" : String(localized: "нет"))
                 }
 
                 if profile.limitedRussian {
@@ -99,29 +106,6 @@ struct SettingsNotebooksView: View {
         case .medium: String(localized: "Средняя: точные ответы на фактические вопросы")
         case .small: String(localized: "Маленькая: только по найденным фрагментам")
         }
-    }
-
-    private func fact(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(label)
-                .font(LAMFont.micro(9))
-                .tracking(0.6)
-                .textCase(.uppercase)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-            Text(value)
-                .font(LAMFont.body(12))
-                .foregroundStyle(LAMColor.textPrimary)
-                .monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
-        .accessibilityElement(children: .combine)
     }
 
     private func tokens(_ value: Int) -> String {
@@ -167,15 +151,22 @@ struct SettingsNotebooksView: View {
     // MARK: - Companions
 
     private var companionsCard: some View {
-        SettingsCard(
-            title: String(localized: "Дополнительные модели"),
-            icon: "puzzlepiece.extension",
-            subtitle: String(localized: "по желанию")
-        ) {
-            VStack(spacing: 0) {
-                ForEach(Array(CompanionModel.allCases.enumerated()), id: \.element) { index, companion in
-                    if index > 0 { LAMDivider() }
-                    CompanionModelRow(companion: companion, library: library)
+        VStack(alignment: .leading, spacing: 10) {
+            CardSectionHeader(title: String(localized: "Дополнительные модели")) {
+                Text(String(localized: "по желанию"))
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 4)
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 250), spacing: 10, alignment: .top)],
+                alignment: .leading,
+                spacing: 10
+            ) {
+                ForEach(CompanionModel.allCases) { companion in
+                    CompanionModelCard(companion: companion, library: library)
                 }
             }
         }
