@@ -254,36 +254,48 @@ struct LAMDotField: View {
 
     var body: some View {
         GeometryReader { proxy in
-            Canvas { context, size in
-                // One path and one fill: a full-screen grid is thousands of
-                // dots, and a fill per dot cost a draw call each.
-                var path = Path()
-                var rowY = spacing / 2
-                while rowY < size.height {
-                    var columnX = spacing / 2
-                    while columnX < size.width {
-                        path.addEllipse(in: CGRect(
-                            x: columnX - dotDiameter / 2,
-                            y: rowY - dotDiameter / 2,
-                            width: dotDiameter,
-                            height: dotDiameter
-                        ))
-                        columnX += spacing
-                    }
-                    rowY += spacing
-                }
-                context.fill(path, with: .color(LAMColor.border))
-            }
-            .mask(
-                RadialGradient(
-                    colors: [.black, .black.opacity(0.55), .clear],
-                    center: .center,
-                    startRadius: 20,
-                    endRadius: max(proxy.size.width, proxy.size.height) * 0.48
+            LAMDotGrid(spacing: spacing, dotDiameter: dotDiameter)
+                .fill(LAMColor.border)
+                .mask(
+                    RadialGradient(
+                        colors: [.black, .black.opacity(0.55), .clear],
+                        center: .center,
+                        startRadius: 20,
+                        endRadius: max(proxy.size.width, proxy.size.height) * 0.48
+                    )
                 )
-            )
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// A regular grid of round dots as one path: the brand's texture for
+/// backdrops and active surfaces. A single fill covers thousands of dots, so
+/// it stays one draw call however large the view is. `nonisolated`: SwiftUI
+/// evaluates shape paths off the main actor.
+nonisolated struct LAMDotGrid: Shape {
+    var spacing: CGFloat = 22
+    var dotDiameter: CGFloat = 1.4
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        guard spacing > 0, dotDiameter > 0 else { return path }
+
+        var rowY = rect.minY + spacing / 2
+        while rowY < rect.maxY {
+            var columnX = rect.minX + spacing / 2
+            while columnX < rect.maxX {
+                path.addEllipse(in: CGRect(
+                    x: columnX - dotDiameter / 2,
+                    y: rowY - dotDiameter / 2,
+                    width: dotDiameter,
+                    height: dotDiameter
+                ))
+                columnX += spacing
+            }
+            rowY += spacing
+        }
+        return path
     }
 }

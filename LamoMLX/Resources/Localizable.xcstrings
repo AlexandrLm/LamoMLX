@@ -152,6 +152,7 @@
       }
     },
     "%@ · свободно %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2047,6 +2048,16 @@
         }
       }
     },
+    "Данные и сеть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Data and network"
+          }
+        }
+      }
+    },
     "Действия блокнота" : {
       "localizations" : {
         "en" : {
@@ -2270,7 +2281,18 @@
         }
       }
     },
+    "Думает" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thinking"
+          }
+        }
+      }
+    },
     "Думает перед ответом" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3435,6 +3457,7 @@
       }
     },
     "Модели и данные" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4754,6 +4777,7 @@
       }
     },
     "Отвечает сразу" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5053,6 +5077,16 @@
         }
       }
     },
+    "Офлайн" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Offline"
+          }
+        }
+      }
+    },
     "Оценка для устройства" : {
       "localizations" : {
         "en" : {
@@ -5165,6 +5199,7 @@
       }
     },
     "Параметры генерации" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6388,6 +6423,16 @@
         }
       }
     },
+    "Свободно %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ free"
+          }
+        }
+      }
+    },
     "Свободно на устройстве: ≈ %@" : {
       "localizations" : {
         "en" : {
@@ -7148,6 +7193,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask"
+          }
+        }
+      }
+    },
+    "Сразу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Instant"
           }
         }
       }

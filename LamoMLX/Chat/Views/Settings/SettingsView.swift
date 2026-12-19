@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Settings index: the current model in a compact hero, then grouped lists of
-/// focused screens. Every control lives one level deep, so this page only has
-/// to answer "what can I change" and "what is the state right now".
+/// Settings index: the current model on a dot field, the two modes people
+/// flip most as one-tap tiles, then rows that show their live values. Every
+/// control lives one level deep, so this page answers "what is the state right
+/// now" without opening anything.
 struct SettingsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -28,84 +29,29 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             SettingsScreen(title: String(localized: "Настройки")) {
-                VStack(spacing: 16) {
+                VStack(spacing: 0) {
                     modelHero
+                        // The dot field runs edge to edge; the content inside
+                        // still lines up with the cards below.
+                        .padding(.horizontal, -16)
+                        .padding(.top, -16)
 
-                    section(title: String(localized: "Поведение")) {
-                        menuLink(
-                            icon: "text.bubble",
-                            title: String(localized: "Системный промпт"),
-                            subtitle: promptSubtitle,
-                            badge: SettingsMenuBadge(
-                                text: promptIsActive
-                                    ? String(localized: "Активен")
-                                    : String(localized: "Выкл"),
-                                isActive: promptIsActive
-                            )
-                        ) {
-                            SettingsSystemPromptView(draft: $draft, variant: model.variant)
-                        }
-
-                        rowDivider
-
-                        reasoningRow
-
-                        rowDivider
-
-                        menuLink(
-                            icon: "slider.horizontal.3",
-                            title: String(localized: "Параметры генерации"),
-                            subtitle: generationSubtitle,
-                            badge: generationBadge
-                        ) {
-                            SettingsGenerationView(
-                                draft: $draft,
-                                variant: model.variant
-                            )
-                        }
+                    VStack(spacing: 14) {
+                        modes
+                        behaviorCard
                     }
 
-                    section(title: String(localized: "Модели и данные")) {
-                        menuLink(
-                            icon: "internaldrive",
-                            title: String(localized: "Хранилище"),
-                            subtitle: storageSubtitle,
-                            badge: downloadBadge
-                        ) {
-                            SettingsStorageView(model: model, library: library)
-                        }
+                    SettingsDotLabel(title: String(localized: "Данные и сеть"))
+                        .padding(.top, 30)
+                        .padding(.bottom, 4)
 
-                        rowDivider
-
-                        menuLink(
-                            icon: "books.vertical",
-                            title: String(localized: "Блокноты"),
-                            subtitle: notebooksSubtitle
-                        ) {
-                            SettingsNotebooksView(
-                                model: model, library: library, notebooks: notebooks)
-                        }
-                    }
-
-                    section(title: String(localized: "Сеть")) {
-                        menuLink(
-                            icon: "network",
-                            title: String(localized: "Инструменты"),
-                            subtitle: toolsSubtitle,
-                            badge: SettingsMenuBadge(
-                                text: model.networkToolsEnabled
-                                    ? String(localized: "Вкл")
-                                    : String(localized: "Выкл"),
-                                isActive: model.networkToolsEnabled
-                            )
-                        ) {
-                            SettingsToolsView(model: model)
-                        }
-                    }
+                    dataList
 
                     footer
+                        .padding(.top, 28)
                 }
             }
+            .sheetCloseToolbar()
             .task {
                 if opensModels {
                     showsModels = true
@@ -136,7 +82,6 @@ struct SettingsView: View {
                 Text(library.errorMessage ?? String(localized: "Неизвестная ошибка."))
             }
         }
-        .sheetCloseToolbar()
         .largeSheetChrome()
         .onDisappear {
             model.flushSettingsSave()
@@ -152,98 +97,232 @@ struct SettingsView: View {
         } label: {
             SettingsModelHero(model: model, library: library)
         }
-        .buttonStyle(
-            LAMPressableStyle(
-                shape: .rounded(20),
-                highlight: LAMColor.surfaceMuted.opacity(0.45),
-                scale: 0.992,
-                pressedOpacity: 0.96
-            )
-        )
+        .buttonStyle(LAMPressableStyle(scale: 0.99, pressedOpacity: 0.8))
         .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
     }
 
-    // MARK: - Sections
+    // MARK: - Quick modes
 
-    private func section<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CardSectionHeader(title: title)
-                .padding(.horizontal, 4)
+    /// Reasoning and network access are the switches people flip most, so
+    /// they sit on the index as tiles instead of one level down.
+    private var modes: some View {
+        HStack(spacing: 10) {
+            Toggle(String(localized: "Рассуждения"), isOn: $draft.thinkingEnabled)
+                .toggleStyle(
+                    SettingsModeToggleStyle(
+                        icon: "brain",
+                        caption: draft.thinkingEnabled
+                            ? String(localized: "Думает")
+                            : String(localized: "Сразу")
+                    )
+                )
 
-            CardSurface {
-                VStack(spacing: 0) {
-                    content()
+            Toggle(String(localized: "Сеть"), isOn: networkBinding)
+                .toggleStyle(
+                    SettingsModeToggleStyle(
+                        icon: "globe",
+                        caption: model.networkToolsEnabled
+                            ? model.searchConfiguration.provider.title
+                            : String(localized: "Офлайн")
+                    )
+                )
+        }
+    }
+
+    private var networkBinding: Binding<Bool> {
+        Binding(
+            get: { model.networkToolsEnabled },
+            set: { model.setNetworkToolsEnabled($0) }
+        )
+    }
+
+    // MARK: - Behavior
+
+    private var behaviorCard: some View {
+        CardSurface {
+            VStack(spacing: 0) {
+                indexLink {
+                    SettingsSystemPromptView(draft: $draft, variant: model.variant)
+                } label: {
+                    SettingsIndexRow(title: String(localized: "Промпт")) {
+                        if promptIsActive {
+                            Text(promptStats)
+                        } else {
+                            Text(String(localized: "Выкл"))
+                        }
+                    } detail: {
+                        SettingsIndexCaption(text: promptPreview)
+                    }
+                }
+
+                rowDivider
+
+                indexLink {
+                    SettingsGenerationView(draft: $draft, variant: model.variant)
+                } label: {
+                    SettingsIndexRow(title: String(localized: "Генерация")) {
+                        if GenerationDraft.isCustomized(draft, for: model.variant) {
+                            SettingsSignalLabel(text: String(localized: "Изменены"))
+                        }
+                    } detail: {
+                        SettingsValueLine(items: generationValues)
+                    }
                 }
             }
         }
     }
 
-    private func menuLink<Destination: View>(
-        icon: String,
-        title: String,
-        subtitle: String,
-        badge: SettingsMenuBadge? = nil,
-        @ViewBuilder destination: () -> Destination
-    ) -> some View {
-        NavigationLink(destination: destination()) {
-            SettingsMenuRow(
-                icon: icon,
-                title: title,
-                subtitle: subtitle,
-                badge: badge
-            )
-        }
-        .buttonStyle(
-            LAMPressableStyle(highlight: LAMColor.surfaceMuted.opacity(0.7))
-        )
-    }
+    // MARK: - Data and network
 
-    /// Reasoning is the setting people flip most, so it sits on the index
-    /// instead of one level down.
-    private var reasoningRow: some View {
-        HStack(spacing: 10) {
-            LAMIconTile(systemName: "brain", side: 34)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(String(localized: "Рассуждения"))
-                    .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(
-                    draft.thinkingEnabled
-                        ? String(localized: "Думает перед ответом")
-                        : String(localized: "Отвечает сразу")
-                )
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
+    /// Frameless rows: the cards above hold what shapes an answer, this list
+    /// holds what the device keeps, so it reads as a quieter second tier.
+    private var dataList: some View {
+        VStack(spacing: 0) {
+            indexLink {
+                SettingsStorageView(model: model, library: library)
+            } label: {
+                SettingsIndexRow(title: String(localized: "Хранилище")) {
+                    Text(storageTotals)
+                } detail: {
+                    storageDetail
+                }
             }
 
-            Spacer(minLength: 8)
+            listDivider
 
-            Toggle("", isOn: $draft.thinkingEnabled)
-                .labelsHidden()
-                .tint(LAMColor.accent)
-                .accessibilityLabel(String(localized: "Рассуждения"))
+            indexLink {
+                SettingsNotebooksView(model: model, library: library, notebooks: notebooks)
+            } label: {
+                SettingsIndexRow(title: String(localized: "Блокноты")) {
+                    SettingsIndexCaption(text: notebooksSubtitle)
+                }
+            }
+
+            listDivider
+
+            indexLink {
+                SettingsToolsView(model: model)
+            } label: {
+                SettingsIndexRow(title: String(localized: "Поиск")) {
+                    SettingsIndexCaption(text: toolsSubtitle)
+                }
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 
-    private var storageSubtitle: String {
+    @ViewBuilder
+    private var storageDetail: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if let fraction = storageFraction {
+                LAMDotMeter(
+                    value: fraction,
+                    dotDiameter: 3.4,
+                    dotSpacing: 2.6,
+                    label: String(localized: "Хранилище")
+                )
+            }
+
+            HStack(spacing: 8) {
+                if let free = library.availableDiskBytes {
+                    SettingsIndexCaption(
+                        text: String(localized: "Свободно \(ByteSizeFormatter.label(free))")
+                    )
+                }
+
+                Spacer(minLength: 8)
+
+                if let downloads = downloadCount {
+                    SettingsSignalLabel(text: String(localized: "Загрузка · \(downloads)"))
+                }
+            }
+        }
+    }
+
+    // MARK: - Building blocks
+
+    private func indexLink<Destination: View, Label: View>(
+        @ViewBuilder destination: () -> Destination,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        NavigationLink(destination: destination(), label: label)
+            .buttonStyle(
+                LAMPressableStyle(
+                    shape: .rounded(LAMRadius.card),
+                    highlight: LAMColor.surfaceMuted.opacity(0.7)
+                )
+            )
+    }
+
+    private var rowDivider: some View {
+        LAMDivider()
+            .padding(.leading, 16)
+    }
+
+    private var listDivider: some View {
+        LAMDivider()
+            .padding(.horizontal, 16)
+    }
+
+    // MARK: - Values
+
+    private var promptIsActive: Bool {
+        draft.effectiveSystemPrompt != nil
+    }
+
+    private var promptStats: String {
+        let count = draft.systemPrompt.count
+        let tokens = MetricsFormatter.estimatedTokens(text: draft.systemPrompt)
+        return String(localized: "\(count) симв. · ≈ \(tokens.formatted()) ток.")
+    }
+
+    /// First line of the instruction, so the row shows what the model is told
+    /// rather than only how long it is.
+    private var promptPreview: String {
+        guard let prompt = draft.effectiveSystemPrompt else {
+            return String(localized: "Отключён")
+        }
+        return prompt
+            .split(whereSeparator: \.isNewline)
+            .first
+            .map(String.init) ?? prompt
+    }
+
+    private var generationValues: [SettingsValueLine.Item] {
+        [
+            .init(key: "T", value: LAMFormat.decimal(Double(draft.temperature))),
+            .init(key: "p", value: LAMFormat.decimal(Double(draft.topP))),
+            .init(key: "k", value: "\(draft.topK)"),
+            .init(key: "", value: contextLabel),
+        ]
+    }
+
+    private var contextLabel: String {
+        let tokens = draft.contextTokens
+        return tokens >= 1_048_576 ? "1M" : "\(tokens / 1024)K"
+    }
+
+    private var storageTotals: String {
         let used = library.totalDiskBytes
         let usedText = used > 0 ? ByteSizeFormatter.label(used) : String(localized: "пусто")
         guard let free = library.availableDiskBytes else { return usedText }
-        return String(localized: "\(usedText) · свободно \(ByteSizeFormatter.label(free))")
+        return "\(usedText) / \(ByteSizeFormatter.label(used + free))"
     }
 
-    private var downloadBadge: SettingsMenuBadge? {
+    /// Share of the space models can use (what they hold plus what is free)
+    /// that they already take. Unknown free space draws no meter at all.
+    private var storageFraction: Double? {
+        guard let free = library.availableDiskBytes else { return nil }
+        let used = library.totalDiskBytes
+        let total = used + free
+        guard total > 0 else { return nil }
+        // At least one lit dot once anything is stored, so a small cache does
+        // not look like an empty one.
+        return used > 0 ? max(Double(used) / Double(total), 0.02) : 0
+    }
+
+    private var downloadCount: Int? {
         let count = (library.activeDownload == nil ? 0 : 1) + library.queue.count
-        guard count > 0 else { return nil }
-        return SettingsMenuBadge(text: String(localized: "Загрузка · \(count)"), isActive: true)
+        return count > 0 ? count : nil
     }
 
     private var notebooksSubtitle: String {
@@ -254,36 +333,6 @@ struct SettingsView: View {
         )
     }
 
-    private var rowDivider: some View {
-        LAMDivider()
-            .padding(.leading, 58)
-    }
-
-    private var promptIsActive: Bool {
-        draft.effectiveSystemPrompt != nil
-    }
-
-    private var promptSubtitle: String {
-        let count = draft.systemPrompt.count
-        guard promptIsActive else { return String(localized: "Отключён") }
-        let tokens = MetricsFormatter.estimatedTokens(text: draft.systemPrompt)
-        return String(localized: "\(count) симв. · ≈ \(tokens.formatted()) ток.")
-    }
-
-    /// Recommended values are the quiet default and need no pill; a badge
-    /// appears only when something was changed, so it actually signals.
-    private var generationBadge: SettingsMenuBadge? {
-        guard GenerationDraft.isCustomized(draft, for: model.variant) else { return nil }
-        return SettingsMenuBadge(text: String(localized: "Изменены"), isActive: true)
-    }
-
-    private var generationSubtitle: String {
-        let temperature = LAMFormat.decimal(Double(draft.temperature))
-        let topP = LAMFormat.decimal(Double(draft.topP))
-        let family = ModelCatalog.family(for: model.variant)?.title ?? model.variant.shortTitle
-        return "\(family) · T \(temperature) · top-p \(topP) · \(draft.contextTokens / 1024)K"
-    }
-
     private var toolsSubtitle: String {
         guard model.networkToolsEnabled else { return String(localized: "Работа офлайн") }
         let search = model.searchConfiguration.provider.title
@@ -292,20 +341,19 @@ struct SettingsView: View {
 
     // MARK: - Footer
 
+    /// The dot-matrix signature assembles itself each time the sheet opens:
+    /// the one moment of motion on an otherwise still screen.
     private var footer: some View {
-        VStack(spacing: 10) {
-            LAMDivider()
-
-            LAMWordmark(dotSize: 2.4, spacing: 2.2)
+        VStack(spacing: 12) {
+            LAMWordmark(dotSize: 3, spacing: 2.6, animates: true)
 
             Text(String(localized: "Изменения сохраняются автоматически и применяются к следующему ответу."))
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono(11))
                 .foregroundStyle(LAMColor.textTertiary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: 280)
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity)
     }
 
     private var errorBinding: Binding<Bool> {
