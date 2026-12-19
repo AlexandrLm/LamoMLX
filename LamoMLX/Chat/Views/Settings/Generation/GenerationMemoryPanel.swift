@@ -28,7 +28,7 @@ struct GenerationMemoryPanel: View {
 
             if let memoryWarning {
                 Label(memoryWarning, systemImage: "exclamationmark.triangle")
-                    .font(LAMFont.mono(9.5))
+                    .font(LAMFont.mono(11))
                     .foregroundStyle(LAMColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -40,7 +40,11 @@ struct GenerationMemoryPanel: View {
     /// One line: what the weights and KV cache add up to and how much of
     /// the device that is. Tinted once it passes half of physical memory.
     private var header: some View {
-        CardSectionHeader(title: String(localized: "Память")) {
+        HStack(spacing: 8) {
+            GenerationLabel(title: String(localized: "Память"))
+
+            Spacer(minLength: 8)
+
             Text(
                 "≈ \(ByteSizeFormatter.label(weightsBytes + kvBytes)) · "
                     + String(
@@ -48,12 +52,14 @@ struct GenerationMemoryPanel: View {
                             "\(LAMFormat.percent(usedShare)) из \(ByteSizeFormatter.label(physicalMemory))"
                     )
             )
-            .font(.system(.caption2, design: .monospaced, weight: .medium))
+            .font(LAMFont.mono(11))
             .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textSecondary)
             .monospacedDigit()
+            .contentTransition(.numericText())
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         }
+        .padding(.bottom, 4)
     }
 
     private var meter: some View {
@@ -68,8 +74,8 @@ struct GenerationMemoryPanel: View {
                     color: LAMColor.accent.opacity(0.35)
                 ),
             ],
-            dotDiameter: 3.4,
-            dotSpacing: 3.2
+            dotDiameter: 2.6,
+            dotSpacing: 3.9
         )
         .accessibilityHidden(true)
     }
@@ -97,11 +103,11 @@ struct GenerationMemoryPanel: View {
                 .frame(width: 5, height: 5)
 
             Text(title)
-                .font(LAMFont.mono(9))
+                .font(LAMFont.mono(11))
                 .foregroundStyle(LAMColor.textTertiary)
 
             Text(ByteSizeFormatter.label(value))
-                .font(LAMFont.mono(9))
+                .font(LAMFont.mono(11))
                 .foregroundStyle(LAMColor.textSecondary)
         }
         .lineLimit(1)

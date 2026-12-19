@@ -442,6 +442,16 @@
     "%lld." : {
 
     },
+    "%lld/%lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "<1 мДж" : {
       "localizations" : {
         "en" : {
@@ -1072,6 +1082,26 @@
         }
       }
     },
+    "README модели" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model README"
+          }
+        }
+      }
+    },
+    "README показан не полностью — продолжение на Hugging Face." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The README is truncated — continue on Hugging Face."
+          }
+        }
+      }
+    },
     "SearXNG не настроен. Укажи публичный HTTPS-адрес инстанса в настройках." : {
       "localizations" : {
         "en" : {
@@ -1425,6 +1455,7 @@
       }
     },
     "Бюджет ответа" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2068,6 +2099,16 @@
         }
       }
     },
+    "до %@ на этом устройстве" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "up to %@ on this device"
+          }
+        }
+      }
+    },
     "Добавить" : {
       "localizations" : {
         "en" : {
@@ -2250,6 +2291,16 @@
         }
       }
     },
+    "Думает перед ответом" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thinks before answering"
+          }
+        }
+      }
+    },
     "Думает…" : {
       "localizations" : {
         "en" : {
@@ -2261,6 +2312,7 @@
       }
     },
     "Думать перед ответом" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2297,6 +2349,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Completed"
+          }
+        }
+      }
+    },
+    "Загружаю README…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading README…"
           }
         }
       }
@@ -2538,6 +2600,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Values from the selected model's card and generation_config.json. The button changes only T, top-p, top-k, and repetition penalty; response limits are below."
+          }
+        }
+      }
+    },
+    "Значения из карточки и generation_config.json выбранной модели. Кольцо на слайдере отмечает рекомендованное значение; «Сбросить» возвращает всё сразу." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Values from the selected model's card and generation_config.json. The ring on a slider marks the recommended value; Reset brings everything back at once."
           }
         }
       }
@@ -3101,6 +3173,16 @@
         }
       }
     },
+    "контекст %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "context %@"
+          }
+        }
+      }
+    },
     "Контекст %lld%% из %lldK" : {
       "localizations" : {
         "en" : {
@@ -3552,6 +3634,7 @@
       }
     },
     "Модель отвечает сразу, без блока «Размышления». Для сложных задач включите обратно." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3979,6 +4062,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model could not be unloaded from memory — the files were not deleted."
+          }
+        }
+      }
+    },
+    "Не удалось загрузить README." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the README."
           }
         }
       }
@@ -4618,6 +4711,7 @@
       }
     },
     "Ответ на простой вопрос может занять в несколько раз больше токенов. Блокноты включают рассуждения сами — только для сравнений на крупных моделях." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4713,6 +4807,16 @@
         }
       }
     },
+    "Отвечает сразу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Answers right away"
+          }
+        }
+      }
+    },
     "Отключён" : {
       "localizations" : {
         "en" : {
@@ -4779,6 +4883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open %@ on Hugging Face"
+          }
+        }
+      }
+    },
+    "Открыть README модели" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open model README"
           }
         }
       }
@@ -5113,34 +5227,44 @@
         }
       }
     },
-    "Память при %lldK: ≈ %@ · не помещается" : {
+    "Память — оценка весов и KV-кэша при контексте %lldK. Контекст — самое большое безопасное окно. Блокнот — сколько токенов источников помещается в ответ. Фрагменты — предел найденных фрагментов." : {
       "localizations" : {
-        "ru" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Память при %1$lldK: ≈ %2$@ · не помещается"
+            "value" : "Memory is the estimated weights and KV cache at %lldK context. Context is the largest safe window. Notebook is how many source tokens fit into an answer. Passages is the maximum number of retrieved passages."
           }
-        },
+        }
+      }
+    },
+    "Память при %lldK: ≈ %@ · не помещается" : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memory at %1$lldK: ≈ %2$@ · does not fit"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память при %1$lldK: ≈ %2$@ · не помещается"
           }
         }
       }
     },
     "Память при %lldK: ≈ %@ · помещается" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Память при %1$lldK: ≈ %2$@ · помещается"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memory at %1$lldK: ≈ %2$@ · fits"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память при %1$lldK: ≈ %2$@ · помещается"
           }
         }
       }
@@ -5167,6 +5291,7 @@
       }
     },
     "Параметры для %@. У каждого семейства моделей — свои." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5404,6 +5529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "repeated call declined"
+          }
+        }
+      }
+    },
+    "Повторы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Repetition"
           }
         }
       }
@@ -5797,6 +5932,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rules for every response"
+          }
+        }
+      }
+    },
+    "Превью README: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "README preview: %@"
           }
         }
       }
@@ -6252,6 +6397,16 @@
         }
       }
     },
+    "Рекомендованные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Recommended"
+          }
+        }
+      }
+    },
     "Рекомендуем" : {
       "localizations" : {
         "en" : {
@@ -6315,6 +6470,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With images"
+          }
+        }
+      }
+    },
+    "С карточки Hugging Face" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the Hugging Face model card"
           }
         }
       }
@@ -6396,6 +6561,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Creative freedom"
+          }
+        }
+      }
+    },
+    "Свои у каждого семейства моделей" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Saved per model family"
           }
         }
       }
@@ -7518,6 +7693,16 @@
         }
       }
     },
+    "У модели нет README на Hugging Face." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This model has no README on Hugging Face."
+          }
+        }
+      }
+    },
     "Убрать системную инструкцию" : {
       "localizations" : {
         "en" : {
@@ -7974,6 +8159,16 @@
         }
       }
     },
+    "Читать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read"
+          }
+        }
+      }
+    },
     "Читаю %lld фрагм.…" : {
       "localizations" : {
         "en" : {
@@ -8168,116 +8363,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "контекст %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "context %@"
-          }
-        }
-      }
-    },
-    "Память — оценка весов и KV-кэша при контексте %lldK. Контекст — самое большое безопасное окно. Блокнот — сколько токенов источников помещается в ответ. Фрагменты — предел найденных фрагментов." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory is the estimated weights and KV cache at %lldK context. Context is the largest safe window. Notebook is how many source tokens fit into an answer. Passages is the maximum number of retrieved passages."
-          }
-        }
-      }
-    },
-    "README модели" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Model README"
-          }
-        }
-      }
-    },
-    "С карточки Hugging Face" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From the Hugging Face model card"
-          }
-        }
-      }
-    },
-    "Читать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read"
-          }
-        }
-      }
-    },
-    "Открыть README модели" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open model README"
-          }
-        }
-      }
-    },
-    "Загружаю README…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading README…"
-          }
-        }
-      }
-    },
-    "У модели нет README на Hugging Face." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This model has no README on Hugging Face."
-          }
-        }
-      }
-    },
-    "Превью README: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "README preview: %@"
-          }
-        }
-      }
-    },
-    "Не удалось загрузить README." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not load the README."
-          }
-        }
-      }
-    },
-    "README показан не полностью — продолжение на Hugging Face." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The README is truncated — continue on Hugging Face."
           }
         }
       }

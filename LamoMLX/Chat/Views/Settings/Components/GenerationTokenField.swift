@@ -1,29 +1,40 @@
 import SwiftUI
 
-/// Token budget that can be typed directly or stepped. The field keeps its own
-/// draft text so a partly typed number never reaches the binding; commit
-/// clamps it to the current context window.
+/// Token budget that can be typed directly or stepped. Minus and plus halve
+/// and double it — token budgets live on powers of two, and a linear step
+/// would take hundreds of taps to cross a large window. The field keeps its
+/// own text so a partly typed number never reaches the binding; commit clamps
+/// it to the current window.
 struct GenerationTokenField: View {
     @Binding var value: Int
     let range: ClosedRange<Int>
-    let step: Int
 
     @State private var text = ""
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        StepControlCapsule(isFocused: isFocused, horizontalPadding: 2) {
-            StepButton(symbol: "minus", enabled: value > range.lowerBound) {
-                set(value - step)
-            }
-
+        GenerationStepper(
+            canDecrease: value > range.lowerBound,
+            canIncrease: value < range.upperBound,
+            decrease: { set(value / 2) },
+            increase: { set(value * 2) }
+        ) {
             TextField("", text: $text)
                 .textFieldStyle(.plain)
-                .font(.system(.caption, design: .monospaced, weight: .medium))
+                .font(.system(.callout, design: .monospaced, weight: .medium))
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .monospacedDigit()
-                .frame(minWidth: 64)
+                .frame(width: 76)
+                .padding(.vertical, 3)
+                .overlay(alignment: .bottom) {
+                    // The underline only appears while typing, so the row
+                    // stays as quiet as its neighbours at rest.
+                    Rectangle()
+                        .fill(LAMColor.accent)
+                        .frame(height: 1)
+                        .opacity(isFocused ? 1 : 0)
+                }
                 .focused($isFocused)
                 #if os(iOS)
                     .keyboardType(.numberPad)
@@ -37,11 +48,8 @@ struct GenerationTokenField: View {
                 }
                 .onAppear { text = value.formatted() }
                 .accessibilityLabel(String(localized: "Максимум ответа, токенов"))
-
-            StepButton(symbol: "plus", enabled: value < range.upperBound) {
-                set(value + step)
-            }
         }
+        .sensoryFeedback(.selection, trigger: value)
         .keyboardDoneToolbar(isFocused: $isFocused)
     }
 
@@ -57,5 +65,4 @@ struct GenerationTokenField: View {
         }
         set(parsed)
     }
-
 }
