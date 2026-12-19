@@ -9,7 +9,8 @@ Spark-X2.6-4B и Spark-X2.6-1.7B, Nanbeige4.3-3B. Всё считается на
 (LFM3-VL, Qwen3.5) дополнительно понимают изображения и вёрстку PDF.
 
 Бенчмарк качества и производительности квантизаций (6 чекпойнтов LFM3-1.7B,
-7 датасетов, замеры на Mac, таблицы и графики): [Benchmarks/REPORT.md](Benchmarks/REPORT.md).
+7 датасетов, замеры на Mac, таблицы и графики): [отчёт PDF](Benchmarks/report.pdf)
+· [исходник](Benchmarks/REPORT.md) · [краткое резюме](Benchmarks/summary.pdf).
 
 ## Возможности
 

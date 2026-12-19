@@ -126,11 +126,11 @@ All six matrix runs used the Release build (`-O`), protocol 1.2.0, one warmup an
 
 ![Pareto view](eval/results/plots/pareto.png)
 
-*Figure 3. Accuracy versus decode throughput, energy per token, and peak MLX memory at a 1024-token prompt (`eval/results/plots/pareto.png`). Read the speed and energy panels with the caveats above; the memory panel is the stable one.*
+*Figure 3. Accuracy versus peak MLX memory, decode throughput, and energy per token at a 1024-token prompt (`eval/results/plots/pareto.png`). Read the speed and energy panels with the caveats above; the memory panel is the stable one.*
 
 ![Needle accuracy](eval/results/plots/needle.png)
 
-*Figure 4. Needle accuracy by length and depth for all six checkpoints; every cell is 100% (`eval/results/plots/needle.png`).*
+*Figure 4. Needle accuracy by haystack length and checkpoint: 30/30 correct in every cell, 90/90 for every checkpoint (`eval/results/plots/needle.png`).*
 
 ### 4.4 Long continuous decode
 

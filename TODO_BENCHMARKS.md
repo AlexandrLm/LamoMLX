@@ -93,7 +93,7 @@
   - сравнение MMLU и KMMLU (`mmlu_vs_kmmlu.png`);
   - кривая «качество ↔ токены/с ↔ Дж/токен» и пиковая память (`pareto.png`).
 - [x] Короткий отчёт на 4–6 страниц на английском в репозитории. Ссылку на него добавить в README, CV и письма профессорам: заменить формулировки про старый бенчмарк.
-  - Сделано 19.12.2026: `Benchmarks/REPORT.md` (Abstract, Setup, Results, Discussion/Limitations, Conclusion, Appendix A с полными таблицами, 5 рисунков). Ссылка добавлена в `README.md` и `Benchmarks/README.md`; CV и письма обновлены (CV PDF пересобран).
+  - Сделано 19.12.2026: `Benchmarks/REPORT.md` (Abstract, Setup, Results, Discussion/Limitations, Conclusion, Appendix A с полными таблицами, 5 рисунков). Ссылка добавлена в `README.md` и `Benchmarks/README.md`; CV и письма обновлены (CV PDF пересобран). Красивое оформление: `Benchmarks/report.html` / `report.pdf`, одностраничное резюме `SUMMARY.md` / `summary.pdf`, графики переделаны в едином стиле, `build_report.py` собирает HTML.
 
 ---
 

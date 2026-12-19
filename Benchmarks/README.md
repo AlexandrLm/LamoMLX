@@ -13,7 +13,12 @@ The two parts are linked by the parity check: the same prompts must produce the
 same tokens in Python and in the app.
 
 Full results, tables, figures and limitations: [REPORT.md](REPORT.md)
-(protocol 1.2.0, 19 December 2026).
+(styled versions: [report.html](report.html) · [report.pdf](report.pdf);
+one-page summary: [summary.pdf](summary.pdf)). Protocol 1.2.0, 19 December 2026.
+
+Regenerate the styled HTML files with `python3 Benchmarks/build_report.py`,
+then print `report.html` and `summary.html` to PDF from a browser
+(`--no-pdf-header-footer --print-to-pdf` in headless Chrome).
 
 ## Part A: quality
 
