@@ -69,7 +69,7 @@ NotebookLM опирается на модель с огромным контек
 | Ключевой поиск | SQLite FTS5 + русский стеммер | 0 | — | `LamoTokenizer` |
 | Переранжирование | bge-reranker-v2-m3 (568M, XLM-R); для сравнения jina-reranker-v3 (0,6B) | ~0,6–1,1 ГБ (замерить) | нет | новый `RerankerService` |
 | OCR по умолчанию | Apple Vision `RecognizeDocumentsRequest` | 0 (в составе ОС) | — | `ChatTextRecognizer` |
-| Точный OCR | OvisOCR3 0.8B (архитектура `qwen3_5`) | ~0,9 ГБ в 8-bit | нет | новый `DocumentOCREngine` |
+| Точный OCR | OvisOCR3 0.8B (архитектура `qwen3_5`) | ~0,8 ГБ в 6-bit | нет | `DocumentOCREngine` |
 | Картинки страниц | сама чатовая модель, если она VL (LFM3-VL, Qwen3.5) | — | — | `InferenceEngine` |
 
 Всё, кроме весов OvisOCR3 и reranker'а, уже поддерживается закреплёнными

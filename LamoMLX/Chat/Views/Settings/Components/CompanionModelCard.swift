@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// One optional helper model drawn as a model library card: identity and
-/// purpose on top, size and the next step at the bottom. Download, cancel
-/// and delete match `CompanionModelRow`, so the state is the same wherever
-/// the model appears.
+/// Compact App Store–style row card for an optional helper model: Hugging Face
+/// publisher avatar on the left, title paired with an inline size chip over a
+/// one-line purpose in the middle, and a single circular status/action button
+/// on the right. Download, cancel and delete match `CompanionModelRow`, so the
+/// state stays consistent everywhere.
 struct CompanionModelCard: View {
     let companion: CompanionModel
     let library: ModelLibrary
@@ -13,22 +14,47 @@ struct CompanionModelCard: View {
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 8) {
-                header
+            HStack(alignment: .center, spacing: 10) {
+                HFAvatarBadge(author: hfAuthor, side: 32)
 
-                Text(companion.purpose)
-                    .font(LAMFont.body(12.5))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .center, spacing: 6) {
+                        Text(companion.title)
+                            .font(.system(.subheadline, weight: .semibold))
+                            .foregroundStyle(LAMColor.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
 
-                bottomRow
+                        sizeChip
+
+                        SettingsInfoButton(
+                            help: SettingsHelp(
+                                title: companion.title,
+                                text: companion.explanation
+                            ),
+                            side: 13
+                        )
+                    }
+
+                    subtitleOrProgress
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                trailingButton
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isDownloaded ? LAMColor.accent.opacity(0.045) : Color.clear)
         }
         .contentShape(RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+                .strokeBorder(
+                    isDownloaded ? LAMColor.accent.opacity(0.45) : Color.clear,
+                    lineWidth: 1.25
+                )
+        )
         .contextMenu { menu }
         .confirmationDialog(
             String(localized: "Удалить \(companion.title)?"),
@@ -43,133 +69,130 @@ struct CompanionModelCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    // MARK: - Header
+    // MARK: - Subviews
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
-            LAMIconTile(systemName: companion.icon, side: 34)
-
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
-                    Text(companion.title)
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-
-                    SettingsInfoButton(
-                        help: SettingsHelp(
-                            title: companion.title,
-                            text: companion.explanation
-                        ),
-                        side: 15
-                    )
-                }
-
-                Text(companion.usedBy)
-                    .font(LAMFont.micro(9))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
-            trailingBadge
-        }
+    private var sizeChip: some View {
+        Text(sizeLabel)
+            .font(LAMFont.mono(9.5))
+            .foregroundStyle(isDownloaded ? LAMColor.textPrimary : LAMColor.textSecondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                Capsule().fill(
+                    isDownloaded ? LAMColor.wash(LAMColor.accent) : LAMColor.surfaceMuted
+                )
+            )
+            .overlay(
+                Capsule().strokeBorder(
+                    isDownloaded ? LAMColor.accent.opacity(0.28) : LAMColor.border,
+                    lineWidth: 0.75
+                )
+            )
+            .fixedSize()
     }
 
     @ViewBuilder
-    private var trailingBadge: some View {
+    private var subtitleOrProgress: some View {
         switch state {
-        case .downloaded:
-            LAMBadge(
-                text: String(localized: "Скачана"),
-                tint: LAMColor.textPrimary,
-                fill: .tinted(LAMColor.accent),
-                borderTint: LAMColor.accent.opacity(0.35),
-                leading: .dot(LAMColor.accent),
-                size: .compact
-            )
-        case .queued:
-            LAMBadge(
-                text: String(localized: "В очереди"),
-                tint: LAMColor.textSecondary,
-                fill: .solid(LAMColor.surfaceMuted),
-                size: .compact
-            )
-        case .notDownloaded, .partial, .downloading:
-            EmptyView()
-        }
-    }
-
-    // MARK: - Footer
-
-    @ViewBuilder
-    private var bottomRow: some View {
-        if case .downloading(let progress) = state {
-            HStack(spacing: 8) {
+        case .downloading(let progress):
+            HStack(spacing: 6) {
                 LAMProgressBar(value: progress)
 
                 Text(
                     progress,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(LAMFont.data(10))
+                .font(LAMFont.data(9.5))
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
-
-                cancelButton
+                .frame(minWidth: 26, alignment: .trailing)
             }
-            .padding(.top, 2)
-            .padding(.bottom, 2)
-        } else {
-            HStack(spacing: 8) {
-                Text(sizeLabel)
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-
-                Spacer(minLength: 8)
-
-                trailingAction
-            }
-            .padding(.top, 2)
-            .frame(minHeight: 26)
+            .frame(height: 15)
+        case .queued:
+            Text(String(localized: "В очереди на скачивание…"))
+                .font(LAMFont.body(11.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .lineLimit(1)
+        default:
+            Text(companion.purpose)
+                .font(LAMFont.body(11.5))
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(1)
         }
     }
+
+    // MARK: - Trailing Action
 
     @ViewBuilder
-    private var trailingAction: some View {
+    private var trailingButton: some View {
         switch state {
-        case .queued:
-            cancelButton
+        case .notDownloaded:
+            downloadButton(accessibilityLabel: String(localized: "Скачать \(companion.title)"))
+        case .partial:
+            downloadButton(
+                accessibilityLabel: String(localized: "Докачать \(companion.title)"),
+                emphasize: true
+            )
+        case .downloading, .queued:
+            Button {
+                library.cancel(.companion(companion))
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .background(LAMColor.surfaceMuted, in: Circle())
+                    .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Отменить скачивание \(companion.title)"))
         case .downloaded:
             if isDeleting {
-                ProgressView().controlSize(.small)
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: 28, height: 28)
+            } else {
+                Menu {
+                    menu
+                } label: {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 28, height: 28)
+                        .background(LAMColor.accent, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "\(companion.title) скачана. Действия"))
             }
-        case .partial:
-            Button(String(localized: "Докачать")) { library.download(companion) }
-                .buttonStyle(RowActionStyle())
-        case .notDownloaded:
-            Button(String(localized: "Скачать")) { library.download(companion) }
-                .buttonStyle(RowActionStyle())
-        case .downloading:
-            EmptyView()
         }
     }
 
-    private var cancelButton: some View {
+    private func downloadButton(
+        accessibilityLabel: String,
+        emphasize: Bool = false
+    ) -> some View {
         Button {
-            library.cancel(.companion(companion))
+            library.download(companion)
         } label: {
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 16))
-                .foregroundStyle(LAMColor.textTertiary)
+            Image(systemName: "arrow.down")
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(emphasize ? LAMColor.accent : LAMColor.textPrimary)
+                .frame(width: 28, height: 28)
+                .background(
+                    emphasize ? LAMColor.wash(LAMColor.accent) : LAMColor.surfaceMuted,
+                    in: Circle()
+                )
+                .overlay(
+                    Circle().strokeBorder(
+                        emphasize ? LAMColor.accent.opacity(0.45) : LAMColor.borderStrong,
+                        lineWidth: 0.9
+                    )
+                )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Отменить скачивание \(companion.title)"))
+        .accessibilityLabel(accessibilityLabel)
     }
 
     // MARK: - Menu
@@ -193,6 +216,21 @@ struct CompanionModelCard: View {
 
     private var state: ModelLibrary.ModelState {
         library.status(for: companion)
+    }
+
+    private var isDownloaded: Bool {
+        state == .downloaded
+    }
+
+    /// Original publisher on Hugging Face (for the avatar), so quantized
+    /// `mlx-community` mirrors still show Google / Qwen instead of identical
+    /// generic icons.
+    private var hfAuthor: String {
+        switch companion {
+        case .embedding: "google"
+        case .reranker: "Qwen"
+        case .documentOCR: "ATH-MaaS"
+        }
     }
 
     private var sizeLabel: String {
@@ -239,9 +277,9 @@ struct CompanionModelCard: View {
     #Preview("Дополнительные модели") {
         ScrollView {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 250), spacing: 10, alignment: .top)],
+                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
                 alignment: .leading,
-                spacing: 10
+                spacing: 8
             ) {
                 ForEach(CompanionModel.allCases) { companion in
                     CompanionModelCard(

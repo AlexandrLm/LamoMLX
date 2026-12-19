@@ -12,23 +12,26 @@ import UniformTypeIdentifiers
 #endif
 
 /// Optional document OCR model for scans: OvisOCR3 (Qwen3.5 architecture,
-/// 0.9B, Apache-2.0) on MLXVLM. It reads tables, formulas and multi-column
-/// layouts better than Vision, but costs ~1.7 GB on disk and seconds per
-/// page, so it runs only for sources the user marks as "recognize
-/// accurately". Vision stays the default recognizer.
+/// 0.9B, Apache-2.0) on MLXVLM in a 6-bit affine MLX quantization. It reads
+/// tables, formulas and multi-column layouts better than Vision, but costs
+/// ~0.8 GB on disk and seconds per page, so it runs only for sources the
+/// user marks as "recognize accurately". Vision stays the default recognizer.
 actor DocumentOCREngine {
     static let shared = DocumentOCREngine()
 
-    nonisolated static let repositoryID = "ATH-MaaS/OvisOCR3"
-    /// Pinned: the prompt and post-processing below follow this revision's card.
-    nonisolated static let revision = "5836ee09721235682afe7229595b688e7ba750bb"
-    nonisolated static let approximateBytes: Int64 = 1_732_000_000
+    /// 6-bit (group size 64) MLX conversion of ATH-MaaS/OvisOCR3, made from
+    /// pinned revision 5836ee09721235682afe7229595b688e7ba750bb and published
+    /// as alexLam03/OvisOCR3-6bit-mlx. The vision tower stays in BF16.
+    nonisolated static let repositoryID = "alexLam03/OvisOCR3-6bit-mlx"
+    /// Pinned: the prompt and post-processing below follow the source card.
+    nonisolated static let revision = "e9b4f5fe0ddee24a5bceedc619fb5f8b5111ff11"
+    nonisolated static let approximateBytes: Int64 = 833_000_000
     nonisolated static let requiredFiles = [
         "config.json", "tokenizer.json", "tokenizer_config.json", "preprocessor_config.json",
         "model.safetensors",
     ]
     nonisolated static let downloadPatterns = [
-        "*.safetensors", "*.json", "*.jinja", "merges.txt", "vocab.json",
+        "*.safetensors", "*.json", "*.jinja",
     ]
     /// The card's `document_markdown` task prompt, verbatim: the model was
     /// trained on it, so it is not paraphrased.
