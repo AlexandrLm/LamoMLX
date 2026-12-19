@@ -84,6 +84,56 @@ struct ModelGeometryTests {
                 == 7 * 2048 * 8192 + 21 * 2048 * 512)
     }
 
+    @Test func onlyHeavyCachesUseLongContextCompression() {
+        // Light caches save tens of megabytes; not worth the slower decode.
+        #expect(!ModelGeometry.lfm3.benefitsFromKVCompression)
+        #expect(!ModelGeometry.qwen35TwoB.benefitsFromKVCompression)
+        #expect(!ModelGeometry.sparkOnePointSevenB.benefitsFromKVCompression)
+
+        #expect(ModelGeometry.miniCPM5OneB.benefitsFromKVCompression)
+        #expect(ModelGeometry.miniCPM5TwoB.benefitsFromKVCompression)
+        #expect(ModelGeometry.qwen35FourB.benefitsFromKVCompression)
+        #expect(ModelGeometry.sparkFourB.benefitsFromKVCompression)
+        #expect(ModelGeometry.nanbeigeThreeB.benefitsFromKVCompression)
+
+        var settings = GenerationSettings.defaults
+        #expect(ModelVariant.nanbeigeThreeB4Bit.usesKVCompression(settings))
+        #expect(!ModelVariant.sparkOnePointSevenB6Bit.usesKVCompression(settings))
+        settings.compressLongContext = false
+        #expect(!ModelVariant.nanbeigeThreeB4Bit.usesKVCompression(settings))
+    }
+
+    @Test func compressionShrinksOnlyLongFullAttentionHistory() {
+        let start = KVCompression.startTokens
+        let spark = ModelGeometry.sparkFourB
+        // Short chats stay fp16.
+        #expect(
+            spark.compressedKVCacheBytes(contextTokens: start)
+                == spark.kvCacheBytes(contextTokens: start))
+
+        let tokens = 32_768
+        let full = 9 * 4096 * tokens
+        let sliding = 27 * 4096 * 512
+        #expect(spark.kvCacheBytes(contextTokens: tokens) == full + sliding)
+        #expect(
+            spark.compressedKVCacheBytes(contextTokens: tokens)
+                == Int((Double(full) / KVCompression.ratio).rounded(.up)) + sliding)
+
+        // Ineligible families report the fp16 size.
+        let lfm3 = ModelGeometry.lfm3
+        #expect(
+            lfm3.compressedKVCacheBytes(contextTokens: tokens)
+                == lfm3.kvCacheBytes(contextTokens: tokens))
+    }
+
+    @Test func longContextCacheIsUncappedTurboQuant() throws {
+        let configuration = try #require(InferenceEngine.longContextKVCache)
+        #expect(configuration.strategy.identifier == .turboQuant)
+        // A capacity would make MLX build uncompressible rotating caches.
+        #expect(configuration.capacity == nil)
+        #expect(configuration.compatibility == .requireAtLeastOneLayer)
+    }
+
     @Test func conversationStatsUseTheVariantGeometry() {
         let messages = [ChatMessage(role: .assistant, text: String(repeating: "a", count: 4000))]
         let spark = ConversationStats(

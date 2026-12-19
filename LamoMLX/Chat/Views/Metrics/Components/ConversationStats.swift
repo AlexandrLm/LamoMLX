@@ -35,16 +35,20 @@ nonisolated struct ConversationStats: Equatable {
     /// Approximate tokens left before the context window is full.
     let remainingContextTokens: Int
     let geometry: ModelGeometry
+    /// Long-context compression is on for this session.
+    let kvCompressed: Bool
 
     init(
         messages: [ChatMessage],
         systemPrompt: String?,
         contextLimit: Int,
-        geometry: ModelGeometry = .lfm3
+        geometry: ModelGeometry = .lfm3,
+        kvCompressed: Bool = false
     ) {
         let resolvedContextLimit = max(contextLimit, 1)
         self.contextLimit = resolvedContextLimit
         self.geometry = geometry
+        self.kvCompressed = kvCompressed
         self.messageCount = messages.count
 
         let prompt = systemPrompt ?? ""
@@ -125,10 +129,16 @@ nonisolated struct ConversationStats: Equatable {
     }
 
     var estimatedKVCacheBytes: Int {
-        geometry.kvCacheBytes(contextTokens: min(estimatedContextTokens, contextLimit))
+        kvCacheBytes(min(estimatedContextTokens, contextLimit))
     }
 
     var maxKVCacheBytes: Int {
-        geometry.kvCacheBytes(contextTokens: contextLimit)
+        kvCacheBytes(contextLimit)
+    }
+
+    private func kvCacheBytes(_ tokens: Int) -> Int {
+        kvCompressed
+            ? geometry.compressedKVCacheBytes(contextTokens: tokens)
+            : geometry.kvCacheBytes(contextTokens: tokens)
     }
 }

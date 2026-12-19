@@ -44,6 +44,7 @@ nonisolated enum GenerationDraft {
             || draft.maxTokens != recommended.maxTokens
             || draft.contextTokens != recommended.contextTokens
             || draft.thinkingEnabled != recommended.thinkingEnabled
+            || draft.compressLongContext != recommended.compressLongContext
     }
 
     /// Describes the temperature in words for the slider's help text.

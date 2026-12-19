@@ -99,7 +99,8 @@ final class MetricsSampler {
             messages: model.messages,
             systemPrompt: model.settings.effectiveSystemPrompt,
             contextLimit: model.settings.contextTokens,
-            geometry: model.variant.geometry
+            geometry: model.variant.geometry,
+            kvCompressed: model.variant.usesKVCompression(model.settings)
         )
         if nextStats != stats { stats = nextStats }
 

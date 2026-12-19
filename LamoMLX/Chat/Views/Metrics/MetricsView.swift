@@ -22,7 +22,8 @@ struct MetricsView: View {
             messages: model.messages,
             systemPrompt: model.settings.effectiveSystemPrompt,
             contextLimit: model.settings.contextTokens,
-            geometry: model.variant.geometry
+            geometry: model.variant.geometry,
+            kvCompressed: model.variant.usesKVCompression(model.settings)
         )
         let sample = sampler.sample
         let phase = ModelPhaseStyle(

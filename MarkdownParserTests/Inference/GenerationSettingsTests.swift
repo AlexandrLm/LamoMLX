@@ -164,6 +164,39 @@ struct GenerationSettingsTests {
         #expect(tight.maxTokens == 4_096)
     }
 
+    @Test func longContextCompressionDefaultsOnForLegacyPayloads() throws {
+        let json = """
+            {
+              "temperature": 0.2,
+              "topP": 1,
+              "topK": 40,
+              "repetitionPenalty": 1.1,
+              "maxTokens": 1024,
+              "contextTokens": 8192
+            }
+            """
+        let decoded = try JSONDecoder().decode(
+            GenerationSettings.self, from: Data(json.utf8))
+        #expect(decoded.compressLongContext)
+    }
+
+    @Test func turningCompressionOffRoundTripsAndCountsAsCustom() throws {
+        let huge = 1 << 40
+        var settings = ModelVariant.nanbeigeThreeB4Bit.recommendedSettings(physicalMemory: huge)
+        #expect(settings.compressLongContext)
+        #expect(
+            !GenerationDraft.isCustomized(
+                settings, for: .nanbeigeThreeB4Bit, physicalMemory: huge))
+
+        settings.compressLongContext = false
+        let data = try JSONEncoder().encode(settings)
+        let decoded = try JSONDecoder().decode(GenerationSettings.self, from: data)
+        #expect(!decoded.compressLongContext)
+        #expect(
+            GenerationDraft.isCustomized(
+                decoded, for: .nanbeigeThreeB4Bit, physicalMemory: huge))
+    }
+
     @Test func memoryBudgetCapsWeightsAndKVCache() {
         let eightGB = 8 << 30
         #expect(

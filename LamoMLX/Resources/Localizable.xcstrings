@@ -10730,6 +10730,46 @@
           }
         }
       }
+    },
+    "Сжимать длинный контекст" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compress long context"
+          }
+        }
+      }
+    },
+    "Сжатие KV-кэша" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KV cache compression"
+          }
+        }
+      }
+    },
+    "Когда диалог длиннее 4K токенов, кэш внимания сжимается примерно в 2,7 раза (TurboQuant). Короткие чаты работают как раньше; в длинных ответ печатается немного медленнее. Качество почти не меняется." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once a chat passes 4K tokens, the attention cache is compressed about 2.7× (TurboQuant). Short chats work as before; in long ones answers type a little slower. Quality barely changes."
+          }
+        }
+      }
+    },
+    "На полном окне KV-кэш ≈ %@ вместо %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the full window the KV cache is ≈ %1$@ instead of %2$@."
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

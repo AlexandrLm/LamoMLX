@@ -52,6 +52,7 @@ actor InferenceEngine: InferenceEngineProtocol {
         // during that await could touch it concurrently.
         session = makeSession(
             container: container, settings: settings, history: [],
+            variant: loadedVariant,
             additionalContext: loadedVariant?.chatTemplateContext(thinking: settings.thinkingEnabled))
     }
 

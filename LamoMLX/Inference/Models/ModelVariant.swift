@@ -301,6 +301,16 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         )
     }
 
+    /// Whether long chats on this family compress their KV cache. Only
+    /// families with a heavy full-attention cache qualify: MiniCPM5,
+    /// Qwen3.5-4B, Spark-X2.6-4B and Nanbeige4.3.
+    var supportsKVCompression: Bool { geometry.benefitsFromKVCompression }
+
+    /// Whether the session for `settings` compresses its KV cache.
+    func usesKVCompression(_ settings: GenerationSettings) -> Bool {
+        settings.compressLongContext && supportsKVCompression
+    }
+
     /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
     var isHeavy: Bool { weightsBytes >= 2_000_000_000 }
 
@@ -1159,6 +1169,28 @@ nonisolated struct ModelGeometry: Hashable, Sendable {
 
     var kvBytesPerTokenPerLayer: Int {
         2 * kvHeads * headDim * 2
+    }
+
+    /// fp16 bytes the full-attention layers add per token; the part of the
+    /// cache that grows with the chat and that compression shrinks.
+    var fullAttentionBytesPerToken: Int {
+        fullAttentionLayers * kvBytesPerTokenPerLayer
+    }
+
+    var benefitsFromKVCompression: Bool {
+        fullAttentionBytesPerToken >= KVCompression.minimumBytesPerToken
+    }
+
+    /// Steady-state cache once a long chat compressed it. Sliding-window and
+    /// recurrent state stay fp16. The memory gate keeps using the fp16 size:
+    /// a rebuilt session prefills its history at full precision and briefly
+    /// holds both copies while converting.
+    func compressedKVCacheBytes(contextTokens: Int) -> Int {
+        let tokens = max(0, contextTokens)
+        let raw = kvCacheBytes(contextTokens: tokens)
+        guard benefitsFromKVCompression, tokens > KVCompression.startTokens else { return raw }
+        let full = tokens * fullAttentionBytesPerToken
+        return raw - full + Int((Double(full) / KVCompression.ratio).rounded(.up))
     }
 
     func kvCacheBytes(contextTokens: Int) -> Int {

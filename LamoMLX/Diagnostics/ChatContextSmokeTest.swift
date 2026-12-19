@@ -6,6 +6,12 @@ import Foundation
 ///
 ///     LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
 ///       LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test
+///
+/// Each turn prints the realized KV cache. Long-context compression starts
+/// past `KVCompression.startTokens`, so check it with a larger window on a
+/// family that supports it, e.g. `LAMOMLX_CONTEXT_TOKENS=8192` and
+/// `LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-4B-4bit`; the passages grow with
+/// it. `LAMOMLX_KV_COMPRESSION=0` runs the same chat on an fp16 cache.
 enum ChatContextSmokeTest {
     @MainActor
     static func run() async {
@@ -22,8 +28,15 @@ enum ChatContextSmokeTest {
                 print("CHAT CONTEXT SMOKE FAILED: \(model.variant.id) is not downloaded")
                 exit(2)
             }
+            let window =
+                ProcessInfo.processInfo.environment["LAMOMLX_CONTEXT_TOKENS"]
+                .flatMap(Int.init) ?? 4_096
+            let scale = max(1, window / 4_096)
             var settings = model.settings
-            settings.contextTokens = 4_096
+            settings.contextTokens = window
+            // `LAMOMLX_KV_COMPRESSION=0` gives the fp16 baseline for comparison.
+            settings.compressLongContext =
+                ProcessInfo.processInfo.environment["LAMOMLX_KV_COMPRESSION"] != "0"
             settings.maxTokens = 600
             settings.thinkingEnabled = false
             model.settings = settings
@@ -40,7 +53,8 @@ enum ChatContextSmokeTest {
                     "Запомни: меня зовут Аркадий, я пишу на Swift приложение для учёта расходов, мой бюджет — 30 000 рублей в месяц. Ответь одним предложением."
                 ]
                 + Self.passages.map {
-                    "Перескажи этот текст одним предложением:\n\n" + $0
+                    "Перескажи этот текст одним предложением:\n\n"
+                        + String(repeating: $0, count: scale)
                 }
                 + ["Как меня зовут, на чём я пишу приложение и какой у меня бюджет? Ответь коротко."]
 
@@ -56,6 +70,11 @@ enum ChatContextSmokeTest {
                         index + 1, Date().timeIntervalSince(started), model.contextFill * 100,
                         model.summarizedMessageCount,
                         String(answer.prefix(160)).replacingOccurrences(of: "\n", with: " ")))
+                if let engine = model.engine as? InferenceEngine,
+                    let report = await engine.kvCacheReport()
+                {
+                    print("  KV: \(report)")
+                }
             }
 
             await model.titleTask?.value

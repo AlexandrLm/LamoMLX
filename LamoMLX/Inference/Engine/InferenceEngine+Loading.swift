@@ -52,6 +52,7 @@ extension InferenceEngine {
                 self.container = container
                 self.session = makeSession(
                     container: container, settings: settings, history: history,
+                    variant: model,
                     additionalContext: model.chatTemplateContext(thinking: settings.thinkingEnabled))
                 self.sessionSettings = settings
                 self.loadedModelID = model.id
@@ -91,6 +92,7 @@ extension InferenceEngine {
         self.container = container
         self.session = makeSession(
             container: container, settings: settings, history: history,
+            variant: model,
             additionalContext: model.chatTemplateContext(thinking: settings.thinkingEnabled))
         self.sessionSettings = settings
         self.loadedModelID = model.id
@@ -106,6 +108,7 @@ extension InferenceEngine {
         contextTokens = settings.contextTokens
         session = makeSession(
             container: container, settings: settings, history: history,
+            variant: loadedVariant,
             additionalContext: loadedVariant?.chatTemplateContext(thinking: settings.thinkingEnabled))
         sessionSettings = settings
     }
@@ -131,13 +134,14 @@ extension InferenceEngine {
         container: ModelContainer,
         settings: GenerationSettings,
         history: [ConversationTurn],
+        variant: ModelVariant?,
         additionalContext: [String: any Sendable]? = nil
     ) -> ChatSession {
         ChatSession(
             container,
             instructions: PromptComposition.instructions(settings),
             history: PromptComposition.history(history),
-            generateParameters: makeParameters(settings),
+            generateParameters: makeParameters(settings, variant: variant),
             // Let the processor's smart resize pick the reference grid. A fixed
             // square would upscale small photos and discard resolution from
             // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
@@ -147,6 +151,20 @@ extension InferenceEngine {
             tools: PromptComposition.toolSchemas(network: toolsEnabled)
         )
     }
+
+    #if DEBUG
+        /// Realized cache of the chat session, for smoke tests: strategy,
+        /// layers by state, tokens and resident bytes.
+        func kvCacheReport() async -> String? {
+            guard let session, let status = try? await session.cacheStatus() else { return nil }
+            let megabytes = Double(status.memoryBytes) / 1_048_576
+            return String(
+                format: "%@ · compressed %d, pending %d, skipped %d · %d tokens · %.0f MB",
+                status.requestedStrategy?.description ?? "default",
+                status.compressedLayerCount, status.pendingLayerCount,
+                status.skippedLayerCount, status.processedTokenCount ?? 0, megabytes)
+        }
+    #endif
 
     /// Catalog entry for the checkpoint that owns the live session.
     var loadedVariant: ModelVariant? {
@@ -181,18 +199,49 @@ extension InferenceEngine {
         )
     }
 
-    private func makeParameters(_ settings: GenerationSettings) -> GenerateParameters {
+    /// TurboQuant `turbo8v3` that converts the cache only past
+    /// `KVCompression.startTokens`. No capacity: MLX would turn a capped
+    /// cache into an uncompressible `RotatingKVCache`; the chat keeps its
+    /// window itself through `ChatContextPlanner`.
+    nonisolated static let longContextKVCache: KVCacheConfiguration? = {
+        guard
+            let turbo = try? TurboQuantKVCacheConfiguration(
+                keyPrecision: .affineEightBit,
+                valuePrecision: .threeBit,
+                compressionStart: KVCompression.startTokens)
+        else { return nil }
+        return KVCacheConfiguration(
+            strategy: .turboQuant(turbo),
+            compatibility: .requireAtLeastOneLayer)
+    }()
+
+    private func makeParameters(
+        _ settings: GenerationSettings, variant: ModelVariant?
+    ) -> GenerateParameters {
         // Reasoning and the answer share this budget, so leave room for a
         // long thought plus a full reply.
-        var parameters = GenerateParameters(
-            maxTokens: settings.maxTokens,
-            maxKVSize: settings.contextTokens,
-            temperature: settings.temperature,
-            topP: settings.topP,
-            topK: settings.topK,
-            repetitionPenalty: settings.repetitionPenalty,
-            repetitionContextSize: 64
-        )
+        var parameters: GenerateParameters
+        if variant?.usesKVCompression(settings) == true, let kvCache = Self.longContextKVCache {
+            parameters = GenerateParameters(
+                maxTokens: settings.maxTokens,
+                kvCache: kvCache,
+                temperature: settings.temperature,
+                topP: settings.topP,
+                topK: settings.topK,
+                repetitionPenalty: settings.repetitionPenalty,
+                repetitionContextSize: 64
+            )
+        } else {
+            parameters = GenerateParameters(
+                maxTokens: settings.maxTokens,
+                maxKVSize: settings.contextTokens,
+                temperature: settings.temperature,
+                topP: settings.topP,
+                topK: settings.topK,
+                repetitionPenalty: settings.repetitionPenalty,
+                repetitionContextSize: 64
+            )
+        }
         #if os(iOS)
             // Smaller prefill chunks halve peak activation memory during the
             // first forward on a phone.

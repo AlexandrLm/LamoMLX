@@ -29,6 +29,12 @@ struct GenerationOutputCard: View {
 
             LAMDivider()
 
+            if variant.supportsKVCompression {
+                compressionSection
+
+                LAMDivider()
+            }
+
             answerSection
 
             LAMDivider()
@@ -127,6 +133,38 @@ struct GenerationOutputCard: View {
         else { return }
         draft.contextTokens = tokens
         draft.maxTokens = min(draft.maxTokens, GenerationSettings.maxOutputTokens(for: tokens))
+    }
+
+    // MARK: - Long-context compression
+
+    /// Shown only for families whose cache is heavy enough to matter.
+    private var compressionSection: some View {
+        let full = variant.geometry.kvCacheBytes(contextTokens: draft.contextTokens)
+        let compressed = variant.geometry.compressedKVCacheBytes(
+            contextTokens: draft.contextTokens)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            SettingsToggleRow(
+                title: String(localized: "Сжимать длинный контекст"),
+                isOn: $draft.compressLongContext,
+                help: SettingsHelp(
+                    title: String(localized: "Сжатие KV-кэша"),
+                    text: String(
+                        localized:
+                            "Когда диалог длиннее 4K токенов, кэш внимания сжимается примерно в 2,7 раза (TurboQuant). Короткие чаты работают как раньше; в длинных ответ печатается немного медленнее. Качество почти не меняется."
+                    )
+                )
+            )
+
+            if draft.compressLongContext, compressed < full {
+                note(
+                    String(
+                        localized:
+                            "На полном окне KV-кэш ≈ \(ByteSizeFormatter.label(compressed)) вместо \(ByteSizeFormatter.label(full))."
+                    )
+                )
+            }
+        }
     }
 
     // MARK: - Answer length

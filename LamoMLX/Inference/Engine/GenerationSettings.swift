@@ -13,6 +13,23 @@ nonisolated struct ModelSamplingPreset: Hashable, Sendable {
     let repetitionPenalty: Float
 }
 
+/// Long-context KV-cache compression (TurboQuant `turbo8v3`: affine 8-bit
+/// keys, 3-bit values; near-lossless in mlx-swift-lm's measurements).
+///
+/// Used only by families whose full-attention cache grows fast enough to
+/// matter (`ModelGeometry.benefitsFromKVCompression`). The cache stays fp16
+/// until it holds `startTokens`, so short chats keep full decode speed and
+/// exact attention; compressed decode is roughly a quarter slower.
+nonisolated enum KVCompression {
+    /// Full-attention KV size reduction from mlx-swift-lm's scheme table.
+    static let ratio = 2.75
+    /// The cache converts once it holds more than this many tokens.
+    static let startTokens = 4_096
+    /// Families below this fp16 full-attention cost per token save only tens
+    /// of megabytes on a typical window, not worth the slower decode.
+    static let minimumBytesPerToken = 20 * 1_024
+}
+
 /// Editable generation parameters and system instructions, persisted between
 /// launches. The defaults match the values the app used before the settings
 /// screen became editable.
@@ -29,6 +46,9 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     /// The model may think before answering. Off answers sooner and uses
     /// fewer tokens; every catalog family can switch it per request.
     var thinkingEnabled: Bool
+    /// Compress the KV cache of a long chat. Takes effect only on families
+    /// where `ModelVariant.supportsKVCompression`; elsewhere it is ignored.
+    var compressLongContext: Bool
 
     static let defaults = GenerationSettings(
         temperature: 0.1,
@@ -61,7 +81,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         maxTokens: Int,
         contextTokens: Int,
         systemPrompt: String = ModelCatalog.systemPrompt,
-        thinkingEnabled: Bool = true
+        thinkingEnabled: Bool = true,
+        compressLongContext: Bool = true
     ) {
         self.temperature = temperature
         self.topP = topP
@@ -71,11 +92,11 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         self.contextTokens = contextTokens
         self.systemPrompt = systemPrompt
         self.thinkingEnabled = thinkingEnabled
+        self.compressLongContext = compressLongContext
     }
 
-    /// Settings saved before the prompt became editable do not contain the
-    /// key, so fall back to the built-in instructions instead of resetting the
-    /// whole configuration.
+    /// Settings saved before newer keys existed do not contain them, so fall
+    /// back to defaults instead of resetting the whole configuration.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         temperature = try container.decode(Float.self, forKey: .temperature)
@@ -89,6 +110,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
             ?? ModelCatalog.systemPrompt
         thinkingEnabled =
             try container.decodeIfPresent(Bool.self, forKey: .thinkingEnabled) ?? true
+        compressLongContext =
+            try container.decodeIfPresent(Bool.self, forKey: .compressLongContext) ?? true
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -100,6 +123,7 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         case contextTokens
         case systemPrompt
         case thinkingEnabled
+        case compressLongContext
     }
 
     var estimatedKVCacheBytes: Int {
