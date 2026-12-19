@@ -173,6 +173,34 @@ final class ChatModel {
     /// Project state before the most recent agent commit. Kept in memory only;
     /// undo is a single step and does not survive relaunching the app.
     var agentUndo: AgentProjectUndo?
+
+    // MARK: - Context window
+
+    /// Summary of the turns the model no longer reads verbatim. It goes into
+    /// the system message and is saved with the chat.
+    var contextSummary: String?
+    /// First message the model reads verbatim. Earlier messages stay on
+    /// screen but reach the model only through `contextSummary`. Always nil
+    /// or the id of a user message in `messages`.
+    var contextStartID: UUID?
+    /// The chat is summarizing its early part before the next answer.
+    var isCompactingContext = false
+    /// Tokens the live session held after the last answer, as the engine
+    /// reported them. Nil until a turn finishes in this session.
+    var contextTokensUsed: Int?
+    /// Real tokens per estimated token, learned from finished turns.
+    @ObservationIgnored var contextCalibration: Double = 1
+
+    // MARK: - Editing
+
+    /// User message whose text is back in the composer. Sending replaces it
+    /// and everything after it.
+    var editingMessageID: UUID?
+    /// Draft and attachments the user had before starting an edit, restored
+    /// when the edit is cancelled.
+    @ObservationIgnored var draftBeforeEditing: (text: String, attachments: [ChatAttachment])?
+    /// Background title for a new chat; an interactive turn preempts it.
+    @ObservationIgnored var titleTask: Task<Void, Never>?
     /// Feature flag; enabled by default in stage 4. Injected in tests.
     let agentRuntimeEnabled: Bool
 

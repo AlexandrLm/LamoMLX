@@ -237,8 +237,8 @@ extension ChatModel {
                 await engine.setSearchConfiguration(searchConfiguration)
                 try await engine.load(
                     model: variant,
-                    settings: settings,
-                    history: Self.conversationTurns(from: messages),
+                    settings: sessionSettings(settings),
+                    history: modelTurns(from: messages),
                     toolsEnabled: networkToolsEnabled,
                     progress: { [weak self] fraction in
                         Task { @MainActor [weak self] in

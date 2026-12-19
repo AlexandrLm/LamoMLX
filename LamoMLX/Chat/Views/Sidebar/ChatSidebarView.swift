@@ -21,6 +21,8 @@ struct ChatSidebarView: View {
     @State private var pendingNotebookDeletion: Notebook?
     @State private var showsNotebooks = true
     @State private var showsDeleteConfirmation = false
+    @State private var pendingRename: StoredConversation?
+    @State private var renameText = ""
     @FocusState private var isSearchFocused: Bool
     /// Плавающий поиск раскрыт в строку ввода; свёрнутый — круглая кнопка.
     @State private var isSearching = false
@@ -87,6 +89,21 @@ struct ChatSidebarView: View {
             Button("Отмена", role: .cancel) {}
         } message: { notebook in
             Text("«\(notebook.title)», его источники, чат и заметки будут удалены с этого устройства.")
+        }
+        .alert(
+            String(localized: "Переименовать чат"),
+            isPresented: Binding(
+                get: { pendingRename != nil },
+                set: { if !$0 { pendingRename = nil } })
+        ) {
+            TextField(String(localized: "Название"), text: $renameText)
+            Button(String(localized: "Сохранить")) {
+                if let conversation = pendingRename {
+                    model.renameConversation(conversation.id, to: renameText)
+                }
+                pendingRename = nil
+            }
+            Button(String(localized: "Отмена"), role: .cancel) { pendingRename = nil }
         }
         .onChange(of: showsDeleteConfirmation) { _, isPresented in
             if !isPresented {
@@ -378,6 +395,22 @@ struct ChatSidebarView: View {
         }
         .disabled(model.isBusy)
         .contextMenu {
+            Button {
+                renameText = conversation.title
+                pendingRename = conversation
+            } label: {
+                Label(String(localized: "Переименовать"), systemImage: "pencil")
+            }
+
+            ShareLink(
+                item: ChatExportDocument(conversation: conversation),
+                preview: SharePreview(conversation.title)
+            ) {
+                Label(String(localized: "Экспорт в Markdown"), systemImage: "square.and.arrow.up")
+            }
+
+            Divider()
+
             Button(role: .destructive) {
                 askToDelete(conversation)
             } label: {

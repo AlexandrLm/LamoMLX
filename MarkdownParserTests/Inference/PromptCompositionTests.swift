@@ -7,7 +7,10 @@ struct PromptCompositionTests {
     @Test func instructionsFollowSettings() {
         var settings = GenerationSettings.defaults
         settings.systemPrompt = "Отвечай как пират."
-        #expect(PromptComposition.instructions(settings) == "Отвечай как пират.")
+        let date = Date(timeIntervalSince1970: 1_797_638_400)  // 2026-12-19
+        let text = PromptComposition.instructions(settings, now: date)
+        #expect(text?.hasPrefix("Отвечай как пират.\n\nCurrent date: ") == true)
+        #expect(text?.contains("2026") == true)
 
         settings.systemPrompt = "  \n\t"
         #expect(PromptComposition.instructions(settings) == nil)

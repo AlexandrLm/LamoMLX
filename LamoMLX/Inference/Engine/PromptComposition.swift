@@ -131,8 +131,22 @@ nonisolated enum PromptComposition {
     // MARK: - Session prompt
 
     /// Instructions are optional: a blank field disables the system message.
-    static func instructions(_ settings: GenerationSettings) -> String? {
-        settings.effectiveSystemPrompt
+    /// A non-empty one ends with today's date: small models otherwise assume
+    /// their training year, which skews searches and "how long ago" answers.
+    static func instructions(
+        _ settings: GenerationSettings, now: Date = Date()
+    ) -> String? {
+        guard let prompt = settings.effectiveSystemPrompt else { return nil }
+        return prompt + "\n\n" + dateLine(now)
+    }
+
+    /// Model-facing, so always English and locale-independent.
+    static func dateLine(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "EEEE, d MMMM yyyy"
+        return "Current date: \(formatter.string(from: date))."
     }
 
     /// Tools exposed to the model.

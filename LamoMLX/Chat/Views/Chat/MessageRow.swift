@@ -5,6 +5,14 @@ struct MessageRow: View {
     let isReasoningExpanded: Bool
     var onToggleReasoning: () -> Void = {}
     var onRetry: (() -> Void)? = nil
+    /// Streams the rest of an answer cut by the token limit.
+    var onContinue: (() -> Void)? = nil
+    /// Puts a sent user message back into the composer.
+    var onEdit: (() -> Void)? = nil
+    /// This user message is the one being edited in the composer.
+    var isBeingEdited = false
+    /// The chat is summarizing its early part before this answer starts.
+    var isCompactingContext = false
     /// Width of the transcript column. Media previews use it to stay inside
     /// the reading column on an iPhone without a hard-coded screen width.
     var availableWidth: CGFloat = 360
@@ -56,7 +64,28 @@ struct MessageRow: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
                         .background(bubbleShape.fill(LAMColor.surface))
-                        .overlay(bubbleShape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+                        .overlay(
+                            bubbleShape.strokeBorder(
+                                isBeingEdited ? LAMColor.accent : LAMColor.border,
+                                lineWidth: isBeingEdited ? 1.5 : 0.75))
+                }
+
+                if isBeingEdited {
+                    Label(String(localized: "Редактируется"), systemImage: "pencil")
+                        .font(LAMFont.mono(10.5))
+                        .foregroundStyle(LAMColor.accent)
+                }
+            }
+            .contextMenu {
+                if !message.text.isEmpty {
+                    Button(String(localized: "Копировать"), systemImage: "doc.on.doc") {
+                        Clipboard.copy(message.text)
+                    }
+                }
+                if let onEdit {
+                    Button(String(localized: "Изменить"), systemImage: "pencil") {
+                        onEdit()
+                    }
                 }
             }
         }
@@ -131,6 +160,12 @@ struct MessageRow: View {
                     onRetry()
                 }
             }
+
+            if let onContinue {
+                Button(String(localized: "Продолжить ответ"), systemImage: "text.append") {
+                    onContinue()
+                }
+            }
         }
     }
 
@@ -139,15 +174,20 @@ struct MessageRow: View {
         HStack(spacing: 9) {
             LAMActivityDots(active: true)
 
-            Text(
-                message.reasoning.isEmpty
-                    ? String(localized: "Думает…") : String(localized: "Формулирует ответ…")
-            )
+            Text(streamingCaption)
             .font(LAMFont.mono(11))
             .foregroundStyle(LAMColor.textSecondary)
             .shimmering(active: !reduceMotion)
         }
         .padding(.vertical, 3)
+    }
+
+    private var streamingCaption: String {
+        if isCompactingContext {
+            return String(localized: "Пересказывает начало разговора…")
+        }
+        return message.reasoning.isEmpty
+            ? String(localized: "Думает…") : String(localized: "Формулирует ответ…")
     }
 
     private var sources: [ToolSource] {
@@ -166,7 +206,8 @@ struct MessageRow: View {
     /// Кнопка «Повторить» уже есть в уведомлении об ошибке или обрыве; второй
     /// такой же внизу была бы лишней.
     private var noticeOffersRetry: Bool {
-        onRetry != nil && (message.errorMessage != nil || showsTruncationNotice)
+        onRetry != nil
+            && (message.errorMessage != nil || (showsTruncationNotice && onContinue == nil))
     }
 
     private var showsFooter: Bool {
@@ -264,7 +305,12 @@ struct MessageRow: View {
 
                 Spacer(minLength: 6)
 
-                if let onRetry {
+                if let onContinue {
+                    Button(String(localized: "Продолжить")) {
+                        onContinue()
+                    }
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                } else if let onRetry {
                     Button(String(localized: "Повторить")) {
                         onRetry()
                     }
@@ -288,6 +334,10 @@ extension MessageRow: Equatable {
             && lhs.availableWidth == rhs.availableWidth
             && lhs.suppressesMiniApp == rhs.suppressesMiniApp
             && (lhs.onRetry == nil) == (rhs.onRetry == nil)
+            && (lhs.onContinue == nil) == (rhs.onContinue == nil)
+            && (lhs.onEdit == nil) == (rhs.onEdit == nil)
+            && lhs.isBeingEdited == rhs.isBeingEdited
+            && lhs.isCompactingContext == rhs.isCompactingContext
     }
 }
 

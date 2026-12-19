@@ -9,6 +9,15 @@ extension ChatModel {
         else { return }
 
         switch phase {
+        case .downloading, .loading: return
+        default: break
+        }
+
+        // Sending an edit replaces the edited message and everything after
+        // it; the session is rebuilt from what is left.
+        let replacedTurns = truncateForEditing()
+
+        switch phase {
         case .ready:
             // Rebuild the live session first when the previous turn was stopped
             // or failed, when changed settings have not reached the engine, or
@@ -19,7 +28,7 @@ extension ChatModel {
                 messages.last(where: { $0.role == .assistant })
                 .map { !$0.toolActivities.isEmpty } ?? false
             let syncHistory =
-                sessionDirty || settingsNeedApply || lastAssistantUsedTools
+                sessionDirty || settingsNeedApply || lastAssistantUsedTools || replacedTurns
                 ? messages : nil
             draft = ""
             pendingAttachments = []
@@ -88,7 +97,8 @@ extension ChatModel {
     func startGeneration(
         prompt: String,
         attachments: [ChatAttachment],
-        syncing history: [ChatMessage]? = nil
+        syncing history: [ChatMessage]? = nil,
+        continuing continuedID: UUID? = nil
     ) {
         let images = attachments.flatMap(\.images).map(\.data)
         // The model sees the current folder before the new request. In code
@@ -115,9 +125,19 @@ extension ChatModel {
         lastTurnEnergy = nil
         let energyStart = EnergyProbe.snapshot()
 
-        let assistantID = UUID()
-        messages.append(
-            ChatMessage(id: assistantID, role: .assistant, text: "", isStreaming: true))
+        let assistantID: UUID
+        if let continuedID, let index = messageIndex(continuedID) {
+            // A continuation streams into the cut answer instead of a new one.
+            assistantID = continuedID
+            messages[index].isStreaming = true
+            messages[index].stopReason = nil
+            messages[index].endedWithoutAnswer = false
+            messages[index].errorMessage = nil
+        } else {
+            assistantID = UUID()
+            messages.append(
+                ChatMessage(id: assistantID, role: .assistant, text: "", isStreaming: true))
+        }
         isGenerating = true
 
         let engine = self.engine
@@ -132,6 +152,16 @@ extension ChatModel {
             var tokensPerSecond: Double?
             var latestInfo: InferenceInfo?
             var wasCancelled = false
+            var history = history
+
+            // A chat about to outgrow the window drops its oldest turns into
+            // a summary first; the session is then rebuilt without them.
+            if continuedID == nil, runtime == nil,
+                let answerIndex = self.messageIndex(assistantID), answerIndex > 0,
+                await self.compactContextIfNeeded(before: answerIndex - 1)
+            {
+                history = Array(self.messages[..<(answerIndex - 1)])
+            }
 
             // A stopped, failed or superseded turn left the engine session out
             // of sync with the transcript. Rebuild it before the model sees the
@@ -140,8 +170,8 @@ extension ChatModel {
                 let attempted = self.settings
                 do {
                     try await self.engine.apply(
-                        settings: attempted,
-                        history: Self.conversationTurns(from: history)
+                        settings: self.sessionSettings(attempted),
+                        history: self.modelTurns(from: history)
                     )
                     self.sessionDirty = false
                     if self.settings == attempted {
@@ -171,6 +201,12 @@ extension ChatModel {
                     runtime: runtime
                 )
                 return
+            }
+
+            // The continuation request is not part of the visible transcript,
+            // so the next turn rebuilds the session from what the user sees.
+            if continuedID != nil {
+                self.sessionDirty = true
             }
 
             // Coalesce streamed chunks so the observable transcript, and every
@@ -388,7 +424,17 @@ extension ChatModel {
             sessionDirty = true
         }
 
+        if !cancelled, let info,
+            let finished = messages.first(where: { $0.id == assistantID }),
+            finished.errorMessage == nil
+        {
+            recordContextUsage(info, usedTools: !finished.toolActivities.isEmpty)
+        } else {
+            contextTokensUsed = nil
+        }
+
         if let index = messages.firstIndex(where: { $0.id == assistantID }) {
+            Self.moveStrayReasoning(in: &messages[index])
             messages[index].isStreaming = false
             messages[index].tokensPerSecond = info?.tokensPerSecond ?? tokensPerSecond
             messages[index].stopReason = info?.stopReason
@@ -478,5 +524,99 @@ extension ChatModel {
         generationTask = nil
         currentRunID = nil
         applySettingsIfNeeded()
+        if succeeded, runtime == nil {
+            generateTitleIfNeeded()
+        }
+    }
+
+    /// LFM3 with reasoning off sometimes thinks in plain text and closes it
+    /// with a stray `</think>`: the text before the tag belongs in the
+    /// reasoning block, not in the answer the next turn replays.
+    static func moveStrayReasoning(in message: inout ChatMessage) {
+        guard message.text.contains("</think>") else { return }
+        let split = AnswerCleanup.splitReasoning(message.text)
+        let answer = split.answer.isEmpty ? split.reasoning : split.answer
+        let moved = split.answer.isEmpty ? "" : split.reasoning
+        if !moved.isEmpty {
+            message.reasoning += (message.reasoning.isEmpty ? "" : "\n\n") + moved
+        }
+        message = ChatMessage(
+            id: message.id, role: message.role, text: answer, reasoning: message.reasoning,
+            errorMessage: message.errorMessage, isStreaming: message.isStreaming,
+            endedWithoutAnswer: message.endedWithoutAnswer,
+            tokensPerSecond: message.tokensPerSecond, stopReason: message.stopReason,
+            generatedTokens: message.generatedTokens, toolActivities: message.toolActivities,
+            attachments: message.attachments)
+    }
+
+    // MARK: - Continue
+
+    /// Model-facing request for the rest of a cut answer.
+    static let continuationPrompt =
+        "Continue your previous answer exactly where it stopped. "
+        + "Do not repeat anything already written and do not add a preface."
+
+    /// The newest answer stopped at the token limit with text in it.
+    func canContinue(_ id: UUID) -> Bool {
+        guard let message = messages.last, message.id == id,
+            message.role == .assistant, !message.isStreaming,
+            !message.text.isEmpty, message.stopReason == .length
+        else { return false }
+        return true
+    }
+
+    /// Streams the rest of an answer cut by the token limit into the same
+    /// message. The session is rebuilt with the cut answer as the last turn.
+    func continueAnswer(_ id: UUID) {
+        guard isReady, !isGenerating, !isBusy, canContinue(id) else { return }
+        startGeneration(
+            prompt: Self.continuationPrompt, attachments: [],
+            syncing: messages, continuing: id)
+    }
+
+    // MARK: - Editing
+
+    /// Puts a sent message back into the composer. Sending it replaces that
+    /// message and everything after it.
+    func beginEditing(_ id: UUID) {
+        guard !isGenerating, !isBusy, pendingPrompt == nil,
+            let message = messages.first(where: { $0.id == id }),
+            message.role == .user
+        else { return }
+        if editingMessageID == nil {
+            draftBeforeEditing = (draft, pendingAttachments)
+        }
+        editingMessageID = id
+        draft = message.text
+        pendingAttachments = message.attachments
+    }
+
+    /// Leaves editing and gives the composer back what it held before.
+    func cancelEditing() {
+        guard editingMessageID != nil else { return }
+        editingMessageID = nil
+        let saved = draftBeforeEditing
+        draftBeforeEditing = nil
+        draft = saved?.text ?? ""
+        pendingAttachments = saved?.attachments ?? []
+    }
+
+    /// Removes the edited message and the turns after it. Returns true when
+    /// something was removed, so the session must be rebuilt.
+    private func truncateForEditing() -> Bool {
+        guard let editingID = editingMessageID else { return false }
+        editingMessageID = nil
+        draftBeforeEditing = nil
+        guard let index = messages.firstIndex(where: { $0.id == editingID }) else {
+            return false
+        }
+        for message in messages[index...] {
+            expandedReasoningIDs.remove(message.id)
+        }
+        messages.removeSubrange(index...)
+        resetContextIfBoundaryRemoved()
+        contextTokensUsed = nil
+        sessionDirty = true
+        return true
     }
 }

@@ -39,6 +39,13 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
     var agentMode: String? = nil
     /// Optional so files written before versioning still decode.
     var schemaVersion: Int? = 2
+    /// Summary of the turns that no longer fit the model's window.
+    var contextSummary: String? = nil
+    /// First message the model reads verbatim; see `ChatModel.contextStartID`.
+    var contextStartID: UUID? = nil
+    /// The title was made from the first line of the prompt and may still be
+    /// replaced by one the model writes. Nil in older files: keep their title.
+    var titleIsProvisional: Bool? = nil
 
     init(
         id: UUID = UUID(),
@@ -48,7 +55,10 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         messages: [StoredChatMessage] = [],
         miniApp: MiniAppProject? = nil,
         agentMode: String? = nil,
-        schemaVersion: Int? = 2
+        schemaVersion: Int? = 2,
+        contextSummary: String? = nil,
+        contextStartID: UUID? = nil,
+        titleIsProvisional: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -58,6 +68,9 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         self.miniApp = miniApp
         self.agentMode = agentMode
         self.schemaVersion = schemaVersion
+        self.contextSummary = contextSummary
+        self.contextStartID = contextStartID
+        self.titleIsProvisional = titleIsProvisional
     }
 
     /// ChatGPT-style title: the first line of the first prompt, shortened.

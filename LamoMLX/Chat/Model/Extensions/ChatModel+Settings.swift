@@ -107,8 +107,8 @@ extension ChatModel {
 
             do {
                 try await engine.apply(
-                    settings: attempted,
-                    history: Self.conversationTurns(from: messages)
+                    settings: sessionSettings(attempted),
+                    history: modelTurns(from: messages)
                 )
                 succeeded = true
                 sessionDirty = false

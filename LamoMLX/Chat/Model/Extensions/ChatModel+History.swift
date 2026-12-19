@@ -33,6 +33,8 @@ extension ChatModel {
         agentUndo = nil
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
+        resetContextState()
+        cancelEditing()
 
         // A fresh chat must not inherit the previous download failure screen.
         if case .failed = phase {
@@ -84,8 +86,9 @@ extension ChatModel {
         if isReady {
             do {
                 try await engine.apply(
-                    settings: settings,
-                    history: Self.conversationTurns(from: restored)
+                    settings: Self.sessionSettings(settings, summary: stored.contextSummary),
+                    history: Self.conversationTurns(
+                        from: Self.visibleToModel(restored, from: stored.contextStartID))
                 )
             } catch {
                 sessionErrorMessage = error.localizedDescription
@@ -107,6 +110,13 @@ extension ChatModel {
         sessionDirty = false
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
+        editingMessageID = nil
+        draftBeforeEditing = nil
+        let boundary = stored.contextStartID.flatMap { id in
+            restored.contains { $0.id == id } ? id : nil
+        }
+        resetContextState(
+            summary: boundary == nil ? nil : stored.contextSummary, startID: boundary)
         pendingPrompt = nil
         pendingPromptAttachments = []
         pendingAttachments = []
@@ -159,6 +169,9 @@ extension ChatModel {
             agentUndo = nil
             expandedReasoningIDs.removeAll()
             lastTurnEnergy = nil
+            resetContextState()
+            editingMessageID = nil
+            draftBeforeEditing = nil
             pendingPrompt = nil
             pendingPromptAttachments = []
             pendingAttachments = []
@@ -214,10 +227,14 @@ extension ChatModel {
             guard conversations[index].messages != stored
                 || conversations[index].miniApp != miniAppProject
                 || conversations[index].agentMode != agentMode.rawValue
+                || conversations[index].contextSummary != contextSummary
+                || conversations[index].contextStartID != contextStartID
             else { return }
             conversations[index].messages = stored
             conversations[index].miniApp = miniAppProject
             conversations[index].agentMode = agentMode.rawValue
+            conversations[index].contextSummary = contextSummary
+            conversations[index].contextStartID = contextStartID
             conversations[index].updatedAt = now
             conversationSearchIndex[id] = Self.searchText(
                 title: conversations[index].title, messages: stored)
@@ -239,7 +256,10 @@ extension ChatModel {
                     updatedAt: now,
                     messages: stored,
                     miniApp: miniAppProject,
-                    agentMode: agentMode.rawValue
+                    agentMode: agentMode.rawValue,
+                    contextSummary: contextSummary,
+                    contextStartID: contextStartID,
+                    titleIsProvisional: true
                 )
             )
             conversationSearchIndex[id] = Self.searchText(
@@ -273,7 +293,7 @@ extension ChatModel {
         conversationSearchIndex = index
     }
 
-    private static func searchText(
+    static func searchText(
         title: String, messages: [StoredChatMessage]
     ) -> String {
         (title + "\n" + messages.map(\.text).joined(separator: "\n")).lowercased()

@@ -64,11 +64,23 @@ struct ConversationView: View {
                 }
 
                 ForEach(Array(model.messages.enumerated()), id: \.element.id) { index, message in
+                    if message.id == model.contextStartID, index > 0 {
+                        ContextBoundaryRow(
+                            summary: model.contextSummary,
+                            hiddenCount: index
+                        )
+                        .padding(.top, Self.turnGap)
+                    }
+
                     MessageRow(
                         message: message,
                         isReasoningExpanded: model.isReasoningExpanded(message.id),
                         onToggleReasoning: { model.toggleReasoning(message.id) },
                         onRetry: retryAction(for: message),
+                        onContinue: continueAction(for: message),
+                        onEdit: editAction(for: message),
+                        isBeingEdited: model.editingMessageID == message.id,
+                        isCompactingContext: message.isStreaming && model.isCompactingContext,
                         availableWidth: transcriptWidth,
                         suppressesMiniApp: hasRunnableMiniApp
                     )
@@ -197,6 +209,17 @@ struct ConversationView: View {
                     .padding(.top, 8)
                 }
 
+                ComposerContextStrip(
+                    isEditing: model.editingMessageID != nil,
+                    fill: model.contextFill,
+                    contextTokens: model.settings.contextTokens,
+                    summarizedCount: model.summarizedMessageCount,
+                    onCancelEditing: { model.cancelEditing() }
+                )
+                .frame(maxWidth: columnWidth)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+
                 composer
             }
         }
@@ -293,6 +316,25 @@ struct ConversationView: View {
                 || !model.pendingAttachments.isEmpty)
     }
 
+    private func continueAction(for message: ChatMessage) -> (() -> Void)? {
+        guard model.isReady, !model.isGenerating, model.canContinue(message.id) else {
+            return nil
+        }
+        return { model.continueAnswer(message.id) }
+    }
+
+    /// Any sent question can be edited while nothing is generating; sending
+    /// the edit drops the turns after it.
+    private func editAction(for message: ChatMessage) -> (() -> Void)? {
+        guard message.role == .user, !model.isGenerating, model.pendingPrompt == nil else {
+            return nil
+        }
+        return {
+            model.beginEditing(message.id)
+            isInputFocused.wrappedValue = true
+        }
+    }
+
     private func retryAction(for message: ChatMessage) -> (() -> Void)? {
         guard message.role == .assistant,
             message.id == model.messages.last?.id,
@@ -355,8 +397,14 @@ struct ConversationView: View {
     /// the top of the viewport. Scrolling clears it and hands control back to
     /// the reader.
     private func anchorAtAnswerStart() {
-        guard let answerID = model.messages.last(where: { $0.role == .assistant })?.id
-        else { return }
+        guard let answer = model.messages.last(where: { $0.role == .assistant }) else { return }
+        // A continued answer already has text: follow its tail instead of
+        // jumping back to where it began.
+        guard answer.text.isEmpty else {
+            followOutput()
+            return
+        }
+        let answerID = answer.id
 
         followsOutput = false
         showsJumpButton = false

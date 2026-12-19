@@ -1,0 +1,227 @@
+import Foundation
+import os
+
+/// What the model reads of the open chat: the turns after `contextStartID`
+/// and a summary of the rest. Every session rebuild goes through here, so the
+/// window never silently drops the system prompt.
+extension ChatModel {
+    // MARK: - Session inputs
+
+    /// Settings handed to the engine: the user's own, with the summary of the
+    /// dropped part folded into the system message. The stored settings are
+    /// never changed, so the settings screen still shows the user's prompt.
+    func sessionSettings(_ base: GenerationSettings) -> GenerationSettings {
+        Self.sessionSettings(base, summary: contextSummary)
+    }
+
+    static func sessionSettings(
+        _ base: GenerationSettings, summary: String?
+    ) -> GenerationSettings {
+        guard let summary, !summary.isEmpty else { return base }
+        var copy = base
+        copy.systemPrompt = ChatContextPlanner.instructions(
+            systemPrompt: base.systemPrompt, summary: summary)
+        return copy
+    }
+
+    /// Turns the model replays from `transcript`, a prefix of the open chat
+    /// (or a chat being opened). Messages before the boundary are left out.
+    func modelTurns(from transcript: [ChatMessage]) -> [ConversationTurn] {
+        Self.conversationTurns(from: Self.visibleToModel(transcript, from: contextStartID))
+    }
+
+    /// The part of `transcript` at or after `startID`. A prefix that ends
+    /// before the boundary has nothing the model reads verbatim.
+    static func visibleToModel(_ transcript: [ChatMessage], from startID: UUID?) -> [ChatMessage] {
+        guard let startID else { return transcript }
+        guard let index = transcript.firstIndex(where: { $0.id == startID }) else { return [] }
+        return Array(transcript[index...])
+    }
+
+    // MARK: - Meter
+
+    /// Share of the window the next turn starts with, from the engine's count
+    /// when there is one, otherwise from the estimate.
+    var contextFill: Double {
+        let window = max(1, settings.contextTokens)
+        if let contextTokensUsed {
+            return min(1, Double(contextTokensUsed) / Double(window))
+        }
+        let visible = Self.visibleToModel(messages, from: contextStartID)
+        guard !visible.isEmpty else { return 0 }
+        let estimate = fixedContextTokens + visible.reduce(0) {
+            $0 + ChatContextPlanner.estimatedTokens(for: $1)
+        }
+        return min(1, Double(estimate) * contextCalibration / Double(window))
+    }
+
+    /// Messages shown above the boundary that the model reads only as a summary.
+    var summarizedMessageCount: Int {
+        guard let contextStartID,
+            let index = messages.firstIndex(where: { $0.id == contextStartID })
+        else { return 0 }
+        return index
+    }
+
+    /// System message and tool schemas, which every turn carries.
+    var fixedContextTokens: Int {
+        let instructions =
+            PromptComposition.instructions(sessionSettings(settings)) ?? ""
+        let tools = PromptComposition.toolSchemaText(network: networkToolsEnabled)
+        return PromptComposition.estimatedTokens(instructions)
+            + PromptComposition.estimatedTokens(tools)
+    }
+
+    /// Learns how the estimate relates to the engine's real token count. Only
+    /// a plain turn calibrates: tool results are in the cache but not in the
+    /// transcript, so they would inflate the ratio.
+    func recordContextUsage(_ info: InferenceInfo, usedTools: Bool) {
+        let used = info.cachedPromptTokens + info.promptTokens + info.generatedTokens
+        guard used > 0 else { return }
+        contextTokensUsed = used
+        guard !usedTools else { return }
+        let visible = Self.visibleToModel(messages, from: contextStartID)
+        let estimate = fixedContextTokens + visible.reduce(0) {
+            $0 + ChatContextPlanner.estimatedTokens(for: $1)
+        }
+        contextCalibration = ChatContextPlanner.calibration(actual: used, estimated: estimate)
+    }
+
+    // MARK: - Compaction
+
+    /// Before a turn: if the chat would overflow the window, moves the
+    /// boundary forward and summarizes what it passed. Returns true when the
+    /// boundary moved, so the caller must rebuild the session.
+    ///
+    /// - Parameter userIndex: index of the message being answered; only
+    ///   earlier messages can be dropped.
+    func compactContextIfNeeded(before userIndex: Int) async -> Bool {
+        guard userIndex > 0, userIndex < messages.count else { return false }
+        let earlier = Array(messages[..<userIndex])
+        let start =
+            contextStartID.flatMap { id in earlier.firstIndex { $0.id == id } }
+            ?? (contextStartID == nil ? 0 : earlier.count)
+        let calibration = contextCalibration
+        let tokens = earlier.map {
+            Int(Double(ChatContextPlanner.estimatedTokens(for: $0)) * calibration)
+        }
+        let incoming = Int(
+            Double(ChatContextPlanner.estimatedTokens(for: messages[userIndex])) * calibration)
+        let window = settings.contextTokens
+        guard
+            let newStart = ChatContextPlanner.compactionStart(
+                tokens: tokens,
+                isUser: earlier.map { $0.role == .user },
+                start: start,
+                fixedTokens: Int(Double(fixedContextTokens) * calibration),
+                incomingTokens: incoming,
+                reserve: ChatContextPlanner.answerReserve(
+                    maxTokens: settings.maxTokens, window: window),
+                window: window),
+            newStart > start
+        else { return false }
+
+        let dropped = Array(earlier[start..<newStart])
+        isCompactingContext = true
+        defer { isCompactingContext = false }
+
+        let prompt = ChatContextPlanner.summaryPrompt(
+            previous: contextSummary, dropped: dropped)
+        var summary: String?
+        do {
+            let raw = try await engine.complete(
+                UtilityRequest(
+                    prompt: prompt,
+                    maxTokens: ChatContextPlanner.summaryMaxTokens,
+                    contextTokens: 4_096))
+            summary = ChatContextPlanner.cleanedSummary(raw)
+        } catch {
+            // Without a summary the turns are still dropped: an overflowing
+            // window would evict the system prompt, which is worse.
+            AppLog.settings.error(
+                "Context summary failed: \(error.localizedDescription, privacy: .public)")
+        }
+        if Task.isCancelled { return false }
+
+        if let summary {
+            contextSummary = summary
+        }
+        contextStartID = newStart < earlier.count ? earlier[newStart].id : messages[userIndex].id
+        contextTokensUsed = nil
+        persistConversation()
+        return true
+    }
+
+    /// Forgets the boundary when the messages it pointed at are gone.
+    func resetContextIfBoundaryRemoved() {
+        guard let contextStartID else { return }
+        if !messages.contains(where: { $0.id == contextStartID }) {
+            self.contextStartID = nil
+            contextSummary = nil
+        }
+    }
+
+    /// Clears per-chat context state for a fresh or newly opened chat.
+    func resetContextState(summary: String? = nil, startID: UUID? = nil) {
+        contextSummary = summary
+        contextStartID = startID
+        contextTokensUsed = nil
+        contextCalibration = 1
+        isCompactingContext = false
+    }
+
+    // MARK: - Title
+
+    /// Asks the model for a short title once the first answer is in. Runs as
+    /// a utility completion, so the next message preempts it.
+    func generateTitleIfNeeded() {
+        guard let id = currentConversationID,
+            let conversation = conversations.first(where: { $0.id == id }),
+            conversation.titleIsProvisional == true,
+            let question = messages.first(where: { $0.role == .user }),
+            let answer = messages.first(where: { $0.role == .assistant && !$0.text.isEmpty }),
+            agentMode == .chat
+        else { return }
+
+        let questionText =
+            question.text.isEmpty
+            ? question.attachments.map(\.name).joined(separator: ", ") : question.text
+        let prompt = ChatContextPlanner.titlePrompt(question: questionText, answer: answer.text)
+        let engine = self.engine
+        titleTask?.cancel()
+        titleTask = Task { [weak self] in
+            let raw = try? await engine.complete(
+                UtilityRequest(
+                    prompt: prompt, maxTokens: ChatContextPlanner.titleMaxTokens,
+                    contextTokens: 2_048))
+            guard let self, !Task.isCancelled else { return }
+            self.titleTask = nil
+            // An interrupted completion (the user sent the next message) is
+            // retried after the next answer.
+            guard let raw,
+                let index = self.conversations.firstIndex(where: { $0.id == id })
+            else { return }
+            // A completed attempt settles the title, even an unusable one.
+            self.conversations[index].titleIsProvisional = false
+            if let title = ChatContextPlanner.cleanedTitle(raw) {
+                self.conversations[index].title = title
+                self.conversationSearchIndex[id] = Self.searchText(
+                    title: title, messages: self.conversations[index].messages)
+            }
+            self.scheduleHistoryWrite()
+        }
+    }
+
+    /// Renames a chat by hand; the model will not rename it afterwards.
+    func renameConversation(_ id: UUID, to title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+            let index = conversations.firstIndex(where: { $0.id == id })
+        else { return }
+        conversations[index].title = String(trimmed.prefix(80))
+        conversations[index].titleIsProvisional = false
+        conversationSearchIndex[id] = Self.searchText(
+            title: conversations[index].title, messages: conversations[index].messages)
+        scheduleHistoryWrite()
+    }
+}

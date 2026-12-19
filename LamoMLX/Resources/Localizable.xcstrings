@@ -10600,6 +10600,136 @@
           }
         }
       }
+    },
+    "Переименовать чат" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename chat"
+          }
+        }
+      }
+    },
+    "Экспорт в Markdown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export as Markdown"
+          }
+        }
+      }
+    },
+    "Показать пересказ начала разговора" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the summary of the earlier conversation"
+          }
+        }
+      }
+    },
+    "Модель не видит %lld сообщ. выше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model can't see %lld messages above"
+          }
+        }
+      }
+    },
+    "Модель помнит %lld сообщ. выше в пересказе" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model keeps %lld messages above as a summary"
+          }
+        }
+      }
+    },
+    "Что модель помнит о начале разговора" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the model remembers of the earlier conversation"
+          }
+        }
+      }
+    },
+    "Контекст заполнен на %lld процентов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context is %lld percent full"
+          }
+        }
+      }
+    },
+    "Изменение сообщения: ответы после него будут заменены" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing a message: the replies after it will be replaced"
+          }
+        }
+      }
+    },
+    "Контекст %lld%% из %lldK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context %1$lld%% of %2$lldK"
+          }
+        }
+      }
+    },
+    "Сколько окна модели занимает этот разговор. Когда окно почти заполнено, самые ранние сообщения заменяются кратким пересказом: модель помнит суть, а системный промпт не вытесняется. Окно можно увеличить в «Настройки → Генерация», если хватает памяти." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much of the model's window this conversation takes. When the window is almost full, the earliest messages are replaced with a short summary: the model keeps the gist and the system prompt is never pushed out. You can enlarge the window in “Settings → Generation” if there is enough memory."
+          }
+        }
+      }
+    },
+    "Редактируется" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing"
+          }
+        }
+      }
+    },
+    "Продолжить ответ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue answer"
+          }
+        }
+      }
+    },
+    "Пересказывает начало разговора…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summarizing the earlier conversation…"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

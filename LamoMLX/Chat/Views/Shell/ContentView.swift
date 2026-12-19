@@ -112,6 +112,9 @@ struct ContentView: View {
                     if CommandLine.arguments.contains("--notebook-smoke-test") {
                         await NotebookSmokeTest.run()
                     }
+                    if CommandLine.arguments.contains("--chat-context-smoke-test") {
+                        await ChatContextSmokeTest.run()
+                    }
                 #endif
             }
     }
