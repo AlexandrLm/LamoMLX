@@ -2,24 +2,10 @@
   "sourceLanguage" : "ru",
   "strings" : {
     "" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : ""
-          }
-        }
-      }
+
     },
     "·" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "·"
-          }
-        }
-      }
+
     },
     "· конспект…" : {
       "localizations" : {
@@ -27,17 +13,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· summarizing…"
-          }
-        }
-      }
-    },
-    "«%@»" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”"
           }
         }
       }
@@ -84,103 +59,23 @@
     },
     "[%lld] %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[%1$lld] %2$@"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "[%1$lld] %2$@"
-          }
-        }
-      }
-    },
-    "/ %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "/ %lld"
           }
         }
       }
     },
     "%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%"
-          }
-        }
-      }
-    },
-    "%@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@"
-          }
-        }
-      }
-    },
-    "%@ " : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ "
-          }
-        }
-      }
-    },
-    "%@ · %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
+
     },
     "%@ · %@ · %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ · %3$@"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · %2$@ · %3$@"
-          }
-        }
-      }
-    },
-    "%@ · %@ весов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ weights"
           }
         }
       }
@@ -278,32 +173,10 @@
     },
     "%@ / %@" : {
       "localizations" : {
-        "en" : {
+        "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ / %@"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ %@"
-          }
-        }
-      }
-    },
-    "%@ всего" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ total"
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
           }
         }
       }
@@ -334,28 +207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mJ"
-          }
-        }
-      }
-    },
-    "%@ можно приложить только к модели, которая понимает изображения." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ can only be attached to a model that understands images."
-          }
-        }
-      }
-    },
-    "%@ с" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ s"
           }
         }
       }
@@ -410,35 +261,18 @@
         }
       }
     },
-    "%@, %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, %@"
-          }
-        }
-      }
-    },
     "%@, %@, %@" : {
       "localizations" : {
-        "en" : {
+        "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, %@, %@"
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
           }
         }
       }
     },
     "%@, %@, %@, %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@, %3$@, %4$@"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "new",
@@ -458,25 +292,7 @@
       }
     },
     "%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        }
-      }
-    },
-    "%lld / %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld / %lld"
-          }
-        }
-      }
+
     },
     "%lld блокн. · доп. модели %lld из %lld" : {
       "localizations" : {
@@ -484,53 +300,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld notebooks · helpers %2$lld of %3$lld"
-          }
-        }
-      }
-    },
-    "%lld дней" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld day"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld days"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дней"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld день"
-                }
-              }
-            }
           }
         }
       }
@@ -545,75 +314,6 @@
         }
       }
     },
-    "%lld измерений" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dimensions"
-          }
-        }
-      }
-    },
-    "%lld семейств" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld family"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld families"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld семейства"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld семейств"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld семейство"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld симв." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld chars"
-          }
-        }
-      }
-    },
     "%lld симв. · ≈ %@ ток." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -621,53 +321,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld chars · ≈ %@ tok."
-          }
-        }
-      }
-    },
-    "%lld символов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld character"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld characters"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld символа"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld символов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld символ"
-                }
-              }
-            }
           }
         }
       }
@@ -780,111 +433,6 @@
         }
       }
     },
-    "%lld фактов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld fact"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld facts"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld факта"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фактов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld факт"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld фрагм." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld chunks"
-          }
-        }
-      }
-    },
-    "%lld фрагментов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld chunk"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld chunks"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фрагмента"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фрагментов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фрагмент"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld шт. · %@ ток." : {
       "localizations" : {
         "en" : {
@@ -902,47 +450,7 @@
       }
     },
     "%lld." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld."
-          }
-        }
-      }
-    },
-    "%lld/%lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld/%lld"
-          }
-        }
-      }
-    },
-    "%lldK" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldK"
-          }
-        }
-      }
-    },
-    "%lldK окно" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldK window"
-          }
-        }
-      }
+
     },
     "<1 мДж" : {
       "localizations" : {
@@ -954,54 +462,12 @@
         }
       }
     },
-    "Некорректный идентификатор репозитория Hugging Face: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invalid Hugging Face repository ID: %@"
-          }
-        }
-      }
-    },
-    "нечисловое значение" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "non-finite value"
-          }
-        }
-      }
-    },
-    "≈ %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "≈ %@"
-          }
-        }
-      }
-    },
     "≈ %@ при %lldK" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ %1$@ at %2$lldK"
-          }
-        }
-      }
-    },
-    "≈ %@ ток." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %@ tok."
           }
         }
       }
@@ -1216,17 +682,6 @@
         }
       }
     },
-    "0 %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0 %@"
-          }
-        }
-      }
-    },
     "0 мДж" : {
       "localizations" : {
         "en" : {
@@ -1428,36 +883,11 @@
         }
       }
     },
-    "Decode" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decode"
-          }
-        }
-      }
-    },
     "https://" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https://"
-          }
-        }
-      }
+
     },
     "https://searx.example.org" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https://searx.example.org"
-          }
-        }
-      }
+
     },
     "Intelligence, locally." : {
       "localizations" : {
@@ -1471,17 +901,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Локальный интеллект."
-          }
-        }
-      }
-    },
-    "KV ≈ %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KV ≈ %@"
           }
         }
       }
@@ -1517,36 +936,7 @@
       }
     },
     "LAM" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LAM"
-          }
-        }
-      }
-    },
-    "LAM сохраняет историю, но не подмешивает её в ответы" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LAM keeps your history but does not mix it into answers"
-          }
-        }
-      }
-    },
-    "LamoMLX" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LamoMLX"
-          }
-        }
-      }
+
     },
     "MiniCPM5-1B построена на архитектуре Llama: 24 слоя, GQA с двумя KV-головами, контекст 131K. Поддерживает рассуждения и вызов инструментов; 4-bit весит около 0,6 ГБ." : {
       "localizations" : {
@@ -1564,17 +954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MiniCPM5-2B has 42 Llama layers with GQA and a 131K context. Reasoning, tool calls, Apache 2.0; 4-bit takes about 1.4 GB."
-          }
-        }
-      }
-    },
-    "MLX" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MLX"
           }
         }
       }
@@ -1612,14 +991,7 @@
       }
     },
     "OCR" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OCR"
-          }
-        }
-      }
+
     },
     "OK" : {
       "localizations" : {
@@ -1638,14 +1010,7 @@
       }
     },
     "PDF" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF"
-          }
-        }
-      }
+
     },
     "PDF «%@» защищён паролем." : {
       "localizations" : {
@@ -1887,61 +1252,6 @@
         }
       }
     },
-    "активна · %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "active · %@"
-          }
-        }
-      }
-    },
-    "Активна · %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active · %@"
-          }
-        }
-      }
-    },
-    "Активно" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active"
-          }
-        }
-      }
-    },
-    "Активные" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active"
-          }
-        }
-      }
-    },
-    "Активных" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active"
-          }
-        }
-      }
-    },
     "Архитектура" : {
       "localizations" : {
         "en" : {
@@ -1952,34 +1262,12 @@
         }
       }
     },
-    "База памяти не открылась. Семантический поиск недоступен." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The memory database did not open. Semantic search is not available."
-          }
-        }
-      }
-    },
     "Базовый вариант" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Base variant"
-          }
-        }
-      }
-    },
-    "Баланс" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Balanced"
           }
         }
       }
@@ -2010,17 +1298,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no change"
-          }
-        }
-      }
-    },
-    "Без модели остаются FTS5 и NaturalLanguage. Скачайте её один раз — дальше всё работает офлайн." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FTS5 and NaturalLanguage remain available without the model. Download it once — then everything works offline."
           }
         }
       }
@@ -2082,28 +1359,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Safe context maximum on this device:"
-          }
-        }
-      }
-    },
-    "Бессрочно" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indefinitely"
-          }
-        }
-      }
-    },
-    "Библиотека" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library"
           }
         }
       }
@@ -2199,28 +1454,6 @@
         }
       }
     },
-    "Большее окно не поместится в память вместе с весами и KV-кэшем." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A larger window will not fit in memory together with the weights and KV cache."
-          }
-        }
-      }
-    },
-    "Будет удалено %lld воспоминаний, %lld фрагментов диалогов, %lld задач памяти и векторы. История чатов останется." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This will delete %lld memories, %lld dialogue excerpts, %lld memory jobs and their vectors. Chat history will remain."
-          }
-        }
-      }
-    },
     "Бюджет ответа" : {
       "localizations" : {
         "en" : {
@@ -2257,28 +1490,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” has no text."
-          }
-        }
-      }
-    },
-    "В архиве" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archived"
-          }
-        }
-      }
-    },
-    "в выборке" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in selection"
           }
         }
       }
@@ -2344,28 +1555,6 @@
         }
       }
     },
-    "Важность" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importance"
-          }
-        }
-      }
-    },
-    "важность %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "importance %@"
-          }
-        }
-      }
-    },
     "Варианты" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2373,17 +1562,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Variants"
-          }
-        }
-      }
-    },
-    "Варианты модели" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Model variants"
           }
         }
       }
@@ -2408,45 +1586,12 @@
         }
       }
     },
-    "Введите число или выберите пресет. Ответ может закончиться раньше." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a number or select a preset. The response may end sooner."
-          }
-        }
-      }
-    },
-    "Векторы будут удалены и созданы заново на этом устройстве. Воспоминания, история чатов и поиск по ключевым словам останутся." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vectors will be deleted and rebuilt on this device. Memories, chat history and keyword search stay."
-          }
-        }
-      }
-    },
     "Вернуть значение по умолчанию" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore default value"
-          }
-        }
-      }
-    },
-    "Вернуть параметры по умолчанию, сохранив системный промпт" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore default parameters while keeping the system prompt"
           }
         }
       }
@@ -2482,17 +1627,6 @@
         }
       }
     },
-    "Веса и KV-кэш" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weights and KV cache"
-          }
-        }
-      }
-    },
     "Веса и KV-кэш ≈ %@ — больше половины памяти устройства (%@). Приложение может быть остановлено системой." : {
       "localizations" : {
         "en" : {
@@ -2510,17 +1644,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model weights exceed the device's safe memory limit — loading may stop the app."
-          }
-        }
-      }
-    },
-    "Вид" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kind"
           }
         }
       }
@@ -2552,17 +1675,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enabled"
-          }
-        }
-      }
-    },
-    "Вложений: %lld из %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attachments: %lld of %lld"
           }
         }
       }
@@ -2607,50 +1719,6 @@
         }
       }
     },
-    "Воспоминание" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory"
-          }
-        }
-      }
-    },
-    "Воспоминания" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memories"
-          }
-        }
-      }
-    },
-    "Воспоминания и фрагменты останутся. Поиск продолжат FTS5 и NaturalLanguage, если он доступен." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memories and excerpts will remain. FTS5 and NaturalLanguage, when available, will keep searching them."
-          }
-        }
-      }
-    },
-    "Воспоминания, фрагменты диалогов, источники и векторы лежат в отдельной базе в контейнере приложения. Ничего не отправляется на серверы. История чатов хранится отдельно и не удаляется вместе с памятью." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memories, chat chunks, sources, and vectors are stored in a separate database in the app container. Nothing is sent to any server. Chat history is stored separately and is not deleted with memory."
-          }
-        }
-      }
-    },
     "Вперёд" : {
       "localizations" : {
         "en" : {
@@ -2671,56 +1739,12 @@
         }
       }
     },
-    "все варианты" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all variants"
-          }
-        }
-      }
-    },
-    "Всё проверено" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All reviewed"
-          }
-        }
-      }
-    },
-    "Все типы" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All types"
-          }
-        }
-      }
-    },
     "Все фото" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "All photos"
-          }
-        }
-      }
-    },
-    "Всего" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total"
           }
         }
       }
@@ -2785,28 +1809,6 @@
         }
       }
     },
-    "Выбрана · %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selected · %@"
-          }
-        }
-      }
-    },
-    "Выбрано: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selected: %@"
-          }
-        }
-      }
-    },
     "Выбрать" : {
       "localizations" : {
         "en" : {
@@ -2863,28 +1865,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select this model"
-          }
-        }
-      }
-    },
-    "Выгрузить из памяти" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unload from memory"
-          }
-        }
-      }
-    },
-    "Вызовов инструментов" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tool calls"
           }
         }
       }
@@ -2990,17 +1970,6 @@
         }
       }
     },
-    "гибридный" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "hybrid"
-          }
-        }
-      }
-    },
     "Горячо" : {
       "localizations" : {
         "en" : {
@@ -3078,56 +2047,12 @@
         }
       }
     },
-    "Действие сейчас недоступно" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This action is currently unavailable"
-          }
-        }
-      }
-    },
-    "Действия" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actions"
-          }
-        }
-      }
-    },
     "Действия блокнота" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notebook actions"
-          }
-        }
-      }
-    },
-    "Действия с %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actions for %@"
-          }
-        }
-      }
-    },
-    "диалог" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "chat"
           }
         }
       }
@@ -3263,17 +2188,6 @@
         }
       }
     },
-    "Долговременная память" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Long-Term Memory"
-          }
-        }
-      }
-    },
     "Доля места под модели" : {
       "localizations" : {
         "en" : {
@@ -3386,17 +2300,6 @@
         }
       }
     },
-    "Его нельзя восстановить. История чатов останется." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It cannot be restored. The chat history will remain."
-          }
-        }
-      }
-    },
     "ещё в очереди: %lld" : {
       "localizations" : {
         "en" : {
@@ -3454,17 +2357,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download a checkpoint in Settings — it will appear here."
-          }
-        }
-      }
-    },
-    "Загрузится при явной переиндексации. Во время чата модель эмбеддингов не занимает память." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loads only for an explicit reindex. It does not occupy memory during chat."
           }
         }
       }
@@ -3539,61 +2431,6 @@
         }
       }
     },
-    "Задачи в очереди будут отменены." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Queued tasks will be cancelled."
-          }
-        }
-      }
-    },
-    "Закрепите важное в карточке воспоминания." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin important memories in their detail view."
-          }
-        }
-      }
-    },
-    "Закрепить" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin"
-          }
-        }
-      }
-    },
-    "Закреплённые" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned"
-          }
-        }
-      }
-    },
-    "Закреплено" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned"
-          }
-        }
-      }
-    },
     "Закрыть" : {
       "localizations" : {
         "en" : {
@@ -3620,17 +2457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close search"
-          }
-        }
-      }
-    },
-    "Заменено" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Superseded"
           }
         }
       }
@@ -3705,17 +2531,6 @@
         }
       }
     },
-    "Запуск" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Run"
-          }
-        }
-      }
-    },
     "Запустить" : {
       "localizations" : {
         "en" : {
@@ -3779,28 +2594,6 @@
         }
       }
     },
-    "идеи · тексты" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ideas · texts"
-          }
-        }
-      }
-    },
-    "Идёт скачивание модели…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading model…"
-          }
-        }
-      }
-    },
     "из %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3808,17 +2601,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "of %@"
-          }
-        }
-      }
-    },
-    "Из галереи" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From the gallery"
           }
         }
       }
@@ -3943,78 +2725,12 @@
         }
       }
     },
-    "Индекс" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Index"
-          }
-        }
-      }
-    },
-    "Индекс диалогов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conversation index"
-          }
-        }
-      }
-    },
-    "Индекс содержит %lld чатов. Новые ответы сохраняются автоматически; кнопка ниже добирает то, что уже есть в истории." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The index contains %lld chats. New answers are saved automatically; the button below fills in what is already in history."
-          }
-        }
-      }
-    },
     "Индексирую…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indexing…"
-          }
-        }
-      }
-    },
-    "Инструкция" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instruction"
-          }
-        }
-      }
-    },
-    "Инструкция включена" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instruction enabled"
-          }
-        }
-      }
-    },
-    "Инструкция выключена" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instruction disabled"
           }
         }
       }
@@ -4079,45 +2795,12 @@
         }
       }
     },
-    "Использовать" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use"
-          }
-        }
-      }
-    },
-    "Использовать %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use %@"
-          }
-        }
-      }
-    },
     "Использовать в ответе" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use in answers"
-          }
-        }
-      }
-    },
-    "Используется: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Used by: %@"
           }
         }
       }
@@ -4154,17 +2837,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Источник %1$lld: %2$@"
-          }
-        }
-      }
-    },
-    "Источник не записан." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Source not recorded."
           }
         }
       }
@@ -4249,34 +2921,12 @@
         }
       }
     },
-    "Источники целиком" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full sources"
-          }
-        }
-      }
-    },
     "Ищу в источниках…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching the sources…"
-          }
-        }
-      }
-    },
-    "Ищу в памяти" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching memory"
           }
         }
       }
@@ -4311,17 +2961,6 @@
         }
       }
     },
-    "Каждый успешный ответ и извлечённые факты остаются на устройстве вместе с эмбеддингами. В промпт они не попадают: доступ к архиву открывает инструмент поиска, когда модель сама его вызовет." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every successful answer and extracted fact stays on device together with its embeddings. They never enter the prompt: the archive is opened by the search tool when the model calls it."
-          }
-        }
-      }
-    },
     "Как писать" : {
       "localizations" : {
         "en" : {
@@ -4338,28 +2977,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera"
-          }
-        }
-      }
-    },
-    "Кандидатов: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Candidates: %@"
-          }
-        }
-      }
-    },
-    "Кандидаты / выбрано" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Candidates / selected"
           }
         }
       }
@@ -4400,17 +3017,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Once a chat passes 4K tokens, the attention cache is compressed about 2.7× (TurboQuant). Short chats work as before; in long ones answers type a little slower. Quality barely changes."
-          }
-        }
-      }
-    },
-    "Код" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Code"
           }
         }
       }
@@ -4615,17 +3221,6 @@
         }
       }
     },
-    "Кэш" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cache"
-          }
-        }
-      }
-    },
     "Кэш Hugging Face внутри приложения. При удалении моделей чаты и блокноты сохраняются." : {
       "localizations" : {
         "en" : {
@@ -4664,17 +3259,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MLX limit"
-          }
-        }
-      }
-    },
-    "Лимит активных" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active limit"
           }
         }
       }
@@ -4740,40 +3324,6 @@
         }
       }
     },
-    "локально" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "local"
-          }
-        }
-      }
-    },
-    "Локально" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local"
-          }
-        }
-      }
-    },
-    "Локальный архив" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local archive"
-          }
-        }
-      }
-    },
     "Максимальная свобода" : {
       "localizations" : {
         "en" : {
@@ -4810,17 +3360,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Small: answers from found passages only"
-          }
-        }
-      }
-    },
-    "мало памяти" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "low memory"
           }
         }
       }
@@ -4875,17 +3414,6 @@
         }
       }
     },
-    "Много памяти" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "High memory"
-          }
-        }
-      }
-    },
     "Модели" : {
       "localizations" : {
         "en" : {
@@ -4912,17 +3440,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Models and data"
-          }
-        }
-      }
-    },
-    "Модели на устройстве" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Models on device"
           }
         }
       }
@@ -4954,17 +3471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Models download one after another. You can stop a download; files already received stay in the cache and the next attempt resumes from them."
-          }
-        }
-      }
-    },
-    "Модели хранятся в кэше Hugging Face внутри приложения и работают без сети. Чаты, блокноты и заметки здесь не учитываются и при удалении моделей не пропадают." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Models live in the app's Hugging Face cache and work offline. Chats, notebooks and notes are not counted here and are kept when models are deleted."
           }
         }
       }
@@ -5005,17 +3511,6 @@
         }
       }
     },
-    "Модель + KV" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Model + KV"
-          }
-        }
-      }
-    },
     "Модель блокнота" : {
       "localizations" : {
         "en" : {
@@ -5046,28 +3541,6 @@
         }
       }
     },
-    "Модель загружается. Чат не блокируется: текст уже сохраняется." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model is loading. Chat is not blocked: text is already being saved."
-          }
-        }
-      }
-    },
-    "Модель загружена. После 75 секунд простоя выгружается, чтобы освободить RAM." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model is loaded. After 75 seconds of idle time, it unloads to free RAM."
-          }
-        }
-      }
-    },
     "Модель загрузится при первом вопросе: блокнот использует модель, выбранную в чате." : {
       "localizations" : {
         "en" : {
@@ -5088,34 +3561,12 @@
         }
       }
     },
-    "модель не загружена" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "model not loaded"
-          }
-        }
-      }
-    },
     "Модель не загружена." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model isn’t loaded."
-          }
-        }
-      }
-    },
-    "модель не скачана" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "model not downloaded"
           }
         }
       }
@@ -5206,17 +3657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model is writing a summary…"
-          }
-        }
-      }
-    },
-    "Модель эмбеддингов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Embedding model"
           }
         }
       }
@@ -5482,17 +3922,6 @@
         }
       }
     },
-    "не задан" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not set"
-          }
-        }
-      }
-    },
     "не использовалась %lld дн." : {
       "localizations" : {
         "en" : {
@@ -5550,17 +3979,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "not downloaded"
-          }
-        }
-      }
-    },
-    "Не скачана" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not downloaded"
           }
         }
       }
@@ -5645,34 +4063,12 @@
         }
       }
     },
-    "Не удалось обработать %lld задач памяти." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not process %lld memory jobs."
-          }
-        }
-      }
-    },
     "Не удалось определить местоположение. Укажи город или район." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not determine your location. Name a city or district."
-          }
-        }
-      }
-    },
-    "Не удалось открыть базу памяти." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The memory database could not be opened."
           }
         }
       }
@@ -5757,39 +4153,6 @@
         }
       }
     },
-    "недоступен" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "unavailable"
-          }
-        }
-      }
-    },
-    "недоступна" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "unavailable"
-          }
-        }
-      }
-    },
-    "Недоступна" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
-          }
-        }
-      }
-    },
     "Незавершённые загрузки" : {
       "localizations" : {
         "en" : {
@@ -5860,6 +4223,16 @@
         }
       }
     },
+    "Некорректный идентификатор репозитория Hugging Face: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid Hugging Face repository ID: %@"
+          }
+        }
+      }
+    },
     "Несохранённые изменения" : {
       "localizations" : {
         "en" : {
@@ -5900,34 +4273,22 @@
         }
       }
     },
+    "нечисловое значение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non-finite value"
+          }
+        }
+      }
+    },
     "Ни одна модель не скачана" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No models downloaded"
-          }
-        }
-      }
-    },
-    "Ни одна модель не скачана. Первое сообщение в чате скачает выбранную." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No model is downloaded. The first chat message downloads the selected one."
-          }
-        }
-      }
-    },
-    "ничего" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nothing"
           }
         }
       }
@@ -6093,17 +4454,6 @@
         }
       }
     },
-    "Обрабатываю вложения…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Processing attachments…"
-          }
-        }
-      }
-    },
     "Обработка источника" : {
       "localizations" : {
         "en" : {
@@ -6205,17 +4555,6 @@
         }
       }
     },
-    "Окно блокнота" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notebook window"
-          }
-        }
-      }
-    },
     "Окно контекста" : {
       "localizations" : {
         "en" : {
@@ -6232,17 +4571,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It downloads once from Hugging Face. After that, the app works without internet."
-          }
-        }
-      }
-    },
-    "Оперативная память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RAM"
           }
         }
       }
@@ -6415,17 +4743,6 @@
         }
       }
     },
-    "отвечает" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "replying"
-          }
-        }
-      }
-    },
     "Отвечает" : {
       "localizations" : {
         "en" : {
@@ -6446,34 +4763,12 @@
         }
       }
     },
-    "отключён" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "disabled"
-          }
-        }
-      }
-    },
     "Отключён" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disabled"
-          }
-        }
-      }
-    },
-    "Открепить" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unpin"
           }
         }
       }
@@ -6698,17 +4993,6 @@
         }
       }
     },
-    "Отметить проверенным" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark as reviewed"
-          }
-        }
-      }
-    },
     "Отметьте источники для ответа" : {
       "localizations" : {
         "en" : {
@@ -6759,34 +5043,12 @@
         }
       }
     },
-    "отсечено" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "truncated"
-          }
-        }
-      }
-    },
     "Официальные языки — английский и китайский; русский не заявлен. Петлевая архитектура удваивает KV-кэш: 4-bit весит около 3,2 ГБ." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Official languages are English and Chinese; Russian is not listed. The looped architecture doubles the KV cache: 4-bit takes about 3.2 GB."
-          }
-        }
-      }
-    },
-    "Оценка" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Score"
           }
         }
       }
@@ -6807,28 +5069,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear"
-          }
-        }
-      }
-    },
-    "Очистить всю память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear all memory"
-          }
-        }
-      }
-    },
-    "Очистить всю память?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear all memory?"
           }
         }
       }
@@ -6873,28 +5113,6 @@
         }
       }
     },
-    "Очистка" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanup"
-          }
-        }
-      }
-    },
-    "Очистка и чувствительные данные" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanup and sensitive data"
-          }
-        }
-      }
-    },
     "ошибка" : {
       "localizations" : {
         "en" : {
@@ -6915,67 +5133,12 @@
         }
       }
     },
-    "ошибка загрузки" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loading failed"
-          }
-        }
-      }
-    },
     "Память" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memory"
-          }
-        }
-      }
-    },
-    "Память MLX" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MLX memory"
-          }
-        }
-      }
-    },
-    "Память заполняется автоматически после успешных ответов." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory fills automatically after successful answers."
-          }
-        }
-      }
-    },
-    "Память недоступна: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory unavailable: %@"
-          }
-        }
-      }
-    },
-    "Память работает как архив: она не добавляется к ответам автоматически. Автоматический фильтр отбрасывает типовые пароли, платёжные данные, точные адреса, медицинские сведения и биометрию. Это эвристика, а не абсолютная гарантия — проверяйте сохранённое и удаляйте лишнее." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory works as an archive: it is never added to answers automatically. The automatic filter drops typical passwords, payment data, exact addresses, medical details and biometrics. This is a heuristic, not an absolute guarantee — review what is saved and delete anything unnecessary."
           }
         }
       }
@@ -7071,17 +5234,6 @@
         }
       }
     },
-    "Переиндексировать память" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reindex memory"
-          }
-        }
-      }
-    },
     "Переключаю модель…" : {
       "localizations" : {
         "en" : {
@@ -7128,39 +5280,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Summarizing the earlier conversation…"
-          }
-        }
-      }
-    },
-    "Пересоздать" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recreate"
-          }
-        }
-      }
-    },
-    "Пересоздать индекс" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recreate index"
-          }
-        }
-      }
-    },
-    "Пересоздать индекс памяти?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recreate the memory index?"
           }
         }
       }
@@ -7225,28 +5344,6 @@
         }
       }
     },
-    "по ключевым словам" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "keyword only"
-          }
-        }
-      }
-    },
-    "по ключевым словам (%@)" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "keyword only (%@)"
-          }
-        }
-      }
-    },
     "по найденным фрагментам" : {
       "localizations" : {
         "en" : {
@@ -7278,28 +5375,6 @@
         }
       }
     },
-    "По умолчанию" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default"
-          }
-        }
-      }
-    },
-    "По этому запросу ничего не найдено." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing was found for this query."
-          }
-        }
-      }
-    },
     "Поведение" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7321,17 +5396,6 @@
         }
       }
     },
-    "Повторить загрузку" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry download"
-          }
-        }
-      }
-    },
     "Повторить ответ" : {
       "localizations" : {
         "en" : {
@@ -7348,28 +5412,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "repeated call declined"
-          }
-        }
-      }
-    },
-    "Повторный запуск не создаёт дубликаты: фрагменты дедуплицируются по сообщениям." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rerunning does not create duplicates: chunks are deduplicated by message."
-          }
-        }
-      }
-    },
-    "Подготовка" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparation"
           }
         }
       }
@@ -7435,17 +5477,6 @@
         }
       }
     },
-    "Поиск по ключевым словам. Смысловой поиск доступен инструменту в чате." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keyword search. Semantic search is available to the chat tool."
-          }
-        }
-      }
-    },
     "Поиск по моделям…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7493,17 +5524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Web search, link reading, and weather. Without these tools, the app works completely offline."
-          }
-        }
-      }
-    },
-    "Поиск: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search: %@"
           }
         }
       }
@@ -7568,17 +5588,6 @@
         }
       }
     },
-    "Пока пусто" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empty for now"
-          }
-        }
-      }
-    },
     "показано начало" : {
       "localizations" : {
         "en" : {
@@ -7589,34 +5598,12 @@
         }
       }
     },
-    "Показано: %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Showing: %lld"
-          }
-        }
-      }
-    },
     "Показатели" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metrics"
-          }
-        }
-      }
-    },
-    "Показать ещё" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show more"
           }
         }
       }
@@ -7762,28 +5749,6 @@
         }
       }
     },
-    "Последний поиск" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last search"
-          }
-        }
-      }
-    },
-    "Последний поиск: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last search: %@"
-          }
-        }
-      }
-    },
     "почти без вариативности" : {
       "localizations" : {
         "en" : {
@@ -7874,39 +5839,6 @@
         }
       }
     },
-    "Приватность" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy"
-          }
-        }
-      }
-    },
-    "Приватность памяти" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory privacy"
-          }
-        }
-      }
-    },
-    "Прикрепить файл" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attach a file"
-          }
-        }
-      }
-    },
     "Прикрепить фото или файл" : {
       "localizations" : {
         "en" : {
@@ -7938,17 +5870,6 @@
         }
       }
     },
-    "применены" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "applied"
-          }
-        }
-      }
-    },
     "Применить" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7956,17 +5877,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apply"
-          }
-        }
-      }
-    },
-    "Применить рекомендации" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apply recommendations"
           }
         }
       }
@@ -7987,17 +5897,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Applying settings…"
-          }
-        }
-      }
-    },
-    "Проверить" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Review"
           }
         }
       }
@@ -8042,17 +5941,6 @@
         }
       }
     },
-    "Проиндексировать историю" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Index history"
-          }
-        }
-      }
-    },
     "Прокрутить вниз" : {
       "localizations" : {
         "en" : {
@@ -8083,56 +5971,12 @@
         }
       }
     },
-    "Просмотр, поиск и редактирование" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View, search, and edit"
-          }
-        }
-      }
-    },
     "Пространственное мышление: находит объекты и оценивает их расположение — основа для роботов." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spatial reasoning: finds objects and estimates their positions — the foundation for robotics."
-          }
-        }
-      }
-    },
-    "Профиль задаёт характер ответов, сэмплинг — разнообразие, а лимиты — сколько модель может сказать и удержать в контексте." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The profile sets the response style, sampling controls variety, and limits determine how much the model can say and retain in context."
-          }
-        }
-      }
-    },
-    "Профиль меняет T, top-p и top-k. Лимиты ответа — ниже." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The profile changes T, top-p, and top-k. Response limits are below."
-          }
-        }
-      }
-    },
-    "Профиль ответа" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Response profile"
           }
         }
       }
@@ -8144,17 +5988,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "process"
-          }
-        }
-      }
-    },
-    "Процесс" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Process"
           }
         }
       }
@@ -8216,28 +6049,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "expanded"
-          }
-        }
-      }
-    },
-    "Разделы" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sections"
-          }
-        }
-      }
-    },
-    "Размер базы: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Database size: %@"
           }
         }
       }
@@ -8382,28 +6193,6 @@
         }
       }
     },
-    "Режим поиска" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search mode"
-          }
-        }
-      }
-    },
-    "Режим поиска: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search mode: %@"
-          }
-        }
-      }
-    },
     "Режим размышлений — рекомендация из карточки MiniCPM5-1B." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8448,17 +6237,6 @@
         }
       }
     },
-    "Рекомендации модели задают сэмплинг, а лимиты — сколько модель может сказать и удержать в контексте." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model recommendations set sampling, and limits control how much the model can say and retain in context."
-          }
-        }
-      }
-    },
     "Рекомендации применены" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8493,17 +6271,6 @@
       }
     },
     "Рекомендуем" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommended"
-          }
-        }
-      }
-    },
-    "Рекомендуемые" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8556,17 +6323,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
-          }
-        }
-      }
-    },
-    "с" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "s"
           }
         }
       }
@@ -8632,17 +6388,6 @@
         }
       }
     },
-    "Свободно в системе" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free in system"
-          }
-        }
-      }
-    },
     "Свободно на устройстве: ≈ %@" : {
       "localizations" : {
         "en" : {
@@ -8659,39 +6404,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Creative freedom"
-          }
-        }
-      }
-    },
-    "свой" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "custom"
-          }
-        }
-      }
-    },
-    "Свой" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom"
-          }
-        }
-      }
-    },
-    "свой текст" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "custom text"
           }
         }
       }
@@ -8723,39 +6435,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "now"
-          }
-        }
-      }
-    },
-    "Сейчас" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Current"
-          }
-        }
-      }
-    },
-    "Семейства" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Families"
-          }
-        }
-      }
-    },
-    "Семейство" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Family"
           }
         }
       }
@@ -8840,17 +6519,6 @@
         }
       }
     },
-    "Символов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Characters"
-          }
-        }
-      }
-    },
     "Система" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8923,17 +6591,6 @@
         }
       }
     },
-    "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded models work offline. Deleting the active model unloads it from memory — the chat is preserved."
-          }
-        }
-      }
-    },
     "Скачанные модели работают офлайн. Удаление активной модели выгрузит её из памяти — диалог сохранится. Для телефона обычно подходит 4-bit." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8941,17 +6598,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloaded models work offline. Deleting the active model will unload it from memory — your conversation will stay intact. 4-bit is usually best for phones."
-          }
-        }
-      }
-    },
-    "Скачанные чекпойнты работают офлайн. Для телефона выбирайте 4-bit: точность растёт, но вместе с ней растёт и память." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded checkpoints work offline. On a phone, prefer 4-bit: accuracy grows, but so does memory use."
           }
         }
       }
@@ -8972,17 +6618,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloaded"
-          }
-        }
-      }
-    },
-    "скачано %lld из %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "downloaded %lld of %lld"
           }
         }
       }
@@ -9027,17 +6662,6 @@
         }
       }
     },
-    "Скачать %@ · %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download %@ · %@"
-          }
-        }
-      }
-    },
     "Скачать и начать" : {
       "localizations" : {
         "en" : {
@@ -9048,34 +6672,12 @@
         }
       }
     },
-    "Скачать модель" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download model"
-          }
-        }
-      }
-    },
     "скачивается" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "downloading"
-          }
-        }
-      }
-    },
-    "Скачивается" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading"
           }
         }
       }
@@ -9126,17 +6728,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloading model…"
-          }
-        }
-      }
-    },
-    "Скачивание можно прервать кнопкой «Отменить»; уже полученные файлы останутся в кэше, и следующий запуск продолжит с них." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can cancel the download with the Cancel button; files already downloaded stay in the cache, and the next run resumes from there."
           }
         }
       }
@@ -9381,67 +6972,12 @@
         }
       }
     },
-    "Снять фото сейчас" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take a photo now"
-          }
-        }
-      }
-    },
     "Собираю обзор источников…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gathering a source overview…"
-          }
-        }
-      }
-    },
-    "событие" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "event"
-          }
-        }
-      }
-    },
-    "Событие" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Event"
-          }
-        }
-      }
-    },
-    "Событий" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Events"
-          }
-        }
-      }
-    },
-    "События" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Events"
           }
         }
       }
@@ -9472,17 +7008,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message"
-          }
-        }
-      }
-    },
-    "Сообщение или файл" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Message or file"
           }
         }
       }
@@ -9547,17 +7072,6 @@
         }
       }
     },
-    "Сохранённые разговоры" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved conversations"
-          }
-        }
-      }
-    },
     "Сохранено в заметки." : {
       "localizations" : {
         "en" : {
@@ -9618,45 +7132,12 @@
         }
       }
     },
-    "Сохраняю…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saving…"
-          }
-        }
-      }
-    },
     "Специализация под домен, формат и инструменты через fine-tuning на одной GPU." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Domain, format, and tool specialization through fine-tuning on a single GPU."
-          }
-        }
-      }
-    },
-    "Спорное воспоминание. Проверьте текст перед использованием." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disputed memory. Review the text before use."
-          }
-        }
-      }
-    },
-    "Спорных воспоминаний нет." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There are no disputed memories."
           }
         }
       }
@@ -9678,17 +7159,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "avg %@"
-          }
-        }
-      }
-    },
-    "Средняя скорость" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Average speed"
           }
         }
       }
@@ -9749,28 +7219,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Larger MiniCPM5 model for local tasks"
-          }
-        }
-      }
-    },
-    "Статистика и индекс" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stats & Index"
-          }
-        }
-      }
-    },
-    "Столица" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capital"
           }
         }
       }
@@ -9857,17 +7305,6 @@
         }
       }
     },
-    "схема" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diagram"
-          }
-        }
-      }
-    },
     "Схемы инструментов" : {
       "localizations" : {
         "en" : {
@@ -9884,17 +7321,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sampling"
-          }
-        }
-      }
-    },
-    "Теги через запятую" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comma-separated tags"
           }
         }
       }
@@ -9969,17 +7395,6 @@
         }
       }
     },
-    "Текст, код или PDF" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text, code, or PDF"
-          }
-        }
-      }
-    },
     "Текст…" : {
       "localizations" : {
         "en" : {
@@ -10006,17 +7421,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A text model for local agents and specialized apps on a tri-hybrid architecture: 13 convolutional, 5 sliding-window, and 6 global attention layers. Post-trained for agentic scenarios and tool calling, with a 256K context. Takes about 1 GB in 4-bit."
-          }
-        }
-      }
-    },
-    "Текущая модель" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Current model"
           }
         }
       }
@@ -10051,34 +7455,12 @@
         }
       }
     },
-    "Тип" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        }
-      }
-    },
     "ток/с" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "tok/s"
-          }
-        }
-      }
-    },
-    "Токенов ≈" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tokens ≈"
           }
         }
       }
@@ -10094,45 +7476,12 @@
         }
       }
     },
-    "Токены и KV-кэш — оценка по конфигурации модели. Скорость, токены ответа и энергия приходят от движка и системы; без системного счётчика остаются батарея и нагрев." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tokens and the KV cache are estimated from the model configuration. Speed, answer tokens, and energy come from the engine and the system; without the system counter, battery and thermal state remain."
-          }
-        }
-      }
-    },
-    "только на устройстве" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on device only"
-          }
-        }
-      }
-    },
     "Только по источникам" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sources only"
-          }
-        }
-      }
-    },
-    "Только скачанные модели. Переключение сохраняет диалог." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded models only. Switching keeps the conversation."
           }
         }
       }
@@ -10153,17 +7502,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Picks passages for answers more precisely"
-          }
-        }
-      }
-    },
-    "Точно" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exact"
           }
         }
       }
@@ -10194,17 +7532,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Increase"
-          }
-        }
-      }
-    },
-    "Уверенность" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confidence"
           }
         }
       }
@@ -10259,67 +7586,12 @@
         }
       }
     },
-    "Удалить воспоминание" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete memory"
-          }
-        }
-      }
-    },
-    "Удалить воспоминание?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this memory?"
-          }
-        }
-      }
-    },
-    "Удалить всё" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete everything"
-          }
-        }
-      }
-    },
     "Удалить источник?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete source?"
-          }
-        }
-      }
-    },
-    "Удалить модель" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete model"
-          }
-        }
-      }
-    },
-    "Удалить модель эмбеддингов?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete the embedding model?"
           }
         }
       }
@@ -10334,34 +7606,12 @@
         }
       }
     },
-    "Удалить скачанную модель" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete downloaded model"
-          }
-        }
-      }
-    },
     "Удалить чат?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete chat?"
-          }
-        }
-      }
-    },
-    "Уже выбрана" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already selected"
           }
         }
       }
@@ -10446,61 +7696,6 @@
         }
       }
     },
-    "Управление" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage"
-          }
-        }
-      }
-    },
-    "Управлять" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage"
-          }
-        }
-      }
-    },
-    "Устаревшие векторы" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stale vectors"
-          }
-        }
-      }
-    },
-    "Устаревшие векторы: %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stale vectors: %lld"
-          }
-        }
-      }
-    },
-    "Файл" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File"
-          }
-        }
-      }
-    },
     "Файл «%@» больше %@." : {
       "localizations" : {
         "en" : {
@@ -10567,83 +7762,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Files…"
-          }
-        }
-      }
-    },
-    "факт" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "fact"
-          }
-        }
-      }
-    },
-    "Факт" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fact"
-          }
-        }
-      }
-    },
-    "Фактов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facts"
-          }
-        }
-      }
-    },
-    "Фактов: %lld · фрагментов: %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facts: %lld · excerpts: %lld"
-          }
-        }
-      }
-    },
-    "Факты" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facts"
-          }
-        }
-      }
-    },
-    "факты · код" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "facts · code"
-          }
-        }
-      }
-    },
-    "Фильтр" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filter"
           }
         }
       }
@@ -10748,28 +7866,6 @@
         }
       }
     },
-    "Фраза из воспоминания" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory excerpt"
-          }
-        }
-      }
-    },
-    "Характер ответов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Response style"
-          }
-        }
-      }
-    },
     "Характеристики" : {
       "localizations" : {
         "en" : {
@@ -10786,28 +7882,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Storage"
-          }
-        }
-      }
-    },
-    "хранится локально" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "stored locally"
-          }
-        }
-      }
-    },
-    "Хранить события" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Store events"
           }
         }
       }
@@ -10908,28 +7982,6 @@
         }
       }
     },
-    "Чат: %lld из %lld · дополнительные: %lld из %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chat: %1$lld of %2$lld · helpers: %3$lld of %4$lld"
-          }
-        }
-      }
-    },
-    "Чатов" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chats"
-          }
-        }
-      }
-    },
     "Читаю %lld фрагм.…" : {
       "localizations" : {
         "en" : {
@@ -10956,17 +8008,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading the full sources…"
-          }
-        }
-      }
-    },
-    "Читаю память…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading memory…"
           }
         }
       }
@@ -11007,17 +8048,6 @@
         }
       }
     },
-    "Что лежит в памяти, что отбрасывает фильтр и что удалит очистка." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What memory stores, what the filter drops, and what clearing removes."
-          }
-        }
-      }
-    },
     "Что модель помнит о начале разговора" : {
       "localizations" : {
         "en" : {
@@ -11034,17 +8064,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Found in the sources"
-          }
-        }
-      }
-    },
-    "Что хранится" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What is stored"
           }
         }
       }
@@ -11147,17 +8166,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This model is already downloading for the chat — wait for it to finish."
-          }
-        }
-      }
-    },
-    "Это действие нельзя отменить. История чатов не изменится." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This action cannot be undone. Chat history will not change."
           }
         }
       }

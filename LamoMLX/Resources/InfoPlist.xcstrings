@@ -5,12 +5,6 @@
       "comment" : "Bundle display name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lam"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "new",
