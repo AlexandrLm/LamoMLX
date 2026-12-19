@@ -30,6 +30,8 @@ struct ContentView: View {
             false
         #endif
     }()
+    /// First launch shows the onboarding once; the chat prepares behind it.
+    @State private var showsOnboarding: Bool
     @FocusState private var isInputFocused: Bool
 
     private let columnWidth: CGFloat = 720
@@ -46,6 +48,38 @@ struct ContentView: View {
         _model = State(initialValue: model)
         _library = State(initialValue: library)
         _notebooks = State(initialValue: NotebookController(chat: model, library: library))
+        _showsOnboarding = State(
+            initialValue: Self.shouldShowOnboarding(model: model, library: library))
+    }
+
+    /// Runs the onboarding on a clean install only. Someone who already has
+    /// chats, a chosen model or downloaded weights used the app before this
+    /// flow existed and should not see it after an update.
+    ///
+    /// DEBUG override: `LAMOMLX_ONBOARDING=1` forces the flow, `=0` hides it.
+    private static func shouldShowOnboarding(
+        model: ChatModel, library: ModelLibrary
+    ) -> Bool {
+        #if DEBUG
+            switch ProcessInfo.processInfo.environment["LAMOMLX_ONBOARDING"] {
+            case "1": return true
+            case "0": return false
+            default: break
+            }
+        #endif
+
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: OnboardingView.completedKey) { return false }
+
+        let hasPriorUse =
+            defaults.string(forKey: ChatModel.variantDefaultsKey) != nil
+            || !model.conversations.isEmpty
+            || !library.downloadedVariants.isEmpty
+        if hasPriorUse {
+            defaults.set(true, forKey: OnboardingView.completedKey)
+            return false
+        }
+        return true
     }
 
     init() {
@@ -76,47 +110,60 @@ struct ContentView: View {
     // MARK: - Body
 
     var body: some View {
-        rootLayout
-            .sensoryFeedback(.impact(weight: .light), trigger: showsSidebar)
-            .sensoryFeedback(.selection, trigger: model.variant.id)
-            .sheet(item: $sheet, onDismiss: presentQueuedSheet) { sheet in
-                sheetContent(sheet)
-            }
-            .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .active {
-                    model.handleSceneBecameActive()
-                } else if newPhase == .background {
-                    Task { await model.flushHistory() }
+        ZStack {
+            rootLayout
+                .allowsHitTesting(!showsOnboarding)
+                .accessibilityHidden(showsOnboarding)
+
+            if showsOnboarding {
+                OnboardingView(model: model, library: library) {
+                    finishOnboarding()
                 }
+                .transition(.opacity)
+                .zIndex(1)
             }
-            .onChange(of: sheet) { old, new in
-                // Настройки закрылись: применить то, что в них изменили.
-                if old?.isSettings == true, new?.isSettings != true {
-                    model.applySettingsIfNeeded()
+        }
+        .lamAnimation(.easeInOut(duration: 0.26), value: showsOnboarding)
+        .sensoryFeedback(.impact(weight: .light), trigger: showsSidebar)
+        .sensoryFeedback(.selection, trigger: model.variant.id)
+        .sheet(item: $sheet, onDismiss: presentQueuedSheet) { sheet in
+            sheetContent(sheet)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                model.handleSceneBecameActive()
+            } else if newPhase == .background {
+                Task { await model.flushHistory() }
+            }
+        }
+        .onChange(of: sheet) { old, new in
+            // Настройки закрылись: применить то, что в них изменили.
+            if old?.isSettings == true, new?.isSettings != true {
+                model.applySettingsIfNeeded()
+            }
+        }
+        .modelAlerts(model)
+        .onChange(of: model.isReady) { _, _ in notebooks.modelStateChanged() }
+        .onChange(of: model.variant.id) { _, _ in notebooks.modelStateChanged() }
+        .task {
+            #if DEBUG
+                if CommandLine.arguments.contains("--smoke-test") {
+                    await model.runSmokeTest()
                 }
-            }
-            .modelAlerts(model)
-            .onChange(of: model.isReady) { _, _ in notebooks.modelStateChanged() }
-            .onChange(of: model.variant.id) { _, _ in notebooks.modelStateChanged() }
-            .task {
-                #if DEBUG
-                    if CommandLine.arguments.contains("--smoke-test") {
-                        await model.runSmokeTest()
-                    }
-                    if CommandLine.arguments.contains("--tools-smoke-test") {
-                        await AgentTools.runSmokeTest()
-                    }
-                    if CommandLine.arguments.contains("--vl-smoke-test") {
-                        await InferenceEngine().runVisionSmokeTest()
-                    }
-                    if CommandLine.arguments.contains("--notebook-smoke-test") {
-                        await NotebookSmokeTest.run()
-                    }
-                    if CommandLine.arguments.contains("--chat-context-smoke-test") {
-                        await ChatContextSmokeTest.run()
-                    }
-                #endif
-            }
+                if CommandLine.arguments.contains("--tools-smoke-test") {
+                    await AgentTools.runSmokeTest()
+                }
+                if CommandLine.arguments.contains("--vl-smoke-test") {
+                    await InferenceEngine().runVisionSmokeTest()
+                }
+                if CommandLine.arguments.contains("--notebook-smoke-test") {
+                    await NotebookSmokeTest.run()
+                }
+                if CommandLine.arguments.contains("--chat-context-smoke-test") {
+                    await ChatContextSmokeTest.run()
+                }
+            #endif
+        }
     }
 
     @ViewBuilder
@@ -136,6 +183,11 @@ struct ContentView: View {
                 queuedSheet = .settings(opensModels: true)
             }
         }
+    }
+
+    private func finishOnboarding() {
+        UserDefaults.standard.set(true, forKey: OnboardingView.completedKey)
+        showsOnboarding = false
     }
 
     private func present(_ next: ActiveSheet) {

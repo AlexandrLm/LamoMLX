@@ -31,6 +31,31 @@ extension ChatModel {
         }
     }
 
+    /// Starts downloading and loading a checkpoint picked in the first-launch
+    /// flow, so the chat opens on a ready model. The regular first-message path
+    /// (`loadAndSendPending`) stays separate: it has a prompt to send first.
+    func startModelFromOnboarding(_ newVariant: ModelVariant) {
+        guard !isGenerating, !isBusy, pendingPrompt == nil else { return }
+        loadTask?.cancel()
+        loadTask = Task { [weak self] in
+            guard let self else { return }
+            let wasReady = self.isReady
+            if newVariant != self.variant {
+                await self.activateVariant(newVariant)
+            }
+            // From a ready session `activateVariant` has already swapped and
+            // loaded the checkpoint; only the idle and failed paths still
+            // need `load()`.
+            guard !Task.isCancelled, !wasReady else { return }
+            switch self.phase {
+            case .idle, .failed:
+                await self.load()
+            default:
+                break
+            }
+        }
+    }
+
     /// Drops the in-memory checkpoint and returns to the welcome screen. The
     /// transcript stays in memory and on disk, so the next model can continue
     /// the same conversation.

@@ -1960,6 +1960,16 @@
         }
       }
     },
+    "Без аккаунта, сервера и облака. Модель скачивается один раз — дальше всё работает офлайн." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account, server or cloud. The model downloads once, then everything works offline."
+          }
+        }
+      }
+    },
     "без изменений" : {
       "localizations" : {
         "en" : {
@@ -2131,6 +2141,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notebooks answer with the same model as the chat — no second copy in memory. The window follows the device memory and the measured model speed; when the selected sources fit, the model reads them whole."
+          }
+        }
+      }
+    },
+    "Блокноты по документам, инструменты и мини-приложения." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document notebooks, tools and mini-apps."
+          }
+        }
+      }
+    },
+    "Больше, чем чат" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More than chat"
           }
         }
       }
@@ -2313,6 +2343,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model variants"
+          }
+        }
+      }
+    },
+    "Ваш ИИ работает прямо на устройстве" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your AI runs right on your device"
           }
         }
       }
@@ -2674,12 +2714,32 @@
         }
       }
     },
+    "Выберите модель для старта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a model to start"
+          }
+        }
+      }
+    },
     "Выберите файл в дереве проекта" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose a file in the project tree"
+          }
+        }
+      }
+    },
+    "Выберу позже" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'll choose later"
           }
         }
       }
@@ -3560,6 +3620,16 @@
         }
       }
     },
+    "Занимает меньше всего памяти и быстрее отвечает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses the least memory and answers faster."
+          }
+        }
+      }
+    },
     "Записываю файл" : {
       "localizations" : {
         "en" : {
@@ -4296,6 +4366,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code copied"
+          }
+        }
+      }
+    },
+    "Компактная" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact"
           }
         }
       }
@@ -5310,6 +5390,16 @@
         }
       }
     },
+    "Начать чат" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start chatting"
+          }
+        }
+      }
+    },
     "Не выполнено" : {
       "localizations" : {
         "en" : {
@@ -5571,6 +5661,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not enough space to download %1$@: ≈ %2$@ more is needed. Delete unused models in “Settings → Storage” or free up space on the device."
+          }
+        }
+      }
+    },
+    "Не хватает места: нужно ещё ≈ %@. Выберите модель поменьше или освободите место на устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough space: ≈ %@ more is needed. Choose a smaller model or free up space on the device."
           }
         }
       }
@@ -6057,6 +6157,16 @@
         }
       }
     },
+    "Она скачается один раз с Hugging Face. Потом приложение работает без интернета." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It downloads once from Hugging Face. After that, the app works without internet."
+          }
+        }
+      }
+    },
     "Оперативная память" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6455,6 +6565,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open a file"
+          }
+        }
+      }
+    },
+    "Открыть чат без знакомства" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the chat without the introduction"
+          }
+        }
+      }
+    },
+    "Открыть чат без скачивания. Модель загрузится при первом сообщении." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the chat without downloading. The model will load on the first message."
           }
         }
       }
@@ -7492,6 +7622,16 @@
         }
       }
     },
+    "Понимает фото, скриншоты и страницы PDF." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understands photos, screenshots and PDF pages."
+          }
+        }
+      }
+    },
     "Попробуйте другой запрос." : {
       "localizations" : {
         "en" : {
@@ -7509,6 +7649,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try changing your search query or resetting the filter."
+          }
+        }
+      }
+    },
+    "После загрузки модели интернет не нужен." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once the model is downloaded, no internet is needed."
           }
         }
       }
@@ -7641,6 +7791,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous 30 days"
+          }
+        }
+      }
+    },
+    "Приватно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private"
           }
         }
       }
@@ -7844,6 +8004,16 @@
         }
       }
     },
+    "Пропустить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
     "Просмотр, поиск и редактирование" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7957,6 +8127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offline mode"
+          }
+        }
+      }
+    },
+    "Работает офлайн" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works offline"
           }
         }
       }
@@ -8322,6 +8502,16 @@
         }
       }
     },
+    "С изображениями" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With images"
+          }
+        }
+      }
+    },
     "С общими знаниями" : {
       "localizations" : {
         "en" : {
@@ -8380,6 +8570,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Free in system"
+          }
+        }
+      }
+    },
+    "Свободно на устройстве: ≈ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free on device: ≈ %@"
           }
         }
       }
@@ -8697,6 +8897,16 @@
         }
       }
     },
+    "Скачано" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded"
+          }
+        }
+      }
+    },
     "скачано %lld из %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8755,6 +8965,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download %@ · %@"
+          }
+        }
+      }
+    },
+    "Скачать и начать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download and start"
           }
         }
       }
@@ -9214,6 +9434,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Messages"
+          }
+        }
+      }
+    },
+    "Сообщения, история и документы остаются на устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages, history and documents stay on the device."
           }
         }
       }
@@ -9712,6 +9942,7 @@
       }
     },
     "Текущая модель" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10136,6 +10367,16 @@
         }
       }
     },
+    "Универсальная" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Universal"
+          }
+        }
+      }
+    },
     "Управление" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10148,6 +10389,7 @@
       }
     },
     "Управлять" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10571,6 +10813,16 @@
         }
       }
     },
+    "Чат, инструменты и работа с текстом. Подходит большинству устройств." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat, tools and text work. Suits most devices."
+          }
+        }
+      }
+    },
     "Чат: %lld · доп.: %lld" : {
       "localizations" : {
         "ru" : {
@@ -10718,6 +10970,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What is stored"
+          }
+        }
+      }
+    },
+    "Шаг %lld из %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld of %lld"
           }
         }
       }
