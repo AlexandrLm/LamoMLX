@@ -16,7 +16,7 @@ struct SliderRow: View {
     var onReset: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             SettingsRowHeader(
                 title: title,
                 icon: icon,

@@ -16,7 +16,7 @@ struct SettingsToolsView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Сеть")) {
-            VStack(spacing: 14) {
+            VStack(spacing: 10) {
                 hero
                 toolsCard
                 searchCard
@@ -75,7 +75,9 @@ struct SettingsToolsView: View {
     private var toolsCard: some View {
         SettingsCard(
             title: String(localized: "Инструменты"),
-            icon: "switch.2"
+            icon: "switch.2",
+            spacing: 10,
+            verticalPadding: 12
         ) {
             SettingsToggleRow(
                 title: String(localized: "Разрешить сетевые инструменты"),
@@ -107,9 +109,11 @@ struct SettingsToolsView: View {
     private var searchCard: some View {
         SettingsCard(
             title: String(localized: "Поиск"),
-            icon: "magnifyingglass"
+            icon: "magnifyingglass",
+            spacing: 10,
+            verticalPadding: 12
         ) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Text(String(localized: "Сервис"))
                     .font(LAMFont.body(14))
                     .foregroundStyle(LAMColor.textPrimary)
@@ -195,8 +199,6 @@ struct SettingsToolsView: View {
                 ),
                 isEnabled: model.networkToolsEnabled
             )
-
-            LAMDivider()
 
             privacyNote
         }

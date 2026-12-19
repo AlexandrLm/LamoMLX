@@ -173,7 +173,8 @@ actor TextEmbeddingService {
                     vector.count > cappedDimension
                     ? Array(vector.prefix(cappedDimension)) : vector
                 guard let normalized = VectorCodec.normalized(trimmed) else {
-                    throw RetrievalError.invalidEmbedding("non-finite embedding")
+                    throw RetrievalError.invalidEmbedding(
+                        String(localized: "нечисловое значение"))
                 }
                 results.append(normalized)
             }

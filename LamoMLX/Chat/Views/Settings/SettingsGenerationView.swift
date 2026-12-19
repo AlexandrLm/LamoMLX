@@ -14,7 +14,7 @@ struct SettingsGenerationView: View {
         SettingsScreen(title: String(localized: "Генерация")) {
             // No hero: the sampling card already says whether the model's
             // recommendation is in force, and reset lives in the toolbar.
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 familyNote
                 GenerationReasoningCard(draft: $draft, variant: variant)
                 GenerationSamplingCard(draft: $draft, variant: variant)

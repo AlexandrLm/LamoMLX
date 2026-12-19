@@ -361,7 +361,14 @@
       }
     },
     "%@ скачана. Действия" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ downloaded. Actions"
+          }
+        }
+      }
     },
     "%@ ток." : {
       "localizations" : {
@@ -943,6 +950,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "<1 mJ"
+          }
+        }
+      }
+    },
+    "Некорректный идентификатор репозитория Hugging Face: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid Hugging Face repository ID: %@"
+          }
+        }
+      }
+    },
+    "нечисловое значение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non-finite value"
           }
         }
       }
@@ -2298,7 +2325,14 @@
       }
     },
     "В очереди на скачивание…" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queued for download…"
+          }
+        }
+      }
     },
     "В реальном времени" : {
       "localizations" : {
@@ -2814,7 +2848,14 @@
       }
     },
     "Выбрать модель в каталоге" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a model in the catalog"
+          }
+        }
+      }
     },
     "Выбрать эту модель" : {
       "localizations" : {
@@ -3213,7 +3254,14 @@
       }
     },
     "Докачать %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume download %@"
+          }
+        }
+      }
     },
     "Долговременная память" : {
       "extractionState" : "manual",
@@ -4579,7 +4627,14 @@
       }
     },
     "Кэш Hugging Face внутри приложения. При удалении моделей чаты и блокноты сохраняются." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hugging Face cache inside the app. Chats and notebooks are kept when models are deleted."
+          }
+        }
+      }
     },
     "Кэш MLX" : {
       "extractionState" : "manual",
@@ -5846,7 +5901,14 @@
       }
     },
     "Ни одна модель не скачана" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No models downloaded"
+          }
+        }
+      }
     },
     "Ни одна модель не скачана. Первое сообщение в чате скачает выбранную." : {
       "extractionState" : "stale",
@@ -10106,9 +10168,6 @@
         }
       }
     },
-    "Ты — полезный ассистент. Отвечай на языке пользователя, по умолчанию по-русски. Отвечай кратко и по делу." : {
-
-    },
     "Ты — полезный ассистент. Отвечай на языке пользователя. Отвечай кратко и по делу." : {
       "localizations" : {
         "en" : {
@@ -10835,6 +10894,12 @@
     },
     "Чат: %lld · доп.: %lld" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat: %1$lld · helpers: %2$lld"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "new",

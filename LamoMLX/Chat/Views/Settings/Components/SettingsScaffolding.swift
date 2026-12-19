@@ -284,8 +284,8 @@ struct SettingsInfoButton: View {
                 .frame(width: side, height: side)
                 .background(Circle().fill(LAMColor.surfaceMuted))
                 .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
+                .padding(3)
                 .contentShape(Circle())
-                .iconHitTarget()
         }
         .buttonStyle(.plain)
         .help(help.title)

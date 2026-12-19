@@ -39,7 +39,8 @@ enum DownloaderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidRepositoryID(let id):
-            "Invalid Hugging Face repository id: \(id)"
+            String(
+                localized: "Некорректный идентификатор репозитория Hugging Face: \(id)")
         }
     }
 }

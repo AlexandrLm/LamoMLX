@@ -23,7 +23,9 @@ struct GenerationOutputCard: View {
     var body: some View {
         SettingsCard(
             title: String(localized: "Ответ и контекст"),
-            icon: "text.append"
+            icon: "text.append",
+            spacing: 10,
+            verticalPadding: 12
         ) {
             contextSection
 

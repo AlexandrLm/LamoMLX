@@ -16,7 +16,9 @@ struct GenerationSamplingCard: View {
     var body: some View {
         SettingsCard(
             title: String(localized: "Сэмплинг"),
-            icon: "dial.medium"
+            icon: "dial.medium",
+            spacing: 10,
+            verticalPadding: 12
         ) {
             recommendationPanel
 
@@ -28,7 +30,7 @@ struct GenerationSamplingCard: View {
 
             // No dividers or icons between the controls: four labelled rows
             // with even spacing read as one group and take half the height.
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 SliderRow(
                     title: String(localized: "Температура"),
                     valueText: GenerationDraft.decimal(draft.temperature),
@@ -119,7 +121,7 @@ struct GenerationSamplingCard: View {
     /// once a value drifts the same line offers to bring them back. The
     /// model card's note and the exact values sit behind `?`.
     private var recommendationPanel: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 6) {
             Image(systemName: matchesRecommended ? "checkmark.seal.fill" : "wand.and.sparkles")
                 .font(.system(size: 13))
                 .foregroundStyle(matchesRecommended ? LAMColor.accent : LAMColor.textSecondary)
@@ -152,9 +154,9 @@ struct GenerationSamplingCard: View {
                 .transition(.opacity)
             }
         }
-        .frame(minHeight: 30)
+        .frame(minHeight: 26)
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.vertical, 5)
         .lamPanel(
             cornerRadius: 10,
             fill: matchesRecommended

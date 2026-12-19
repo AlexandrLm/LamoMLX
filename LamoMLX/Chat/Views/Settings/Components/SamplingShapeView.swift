@@ -37,10 +37,10 @@ struct SamplingShapeView: View {
 
             Histogram(bars: data.bars)
                 .frame(maxWidth: 150)
-                .frame(height: 26)
+                .frame(height: 22)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .lamPanel(cornerRadius: 10, fill: LAMColor.surfaceMuted.opacity(0.55), border: nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Форма выборки"))

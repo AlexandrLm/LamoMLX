@@ -10,7 +10,9 @@ struct GenerationReasoningCard: View {
     var body: some View {
         SettingsCard(
             title: String(localized: "Рассуждения"),
-            icon: "brain"
+            icon: "brain",
+            spacing: 8,
+            verticalPadding: 12
         ) {
             SettingsToggleRow(
                 title: String(localized: "Думать перед ответом"),
