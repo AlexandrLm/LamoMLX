@@ -42,11 +42,9 @@ struct PromptCompositionTests {
         #expect(prompt == "[USER REQUEST]\nСколько времени?")
     }
 
-    @Test func memoryToolIsNeverInjectedIntoThePrompt() {
+    @Test func plainTurnHasNoToolPreamble() {
         let prompt = PromptComposition.Turn(text: "Какой у меня проект?")
             .prompt()
-        #expect(!prompt.contains("search_memory"))
-        #expect(!prompt.contains("[MEMORY TOOL]"))
         #expect(prompt == "[USER REQUEST]\nКакой у меня проект?")
     }
 
@@ -97,14 +95,10 @@ struct PromptCompositionTests {
         #expect(text.contains(AgentToolName.openLink.rawValue))
     }
 
-    @Test func memoryToolIsNeverExposed() {
-        #expect(PromptComposition.toolSchemas(network: false, memory: true).isEmpty)
-        #expect(PromptComposition.toolSchemas(network: true, memory: true).count == 3)
-        #expect(
-            !PromptComposition.toolSchemaText(network: true, memory: true)
-                .contains(AgentToolName.searchMemory.rawValue))
-        #expect(PromptComposition.toolSchemas(network: false, memory: false).isEmpty)
-        #expect(PromptComposition.toolSchemaText(network: false, memory: false).isEmpty)
+    @Test func toolSchemasFollowTheNetworkSwitch() {
+        #expect(PromptComposition.toolSchemas(network: true).count == 3)
+        #expect(PromptComposition.toolSchemas(network: false).isEmpty)
+        #expect(PromptComposition.toolSchemaText(network: false).isEmpty)
     }
 
     @Test func historyReplaysTextAndSources() {

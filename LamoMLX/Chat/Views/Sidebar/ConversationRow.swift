@@ -8,6 +8,8 @@ import SwiftUI
 struct ConversationRow: View {
     let title: String
     let isCurrent: Bool
+    /// SF Symbol before the title; блокноты отличаются от чатов значком.
+    var icon: String? = nil
     let action: () -> Void
 
     @State private var isHovering = false
@@ -21,6 +23,12 @@ struct ConversationRow: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 indicator
+
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 12))
+                        .foregroundStyle(isCurrent ? LAMColor.textPrimary : LAMColor.textTertiary)
+                }
 
                 Text(title)
                     .font(isCurrent ? LAMFont.label(14) : LAMFont.body(14))

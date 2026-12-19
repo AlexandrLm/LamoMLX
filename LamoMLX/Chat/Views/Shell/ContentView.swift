@@ -15,6 +15,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var model: ChatModel
+    @State private var notebooks: NotebookController
     @State private var library = ModelLibrary()
     /// Лист, который показан сейчас. Один лист вместо пяти флагов: два листа
     /// одновременно показать нельзя, и это видно по типу.
@@ -42,10 +43,11 @@ struct ContentView: View {
 
     init(model: ChatModel) {
         _model = State(initialValue: model)
+        _notebooks = State(initialValue: NotebookController(chat: model))
     }
 
     init() {
-        _model = State(initialValue: ChatModel())
+        self.init(model: ChatModel())
     }
 
     // MARK: - Sheets
@@ -92,6 +94,8 @@ struct ContentView: View {
                 }
             }
             .modelAlerts(model)
+            .onChange(of: model.isReady) { _, _ in notebooks.modelStateChanged() }
+            .onChange(of: model.variant.id) { _, _ in notebooks.modelStateChanged() }
             .task {
                 #if DEBUG
                     if CommandLine.arguments.contains("--smoke-test") {
@@ -102,6 +106,9 @@ struct ContentView: View {
                     }
                     if CommandLine.arguments.contains("--vl-smoke-test") {
                         await InferenceEngine().runVisionSmokeTest()
+                    }
+                    if CommandLine.arguments.contains("--notebook-smoke-test") {
+                        await NotebookSmokeTest.run()
                     }
                 #endif
             }
@@ -180,6 +187,7 @@ struct ContentView: View {
     private var sidebar: some View {
         ChatSidebarView(
             model: model,
+            notebooks: notebooks,
             onNewChat: {
                 setSidebar(false)
                 startNewChat(focusInput: false)
@@ -187,6 +195,14 @@ struct ContentView: View {
             onOpenConversation: { id in
                 setSidebar(false)
                 openConversation(id)
+            },
+            onOpenNotebook: { id in
+                setSidebar(false)
+                notebooks.open(id)
+            },
+            onNewNotebook: {
+                setSidebar(false)
+                notebooks.createNotebook()
             },
             onOpenSettings: {
                 setSidebar(false)
@@ -219,6 +235,14 @@ struct ContentView: View {
                     }
                     .transition(.opacity)
                 default:
+                    if notebooks.currentID != nil {
+                        NotebookView(
+                            notebooks: notebooks,
+                            columnWidth: columnWidth,
+                            isInputFocused: $isInputFocused
+                        )
+                        .transition(.opacity)
+                    } else {
                     // Loading into memory happens behind the chat: the composer,
                     // transcript and scroll position stay exactly where they are.
                     ConversationView(
@@ -227,12 +251,13 @@ struct ContentView: View {
                         columnWidth: columnWidth
                     )
                     .transition(.opacity)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LAMColor.background)
             .animation(.easeInOut(duration: 0.22), value: containerScreen)
-            .navigationTitle("LamoMLX")
+            .navigationTitle(notebooks.current?.title ?? "LamoMLX")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -242,10 +267,15 @@ struct ContentView: View {
                     showsSidebar: showsSidebar,
                     onToggleSidebar: { setSidebar(!showsSidebar) },
                     onSwitchModel: {
+                        // A notebook answer streams on the same weights.
+                        notebooks.stop()
                         library.refresh()
                         present(.modelPicker)
                     },
-                    onNewChat: { startNewChat() },
+                    onNewChat: {
+                        notebooks.close()
+                        startNewChat()
+                    },
                     onOpenMetrics: { present(.metrics) }
                 )
             }
@@ -281,6 +311,7 @@ struct ContentView: View {
 
     private func startNewChat(focusInput: Bool = true) {
         guard !model.isBusy else { return }
+        notebooks.close()
         Task {
             await model.startNewChat()
             if focusInput {
@@ -291,6 +322,7 @@ struct ContentView: View {
 
     private func openConversation(_ id: UUID) {
         guard !model.isBusy else { return }
+        notebooks.close()
         Task {
             await model.openConversation(id)
         }

@@ -135,11 +135,9 @@ nonisolated enum PromptComposition {
         settings.effectiveSystemPrompt
     }
 
-    /// Tools exposed to the model. Memory search is not exposed: the archive
-    /// stays local and never adds instructions or tool schemas to the prompt.
-    static func toolSchemas(network: Bool, memory: Bool = false) -> [ToolSpec] {
-        _ = memory
-        return AgentTools.schemas(network: network)
+    /// Tools exposed to the model.
+    static func toolSchemas(network: Bool) -> [ToolSpec] {
+        AgentTools.schemas(network: network)
     }
 
     /// Backwards-compatible shape: one switch used to control network tools.
@@ -149,9 +147,8 @@ nonisolated enum PromptComposition {
 
     /// Compact JSON of the tool schemas. This is what the chat template
     /// inserts into the session prompt, so its size is the tool overhead.
-    static func toolSchemaText(network: Bool, memory: Bool = false) -> String {
-        _ = memory
-        return schemaText(toolSchemas(network: network))
+    static func toolSchemaText(network: Bool) -> String {
+        schemaText(toolSchemas(network: network))
     }
 
     static func toolSchemaText(enabled: Bool) -> String {

@@ -18,6 +18,11 @@ nonisolated enum LAMFormat {
         value.formatted(.number.locale(locale))
     }
 
+    /// 1 234 → "1,2K", 56 000 → "56K": token counts in tight rows.
+    static func compactCount(_ value: Int, locale: Locale = .current) -> String {
+        value.formatted(.number.notation(.compactName).precision(.significantDigits(1...2)).locale(locale))
+    }
+
     static func percent(
         _ value: Double,
         digits: Int = 0,

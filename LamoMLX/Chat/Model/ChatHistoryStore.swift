@@ -97,7 +97,7 @@ nonisolated struct ChatHistoryStore: Sendable {
     private static let ioLock = NSRecursiveLock()
 
     /// Shared directory for app data (`Application Support/LamoMLX` or a test
-    /// temporary directory). Memory uses the same root for `memory.sqlite`.
+    /// temporary directory).
     let directory: URL
     private let fileURL: URL
     private let legacyURL: URL
@@ -250,6 +250,30 @@ nonisolated struct ChatHistoryStore: Sendable {
         save([conversation])
         try? FileManager.default.removeItem(at: legacyURL)
         return [conversation]
+    }
+
+    /// Earlier builds kept a passive memory archive in `memory.sqlite` next
+    /// to the history: excerpts of past chats and facts extracted from them.
+    /// The feature is gone, so its database, WAL files, backup and any
+    /// quarantined copies are deleted instead of lingering on disk. Missing
+    /// files are the normal case and cost one directory listing.
+    func removeLegacyMemoryArchive() {
+        let manager = FileManager.default
+        guard
+            let names = try? manager.contentsOfDirectory(atPath: directory.path)
+        else { return }
+        for name in names where Self.isLegacyMemoryFile(name) {
+            try? manager.removeItem(at: directory.appendingPathComponent(name))
+        }
+        for key in Self.legacyMemoryDefaultsKeys {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    static let legacyMemoryDefaultsKeys = ["memorySettings.v1", "memoryFlags.v1"]
+
+    static func isLegacyMemoryFile(_ name: String) -> Bool {
+        name.hasPrefix("memory.sqlite") || name.hasPrefix("memory.corrupt-")
     }
 }
 import Foundation

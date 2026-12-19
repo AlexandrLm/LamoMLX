@@ -4,7 +4,7 @@ import HuggingFace
 /// Identity and on-disk layout of the primary embedding checkpoint. The
 /// service never downloads implicitly during retrieval: a missing model falls
 /// back to NaturalLanguage/FTS5 until the user asks for the download.
-nonisolated enum MemoryEmbeddingModel {
+nonisolated enum TextEmbeddingModel {
     static let repositoryID = "mlx-community/embeddinggemma-2-8bit"
     static let displayName = "EmbeddingGemma 2 · 8-bit"
     static let approximateBytes: Int64 = 1_266_408_941

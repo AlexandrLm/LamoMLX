@@ -73,7 +73,7 @@ actor NaturalLanguageEmbedder {
         return models
     }
 
-    /// Picks a script model for a memory or query. Cyrillic is chosen whenever
+    /// Picks a script model for a passage or query. Cyrillic is chosen whenever
     /// it is at least as common as Latin, because mixed Russian/English text
     /// otherwise gets routed to the Latin model by the language recognizer.
     static func language(for text: String) -> NLLanguage? {
@@ -222,6 +222,6 @@ actor NaturalLanguageEmbedder {
 
         guard tokenCount > 0 else { return nil }
         let mean = sum.map { Float($0 / Double(tokenCount)) }
-        return MemoryVectorCodec.normalized(mean)
+        return VectorCodec.normalized(mean)
     }
 }

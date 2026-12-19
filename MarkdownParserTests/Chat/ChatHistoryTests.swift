@@ -109,6 +109,32 @@ struct ChatHistoryTests {
         #expect(FileManager.default.fileExists(atPath: legacyURL.path) == false)
     }
 
+    @Test func legacyMemoryArchiveIsDeletedAndHistoryKept() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        store.save([
+            StoredConversation(
+                title: "Чат", createdAt: Date(), updatedAt: Date(),
+                messages: [StoredChatMessage(role: "user", text: "Чат", reasoning: "")])
+        ])
+        let legacy = [
+            "memory.sqlite", "memory.sqlite-wal", "memory.sqlite-shm", "memory.sqlite.bak",
+            "memory.corrupt-2026-01-01T00-00-00Z-abcd1234.sqlite",
+        ]
+        for name in legacy {
+            try Data("x".utf8).write(to: directory.appendingPathComponent(name))
+        }
+
+        store.removeLegacyMemoryArchive()
+
+        let remaining = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(remaining.allSatisfy { !ChatHistoryStore.isLegacyMemoryFile($0) })
+        #expect(remaining.contains("conversations.json"))
+        #expect(store.load().count == 1)
+    }
+
     @Test func emptyHistoryIsSavedAsNoFile() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

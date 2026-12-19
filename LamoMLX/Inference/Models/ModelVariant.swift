@@ -770,6 +770,19 @@ nonisolated extension ModelVariant {
         maxContextTokens: 1_048_576
     )
 
+    static let sparkOnePointSevenB8Bit = ModelVariant(
+        id: "alexLam03/Spark-X2.6-1.7B-8bit-mlx",
+        familyID: ModelFamily.sparkOnePointSevenBID,
+        bits: 8,
+        title: "Spark-X2.6-1.7B · 8-bit",
+        shortTitle: "8-bit",
+        note: String(localized: "Почти без потерь"),
+        approximateSize: String(localized: "≈ 1,8 ГБ"),
+        weightsBytes: 1_814_559_330,
+        geometry: .sparkOnePointSevenB,
+        maxContextTokens: 1_048_576
+    )
+
     // MARK: Nanbeige4.3-3B
 
     static let nanbeigeThreeB4Bit = ModelVariant(
@@ -1014,7 +1027,7 @@ nonisolated enum ModelCatalog {
             capability: String(localized: "Текст"),
             hfURL: URL(string: "https://huggingface.co/XHToken/Spark-X2.6-1.7B")!,
             variants: [
-                .sparkOnePointSevenB4Bit
+                .sparkOnePointSevenB4Bit, .sparkOnePointSevenB8Bit
             ]
         ),
         ModelFamily(

@@ -15,6 +15,7 @@
 		CF0000000000000000000001 /* MLXVLM in Frameworks */ = {isa = PBXBuildFile; productRef = BF0000000000000000000001 /* MLXVLM */; };
 		CG0000000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = BG0000000000000000000001 /* GRDB */; };
 		CH0000000000000000000001 /* MLXEmbedders in Frameworks */ = {isa = PBXBuildFile; productRef = BH0000000000000000000001 /* MLXEmbedders */; };
+		CH0000000000000000000002 /* MLXRerankers in Frameworks */ = {isa = PBXBuildFile; productRef = BH0000000000000000000002 /* MLXRerankers */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +58,7 @@
 				CF0000000000000000000001 /* MLXVLM in Frameworks */,
 				CG0000000000000000000001 /* GRDB in Frameworks */,
 				CH0000000000000000000001 /* MLXEmbedders in Frameworks */,
+				CH0000000000000000000002 /* MLXRerankers in Frameworks */,
 			);
 		};
 		000000000000000200000122 /* Frameworks */ = {
@@ -111,6 +113,7 @@
 				BF0000000000000000000001 /* MLXVLM */,
 				BG0000000000000000000001 /* GRDB */,
 				BH0000000000000000000001 /* MLXEmbedders */,
+				BH0000000000000000000002 /* MLXRerankers */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* LamoMLX.app */;
@@ -611,6 +614,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXEmbedders;
+		};
+		BH0000000000000000000002 /* MLXRerankers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXRerankers;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

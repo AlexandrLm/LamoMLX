@@ -209,7 +209,7 @@ extension InferenceEngine {
 
         /// An explicit `LAMOMLX_VARIANT_ID` lets the CLI smoke tests cover any
         /// catalog checkpoint without changing the default chat selection.
-        nonisolated private static func smokeVariant(
+        nonisolated static func smokeVariant(
             where predicate: (ModelVariant) -> Bool = { _ in true }
         ) -> ModelVariant? {
             guard

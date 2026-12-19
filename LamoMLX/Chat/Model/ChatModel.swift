@@ -197,6 +197,7 @@ final class ChatModel {
             ?? true
         searchConfiguration = SearchConfiguration.load()
         conversations = historyStore.load()
+        historyStore.removeLegacyMemoryArchive()
         rebuildConversationSearchIndex()
     }
 

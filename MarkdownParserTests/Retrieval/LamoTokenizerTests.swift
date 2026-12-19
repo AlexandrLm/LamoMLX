@@ -1,40 +1,36 @@
 import Foundation
+import GRDB
 import Testing
 
 @testable import LamoMLX
 
-struct MemoryTokenizerTests {
-    @Test func stemmedTokenizerMatchesInflectedForms() async throws {
-        let store = try MemoryStore.inMemory()
-        try await store.database.queue.write { db in
+struct LamoTokenizerTests {
+    @Test func stemmedTokenizerMatchesInflectedForms() throws {
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in
+            db.add(tokenizer: LamoTokenizer.self)
+        }
+        let queue = try DatabaseQueue(configuration: configuration)
+        try queue.write { db in
             try db.execute(
                 sql: """
                     CREATE VIRTUAL TABLE tokenizer_probe
-                    USING fts5(x, tokenize='lamo_ru_en')
+                    USING fts5(x, tokenize='\(LamoTokenizer.name)')
                     """)
             try db.execute(
                 sql: "INSERT INTO tokenizer_probe (x) VALUES ('купил собаку')")
         }
 
-        let (inflected, lemma) = try await store.database.queue.read { db in
-            (
+        let count: (String) throws -> Int = { query in
+            try queue.read { db in
                 try Int.fetchOne(
                     db,
-                    sql: """
-                        SELECT COUNT(*) FROM tokenizer_probe
-                        WHERE tokenizer_probe MATCH ?
-                        """,
-                    arguments: [#""собаки"*"#]) ?? 0,
-                try Int.fetchOne(
-                    db,
-                    sql: """
-                        SELECT COUNT(*) FROM tokenizer_probe
-                        WHERE tokenizer_probe MATCH ?
-                        """,
-                    arguments: [#""собака"*"#]) ?? 0
-            )
+                    sql: "SELECT COUNT(*) FROM tokenizer_probe WHERE tokenizer_probe MATCH ?",
+                    arguments: [query]) ?? 0
+            }
         }
-        #expect(inflected == 1)
-        #expect(lemma == 1)
+        #expect(try count(#""собаки"*"#) == 1)
+        #expect(try count(#""собака"*"#) == 1)
+        #expect(try count(#""кошка"*"#) == 0)
     }
 }

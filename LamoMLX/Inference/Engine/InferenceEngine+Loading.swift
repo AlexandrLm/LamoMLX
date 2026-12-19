@@ -33,11 +33,8 @@ extension InferenceEngine {
         self.toolsEnabled = toolsEnabled
         contextTokens = settings.contextTokens
 
-        // The default buffer pool is sized for a desktop GPU. Phones have far
-        // less headroom, so keep the reusable buffer cache small.
-        #if os(iOS)
-            Memory.cacheLimit = 20 * 1024 * 1024
-        #endif
+        // The default buffer pool is sized for the whole GPU; see the policy.
+        MLXMemoryPolicy.apply()
 
         #if DEBUG
             // A developer build can point the vision smoke test at an already
@@ -177,7 +174,10 @@ extension InferenceEngine {
                 case .length: return .length
                 case .cancelled, .interrupted: return .cancelled
                 }
-            }()
+            }(),
+            promptTokens: info.promptTokenCount,
+            cachedPromptTokens: info.cachedPromptTokenCount,
+            promptSeconds: info.promptTime
         )
     }
 

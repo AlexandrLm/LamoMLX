@@ -260,7 +260,6 @@ extension ChatModel {
                 for try await event in engine.stream(
                     turn: turn,
                     images: images,
-                    memorySearch: nil,
                     runtime: runtime
                 ) {
                     if Task.isCancelled {

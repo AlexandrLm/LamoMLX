@@ -5,7 +5,6 @@ nonisolated enum AgentToolName: String, CaseIterable, Sendable {
     case webSearch = "web_search"
     case openLink = "open_link"
     case weather = "get_weather"
-    case searchMemory = "search_memory"
 }
 /// One source of truth for how many tool calls one answer may make.
 ///
@@ -25,7 +24,6 @@ nonisolated enum AgentToolPolicy {
         .webSearch: 4,
         .openLink: 4,
         .weather: 2,
-        .searchMemory: 2,
     ]
 
     static var perToolNames: [String: Int] {

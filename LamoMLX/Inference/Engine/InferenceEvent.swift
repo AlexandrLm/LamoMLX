@@ -65,8 +65,6 @@ extension ToolActivity {
             return String(localized: "Открываю ссылку")
         case AgentToolName.weather.rawValue:
             return String(localized: "Смотрю погоду")
-        case AgentToolName.searchMemory.rawValue:
-            return String(localized: "Ищу в памяти")
         case AgentFileToolName.listFiles.rawValue:
             return String(localized: "Смотрю файлы")
         case AgentFileToolName.readFile.rawValue:
@@ -90,8 +88,6 @@ extension ToolActivity {
             return "link"
         case AgentToolName.weather.rawValue:
             return "cloud.sun"
-        case AgentToolName.searchMemory.rawValue:
-            return "brain"
         case AgentFileToolName.listFiles.rawValue:
             return "folder"
         case AgentFileToolName.readFile.rawValue:
@@ -119,6 +115,20 @@ nonisolated struct InferenceInfo: Equatable, Sendable {
     let tokensPerSecond: Double
     let generatedTokens: Int
     let stopReason: StopReason
+    /// Prompt tokens actually prefilled this turn. A reused cache prefix is
+    /// not counted here; see `cachedPromptTokens`.
+    var promptTokens: Int = 0
+    /// Prompt tokens served from a reused KV-cache prefix.
+    var cachedPromptTokens: Int = 0
+    /// Wall time of the prefill, in seconds.
+    var promptSeconds: Double = 0
+
+    /// Prefill speed of this turn, or nil when the prefill was too short to
+    /// say anything about the device.
+    var prefillTokensPerSecond: Double? {
+        guard promptTokens >= 64, promptSeconds > 0.05 else { return nil }
+        return Double(promptTokens) / promptSeconds
+    }
 }
 
 /// Events a generation stream can produce, independent of MLX types.

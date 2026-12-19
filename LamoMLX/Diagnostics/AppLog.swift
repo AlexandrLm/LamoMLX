@@ -7,7 +7,6 @@ nonisolated enum AppLog {
     private static let subsystem =
         Bundle.main.bundleIdentifier ?? "LamoMLX"
 
-    static let memory = Logger(subsystem: subsystem, category: "memory")
     static let settings = Logger(subsystem: subsystem, category: "settings")
     static let history = Logger(subsystem: subsystem, category: "history")
 }

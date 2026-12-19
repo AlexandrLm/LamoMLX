@@ -403,14 +403,12 @@ private struct RecordingEngine: InferenceEngineProtocol {
         stream(
             turn: PromptComposition.Turn(text: prompt),
             images: images,
-            memorySearch: nil,
             runtime: nil)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         recorder.record(turn: turn, runtime: runtime)
@@ -451,14 +449,12 @@ private struct StreamingHtmlEngine: InferenceEngineProtocol {
         stream(
             turn: PromptComposition.Turn(text: prompt),
             images: images,
-            memorySearch: nil,
             runtime: nil)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         let first = """
@@ -519,14 +515,12 @@ private struct CodeWritingEngine: InferenceEngineProtocol {
         stream(
             turn: PromptComposition.Turn(text: prompt),
             images: images,
-            memorySearch: nil,
             runtime: nil)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         recorder.record(turn: turn, runtime: runtime)
@@ -582,14 +576,12 @@ private struct GatedCodeEngine: InferenceEngineProtocol {
         stream(
             turn: PromptComposition.Turn(text: prompt),
             images: images,
-            memorySearch: nil,
             runtime: nil)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         recorder.record(turn: turn, runtime: runtime)
@@ -634,14 +626,12 @@ private struct CancellingCodeEngine: InferenceEngineProtocol {
         stream(
             turn: PromptComposition.Turn(text: prompt),
             images: images,
-            memorySearch: nil,
             runtime: nil)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         recorder.record(turn: turn, runtime: runtime)

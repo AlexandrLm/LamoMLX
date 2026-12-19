@@ -17,7 +17,6 @@ struct AgentToolsTests {
                 AgentToolName.openLink.rawValue,
                 AgentToolName.weather.rawValue,
             ]))
-        #expect(!names.contains(AgentToolName.searchMemory.rawValue))
     }
 
     @Test func requiredArgumentsMatchTheHandlers() {
@@ -69,33 +68,9 @@ struct AgentToolsTests {
         #expect(
             !AgentTools.detail(for: makeCall(AgentToolName.weather.rawValue))
                 .isEmpty)
-        #expect(
-            AgentTools.detail(
-                for: makeCall(
-                    AgentToolName.searchMemory.rawValue, ["query": "зелёный чай"]))
-                == "зелёный чай")
     }
 
-    @Test func memorySearchMarksResultsAsExternalData() async throws {
-        let hit = MemorySearchResult(
-            id: UUID(),
-            kind: .fact,
-            text: "Пользователь любит зелёный чай",
-            createdAt: Date(),
-            conversationID: nil,
-            score: 1)
-        let result = try await AgentTools.execute(
-            makeCall(AgentToolName.searchMemory.rawValue, ["query": "чай"]),
-            configuration: .defaults,
-            networkToolsEnabled: false,
-            memorySearch: { _, _ in [hit] })
-
-        #expect(result.trust == .externalData)
-        #expect(result.promptText.contains("EXTERNAL DATA"))
-        #expect(result.promptText.contains("зелёный чай"))
-    }
-
-    @Test func networkToolsAreBlockedDuringAMemoryOnlyTurn() async throws {
+    @Test func networkToolsAreBlockedWhenDisabled() async throws {
         for name in [AgentToolName.webSearch, .openLink, .weather] {
             do {
                 _ = try await AgentTools.execute(
@@ -105,17 +80,6 @@ struct AgentToolsTests {
                 #expect(disabled == name.rawValue)
             }
         }
-    }
-
-    @Test func memorySearchWithoutProviderReturnsTrustedNotice() async throws {
-        let result = try await AgentTools.execute(
-            makeCall(AgentToolName.searchMemory.rawValue, ["query": "чай"]),
-            configuration: .defaults,
-            memorySearch: nil)
-
-        #expect(result.trust == .trusted)
-        #expect(result.promptText.contains("unavailable"))
-        #expect(!result.promptText.contains("EXTERNAL DATA"))
     }
 
     @Test func unknownToolFailsWithoutNetwork() async {

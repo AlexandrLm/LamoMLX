@@ -8,7 +8,7 @@ struct NaturalLanguageEmbedderTests {
     @Test func routesMixedRussianTextToCyrillic() {
         #expect(
             NaturalLanguageEmbedder.language(
-                for: "Пользователь обсуждал MLX и локальный инференс") == .russian)
+                for: "Документ описывает MLX и локальный инференс") == .russian)
         #expect(
             NaturalLanguageEmbedder.language(for: "The user prefers concise answers")
                 == .english)
@@ -56,48 +56,23 @@ struct NaturalLanguageEmbedderTests {
         let embeddings = await NaturalLanguageEmbedder.shared.embed(texts)
         let vectors = embeddings.compactMap { $0?.vector }
         try #require(vectors.count == texts.count)
-        let centroid = try #require(MemoryVectorCodec.centroid(vectors))
+        let centroid = try #require(VectorCodec.centroid(vectors))
         let firstVector = try #require(vectors.first)
         let secondVector = try #require(vectors.dropFirst().first)
         let relatedBVector = try #require(vectors.dropFirst(7).first)
         let relatedA = try #require(
-            MemoryVectorCodec.centered(firstVector, centroid: centroid))
+            VectorCodec.centered(firstVector, centroid: centroid))
         let relatedB = try #require(
-            MemoryVectorCodec.centered(relatedBVector, centroid: centroid))
+            VectorCodec.centered(relatedBVector, centroid: centroid))
         let unrelatedA = try #require(
-            MemoryVectorCodec.centered(firstVector, centroid: centroid))
+            VectorCodec.centered(firstVector, centroid: centroid))
         let unrelatedB = try #require(
-            MemoryVectorCodec.centered(secondVector, centroid: centroid))
+            VectorCodec.centered(secondVector, centroid: centroid))
 
-        let related = MemoryVectorCodec.cosine(relatedA, relatedB)
-        let unrelated = MemoryVectorCodec.cosine(unrelatedA, unrelatedB)
+        let related = VectorCodec.cosine(relatedA, relatedB)
+        let unrelated = VectorCodec.cosine(unrelatedA, unrelatedB)
         #expect(related > 0.5)
         #expect(unrelated < 0.2)
         #expect(related > unrelated + 0.3)
-    }
-
-    @Test func activeNaturalLanguageSpacesCoexistPerScriptModel() async throws {
-        let store = try MemoryStore.inMemory()
-        let item = MemoryItem(kind: .semantic, text: "Факт")
-        try await store.insert(item, sources: [])
-        let latin = try await store.beginSpace(
-            provider: .naturalLanguage, modelID: "latin", dim: 4,
-            version: NaturalLanguageEmbedder.spaceVersion)
-        let cyrillic = try await store.beginSpace(
-            provider: .naturalLanguage, modelID: "cyrillic", dim: 4,
-            version: NaturalLanguageEmbedder.spaceVersion)
-        try await store.storeEmbedding(
-            memoryID: item.id, space: latin, vector: [1, 0, 0, 0])
-        try await store.storeEmbedding(
-            memoryID: item.id, space: cyrillic, vector: [0, 1, 0, 0])
-
-        #expect(try await store.activateSpace(latin, requireComplete: false))
-        #expect(try await store.activateSpace(cyrillic, requireComplete: false))
-        #expect(
-            try await store.activeSpace(
-                for: .naturalLanguage, modelID: "latin")?.status == .active)
-        #expect(
-            try await store.activeSpace(
-                for: .naturalLanguage, modelID: "cyrillic")?.status == .active)
     }
 }

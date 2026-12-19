@@ -5,8 +5,11 @@ import SwiftUI
 /// материал на старых системах). Акцент остаётся один — открытый чат.
 struct ChatSidebarView: View {
     let model: ChatModel
+    let notebooks: NotebookController
     let onNewChat: () -> Void
     let onOpenConversation: (UUID) -> Void
+    let onOpenNotebook: (UUID) -> Void
+    let onNewNotebook: () -> Void
     let onOpenSettings: () -> Void
     let onClose: () -> Void
 
@@ -15,6 +18,8 @@ struct ChatSidebarView: View {
     /// сообщений, поэтому на каждый символ его запускать незачем.
     @State private var activeQuery = ""
     @State private var pendingDeletion: StoredConversation?
+    @State private var pendingNotebookDeletion: Notebook?
+    @State private var showsNotebooks = true
     @State private var showsDeleteConfirmation = false
     @FocusState private var isSearchFocused: Bool
     /// Плавающий поиск раскрыт в строку ввода; свёрнутый — круглая кнопка.
@@ -67,6 +72,21 @@ struct ChatSidebarView: View {
             Button("Отмена", role: .cancel) {}
         } message: { conversation in
             Text("«\(conversation.title)» будет удалён с этого устройства.")
+        }
+        .confirmationDialog(
+            "Удалить блокнот?",
+            isPresented: Binding(
+                get: { pendingNotebookDeletion != nil },
+                set: { if !$0 { pendingNotebookDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingNotebookDeletion
+        ) { notebook in
+            Button("Удалить", role: .destructive) {
+                notebooks.deleteNotebook(notebook.id)
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: { notebook in
+            Text("«\(notebook.title)», его источники, чат и заметки будут удалены с этого устройства.")
         }
         .onChange(of: showsDeleteConfirmation) { _, isPresented in
             if !isPresented {
@@ -195,6 +215,8 @@ struct ChatSidebarView: View {
 
     private func chatList(_ groups: [ConversationGroup]) -> some View {
         List {
+            notebookSection
+
             if groups.isEmpty {
                 SidebarEmptyState(activeQuery: activeQuery)
                     .listRowBackground(Color.clear)
@@ -241,6 +263,99 @@ struct ChatSidebarView: View {
         }
     }
 
+    // MARK: - Notebooks
+
+    @ViewBuilder
+    private var notebookSection: some View {
+        let matches = notebookMatches
+        if activeQuery.isEmpty || !matches.isEmpty {
+            Section {
+                notebookHeaderRow
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 18, bottom: 4, trailing: 12))
+
+                if showsNotebooks || !activeQuery.isEmpty {
+                    ForEach(matches) { notebook in
+                        notebookRow(notebook)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
+                    }
+                }
+            }
+            .listSectionSeparator(.hidden)
+        }
+    }
+
+    private var notebookMatches: [Notebook] {
+        let needle = activeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return notebooks.notebooks }
+        return notebooks.notebooks.filter { $0.title.localizedCaseInsensitiveContains(needle) }
+    }
+
+    private var notebookHeaderRow: some View {
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.snappy(duration: 0.22)) { showsNotebooks.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Блокноты")
+                        .font(LAMFont.micro(9))
+                        .tracking(1.2)
+                        .textCase(.uppercase)
+                        .foregroundStyle(LAMColor.textTertiary)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .rotationEffect(.degrees(showsNotebooks ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(
+                showsNotebooks ? String(localized: "развёрнуто") : String(localized: "свёрнуто"))
+
+            Spacer(minLength: 0)
+
+            Button(action: onNewNotebook) {
+                Image(systemName: "plus")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Новый блокнот"))
+        }
+    }
+
+    private func notebookRow(_ notebook: Notebook) -> some View {
+        let isCurrent = notebooks.currentID == notebook.id
+        return ConversationRow(title: notebook.title, isCurrent: isCurrent, icon: "books.vertical") {
+            onOpenNotebook(notebook.id)
+        }
+        .disabled(model.isBusy)
+        .contextMenu {
+            Button(role: .destructive) {
+                pendingNotebookDeletion = notebook
+            } label: {
+                Label("Удалить", systemImage: "trash")
+            }
+        }
+        #if os(iOS)
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button(role: .destructive) {
+                    pendingNotebookDeletion = notebook
+                } label: {
+                    Label("Удалить", systemImage: "trash")
+                }
+            }
+        #endif
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+
     private func groupTitleRow(_ title: String) -> some View {
         Text(title)
             .font(LAMFont.micro(9))
@@ -252,7 +367,8 @@ struct ChatSidebarView: View {
     }
 
     private func row(_ conversation: StoredConversation) -> some View {
-        let isCurrent = conversation.id == model.currentConversationID
+        let isCurrent =
+            conversation.id == model.currentConversationID && notebooks.currentID == nil
 
         return ConversationRow(
             title: conversation.title,

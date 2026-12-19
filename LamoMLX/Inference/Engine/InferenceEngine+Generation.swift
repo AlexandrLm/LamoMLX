@@ -18,25 +18,15 @@ extension InferenceEngine {
         turn: PromptComposition.Turn,
         images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(turn: turn, images: images, memorySearch: nil)
+        stream(turn: turn, images: images, runtime: nil)
     }
 
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?
-    ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(turn: turn, images: images, memorySearch: memorySearch, runtime: nil)
-    }
-
-    nonisolated func stream(
-        turn: PromptComposition.Turn,
-        images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        _ = memorySearch
-        return AsyncThrowingStream { continuation in
+        AsyncThrowingStream { continuation in
             let task = Task {
                 await self.generate(
                     turn: turn,
@@ -82,6 +72,14 @@ extension InferenceEngine {
         #endif
 
         isGenerating = true
+
+        // The notebook session holds its own KV cache; a chat turn needs the
+        // memory more. The notebook re-prefills its rules on its next turn.
+        if groundedSession != nil {
+            groundedSession = nil
+            groundedSessionKey = nil
+            Memory.clearCache()
+        }
 
         let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
@@ -417,8 +415,8 @@ extension InferenceEngine {
         }
     }
 
-    /// A separate `ChatSession` on the same container: extraction can never
-    /// leak into the user's transcript or overwrite its KV cache.
+    /// A separate `ChatSession` on the same container: a utility completion
+    /// can never leak into the user's transcript or overwrite its KV cache.
     func complete(prompt: String, maxTokens: Int) async throws -> String {
         // Record this completion's ticket before waiting so an interactive turn
         // arriving mid-wait preempts it without affecting later jobs.
@@ -465,7 +463,7 @@ extension InferenceEngine {
 
     /// Called by the interactive path. Marks every currently active or waiting
     /// utility job for cancellation at its next await or chunk boundary.
-    private func interruptUtilityCompletion() {
+    func interruptUtilityCompletion() {
         guard activeUtilityCount > 0 else { return }
         interruptedBeforeUtilityGeneration = utilityGeneration
     }

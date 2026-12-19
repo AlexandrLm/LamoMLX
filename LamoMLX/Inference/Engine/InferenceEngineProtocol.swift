@@ -35,28 +35,31 @@ protocol InferenceEngineProtocol: Sendable {
         images: [Data]
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
-    /// The same turn with a bound local memory lookup. Engines that do not
-    /// support the tool fall back to the provider-less overload.
-    nonisolated func stream(
-        turn: PromptComposition.Turn,
-        images: [Data],
-        memorySearch: MemorySearchProvider?
-    ) -> AsyncThrowingStream<InferenceEvent, Error>
-
     /// The same turn with a code-mode runtime. Legacy engines ignore it through
     /// the default implementation below, so previews and test doubles do not
     /// have to know about the agent runtime.
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?,
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
     /// Runs a single utility completion on the loaded weights, outside the
-    /// primary chat session. Used by memory extraction; it must not pollute the
-    /// user's transcript or KV cache.
+    /// primary chat session, for app-side tasks such as summarizing a source.
+    /// It must not pollute the user's transcript or KV cache.
     func complete(prompt: String, maxTokens: Int) async throws -> String
+
+    /// A notebook turn: rules, compact history and retrieved passages, no
+    /// tools. Runs in a session separate from the chat.
+    nonisolated func stream(
+        grounded request: GroundedRequest
+    ) -> AsyncThrowingStream<InferenceEvent, Error>
+
+    /// A utility completion with reasoning disabled and an explicit window.
+    func complete(_ request: UtilityRequest) async throws -> String
+
+    /// Frees the notebook session and its KV cache.
+    func resetGroundedSession() async
 
     func clear() async
     func unload() async
@@ -94,19 +97,25 @@ extension InferenceEngineProtocol {
     nonisolated func stream(
         turn: PromptComposition.Turn,
         images: [Data],
-        memorySearch: MemorySearchProvider?
+        runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(turn: turn, images: images)
     }
 
+    /// Test doubles answer a notebook turn through the plain prompt path.
     nonisolated func stream(
-        turn: PromptComposition.Turn,
-        images: [Data],
-        memorySearch: MemorySearchProvider?,
-        runtime: AgentRuntimeSession?
+        grounded request: GroundedRequest
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        stream(turn: turn, images: images, memorySearch: memorySearch)
+        stream(
+            prompt: request.instructions + "\n\n" + request.prompt,
+            images: request.images)
     }
+
+    func complete(_ request: UtilityRequest) async throws -> String {
+        try await complete(prompt: request.prompt, maxTokens: request.maxTokens)
+    }
+
+    func resetGroundedSession() async {}
 
     /// Text-only convenience used by smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {

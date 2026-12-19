@@ -50,15 +50,11 @@ nonisolated enum AgentTools {
         }
     }
 
-    /// The model gets only the network tools. Memory search stays internal and
-    /// is never advertised to the model; the `memory` parameter is ignored and
-    /// kept for source compatibility.
     static var schemas: [ToolSpec] {
         schemas(network: true)
     }
 
-    static func schemas(network: Bool, memory: Bool = false) -> [ToolSpec] {
-        _ = memory
+    static func schemas(network: Bool) -> [ToolSpec] {
         guard network else { return [] }
         return [
             WebSearchTool.definition.schema,
@@ -70,12 +66,9 @@ nonisolated enum AgentTools {
     static func execute(
         _ call: ToolCall,
         configuration: SearchConfiguration,
-        networkToolsEnabled: Bool = true,
-        memorySearch: MemorySearchProvider? = nil
+        networkToolsEnabled: Bool = true
     ) async throws -> ToolExecutionResult {
-        if !networkToolsEnabled,
-            let name = AgentToolName(rawValue: call.function.name), name != .searchMemory
-        {
+        if !networkToolsEnabled, let name = AgentToolName(rawValue: call.function.name) {
             throw ToolFailure.toolDisabled(name.rawValue)
         }
         switch call.function.name {
@@ -116,15 +109,6 @@ nonisolated enum AgentTools {
                 detailSuffix: requested.isEmpty ? report.place : nil,
                 trust: .externalData
             )
-        case AgentToolName.searchMemory.rawValue:
-            let outcome = try await MemorySearchTool.perform(
-                call, provider: memorySearch)
-            return ToolExecutionResult(
-                text: outcome.text,
-                sources: [],
-                detailSuffix: nil,
-                trust: outcome.isAvailable ? .externalData : .trusted
-            )
         default:
             throw ToolFailure.unknownTool(call.function.name)
         }
@@ -139,8 +123,6 @@ nonisolated enum AgentTools {
             return LinkReaderTool.detail(for: call)
         case AgentToolName.weather.rawValue:
             return WeatherTool.detail(for: call)
-        case AgentToolName.searchMemory.rawValue:
-            return MemorySearchTool.detail(for: call)
         default:
             return ToolSupport.shortened(call.function.name, limit: 110)
         }
@@ -158,8 +140,6 @@ nonisolated enum AgentTools {
             keys = ["url"]
         case AgentToolName.weather.rawValue:
             keys = ["location"]
-        case AgentToolName.searchMemory.rawValue:
-            keys = ["query"]
         default:
             keys = []
         }
@@ -193,10 +173,6 @@ nonisolated enum AgentTools {
             let location = normalizedText(
                 ToolSupport.stringArgument(for: call, key: "location"))
             return "\(call.function.name)|\(location)"
-        case AgentToolName.searchMemory.rawValue:
-            let query = normalizedText(
-                ToolSupport.stringArgument(for: call, key: "query"))
-            return "\(call.function.name)|\(query)"
         default:
             let arguments = call.function.arguments
                 .map { "\($0.key)=\($0.value)" }

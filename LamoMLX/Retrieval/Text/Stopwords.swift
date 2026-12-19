@@ -1,9 +1,9 @@
 import Foundation
 
-/// Shared stop-word list for the memory tool and the FTS query builder. Keeping
-/// one list means the "no topic" guard and the MATCH expression agree on which
+/// Shared stop-word list for query analysis and the FTS query builder. Keeping
+/// one list means coverage checks and the MATCH expression agree on which
 /// words carry no retrieval signal.
-nonisolated enum MemoryStopwords {
+nonisolated enum Stopwords {
     static func isStopword(_ token: String) -> Bool {
         words.contains(token.folding(options: [.caseInsensitive], locale: nil))
     }
@@ -18,7 +18,6 @@ nonisolated enum MemoryStopwords {
         тебя тем то того тоже той только том тот ту ты у уже хотя чего чей чем что
         чтобы чья эта эти это этого этой этом этот я
         привет здравствуй здравствуйте спасибо пожалуйста
-        дела делам делах дело делаешь делаю делал делала делали делать делай
         можешь знаешь скажи
         расскажи покажи давай ладно
         a about after all also am an and any are as at be because been before

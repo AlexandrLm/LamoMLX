@@ -10,6 +10,10 @@ import MLXVLM
 actor InferenceEngine: InferenceEngineProtocol {
     var container: ModelContainer?
     var session: ChatSession?
+    /// Notebook conversation on the same weights. Kept apart from `session`
+    /// so a notebook turn never leaks into the chat transcript.
+    var groundedSession: ChatSession?
+    var groundedSessionKey: GroundedSessionKey?
     /// The checkpoint the live session was built from, so a second `load`
     /// cannot silently keep an older model.
     var loadedModelID: String?
@@ -17,7 +21,7 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// instead of sending a non-Sendable `ChatSession` off the actor.
     var sessionSettings: GenerationSettings?
     var isGenerating = false
-    /// Active utility completions (memory extraction) sharing the container.
+    /// Active utility completions sharing the container.
     /// An interactive stream bumps `interruptedBeforeUtilityGeneration` to
     /// preempt them instead of waiting behind up to 256 background tokens.
     var utilityGeneration: UInt64 = 0
@@ -55,6 +59,8 @@ actor InferenceEngine: InferenceEngineProtocol {
         // Dropping the session while decoding would corrupt MLX state.
         await waitUntilIdle()
         session = nil
+        groundedSession = nil
+        groundedSessionKey = nil
         sessionSettings = nil
         container = nil
         loadedModelID = nil
