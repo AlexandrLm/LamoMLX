@@ -11,7 +11,7 @@ nonisolated enum TextEmbeddingModel {
     /// that the app never downloads.
     static let repositoryID = "alexLam03/EmbeddingGemma2-8bit-mlx"
     /// Pinned so a re-upload cannot change the stored vectors.
-    static let revision = "2671752b3d2b1b3235784cfee02596b667e01264"
+    static let revision = "fc6b695c8a931b07e585528c1a75187fcb5ae962"
     static let displayName = "EmbeddingGemma 2 · 8-bit"
     /// Text encoder (288.1 MB) + tokenizer.json (32.2 MB); the optional audio
     /// and vision files are not part of the download.

@@ -24,7 +24,7 @@ actor DocumentOCREngine {
     /// as alexLam03/OvisOCR3-6bit-mlx. The vision tower stays in BF16.
     nonisolated static let repositoryID = "alexLam03/OvisOCR3-6bit-mlx"
     /// Pinned: the prompt and post-processing below follow the source card.
-    nonisolated static let revision = "e9b4f5fe0ddee24a5bceedc619fb5f8b5111ff11"
+    nonisolated static let revision = "aefa9c9d5655bc62105b0d7d3567ba816ccb82e5"
     nonisolated static let approximateBytes: Int64 = 833_000_000
     nonisolated static let requiredFiles = [
         "config.json", "tokenizer.json", "tokenizer_config.json", "preprocessor_config.json",
