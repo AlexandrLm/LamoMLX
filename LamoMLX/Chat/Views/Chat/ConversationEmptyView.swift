@@ -7,8 +7,10 @@ import SwiftUI
 ///
 /// On appear the mark is gathered from the field: scattered grid dots light
 /// up, travel to their places left to right and settle white; then the signal
-/// dot pops, the tagline fades in and one ring runs out across the field. The
-/// timeline pauses afterwards, so a resting screen does not redraw.
+/// dot pops, `i am ai` prints itself under the mark like an LED ticker — the
+/// name read as a sentence, its `i`s dotted in signal green — and one ring
+/// runs out across the field. The timeline pauses afterwards, so
+/// a resting screen does not redraw.
 struct ConversationEmptyView: View {
     var willLoadModel = false
 
@@ -35,9 +37,6 @@ struct ConversationEmptyView: View {
                         )
                         .position(scene.signalCenter)
                     }
-
-                    tagline(visible: time >= EmptyMarkScene.assemblyEnd)
-                        .position(x: scene.markCenter.x, y: scene.taglineY)
                 }
             }
         }
@@ -75,18 +74,6 @@ struct ConversationEmptyView: View {
         if let startDate { return date.timeIntervalSince(startDate) }
         return isSettled ? .infinity : -1
     }
-
-    private func tagline(visible: Bool) -> some View {
-        Text("Intelligence, locally.")
-            .font(LAMFont.micro(9.5))
-            .tracking(2.2)
-            .textCase(.uppercase)
-            .foregroundStyle(LAMColor.textTertiary)
-            .fixedSize()
-            .opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : 6)
-            .lamAnimation(.easeOut(duration: 0.6), value: visible)
-    }
 }
 
 // MARK: - Scene
@@ -106,9 +93,22 @@ private struct EmptyMarkScene {
     static let departSpread: TimeInterval = 0.6
     static let travel: TimeInterval = 0.85
     static let assemblyEnd: TimeInterval = departSpread + 0.08 + travel
-    static let waveStart: TimeInterval = assemblyEnd + 0.1
+    /// The tagline prints left to right once the mark has formed; each dot
+    /// flashes signal green and cools to grey over `taglineCool` seconds.
+    static let taglineStart: TimeInterval = assemblyEnd + 0.15
+    static let taglineScan: TimeInterval = 0.9
+    static let taglineCool: TimeInterval = 0.4
+    /// The ring leaves while the tagline is still printing.
+    static let waveStart: TimeInterval = taglineStart + 0.35
     static let waveDuration: TimeInterval = 1.6
-    static let totalDuration: TimeInterval = waveStart + waveDuration
+    static let totalDuration: TimeInterval = max(
+        waveStart + waveDuration,
+        taglineStart + taglineScan + taglineCool
+    )
+    /// `i am ai` is set at half the wordmark's scale: the same letters, the
+    /// same proportions, and almost exactly the mark's width.
+    static let taglineCell = cell / 2
+    static let taglineDot = dotSize / 2
 
     private struct MarkDot {
         let target: CGPoint
@@ -131,8 +131,12 @@ private struct EmptyMarkScene {
     let markRect: CGRect
     let markCenter: CGPoint
     let signalCenter: CGPoint
-    let taglineY: CGFloat
     private let marks: [MarkDot]
+    /// Tagline dot centres with their place in the print order, 0...1.
+    private let taglineDots: [(center: CGPoint, order: Double)]
+    private let taglinePath: Path
+    /// The signal dots over the two `i`s, in print order.
+    private let tittles: [(center: CGPoint, order: Double)]
     private let field: [FieldDot]
     /// Resting field dots, grouped by opacity step: a handful of fills.
     private let fieldPaths: [Path]
@@ -156,15 +160,33 @@ private struct EmptyMarkScene {
         let targets = layout.dots.map {
             CGPoint(x: origin.x + $0.xPosition + half, y: origin.y + $0.yPosition + half)
         }
-        // The signal dot and the tagline line are part of the mark too: the
-        // field clears around them, so no text sits on top of dots.
-        let lineY = markRect.maxY + 30
-        let centerX = markCenter.x
-        taglineY = lineY
-        let taglinePoints = stride(from: -150 as CGFloat, through: 150, by: Self.cell).map {
-            CGPoint(x: centerX + $0, y: lineY)
+        // The signal dot is part of the mark too: the field clears around it.
+        let markPoints = targets + [signalCenter]
+
+        // `i am ai`, centred under the mark and snapped to its half-cell grid.
+        let tagCell = Self.taglineCell
+        let tagDot = Self.taglineDot
+        let phrase = DotMatrixLayout.iAmAI(dotSize: tagDot, spacing: tagCell - tagDot)
+        let rawX = markCenter.x - phrase.letters.size.width / 2
+        let snappedX = origin.x + ((rawX - origin.x) / tagCell).rounded() * tagCell
+        let tagOrigin = CGPoint(x: snappedX, y: markRect.maxY + 20)
+        let tagRect = CGRect(origin: tagOrigin, size: phrase.letters.size)
+        let tagSpan = max(phrase.letters.size.width, 1)
+
+        var taglinePath = Path()
+        taglineDots = phrase.letters.dots.map { dot in
+            let center = CGPoint(
+                x: tagOrigin.x + dot.xPosition + tagDot / 2,
+                y: tagOrigin.y + dot.yPosition + tagDot / 2
+            )
+            taglinePath.addEllipse(in: Self.circle(at: center, diameter: tagDot))
+            return (center, Double(dot.xPosition / tagSpan))
         }
-        let markPoints = targets + [signalCenter] + taglinePoints
+        self.taglinePath = taglinePath
+        tittles = phrase.tittles.map { cell in
+            let center = CGPoint(x: tagOrigin.x + cell.x + tagDot / 2, y: tagOrigin.y + cell.y + tagDot / 2)
+            return (center, Double(cell.x / tagSpan))
+        }
 
         var markPath = Path()
         for target in targets {
@@ -187,9 +209,10 @@ private struct EmptyMarkScene {
                 let point = CGPoint(x: x, y: y)
                 let distance = hypot(x - markCenter.x, y - markCenter.y)
                 let linear = max(0, 1 - distance / reach)
-                let nearest = markPoints.reduce(CGFloat.infinity) {
+                let nearestMark = markPoints.reduce(CGFloat.infinity) {
                     min($0, hypot($1.x - x, $1.y - y))
                 }
+                let nearest = min(nearestMark, Self.distance(from: point, to: tagRect))
                 // Clear space around the letters, then a bright core that
                 // runs out into a long quiet tail.
                 let clearing = Self.smoothstep(Self.cell * 1.2, Self.cell * 3.4, nearest)
@@ -249,6 +272,7 @@ private struct EmptyMarkScene {
 
         if time >= Self.assemblyEnd {
             canvas.fill(markPath, with: .color(LAMColor.textPrimary))
+            drawTagline(in: &canvas, time: time - Self.taglineStart)
             drawWave(in: &canvas, time: time - Self.waveStart)
             return
         }
@@ -305,6 +329,48 @@ private struct EmptyMarkScene {
         canvas.fill(Path(ellipseIn: rect), with: .color(LAMColor.textPrimary.opacity(whiten)))
     }
 
+    /// Prints `i am ai` left to right: each dot flashes signal green as the
+    /// cursor passes and cools to grey, so a green band runs along the line.
+    /// The dots over the `i`s pop in larger and stay green.
+    private func drawTagline(in canvas: inout GraphicsContext, time: TimeInterval) {
+        let rest = LAMColor.textSecondary
+        let tittleSize = Self.taglineDot * 1.5
+
+        guard time < Self.taglineScan + Self.taglineCool else {
+            canvas.fill(taglinePath, with: .color(rest))
+            for tittle in tittles {
+                canvas.fill(
+                    Path(ellipseIn: Self.circle(at: tittle.center, diameter: tittleSize)),
+                    with: .color(LAMColor.accent)
+                )
+            }
+            return
+        }
+        guard time > 0 else { return }
+
+        for dot in taglineDots {
+            let age = time - dot.order * Self.taglineScan
+            guard age > 0 else { continue }
+            let cooling = min(age / Self.taglineCool, 1)
+            let heat = 1 - cooling
+            let rect = Self.circle(at: dot.center, diameter: Self.taglineDot * (1 + 0.6 * heat))
+            canvas.fill(Path(ellipseIn: rect), with: .color(LAMColor.accent.opacity(heat)))
+            canvas.fill(Path(ellipseIn: rect), with: .color(rest.opacity(cooling)))
+        }
+
+        for tittle in tittles {
+            let age = time - tittle.order * Self.taglineScan
+            guard age > 0 else { continue }
+            // Pops past full size, then settles, like the wordmark's dot.
+            let settle = min(age / Self.taglineCool, 1)
+            let swell = 1 + 0.6 * sin(.pi * settle) * (1 - settle * 0.5)
+            canvas.fill(
+                Path(ellipseIn: Self.circle(at: tittle.center, diameter: tittleSize * swell)),
+                with: .color(LAMColor.accent)
+            )
+        }
+    }
+
     /// One ring of enlarged signal-green field dots running out from the
     /// mark, holding its brightness most of the way.
     private func drawWave(in canvas: inout GraphicsContext, time: TimeInterval) {
@@ -335,6 +401,13 @@ private struct EmptyMarkScene {
             x: u * u * mark.source.x + 2 * u * t * mark.control.x + t * t * mark.target.x,
             y: u * u * mark.source.y + 2 * u * t * mark.control.y + t * t * mark.target.y
         )
+    }
+
+    /// Distance from a point to the nearest edge of a rectangle, zero inside.
+    private static func distance(from point: CGPoint, to rect: CGRect) -> CGFloat {
+        let dx = max(rect.minX - point.x, 0, point.x - rect.maxX)
+        let dy = max(rect.minY - point.y, 0, point.y - rect.maxY)
+        return hypot(dx, dy)
     }
 
     private static func circle(at center: CGPoint, diameter: CGFloat) -> CGRect {
