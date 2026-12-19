@@ -25,6 +25,10 @@ def test_dataset_specs_store_config_lists_for_offline_runs():
     assert len(specs["kmmlu"].config_list) == 45
     assert specs["hae-rae"].config_list is not None
     assert len(specs["hae-rae"].config_list) == 13
+    assert specs["hae-rae"].exclude_configs == [
+        "lyrics_denoising",
+        "proverbs_denoising",
+    ]
 
 
 def test_subset_is_deterministic():

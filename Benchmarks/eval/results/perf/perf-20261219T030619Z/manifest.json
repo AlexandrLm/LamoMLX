@@ -1,0 +1,73 @@
+{
+  "appBuild" : "1",
+  "appGitCommit" : "dc099cb81717838ab88cfbbf4ce431eea633424c",
+  "appVersion" : "1.0",
+  "buildConfiguration" : "Release",
+  "config" : {
+    "cooldown_seconds" : 5,
+    "decode_tokens" : 256,
+    "long_run_seconds" : 0,
+    "output_dir" : "/Users/aleksandr/Desktop/LamoMLX/Benchmarks/eval/results/perf",
+    "prefill_tokens" : [
+      128,
+      1024,
+      4096,
+      8192
+    ],
+    "reps" : 10,
+    "seed" : 2027,
+    "variants" : [
+      "LiquidAI/LFM3-1.7B-MLX-bf16"
+    ],
+    "warmups" : 1
+  },
+  "device" : "Mac16,8",
+  "manifestVersion" : "1.1.0",
+  "mlxCoreVersion" : "0.32.5",
+  "mlxSwiftLMRevision" : "dd8fa1f7219a26a2e04d18ea543ef1313d0ac41f",
+  "mlxSwiftVersion" : "0.33.1",
+  "models" : [
+    {
+      "bits" : 16,
+      "familyID" : "lfm3-1.7b",
+      "files" : [
+        {
+          "bytes" : 52,
+          "name" : "chat_template.jinja",
+          "sha256" : "306497f109439afcfa248f4ef5800601de24942e2981d632ae63fc5c070ceb12"
+        },
+        {
+          "bytes" : 52,
+          "name" : "config.json",
+          "sha256" : "aeaee4c8ef68d33d042fea466a827288ebcc2de257821e3009a9cff5e694947f"
+        },
+        {
+          "bytes" : 76,
+          "name" : "model.safetensors",
+          "sha256" : "91983df3e2f1ae164cb714daff3c5094cc17c8997a876f3e97b52711149bda70"
+        },
+        {
+          "bytes" : 76,
+          "name" : "tokenizer.json",
+          "sha256" : "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+        },
+        {
+          "bytes" : 52,
+          "name" : "tokenizer_config.json",
+          "sha256" : "b77214b9f12be74b9e5e1dab35d7dace077a31be969314bf38866fd6c8163853"
+        }
+      ],
+      "id" : "LiquidAI/LFM3-1.7B-MLX-bf16",
+      "revision" : "52041852d5b5c59bfe120c075d2744ab97959d91"
+    }
+  ],
+  "optimizationLevel" : "-O",
+  "os" : "macOS 27.2.1",
+  "physicalMemoryBytes" : 25769803776,
+  "preflightWarnings" : [
+
+  ],
+  "protocolVersion" : "1.2.0",
+  "runId" : "perf-20261219T030619Z",
+  "startedAt" : "2026-12-19T03:06:19Z"
+}

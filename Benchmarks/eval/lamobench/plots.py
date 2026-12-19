@@ -13,6 +13,7 @@ CLI:
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 from pathlib import Path
 from typing import Any, Iterable
@@ -25,11 +26,40 @@ import pandas as pd  # noqa: E402
 
 QUANT_ORDER = ["bf16", "int8", "int6", "int5", "int4", "optiq-4bit"]
 
+# Swift PerfSample uses the variant id and its display title. Map them to the
+# quality benchmark names (`lfm3-1.7b`, `int4`) before joining tables.
+MODEL_IDS = {
+    "LiquidAI/LFM3-1.7B-MLX-4bit": "lfm3-1.7b",
+    "mlx-community/LFM3-1.7B-OptiQ-4bit": "lfm3-1.7b",
+    "LiquidAI/LFM3-1.7B-MLX-5bit": "lfm3-1.7b",
+    "LiquidAI/LFM3-1.7B-MLX-6bit": "lfm3-1.7b",
+    "LiquidAI/LFM3-1.7B-MLX-8bit": "lfm3-1.7b",
+    "LiquidAI/LFM3-1.7B-MLX-bf16": "lfm3-1.7b",
+}
+QUANT_TITLES = {
+    "4-bit": "int4",
+    "OptiQ 4-bit": "optiq-4bit",
+    "5-bit": "int5",
+    "6-bit": "int6",
+    "8-bit": "int8",
+    "BF16": "bf16",
+}
+
 
 def _ordered(values: Iterable[str]) -> list[str]:
     present = list(dict.fromkeys(values))
     known = [q for q in QUANT_ORDER if q in present]
     return known + [q for q in present if q not in known]
+
+
+def normalize_perf(perf: pd.DataFrame) -> pd.DataFrame:
+    """Map Swift model ids and quant titles to quality names."""
+    frame = perf.copy()
+    if "model" in frame.columns:
+        frame["model"] = frame["model"].replace(MODEL_IDS)
+    if "quant" in frame.columns:
+        frame["quant"] = frame["quant"].replace(QUANT_TITLES)
+    return frame
 
 
 def plot_heatmap_delta(summary: pd.DataFrame, out: Path) -> Path:
@@ -127,24 +157,34 @@ def plot_pareto(
     summary: pd.DataFrame,
     perf: pd.DataFrame,
     out: Path,
+    prefill_tokens: int | None = 1024,
 ) -> Path:
-    """Accuracy vs J/token and vs peak memory from Part B."""
+    """Accuracy vs decode tokens/s, J/token and peak memory from Part B."""
     if perf.empty or summary.empty:
         return out
-    perf = perf[perf.get("warmup", False) == False]  # noqa: E712
+    perf = normalize_perf(perf)
+    if "warmup" in perf.columns:
+        perf = perf[perf["warmup"] == False]  # noqa: E712
+    if prefill_tokens is not None and "prefill_tokens" in perf.columns:
+        selected = perf[perf["prefill_tokens"] == prefill_tokens]
+        if not selected.empty:
+            perf = selected
+    perf = perf.copy()
+    perf["decode_tok_per_s"] = perf["decode_tokens"] / perf["decode_s"].clip(lower=1e-9)
+    perf["j_per_token"] = perf["energy_decode_j"] / perf["decode_tokens"].clip(lower=1)
     grouped = perf.groupby(["model", "quant"]).agg(
-        energy_per_token=("energy_decode_j", "median"),
-        decode_tokens=("decode_tokens", "median"),
+        decode_tok_per_s=("decode_tok_per_s", "median"),
+        j_per_token=("j_per_token", "median"),
         peak_bytes=("mlx_peak_bytes", "median"),
     ).reset_index()
-    grouped["j_per_token"] = grouped["energy_per_token"] / grouped["decode_tokens"]
     merged = summary.merge(grouped, on=["model", "quant"], how="inner")
     if merged.empty:
         return out
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
     for ax, x, label in (
-        (axes[0], "j_per_token", "J / token"),
-        (axes[1], "peak_bytes", "MLX peak bytes"),
+        (axes[0], "decode_tok_per_s", "decode tokens / s"),
+        (axes[1], "j_per_token", "J / token"),
+        (axes[2], "peak_bytes", "MLX peak bytes"),
     ):
         for _, row in merged.iterrows():
             ax.scatter(row[x], row["accuracy"], s=40)
@@ -164,11 +204,50 @@ def plot_pareto(
     return out
 
 
+def plot_long_run(long_run: pd.DataFrame, out: Path) -> Path:
+    """Decode tokens/s over time from the continuous long-run test."""
+    if long_run.empty:
+        return out
+    long_run = normalize_perf(long_run)
+    long_run = long_run.copy()
+    long_run["label"] = long_run["model"] + " " + long_run["quant"].astype(str)
+    fig, ax = plt.subplots(figsize=(9, 4.5))
+    for label, part in long_run.groupby("label", sort=False):
+        # `elapsed_s` is the length of one sampling window, not a cumulative
+        # timestamp; keep file order (chronological) and accumulate it.
+        part = part.copy()
+        part["elapsed_total_s"] = part["elapsed_s"].cumsum()
+        ax.plot(
+            part["elapsed_total_s"], part["tokens_per_second"], label=label
+        )
+    ax.set_xlabel("elapsed seconds")
+    ax.set_ylabel("decode tokens / s")
+    ax.set_title("Long-run decode throughput")
+    ax.legend()
+    fig.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+    return out
+
+
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Plot benchmark results")
     parser.add_argument("--summary", required=True)
     parser.add_argument("--raw", nargs="*", default=[])
     parser.add_argument("--perf", default=None)
+    parser.add_argument(
+        "--long-run",
+        nargs="*",
+        default=[],
+        help="long_run.jsonl files or globs from the app",
+    )
+    parser.add_argument(
+        "--perf-prefill",
+        type=int,
+        default=1024,
+        help="prefill length used for the Pareto plot (default: 1024)",
+    )
     parser.add_argument("--out", default="results/plots")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
@@ -183,8 +262,31 @@ def main(argv: Iterable[str] | None = None) -> int:
     if raw_records:
         plot_needle(raw_records, out / "needle.png")
     if args.perf:
-        perf = pd.read_json(args.perf, lines=True)
-        plot_pareto(summary, perf, out / "pareto.png")
+        perf_paths = args.perf if isinstance(args.perf, list) else [args.perf]
+        perf_frames = []
+        for path in perf_paths:
+            files = sorted(glob.glob(path)) if any(c in path for c in "*?[") else [Path(path)]
+            for file in files:
+                perf_frames.append(pd.read_json(file, lines=True))
+        if perf_frames:
+            perf = pd.concat(perf_frames, ignore_index=True)
+            plot_pareto(
+                summary,
+                perf,
+                out / "pareto.png",
+                prefill_tokens=args.perf_prefill,
+            )
+    long_run_frames = []
+    for path in args.long_run or []:
+        files = sorted(glob.glob(path)) if any(c in path for c in "*?[") else [Path(path)]
+        for file in files:
+            frame = pd.read_json(file, lines=True)
+            if not frame.empty:
+                long_run_frames.append(frame)
+    if long_run_frames:
+        plot_long_run(
+            pd.concat(long_run_frames, ignore_index=True), out / "long_run.png"
+        )
     print(f"plots written to {out}")
     return 0
 

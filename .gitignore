@@ -45,6 +45,3 @@ venv/
 .ipynb_checkpoints/
 .coverage
 htmlcov/
-
-# Benchmark artifacts (large/regenerated; see Benchmarks/README.md)
-Benchmarks/eval/results/raw/

@@ -507,7 +507,25 @@ def run_dataset(
                 f"  {index}/{len(pending)} {item['id']} "
                 f"{record['status']} ({record['seconds']:.2f}s)"
             )
+            _release_mlx_cache()
     return raw_path
+
+
+def _release_mlx_cache() -> None:
+    """Drop unused Metal buffers between items.
+
+    A long benchmark run on a machine with other apps open can otherwise
+    accumulate MLX cache memory until macOS kills the process (SIGKILL).
+    """
+    import gc
+
+    gc.collect()
+    try:
+        import mlx.core as mx
+
+        mx.clear_cache()
+    except Exception:
+        pass
 
 
 def run_all(

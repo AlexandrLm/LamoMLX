@@ -166,10 +166,65 @@ def summarize_file(path: str | Path) -> list[dict[str, Any]]:
     return summarize_records_all(load_records(path))
 
 
+def build_deltas(
+    records: Sequence[dict[str, Any]],
+    baseline_quant: str = "bf16",
+) -> list[dict[str, Any]]:
+    """Paired comparison of every quantization against the baseline quant.
+
+    Pairs are built per (model, dataset, mode) on identical item IDs, so the
+    McNemar test compares the same examples.
+    """
+    groups: dict[tuple, list[dict[str, Any]]] = {}
+    for record in records:
+        key = (
+            record.get("model"),
+            record.get("quant"),
+            record.get("dataset"),
+            record.get("mode", "generation"),
+        )
+        groups.setdefault(key, []).append(record)
+
+    rows: list[dict[str, Any]] = []
+    datasets = sorted({key[2] for key in groups if key is not None})
+    for model in sorted({key[0] for key in groups}, key=str):
+        for dataset in datasets:
+            for mode in sorted({key[3] for key in groups}):
+                baseline = groups.get((model, baseline_quant, dataset, mode))
+                if not baseline:
+                    continue
+                for quant in sorted({key[1] for key in groups}, key=str):
+                    if quant in (None, baseline_quant):
+                        continue
+                    candidate = groups.get((model, quant, dataset, mode))
+                    if not candidate:
+                        continue
+                    comparison = compare_to_baseline(candidate, baseline)
+                    if not comparison:
+                        continue
+                    rows.append(
+                        {
+                            "model": model,
+                            "quant": quant,
+                            "dataset": dataset,
+                            "mode": mode,
+                            "baseline_quant": baseline_quant,
+                            **comparison,
+                        }
+                    )
+    return rows
+
+
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Summarize raw quality results")
     parser.add_argument("--raw", nargs="+", required=True)
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--deltas-out",
+        default=None,
+        help="paired deltas and McNemar p-values (default: deltas.csv next to --out)",
+    )
+    parser.add_argument("--baseline-quant", default="bf16")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     records: list[dict[str, Any]] = []
@@ -183,6 +238,14 @@ def main(argv: Iterable[str] | None = None) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(rows).to_csv(out, index=False)
         print(f"wrote {len(rows)} rows -> {out}")
+        deltas_out = (
+            Path(args.deltas_out)
+            if args.deltas_out
+            else out.with_name("deltas.csv")
+        )
+        deltas = build_deltas(records, baseline_quant=args.baseline_quant)
+        pd.DataFrame(deltas).to_csv(deltas_out, index=False)
+        print(f"wrote {len(deltas)} rows -> {deltas_out}")
     else:
         for row in rows:
             print(json.dumps(row, ensure_ascii=False))

@@ -34,6 +34,9 @@ class DatasetSpec:
     configs: str | None = None
     # Explicit config names so an offline run never calls the Hub.
     config_list: list[str] | None = None
+    # Configs loaded from the Hub list but not sampled (e.g. free-form
+    # generative subsets that have no answer choices).
+    exclude_configs: list[str] | None = None
     split: str = "test"
     revision: str | None = None
     size: int = 0
@@ -66,17 +69,21 @@ def dataset_specs(config_dir: str | Path | None = None) -> dict[str, DatasetSpec
     specs: dict[str, DatasetSpec] = {}
     for name, entry in raw.get("datasets", {}).items():
         known = {
-            "hf_id", "config", "configs", "config_list", "split", "revision",
-            "size", "mode", "max_tokens", "stratify", "fields", "generator",
-            "file", "regression_only",
+            "hf_id", "config", "configs", "config_list", "exclude_configs",
+            "split", "revision", "size", "mode", "max_tokens", "stratify",
+            "fields", "generator", "file", "regression_only",
         }
         config_list = entry.get("config_list")
+        exclude_configs = entry.get("exclude_configs")
         specs[name] = DatasetSpec(
             name=name,
             hf_id=entry.get("hf_id"),
             config=entry.get("config"),
             configs=entry.get("configs"),
             config_list=[str(x) for x in config_list] if config_list else None,
+            exclude_configs=(
+                [str(x) for x in exclude_configs] if exclude_configs else None
+            ),
             split=entry.get("split", "test"),
             revision=entry.get("revision"),
             size=int(entry.get("size", 0)),
@@ -207,7 +214,10 @@ def load_raw_items(spec: DatasetSpec) -> list[dict[str, Any]]:
         configs = spec.config_list
         if not configs:
             configs = get_dataset_config_names(spec.hf_id, revision=spec.revision)
+        excluded = set(spec.exclude_configs or [])
         for config_name in configs:
+            if config_name in excluded:
+                continue
             split = load_dataset(
                 spec.hf_id,
                 config_name,

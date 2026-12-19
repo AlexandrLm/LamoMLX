@@ -1,0 +1,84 @@
+{
+  "created_at": "2026-12-18T13:17:48.778186+00:00",
+  "dataset": "kmmlu",
+  "environment": {
+    "chip": "Apple M4 Pro",
+    "datasets": "5.2.0",
+    "machine": "arm64",
+    "macos": "27.2.1",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.3.dev31+gbd0c171d5",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "ram_bytes": 25769803776,
+    "scipy": "1.18.1",
+    "transformers": "5.27.1"
+  },
+  "generation_config": {
+    "enable_thinking": false,
+    "kv_bits": null,
+    "max_tokens": 8,
+    "mode": "loglikelihood",
+    "quantized_kv_start": null,
+    "repetition_penalty": 1.0,
+    "temperature": 0.0,
+    "top_k": 1,
+    "top_p": 1.0
+  },
+  "git_commit": "a3a15c807f4c39c7d4ad1f473ad53109bee3c2f0",
+  "manifest_version": "1.0.0",
+  "model": "lfm3-1.7b",
+  "model_dir": "/Users/aleksandr/.cache/huggingface/hub/models--LiquidAI--LFM3-1.7B-MLX-bf16/snapshots/52041852d5b5c59bfe120c075d2744ab97959d91",
+  "model_files": [
+    {
+      "bytes": 12143,
+      "name": "chat_template.jinja",
+      "sha256": "306497f109439afcfa248f4ef5800601de24942e2981d632ae63fc5c070ceb12"
+    },
+    {
+      "bytes": 2193,
+      "name": "config.json",
+      "sha256": "aeaee4c8ef68d33d042fea466a827288ebcc2de257821e3009a9cff5e694947f"
+    },
+    {
+      "bytes": 328,
+      "name": "generation_config.json",
+      "sha256": "0095ba7158e938b1e2d3082d412f00d8be85e42cbbd7608b63866f7a081cf270"
+    },
+    {
+      "bytes": 3457639585,
+      "name": "model.safetensors",
+      "sha256": "91983df3e2f1ae164cb714daff3c5094cc17c8997a876f3e97b52711149bda70"
+    },
+    {
+      "bytes": 24317,
+      "name": "model.safetensors.index.json",
+      "sha256": "02a52dc5c99654b1dc136cb206e73933e9845b111adaa4a82140d1b8a504289e"
+    },
+    {
+      "bytes": 92,
+      "name": "special_tokens_map.json",
+      "sha256": "7946f864cbfb62a1b041bda937244210a1a87f4a6cab3a48b791131b2cd57f88"
+    },
+    {
+      "bytes": 17908634,
+      "name": "tokenizer.json",
+      "sha256": "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+    },
+    {
+      "bytes": 1859,
+      "name": "tokenizer_config.json",
+      "sha256": "b77214b9f12be74b9e5e1dab35d7dace077a31be969314bf38866fd6c8163853"
+    }
+  ],
+  "model_snapshot_revision": "52041852d5b5c59bfe120c075d2744ab97959d91",
+  "protocol_version": "1.2.0",
+  "quant": "bf16",
+  "repo_id": "LiquidAI/LFM3-1.7B-MLX-bf16",
+  "revision": "52041852d5b5c59bfe120c075d2744ab97959d91",
+  "run_id": "lfm3-1.7b-bf16-kmmlu-loglikelihood-s2027-v1.2.0",
+  "scorer_version": "1.0.0",
+  "seed": 2027,
+  "subset_sha256": "c3d5bf24cb6ca0b3ed7659687193a3030e037ccb329cc61a170556feaf296590"
+}

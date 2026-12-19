@@ -1,0 +1,73 @@
+{
+  "appBuild" : "1",
+  "appGitCommit" : "dc099cb81717838ab88cfbbf4ce431eea633424c",
+  "appVersion" : "1.0",
+  "buildConfiguration" : "Release",
+  "config" : {
+    "cooldown_seconds" : 5,
+    "decode_tokens" : 256,
+    "long_run_seconds" : 0,
+    "output_dir" : "/Users/aleksandr/Desktop/LamoMLX/Benchmarks/eval/results/perf",
+    "prefill_tokens" : [
+      128,
+      1024,
+      4096,
+      8192
+    ],
+    "reps" : 10,
+    "seed" : 2027,
+    "variants" : [
+      "mlx-community/LFM3-1.7B-OptiQ-4bit"
+    ],
+    "warmups" : 1
+  },
+  "device" : "Mac16,8",
+  "manifestVersion" : "1.1.0",
+  "mlxCoreVersion" : "0.32.5",
+  "mlxSwiftLMRevision" : "dd8fa1f7219a26a2e04d18ea543ef1313d0ac41f",
+  "mlxSwiftVersion" : "0.33.1",
+  "models" : [
+    {
+      "bits" : 4,
+      "familyID" : "lfm3-1.7b",
+      "files" : [
+        {
+          "bytes" : 52,
+          "name" : "chat_template.jinja",
+          "sha256" : "f45005c50cd2a97329722bf3a2dee9f16c04cdf825a589b280fb7e99e6827818"
+        },
+        {
+          "bytes" : 52,
+          "name" : "config.json",
+          "sha256" : "2229d07f932770186307a02466316100c5ecf98e4972f323dfa3ff19cf19eac3"
+        },
+        {
+          "bytes" : 76,
+          "name" : "model.safetensors",
+          "sha256" : "7d166c997a1e9fdd41659c5e63b46cc5e8243243f9767aa881b70d32c4699f58"
+        },
+        {
+          "bytes" : 76,
+          "name" : "tokenizer.json",
+          "sha256" : "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+        },
+        {
+          "bytes" : 52,
+          "name" : "tokenizer_config.json",
+          "sha256" : "236f21425c08d31bfa5062767da6a3f1354ca0b89ac4138cfa9bdbb47a6700b2"
+        }
+      ],
+      "id" : "mlx-community/LFM3-1.7B-OptiQ-4bit",
+      "revision" : "82d0e45972a9343db2ab5534b257b2d6fb3edd46"
+    }
+  ],
+  "optimizationLevel" : "-O",
+  "os" : "macOS 27.2.1",
+  "physicalMemoryBytes" : 25769803776,
+  "preflightWarnings" : [
+
+  ],
+  "protocolVersion" : "1.2.0",
+  "runId" : "perf-20261219T022854Z",
+  "startedAt" : "2026-12-19T02:28:54Z"
+}

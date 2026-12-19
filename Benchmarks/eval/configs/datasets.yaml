@@ -116,6 +116,11 @@ datasets:
       - rare_words
       - standard_nomenclature
       - reading_comprehension
+    # These two subsets are free-form [MASK] generation tasks without answer
+    # options; the multiple-choice benchmark excludes them.
+    exclude_configs:
+      - lyrics_denoising
+      - proverbs_denoising
     split: test
     revision: b480e81024913f27783d2b05d2f0b10089db19ad
     size: 200

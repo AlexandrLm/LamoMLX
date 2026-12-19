@@ -12,6 +12,9 @@ Two independent parts:
 The two parts are linked by the parity check: the same prompts must produce the
 same tokens in Python and in the app.
 
+Full results, tables, figures and limitations: [REPORT.md](REPORT.md)
+(protocol 1.2.0, 19 December 2026).
+
 ## Part A: quality
 
 ```bash
@@ -25,13 +28,20 @@ uv run python -m lamobench.run_quality --model lfm3-1.7b --quant int4 --dataset 
 uv run python -m lamobench.run_quality --model lfm3-1.7b --quant int4 --dataset gsm8k --kv-bits 8
 uv run python -m lamobench.run_quality --all      # full night matrix
 uv run python -m lamobench.stats --raw results/raw/*.jsonl --out results/tables/summary.csv
-uv run python -m lamobench.plots --summary results/tables/summary.csv --raw results/raw/*.jsonl
+# summary.csv: accuracy, 95% bootstrap CI, format_error/truncated; also writes
+# deltas.csv next to it: Δ vs BF16 in pp, relative loss, exact McNemar p-value.
+uv run python -m lamobench.plots --summary results/tables/summary.csv \
+  --raw results/raw/*.jsonl \
+  --perf 'results/perf/*/samples.jsonl' \
+  --long-run 'results/perf/*/long_run.jsonl' \
+  --out results/plots
 uv run pytest
 ```
 
 Offline runs work with `HF_HUB_OFFLINE=1`: KMMLU and HAE-RAE config lists are
 saved in `configs/datasets.yaml`, and `run_quality` / `parity` select the
-pinned snapshot from the HF cache. Pass `--model-dir <snapshot>/<commit>` to
+pinned snapshot from the HF cache. If a pinned snapshot is missing, download
+it with `hf download <repo_id> --revision <revision>` before the run. Pass `--model-dir <snapshot>/<commit>` to
 force a local checkpoint; a snapshot directory named by another commit hash
 fails with a revision mismatch error. `--allow-revision-mismatch` is the
 explicit escape hatch for old cached snapshots.
@@ -43,7 +53,7 @@ explicit escape hatch for old cached snapshots.
 | GSM8K (test) | `openai/gsm8k` | 250 | MIT |
 | MMLU | `cais/mmlu` | 300, stratified by subject | MIT |
 | KMMLU | `HAERAE-HUB/KMMLU` | 300, stratified by subject | CC BY-NC-SA 4.0 (research use) |
-| HAE-RAE Bench 1.1 | `HAERAE-HUB/HAE_RAE_BENCH_1.1` | 200, stratified by task | CC BY-NC-SA 4.0 (research use) |
+| HAE-RAE Bench 1.1 | `HAERAE-HUB/HAE_RAE_BENCH_1.1` | 200, stratified by task (11 multiple-choice subsets; free-form `lyrics_denoising` and `proverbs_denoising` excluded) | CC BY-NC-SA 4.0 (research use) |
 | IFEval | `google/IFEval` | 250 | Apache 2.0 |
 | Needle-in-a-haystack | own generator, Wikipedia filler (CC BY-SA) | 3 lengths × 10 depths × 3 languages = 90 | generated data |
 | Legacy Suite 2.0 | old 24 tasks from `eb339cb^` | 24 | regression only |
@@ -109,7 +119,12 @@ measurement. On sandboxed macOS the app uses its container HF cache
 (`Library/Caches/huggingface/hub`), not `~/.cache/huggingface/hub`, so download
 the pinned variant in the app first. Results go to
 `Documents/PerfRuns/<run_id>/` (`samples.jsonl`, `long_run.jsonl`,
-`manifest.json`); on iOS a share sheet opens at the end.
+`manifest.json`); on iOS a share sheet opens at the end. Set `output_dir` in
+the config to write a run into the repository, e.g.
+`Benchmarks/eval/results/perf`; the run gets its own `perf-<timestamp>/`
+subdirectory. `plots.py` maps Swift variant ids and display titles
+(`LiquidAI/LFM3-1.7B-MLX-4bit`, `4-bit`, `BF16`, ...) to the quality names
+(`lfm3-1.7b`, `int4`, `bf16`, ...) when it joins the tables.
 
 `perf-config.json`:
 
