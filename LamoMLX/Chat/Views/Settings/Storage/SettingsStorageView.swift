@@ -29,7 +29,7 @@ struct SettingsStorageView: View {
                 Text(
                     String(
                         localized:
-                            "Модели хранятся в кэше Hugging Face внутри приложения и работают без сети. Чаты, блокноты и заметки здесь не учитываются и при удалении моделей не пропадают."
+                            "Кэш Hugging Face внутри приложения. При удалении моделей чаты и блокноты сохраняются."
                     )
                 )
                 .font(LAMFont.mono(9.5))
@@ -92,7 +92,7 @@ struct SettingsStorageView: View {
                         Text(String(localized: "Модели занимают"))
                             .font(.system(.caption))
                             .foregroundStyle(LAMColor.textSecondary)
-                        Text(used > 0 ? ByteSizeFormatter.label(used) : String(localized: "ничего"))
+                        Text(ByteSizeFormatter.label(used))
                             .font(.system(.title2, weight: .semibold))
                             .foregroundStyle(LAMColor.textPrimary)
                             .monospacedDigit()
@@ -122,7 +122,7 @@ struct SettingsStorageView: View {
                 Text(
                     String(
                         localized:
-                            "Чат: \(library.downloadedVariants.count) из \(ModelCatalog.variants.count) · дополнительные: \(downloadedCompanionCount) из \(CompanionModel.allCases.count)"
+                            "Чат: \(library.downloadedVariants.count) · доп.: \(downloadedCompanionCount)"
                     )
                 )
                 .font(.system(.caption2, design: .monospaced))
@@ -214,10 +214,30 @@ struct SettingsStorageView: View {
                 variants.reduce(0) { $0 + library.diskBytes(for: $1) })
         ) {
             if variants.isEmpty {
-                Text(String(localized: "Ни одна модель не скачана. Первое сообщение в чате скачает выбранную."))
-                    .font(.system(.footnote))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                NavigationLink {
+                    SettingsModelsView(model: model, library: library)
+                } label: {
+                    HStack(spacing: 10) {
+                        LAMIconTile(systemName: "square.grid.2x2", side: 32)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(localized: "Ни одна модель не скачана"))
+                                .font(.system(.subheadline, weight: .medium))
+                                .foregroundStyle(LAMColor.textPrimary)
+                            Text(String(localized: "Выбрать модель в каталоге"))
+                                .font(.system(.caption))
+                                .foregroundStyle(LAMColor.textSecondary)
+                        }
+                        Spacer(minLength: 8)
+                        Text(String(localized: "Открыть"))
+                            .font(.system(.footnote, weight: .medium))
+                            .foregroundStyle(LAMColor.link)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(LAMColor.textTertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(variants.enumerated()), id: \.element.id) { index, variant in
@@ -321,23 +341,28 @@ struct SettingsStorageView: View {
     // MARK: - Companions
 
     private var companionsCard: some View {
-        SettingsCard(
-            title: String(localized: "Дополнительные модели"),
-            icon: "puzzlepiece.extension",
-            info: SettingsHelp(
-                title: String(localized: "Дополнительные модели"),
-                text: String(
-                    localized:
-                        "Помогают блокнотам искать и распознавать документы. Без них всё работает на системном поиске и OCR Apple."
+        VStack(alignment: .leading, spacing: 10) {
+            CardSectionHeader(title: String(localized: "Дополнительные модели")) {
+                SettingsInfoButton(
+                    help: SettingsHelp(
+                        title: String(localized: "Дополнительные модели"),
+                        text: String(
+                            localized:
+                                "Помогают блокнотам искать и распознавать документы. Без них всё работает на системном поиске и OCR Apple."
+                        )
+                    ),
+                    side: 15
                 )
-            )
-        ) {
-            VStack(spacing: 0) {
-                ForEach(Array(CompanionModel.allCases.enumerated()), id: \.element) { index, companion in
-                    if index > 0 { LAMDivider() }
-                    CompanionModelRow(
-                        companion: companion, library: library,
-                        caption: String(localized: "Используется: \(companion.usedBy)"))
+            }
+            .padding(.horizontal, 4)
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
+                alignment: .leading,
+                spacing: 8
+            ) {
+                ForEach(CompanionModel.allCases) { companion in
+                    CompanionModelCard(companion: companion, library: library)
                 }
             }
         }

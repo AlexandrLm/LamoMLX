@@ -2746,6 +2746,9 @@
         }
       }
     },
+    "Выбрать модель в каталоге" : {
+
+    },
     "Выбрать эту модель" : {
       "localizations" : {
         "en" : {
@@ -3984,6 +3987,7 @@
       }
     },
     "Используется: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4487,6 +4491,9 @@
         }
       }
     },
+    "Кэш Hugging Face внутри приложения. При удалении моделей чаты и блокноты сохраняются." : {
+
+    },
     "Кэш MLX" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4810,6 +4817,7 @@
       }
     },
     "Модели хранятся в кэше Hugging Face внутри приложения и работают без сети. Чаты, блокноты и заметки здесь не учитываются и при удалении моделей не пропадают." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5730,7 +5738,11 @@
         }
       }
     },
+    "Ни одна модель не скачана" : {
+
+    },
     "Ни одна модель не скачана. Первое сообщение в чате скачает выбранную." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5741,6 +5753,7 @@
       }
     },
     "ничего" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10558,7 +10571,18 @@
         }
       }
     },
+    "Чат: %lld · доп.: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Чат: %1$lld · доп.: %2$lld"
+          }
+        }
+      }
+    },
     "Чат: %lld из %lld · дополнительные: %lld из %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
