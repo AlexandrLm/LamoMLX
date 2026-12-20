@@ -180,12 +180,19 @@ final class VoiceCallController {
             guard callToken == token, isCallActive else { return }
             guard granted else { throw VoiceCallError.microphoneDenied }
 
-            try await recognizer.prepare(languageCode: selectedLanguage?.code)
-            guard callToken == token, isCallActive else { return }
-            languageTag = recognizer.languageTag
-
             try await ensureModelReady(token: token)
             guard callToken == token, isCallActive else { return }
+
+            let recognitionTitle = String(localized: "Загрузка распознавания…")
+            preparationDetail = recognitionTitle
+            try await recognizer.prepare(languageCode: selectedLanguage?.code) {
+                [weak self] fraction in
+                guard let self, self.callToken == token, self.isCallActive else { return }
+                let percent = Int((min(max(fraction, 0), 1) * 100).rounded())
+                self.preparationDetail = recognitionTitle + " \(percent)%"
+            }
+            guard callToken == token, isCallActive else { return }
+            languageTag = recognizer.languageTag
 
             preparationDetail = String(localized: "Загрузка голоса…")
             try await speaker.prepare(language: languageTag) { [weak self] fraction in

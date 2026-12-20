@@ -1,8 +1,8 @@
 import Foundation
 
 /// One language the voice call can use for listening, answers and speech.
-/// Codes are ISO 639-1 tags shared by Supertonic 3 and by the locale passed
-/// to Apple's on-device speech recognizer.
+/// Codes are ISO 639-1 tags shared by Supertonic 3 and mapped to Nemotron
+/// 3.5 ASR prompt tags by `VoiceRecognizer`.
 nonisolated struct VoiceLanguage: Identifiable, Hashable, Sendable {
     let code: String
 
@@ -13,10 +13,6 @@ nonisolated struct VoiceLanguage: Identifiable, Hashable, Sendable {
 
     /// English name (for example "Russian") used in the model instructions.
     var englishName: String { Self.englishName(for: code) }
-
-    /// Recognition locale; `supportedLocale(equivalentTo:)` matches it to a
-    /// regional variant the device supports.
-    var locale: Locale { Locale(identifier: code) }
 
     /// The 31 languages Supertonic 3 speaks, Russian and English first
     /// because the app ships in those languages.

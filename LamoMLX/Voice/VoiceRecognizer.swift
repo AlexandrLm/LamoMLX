@@ -1,42 +1,127 @@
 import AVFAudio
-import CoreMedia
+import Accelerate
+import FluidAudio
 import Foundation
-import Speech
 
 /// Errors the voice screen can show for speech capture.
 enum VoiceRecognizerError: LocalizedError {
     case unavailable
-    case unsupportedLanguage
     case unsupportedAudio
     case noMicrophone
+    case insufficientSpace(Int)
+    case incompleteDownload
+    case loadFailed(String)
     case failed(String)
 
     var errorDescription: String? {
         switch self {
         case .unavailable:
             String(localized: "Распознавание речи недоступно на этом устройстве.")
-        case .unsupportedLanguage:
-            String(localized: "Распознавание речи не поддерживает ваш язык.")
         case .unsupportedAudio:
             String(localized: "Не удалось подготовить звук с микрофона.")
         case .noMicrophone:
             String(localized: "Микрофон недоступен. Разрешите доступ в настройках устройства.")
+        case .insufficientSpace(let shortfall):
+            String(
+                localized:
+                    "Не хватает места для распознавания речи: нужно ещё ≈ \(ByteSizeFormatter.label(shortfall))."
+            )
+        case .incompleteDownload:
+            String(
+                localized:
+                    "Модель распознавания загрузилась не полностью. Попробуйте ещё раз."
+            )
+        case .loadFailed(let message):
+            String(localized: "Не удалось загрузить распознавание речи: \(message)")
         case .failed(let message):
             String(localized: "Не удалось запустить распознавание речи: \(message)")
         }
     }
 }
 
-/// Converts microphone buffers to the analyzer's format on the audio thread
-/// and stamps each buffer on one continuous timeline.
+/// Where the Nemotron 3.5 ASR model lives and which files make it complete.
+nonisolated enum VoiceASRAssets {
+    /// Full-vocabulary multilingual tier. 2240 ms gives the best accuracy and
+    /// speed for Russian and the other non-Latin languages.
+    static let languageDirectory = "multilingual"
+    static let chunkMs = 2_240
+
+    static var modelsRoot: URL {
+        let base =
+            FileManager.default.urls(
+                for: .applicationSupportDirectory, in: .userDomainMask
+            ).first ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("LamoMLX/Voice", isDirectory: true)
+    }
+
+    static var repoDirectory: URL {
+        modelsRoot.appendingPathComponent(
+            Repo.nemotronMultilingual.folderName, isDirectory: true)
+    }
+
+    static var variantDirectory: URL {
+        repoDirectory
+            .appendingPathComponent(languageDirectory, isDirectory: true)
+            .appendingPathComponent("\(chunkMs)ms", isDirectory: true)
+    }
+
+    /// Approximate download size: the tier without its encoder plus the
+    /// encoder-v2 bundle that replaces it (≈ 634 MiB).
+    static let totalBytes: Int64 = 665_000_000
+
+    static var hasAssets: Bool {
+        let root = variantDirectory
+        let manager = FileManager.default
+        func exists(_ name: String) -> Bool {
+            manager.fileExists(atPath: root.appendingPathComponent(name).path)
+        }
+        let hasEncoder =
+            exists(ModelNames.NemotronMultilingualStreaming.encoderV2File)
+            || exists(ModelNames.NemotronMultilingualStreaming.encoderFile)
+        let hasDecoder =
+            exists("decoder_joint.mlmodelc") || exists("decoder_joint.mlpackage")
+            || (exists(ModelNames.NemotronMultilingualStreaming.decoderFile)
+                && exists(ModelNames.NemotronMultilingualStreaming.jointFile))
+        return exists(ModelNames.NemotronMultilingualStreaming.metadata)
+            && exists(ModelNames.NemotronMultilingualStreaming.tokenizer)
+            && hasEncoder && hasDecoder
+    }
+
+    /// Creates the folder and excludes the weights from iCloud backups: the
+    /// files can be downloaded again.
+    static func prepareDirectory() throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: modelsRoot, withIntermediateDirectories: true)
+        var url = modelsRoot
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+}
+
+/// One 16 kHz mono Float32 microphone buffer and its RMS level.
+nonisolated struct VoicePCMChunk: Sendable {
+    let samples: [Float]
+    let rms: Float
+}
+
+/// Resamples microphone buffers to 16 kHz mono Float32 on the audio thread
+/// and measures their RMS level for endpointing.
 nonisolated final class VoiceAudioFeeder: @unchecked Sendable {
+    static let sampleRate: Double = 16_000
     private let inputFormat: AVAudioFormat
     private let outputFormat: AVAudioFormat
     private let converter: AVAudioConverter?
-    private var framePosition: AVAudioFramePosition = 0
     private var isActive = true
 
-    init?(inputFormat: AVAudioFormat, outputFormat: AVAudioFormat) {
+    init?(inputFormat: AVAudioFormat) {
+        guard
+            let outputFormat = AVAudioFormat(
+                commonFormat: .pcmFormatFloat32,
+                sampleRate: Self.sampleRate,
+                channels: 1,
+                interleaved: false)
+        else { return nil }
         let converter: AVAudioConverter?
         if inputFormat == outputFormat {
             converter = nil
@@ -54,15 +139,14 @@ nonisolated final class VoiceAudioFeeder: @unchecked Sendable {
         isActive = false
     }
 
-    func input(from buffer: AVAudioPCMBuffer) -> AnalyzerInput? {
-        guard isActive, let converted = convert(buffer), converted.frameLength > 0 else {
-            return nil
-        }
-        let start = CMTime(
-            value: CMTimeValue(framePosition),
-            timescale: CMTimeScale(outputFormat.sampleRate.rounded()))
-        framePosition += AVAudioFramePosition(converted.frameLength)
-        return AnalyzerInput(buffer: converted, bufferStartTime: start)
+    func chunk(from buffer: AVAudioPCMBuffer) -> VoicePCMChunk? {
+        guard isActive, let converted = convert(buffer) else { return nil }
+        let count = Int(converted.frameLength)
+        guard count > 0, let channel = converted.floatChannelData?[0] else { return nil }
+        var rms: Float = 0
+        vDSP_rmsqv(channel, 1, &rms, vDSP_Length(count))
+        let samples = Array(UnsafeBufferPointer(start: channel, count: count))
+        return VoicePCMChunk(samples: samples, rms: rms)
     }
 
     private func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
@@ -92,11 +176,11 @@ nonisolated final class VoiceAudioFeeder: @unchecked Sendable {
     }
 }
 
-/// Listens to the microphone with Apple's on-device `SpeechAnalyzer` and
-/// `SpeechTranscriber`. One analyzer runs per utterance: a real pause
-/// finalizes the text, and the controller starts a fresh listener after the
-/// reply. A fresh analyzer per turn also keeps late results from an earlier
-/// utterance out of the next question.
+/// Listens to the microphone with Nemotron 3.5 ASR Streaming Multilingual
+/// (0.6B, CoreML/ANE via FluidAudio). Raw 16 kHz audio feeds the streaming
+/// manager; a pause after speech finalizes one utterance, and the controller
+/// starts a fresh listener after the reply. A fresh streaming state per turn
+/// also keeps late results from an earlier utterance out of the next question.
 @MainActor
 final class VoiceRecognizer {
     var onPartial: ((String) -> Void)?
@@ -105,113 +189,145 @@ final class VoiceRecognizer {
 
     private(set) var languageTag = "en-US"
 
-    private var locale: Locale?
-    private var analyzer: SpeechAnalyzer?
+    private var manager: StreamingNemotronMultilingualAsrManager?
     private var audioEngine: AVAudioEngine?
     private var feeder: VoiceAudioFeeder?
-    private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
-    private var analysisTask: Task<Void, Never>?
-    private var resultsTask: Task<Void, Never>?
-    private var settleTask: Task<Void, Never>?
+    private var inputContinuation: AsyncStream<VoicePCMChunk>.Continuation?
+    private var consumeTask: Task<Void, Never>?
     private var generation = 0
     private var isListening = false
     private var hasTap = false
-    private var finalizedText = ""
-    private var volatileText = ""
+    private var isFinalizing = false
+    private var pendingSamples: [Float] = []
+    private var preRollSamples: [Float] = []
+    private var speechDetected = false
+    private var silenceSamples = 0
 
-    /// Resolves the recognition language and installs its on-device model
-    /// when needed. The first install can take a while on a slow network.
-    /// A nil `languageCode` follows the system language; an explicit code
-    /// must be supported by `SpeechTranscriber` on this device.
-    func prepare(languageCode: String?) async throws {
-        guard SpeechTranscriber.isAvailable else {
-            throw VoiceRecognizerError.unavailable
-        }
-        guard let resolved = await Self.resolveLocale(languageCode: languageCode) else {
-            throw VoiceRecognizerError.unsupportedLanguage
-        }
-        let transcriber = SpeechTranscriber(
-            locale: resolved, preset: .progressiveTranscription)
-        if let request = try await AssetInventory.assetInstallationRequest(
-            supporting: [transcriber])
-        {
-            try await request.downloadAndInstall()
-        }
-        locale = resolved
-        languageTag = resolved.identifier(.bcp47)
+    private static let speechRMS: Float = 0.015
+    private static let prerollSampleCount = Int(VoiceAudioFeeder.sampleRate * 0.5)
+    private static let feedBatchSize = 3_200  // 200 ms at 16 kHz
+    private static let silenceSampleCount = Int(VoiceAudioFeeder.sampleRate * 0.9)
+
+    /// BCP-47 prompt tags present in the Nemotron multilingual metadata for
+    /// each language in `VoiceLanguage`.
+    nonisolated static let promptTags: [String: String] = [
+        "ru": "ru-RU", "en": "en-US", "ar": "ar-AR", "bg": "bg-BG",
+        "hr": "hr-HR", "cs": "cs-CZ", "da": "da-DK", "nl": "nl-NL",
+        "et": "et-EE", "fi": "fi-FI", "fr": "fr-FR", "de": "de-DE",
+        "el": "el-GR", "hi": "hi-IN", "hu": "hu-HU", "id": "id-ID",
+        "it": "it-IT", "ja": "ja-JP", "ko": "ko-KR", "lv": "lv-LV",
+        "lt": "lt-LT", "pl": "pl-PL", "pt": "pt-BR", "ro": "ro-RO",
+        "sk": "sk-SK", "sl": "sl-SI", "es": "es-ES", "sv": "sv-SE",
+        "tr": "tr-TR", "uk": "uk-UA", "vi": "vi-VN",
+    ]
+
+    nonisolated static func promptTag(for code: String?) -> String? {
+        guard let code, !code.isEmpty else { return nil }
+        return promptTags[code.lowercased()]
     }
 
-    private static func resolveLocale(languageCode: String?) async -> Locale? {
-        if let languageCode, !languageCode.isEmpty {
-            return await SpeechTranscriber.supportedLocale(
-                equivalentTo: Locale(identifier: languageCode))
+    /// Resolves the recognition tag: an explicit language wins, otherwise the
+    /// system language when the model supports it, otherwise English.
+    nonisolated static func resolvedLanguageTag(
+        for code: String?,
+        systemLanguage: String? = nil
+    ) -> String {
+        if let tag = promptTag(for: code) { return tag }
+        let system =
+            systemLanguage ?? Locale.current.language.languageCode?.identifier ?? "en"
+        if let tag = promptTag(for: system) { return tag }
+        return "en-US"
+    }
+
+    /// Resolves the recognition language, downloads Nemotron on first use and
+    /// loads it into memory. `progress` receives the download fraction
+    /// (0...1) on the main actor.
+    func prepare(
+        languageCode: String?,
+        progress: @escaping @MainActor (Double) -> Void
+    ) async throws {
+        let tag = Self.resolvedLanguageTag(for: languageCode)
+        languageTag = tag
+        if let manager {
+            await manager.setLanguage(tag)
+            return
         }
-        let candidates = [
-            Locale.current,
-            Locale(identifier: "ru_RU"),
-            Locale(identifier: "en_US"),
-        ]
-        for candidate in candidates {
-            if let supported = await SpeechTranscriber.supportedLocale(
-                equivalentTo: candidate)
+
+        do {
+            try VoiceASRAssets.prepareDirectory()
+        } catch {
+            throw VoiceRecognizerError.loadFailed(error.localizedDescription)
+        }
+        if !VoiceASRAssets.hasAssets {
+            // A partial earlier download may have left metadata behind; drop
+            // it so downloadVariant re-checks and resumes the missing files.
+            let metadata = VoiceASRAssets.variantDirectory.appendingPathComponent(
+                ModelNames.NemotronMultilingualStreaming.metadata)
+            try? FileManager.default.removeItem(at: metadata)
+            let installed = ModelStorage.allocatedBytes(in: VoiceASRAssets.repoDirectory)
+            if let shortfall = ModelStorage.shortfall(
+                needed: Int(VoiceASRAssets.totalBytes),
+                alreadyOnDisk: installed,
+                available: ModelStorage.availableBytes(near: VoiceASRAssets.modelsRoot))
             {
-                return supported
+                throw VoiceRecognizerError.insufficientSpace(shortfall)
             }
         }
-        return nil
+
+        let report: ProgressHandler = { update in
+            let fraction = update.fractionCompleted
+            Task { @MainActor in
+                progress(fraction)
+            }
+        }
+        do {
+            let directory = try await StreamingNemotronMultilingualAsrManager.downloadVariant(
+                languageCode: "auto",
+                chunkMs: VoiceASRAssets.chunkMs,
+                to: VoiceASRAssets.modelsRoot,
+                progressHandler: report)
+            try Task.checkCancellation()
+            guard VoiceASRAssets.hasAssets else {
+                throw VoiceRecognizerError.incompleteDownload
+            }
+            progress(0.97)
+            let created = StreamingNemotronMultilingualAsrManager()
+            try await created.loadModels(from: directory)
+            try Task.checkCancellation()
+            await created.setLanguage(tag)
+            manager = created
+            progress(1)
+        } catch {
+            if Task.isCancelled || error is CancellationError {
+                throw CancellationError()
+            }
+            if let recognizerError = error as? VoiceRecognizerError {
+                throw recognizerError
+            }
+            throw VoiceRecognizerError.loadFailed(error.localizedDescription)
+        }
     }
 
-    /// Starts a fresh analyzer session on the microphone. Finishes through
-    /// `onFinal` once the speaker pauses, or through `onError` on failure.
+    /// Starts a fresh streaming session on the microphone. Finishes through
+    /// `onFinal` after a pause, or through `onError` on failure.
     func startListening() async throws {
         cancel()
-        guard let locale else { throw VoiceRecognizerError.unavailable }
+        guard let manager else { throw VoiceRecognizerError.unavailable }
 
         generation &+= 1
         let token = generation
-        finalizedText = ""
-        volatileText = ""
-
-        let transcriber = SpeechTranscriber(
-            locale: locale, preset: .progressiveTranscription)
-        let analyzer = SpeechAnalyzer(modules: [transcriber])
-        self.analyzer = analyzer
-
-        let fallbackFormat = AVAudioFormat(
-            commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1,
-            interleaved: true)!
-        let format =
-            await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
-            ?? fallbackFormat
-        try Task.checkCancellation()
-        try await analyzer.prepareToAnalyze(in: format)
+        resetUtteranceState()
+        await manager.reset()
+        await manager.setLanguage(languageTag)
+        await manager.setPartialCallback { [weak self] text in
+            Task { @MainActor [weak self] in
+                self?.handleManagerPartial(text, token: token)
+            }
+        }
         try Task.checkCancellation()
 
-        let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: VoicePCMChunk.self)
         inputContinuation = continuation
-
-        resultsTask = Task { @MainActor [weak self] in
-            do {
-                for try await result in transcriber.results {
-                    guard let self else { return }
-                    self.handle(result, token: token)
-                }
-            } catch is CancellationError {
-            } catch {
-                guard let self else { return }
-                self.handleFailure(error, token: token)
-            }
-        }
-
-        analysisTask = Task { @MainActor [weak self] in
-            do {
-                _ = try await analyzer.analyzeSequence(stream)
-            } catch is CancellationError {
-            } catch {
-                guard let self else { return }
-                self.handleFailure(error, token: token)
-            }
-        }
 
         // A fresh engine per turn: a stopped engine keeps reporting a stale
         // hardware format after a route change.
@@ -222,10 +338,7 @@ final class VoiceRecognizer {
             cancel()
             throw VoiceRecognizerError.noMicrophone
         }
-        guard
-            let feeder = VoiceAudioFeeder(
-                inputFormat: hardwareFormat, outputFormat: format)
-        else {
+        guard let feeder = VoiceAudioFeeder(inputFormat: hardwareFormat) else {
             cancel()
             throw VoiceRecognizerError.unsupportedAudio
         }
@@ -245,67 +358,116 @@ final class VoiceRecognizer {
             throw VoiceRecognizerError.failed(error.localizedDescription)
         }
         isListening = true
+        consumeTask = Task { @MainActor [weak self] in
+            await self?.consume(stream: stream, token: token)
+        }
     }
 
     /// Stops listening and discards the open utterance.
     func cancel() {
         generation &+= 1
         stopAudio()
+        consumeTask?.cancel()
+        consumeTask = nil
+        isFinalizing = false
+        resetUtteranceState()
     }
 
-    // MARK: - Results
+    // MARK: - Streaming
 
-    private func handle(_ result: SpeechTranscriber.Result, token: Int) {
-        guard isListening, generation == token else { return }
-        let text = String(result.text.characters)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if result.isFinal {
-            if !text.isEmpty {
-                finalizedText = Self.join(finalizedText, text)
+    private func handleManagerPartial(_ text: String, token: Int) {
+        guard isListening, generation == token, !isFinalizing else { return }
+        onPartial?(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func consume(stream: AsyncStream<VoicePCMChunk>, token: Int) async {
+        guard let manager = self.manager else { return }
+        for await chunk in stream {
+            guard isListening, generation == token, !isFinalizing else { return }
+            if !speechDetected {
+                guard chunk.rms >= Self.speechRMS else {
+                    appendPreRoll(chunk.samples)
+                    continue
+                }
+                speechDetected = true
+                silenceSamples = 0
+                pendingSamples = preRollSamples
+                preRollSamples.removeAll(keepingCapacity: true)
+                pendingSamples.append(contentsOf: chunk.samples)
+            } else {
+                if chunk.rms >= Self.speechRMS {
+                    silenceSamples = 0
+                } else {
+                    silenceSamples += chunk.samples.count
+                }
+                pendingSamples.append(contentsOf: chunk.samples)
             }
-            volatileText = ""
-            onPartial?(finalizedText)
-            scheduleCommit(after: .milliseconds(350), token: token)
-        } else if !text.isEmpty {
-            volatileText = text
-            onPartial?(Self.join(finalizedText, volatileText))
-            // A safety valve: the engine does not promise a final result for
-            // every utterance. After a long silence, commit the partial text.
-            scheduleCommit(after: .milliseconds(2_000), token: token)
+
+            if silenceSamples >= Self.silenceSampleCount {
+                await finalizeUtterance(token: token, manager: manager)
+                return
+            }
+
+            if pendingSamples.count >= Self.feedBatchSize {
+                let batch = pendingSamples
+                pendingSamples.removeAll(keepingCapacity: true)
+                do {
+                    try Task.checkCancellation()
+                    _ = try await manager.process(samples: batch)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    guard isListening, generation == token else { return }
+                    stopAudio()
+                    onError?(Self.message(for: error))
+                    return
+                }
+            }
         }
     }
 
-    private func scheduleCommit(after delay: Duration, token: Int) {
-        settleTask?.cancel()
-        settleTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            self?.commitUtterance(token: token)
+    private func finalizeUtterance(
+        token: Int,
+        manager: StreamingNemotronMultilingualAsrManager
+    ) async {
+        guard isListening, generation == token else { return }
+        isFinalizing = true
+        stopAudio()
+        let remaining = pendingSamples
+        pendingSamples.removeAll(keepingCapacity: true)
+        preRollSamples.removeAll(keepingCapacity: true)
+        do {
+            if !remaining.isEmpty {
+                _ = try await manager.process(samples: remaining)
+            }
+            let text = try await manager.finish()
+            await manager.reset()
+            guard generation == token else { return }
+            onFinal?(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        } catch is CancellationError {
+        } catch {
+            guard generation == token, !Task.isCancelled else { return }
+            onError?(Self.message(for: error))
         }
     }
 
-    private func commitUtterance(token: Int) {
-        guard isListening, generation == token else { return }
-        let text = Self.join(finalizedText, volatileText)
-        guard !text.isEmpty else { return }
-        stopAudio()
-        onFinal?(text)
+    private func appendPreRoll(_ samples: [Float]) {
+        preRollSamples.append(contentsOf: samples)
+        let overflow = preRollSamples.count - Self.prerollSampleCount
+        if overflow > 0 {
+            preRollSamples.removeFirst(overflow)
+        }
     }
 
-    private func handleFailure(_ error: Error, token: Int) {
-        guard isListening, generation == token else { return }
-        let message =
-            (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        stopAudio()
-        onError?(message)
+    private func resetUtteranceState() {
+        pendingSamples.removeAll(keepingCapacity: true)
+        preRollSamples.removeAll(keepingCapacity: true)
+        speechDetected = false
+        silenceSamples = 0
     }
 
-    private static func join(_ first: String, _ second: String) -> String {
-        let a = first.trimmingCharacters(in: .whitespacesAndNewlines)
-        let b = second.trimmingCharacters(in: .whitespacesAndNewlines)
-        if a.isEmpty { return b }
-        if b.isEmpty { return a }
-        return a + " " + b
+    private static func message(for error: Error) -> String {
+        (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
     }
 
     /// Builds the tap callback outside the main actor. The audio thread calls
@@ -313,11 +475,11 @@ final class VoiceRecognizer {
     /// a closure formed in a main-actor method would trap there.
     nonisolated private static func makeTapBlock(
         feeder: VoiceAudioFeeder,
-        continuation: AsyncStream<AnalyzerInput>.Continuation
+        continuation: AsyncStream<VoicePCMChunk>.Continuation
     ) -> AVAudioNodeTapBlock {
         { buffer, _ in
-            if let input = feeder.input(from: buffer) {
-                continuation.yield(input)
+            if let chunk = feeder.chunk(from: buffer) {
+                continuation.yield(chunk)
             }
         }
     }
@@ -326,12 +488,6 @@ final class VoiceRecognizer {
 
     private func stopAudio() {
         isListening = false
-        settleTask?.cancel()
-        settleTask = nil
-        resultsTask?.cancel()
-        resultsTask = nil
-        analysisTask?.cancel()
-        analysisTask = nil
         feeder?.stop()
         feeder = nil
         if let engine = audioEngine {
@@ -344,9 +500,5 @@ final class VoiceRecognizer {
         audioEngine = nil
         inputContinuation?.finish()
         inputContinuation = nil
-        if let analyzer {
-            Task { await analyzer.cancelAndFinishNow() }
-        }
-        analyzer = nil
     }
 }

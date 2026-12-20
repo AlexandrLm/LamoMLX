@@ -802,6 +802,16 @@
         }
       }
     },
+    "31 язык" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "31 languages"
+          }
+        }
+      }
+    },
     "32 слоя: 24 linear attention, 8 full attention" : {
       "localizations" : {
         "en" : {
@@ -980,6 +990,16 @@
         }
       }
     },
+    "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Runs via FluidAudio (Apache 2.0)."
+          }
+        }
+      }
+    },
     "OCR" : {
 
     },
@@ -1128,6 +1148,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spark-X2.6-4B has 36 interleaved layers: 27 layers with a 512-token sliding window and 9 full attention layers. Headwise output gating, partial RoPE 0.25, up to 1M context, reasoning and tool calls."
+          }
+        }
+      }
+    },
+    "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supertonic 3 by Supertone. Weights are under OpenRAIL-M, synthesis by FluidAudio (Apache 2.0)."
           }
         }
       }
@@ -1971,6 +2001,46 @@
         }
       }
     },
+    "Говорю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speaking"
+          }
+        }
+      }
+    },
+    "Голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice"
+          }
+        }
+      }
+    },
+    "Голос Supertonic 3 не загрузился — используется системный голос." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supertonic 3 voice did not load; using the system voice."
+          }
+        }
+      }
+    },
+    "Голосовой режим" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice mode"
+          }
+        }
+      }
+    },
     "Горячо" : {
       "localizations" : {
         "en" : {
@@ -2179,6 +2249,16 @@
         }
       }
     },
+    "Дождитесь окончания текущего ответа." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the current answer to finish."
+          }
+        }
+      }
+    },
     "Докачать" : {
       "localizations" : {
         "en" : {
@@ -2322,6 +2402,16 @@
         }
       }
     },
+    "Думаю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking"
+          }
+        }
+      }
+    },
     "ещё в очереди: %lld" : {
       "localizations" : {
         "en" : {
@@ -2349,6 +2439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Completed"
+          }
+        }
+      }
+    },
+    "Завершить звонок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End call"
           }
         }
       }
@@ -2433,6 +2533,16 @@
         }
       }
     },
+    "Загрузка голоса…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading voice…"
+          }
+        }
+      }
+    },
     "Загрузка модели в память…" : {
       "localizations" : {
         "en" : {
@@ -2449,6 +2559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download incomplete"
+          }
+        }
+      }
+    },
+    "Загрузка распознавания…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading speech recognition…"
           }
         }
       }
@@ -3013,6 +3133,16 @@
         }
       }
     },
+    "Как в системе" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System default"
+          }
+        }
+      }
+    },
     "Как писать" : {
       "localizations" : {
         "en" : {
@@ -3446,6 +3576,16 @@
         }
       }
     },
+    "Микрофон недоступен. Разрешите доступ в настройках устройства." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The microphone is unavailable. Allow access in device settings."
+          }
+        }
+      }
+    },
     "Мини-приложение" : {
       "localizations" : {
         "en" : {
@@ -3593,6 +3733,16 @@
         }
       }
     },
+    "Модель занимает ≈ %@ и после загрузки работает офлайн." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model takes up ≈ %@ and works offline once loaded."
+          }
+        }
+      }
+    },
     "Модель не видит %lld сообщ. выше" : {
       "localizations" : {
         "en" : {
@@ -3609,6 +3759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model isn’t loaded."
+          }
+        }
+      }
+    },
+    "Модель не загружена. Скачайте её в настройках." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model is not loaded. Download it in Settings."
           }
         }
       }
@@ -3670,6 +3830,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model is running"
+          }
+        }
+      }
+    },
+    "Модель распознавания загрузилась не полностью. Попробуйте ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speech recognition model did not finish downloading. Try again."
           }
         }
       }
@@ -4086,6 +4256,26 @@
         }
       }
     },
+    "Не удалось загрузить модель: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the model: %@"
+          }
+        }
+      }
+    },
+    "Не удалось загрузить распознавание речи: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load speech recognition: %@"
+          }
+        }
+      }
+    },
     "Не удалось загрузить страницу" : {
       "localizations" : {
         "en" : {
@@ -4106,6 +4296,16 @@
         }
       }
     },
+    "Не удалось запустить распознавание речи: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not start speech recognition: %@"
+          }
+        }
+      }
+    },
     "Не удалось обработать" : {
       "localizations" : {
         "en" : {
@@ -4122,6 +4322,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not determine your location. Name a city or district."
+          }
+        }
+      }
+    },
+    "Не удалось подготовить звук с микрофона." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not prepare audio from the microphone."
           }
         }
       }
@@ -4162,6 +4372,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not enough space for %1$@: ≈ %2$@ more is needed. Delete unused models in “Storage” or free up space on the device."
+          }
+        }
+      }
+    },
+    "Не хватает места для распознавания речи: нужно ещё ≈ %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough space for speech recognition: ≈ %@ more is needed."
           }
         }
       }
@@ -4422,6 +4642,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A public HTTPS instance is required"
+          }
+        }
+      }
+    },
+    "Нужна скачанная модель LFM3-1.7B. Скачайте её в настройках." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A downloaded LFM3-1.7B model is required. Download it in Settings."
           }
         }
       }
@@ -5543,6 +5773,16 @@
         }
       }
     },
+    "Подготовка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing"
+          }
+        }
+      }
+    },
     "Подготовка модели…" : {
       "localizations" : {
         "en" : {
@@ -6007,6 +6247,16 @@
         }
       }
     },
+    "Приложение слушает вас, отвечает и озвучивает ответ на выбранном языке." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app listens to you, answers, and reads the answer aloud in the selected language."
+          }
+        }
+      }
+    },
     "Применить" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6206,6 +6456,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allow network tools"
+          }
+        }
+      }
+    },
+    "Распознавание речи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition"
+          }
+        }
+      }
+    },
+    "Распознавание речи не поддерживает ваш язык." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition does not support your language."
+          }
+        }
+      }
+    },
+    "Распознавание речи недоступно на этом устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition is not available on this device."
+          }
+        }
+      }
+    },
+    "Распознавание речи, ответ модели и озвучка идут на этом языке. «Как в системе» берёт язык устройства." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition, the model's answer, and voice output use this language. System default follows the device language."
           }
         }
       }
@@ -6676,6 +6967,16 @@
         }
       }
     },
+    "Синтез речи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech synthesis"
+          }
+        }
+      }
+    },
     "Система" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6703,6 +7004,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System prompt"
+          }
+        }
+      }
+    },
+    "Скажите что-нибудь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say something"
+          }
+        }
+      }
+    },
+    "Скачается при первом звонке" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads on the first call"
+          }
+        }
+      }
+    },
+    "Скачан" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded"
           }
         }
       }
@@ -7045,6 +7376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vocabulary"
+          }
+        }
+      }
+    },
+    "Слушаю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening"
           }
         }
       }
@@ -8357,182 +8698,12 @@
         }
       }
     },
-    "Языки" : {
+    "Язык" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Languages"
-          }
-        }
-      }
-    },
-    "Распознавание речи недоступно на этом устройстве." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech recognition is not available on this device."
-          }
-        }
-      }
-    },
-    "Распознавание речи не поддерживает ваш язык." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech recognition does not support your language."
-          }
-        }
-      }
-    },
-    "Микрофон недоступен. Разрешите доступ в настройках устройства." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The microphone is unavailable. Allow access in device settings."
-          }
-        }
-      }
-    },
-    "Не удалось запустить распознавание речи: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not start speech recognition: %@"
-          }
-        }
-      }
-    },
-    "Нужна скачанная модель LFM3-1.7B. Скачайте её в настройках." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A downloaded LFM3-1.7B model is required. Download it in Settings."
-          }
-        }
-      }
-    },
-    "Дождитесь окончания текущего ответа." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait for the current answer to finish."
-          }
-        }
-      }
-    },
-    "Не удалось загрузить модель: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not load the model: %@"
-          }
-        }
-      }
-    },
-    "Модель не загружена. Скачайте её в настройках." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model is not loaded. Download it in Settings."
-          }
-        }
-      }
-    },
-    "Голосовой режим" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voice mode"
-          }
-        }
-      }
-    },
-    "Подготовка" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparing"
-          }
-        }
-      }
-    },
-    "Слушаю" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listening"
-          }
-        }
-      }
-    },
-    "Думаю" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thinking"
-          }
-        }
-      }
-    },
-    "Говорю" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speaking"
-          }
-        }
-      }
-    },
-    "Скажите что-нибудь" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Say something"
-          }
-        }
-      }
-    },
-    "Завершить звонок" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End call"
-          }
-        }
-      }
-    },
-    "Не удалось подготовить звук с микрофона." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not prepare audio from the microphone."
-          }
-        }
-      }
-    },
-    "Голос" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voice"
+            "value" : "Language"
           }
         }
       }
@@ -8547,122 +8718,12 @@
         }
       }
     },
-    "Язык" : {
+    "Языки" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Language"
-          }
-        }
-      }
-    },
-    "Как в системе" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System default"
-          }
-        }
-      }
-    },
-    "31 язык" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "31 languages"
-          }
-        }
-      }
-    },
-    "Приложение слушает вас, отвечает и озвучивает ответ на выбранном языке." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app listens to you, answers, and reads the answer aloud in the selected language."
-          }
-        }
-      }
-    },
-    "Распознавание речи, ответ модели и озвучка идут на этом языке. «Как в системе» берёт язык устройства." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech recognition, the model's answer, and voice output use this language. System default follows the device language."
-          }
-        }
-      }
-    },
-    "Синтез речи" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech synthesis"
-          }
-        }
-      }
-    },
-    "Скачан" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded"
-          }
-        }
-      }
-    },
-    "Скачается при первом звонке" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloads on the first call"
-          }
-        }
-      }
-    },
-    "Модель занимает ≈ %@ и после загрузки работает офлайн." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model takes up ≈ %@ and works offline once loaded."
-          }
-        }
-      }
-    },
-    "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supertonic 3 by Supertone. Weights are under OpenRAIL-M, synthesis by FluidAudio (Apache 2.0)."
-          }
-        }
-      }
-    },
-    "Загрузка голоса…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading voice…"
-          }
-        }
-      }
-    },
-    "Голос Supertonic 3 не загрузился — используется системный голос." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supertonic 3 voice did not load; using the system voice."
+            "value" : "Languages"
           }
         }
       }

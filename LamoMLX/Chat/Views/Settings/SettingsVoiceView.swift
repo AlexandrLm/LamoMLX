@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Voice call settings: the language the call listens, answers and speaks
-/// in, and the Supertonic 3 voice model that downloads on first use.
+/// in, the Nemotron speech recognition model and the Supertonic 3 voice
+/// model that both download on first use.
 struct SettingsVoiceView: View {
     @Binding var languageCode: String
 
@@ -10,6 +11,7 @@ struct SettingsVoiceView: View {
             VStack(spacing: 10) {
                 hero
                 languageCard
+                recognitionCard
                 voiceCard
             }
         }
@@ -76,6 +78,60 @@ struct SettingsVoiceView: View {
             .foregroundStyle(LAMColor.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    // MARK: - Speech recognition
+
+    private var recognitionCard: some View {
+        SettingsCard(
+            title: String(localized: "Распознавание речи"),
+            icon: "mic",
+            spacing: 10,
+            verticalPadding: 12
+        ) {
+            HStack(spacing: 8) {
+                Text(verbatim: "Nemotron 3.5 ASR")
+                    .font(.system(.subheadline, weight: .medium))
+                    .foregroundStyle(LAMColor.textPrimary)
+
+                Spacer(minLength: 8)
+
+                Text(recognitionStatusTitle)
+                    .font(.system(.footnote, weight: .medium))
+                    .foregroundStyle(
+                        VoiceASRAssets.hasAssets ? LAMColor.textSecondary : LAMColor.textTertiary
+                    )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(
+                    String(
+                        localized:
+                            "Модель занимает ≈ \(ByteSizeFormatter.label(Int(VoiceASRAssets.totalBytes))) и после загрузки работает офлайн."
+                    )
+                )
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+
+                Text(
+                    String(
+                        localized:
+                            "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)."
+                    )
+                )
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var recognitionStatusTitle: String {
+        if VoiceASRAssets.hasAssets {
+            return String(localized: "Скачан")
+        }
+        return String(localized: "Скачается при первом звонке")
     }
 
     // MARK: - Speech synthesis

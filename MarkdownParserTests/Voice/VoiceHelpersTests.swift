@@ -125,4 +125,22 @@ struct VoiceHelpersTests {
         #expect(VoiceSpeaker.supertonicLanguage(for: "xx-YY") == "na")
         #expect(VoiceTTSAssets.vectorVariant == "ane-int6")
     }
+
+    @Test func voiceLanguageTagsMapToNemotronPromptTags() {
+        let expected = [
+            "ru": "ru-RU", "en": "en-US", "id": "id-ID", "pt": "pt-BR",
+            "uk": "uk-UA", "vi": "vi-VN",
+        ]
+        for (code, tag) in expected {
+            #expect(VoiceRecognizer.promptTag(for: code) == tag)
+        }
+        for language in VoiceLanguage.all {
+            #expect(VoiceRecognizer.promptTag(for: language.code) != nil)
+        }
+        #expect(VoiceRecognizer.promptTag(for: "xx") == nil)
+        #expect(VoiceRecognizer.promptTag(for: "RU") == "ru-RU")
+        #expect(VoiceRecognizer.resolvedLanguageTag(for: nil, systemLanguage: "ru") == "ru-RU")
+        #expect(VoiceRecognizer.resolvedLanguageTag(for: nil, systemLanguage: "zh") == "en-US")
+        #expect(VoiceRecognizer.resolvedLanguageTag(for: "de", systemLanguage: "ru") == "de-DE")
+    }
 }
