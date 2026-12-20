@@ -42,13 +42,37 @@ nonisolated final class VoiceAudioFeeder: @unchecked Sendable {
         isActive = false
     }
 
-    func chunk(from buffer: AVAudioPCMBuffer) -> VoicePCMChunk? {
-        guard isActive, let converted = convert(buffer) else { return nil }
-        let count = Int(converted.frameLength)
-        guard count > 0, let channel = converted.floatChannelData?[0] else { return nil }
+    func chunk(from buffer: AVReadOnlyAudioPCMBuffer) -> VoicePCMChunk? {
+        guard isActive else { return nil }
+        if converter == nil {
+            return makeChunk(from: buffer)
+        }
+        let mutable = AVAudioPCMBuffer(copying: buffer)
+        guard let converted = convert(mutable) else { return nil }
+        return makeChunk(from: converted)
+    }
+
+    private func makeChunk(from buffer: AVAudioPCMBuffer) -> VoicePCMChunk? {
+        let count = Int(buffer.frameLength)
+        guard count > 0, let channel = buffer.floatChannelData?[0] else { return nil }
         var rms: Float = 0
         vDSP_rmsqv(channel, 1, &rms, vDSP_Length(count))
         let samples = Array(UnsafeBufferPointer(start: channel, count: count))
+        return VoicePCMChunk(samples: samples, rms: rms)
+    }
+
+    private func makeChunk(from buffer: AVReadOnlyAudioPCMBuffer) -> VoicePCMChunk? {
+        guard case .float(let channel) = buffer.channelData(0) else { return nil }
+        let count = channel.count
+        guard count > 0 else { return nil }
+        var rms: Float = 0
+        var samples: [Float] = []
+        channel.withUnsafeBufferPointer { pointer in
+            guard let base = pointer.baseAddress else { return }
+            vDSP_rmsqv(base, 1, &rms, vDSP_Length(pointer.count))
+            samples = Array(pointer)
+        }
+        guard !samples.isEmpty else { return nil }
         return VoicePCMChunk(samples: samples, rms: rms)
     }
 
@@ -143,7 +167,11 @@ final class VoiceAudioEngine {
         guard let format = Self.playbackFormat else {
             throw VoiceRecognizerError.unsupportedAudio
         }
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+        do {
+            try engine.connectNode(player, to: engine.mainMixerNode, format: format)
+        } catch {
+            throw VoiceRecognizerError.failed(error.localizedDescription)
+        }
 
         let input = engine.inputNode
         do {
@@ -159,9 +187,15 @@ final class VoiceAudioEngine {
         guard let feeder = VoiceAudioFeeder(inputFormat: hardwareFormat) else {
             throw VoiceRecognizerError.unsupportedAudio
         }
-        input.installTap(
-            onBus: 0, bufferSize: 1_024, format: hardwareFormat,
-            block: Self.makeTapBlock(feeder: feeder, relay: relay))
+        // The new tap API accepts buffers of 100–400 ms.
+        let tapBufferSize = AVAudioFrameCount((hardwareFormat.sampleRate * 0.1).rounded())
+        do {
+            try input.installAudioTap(
+                onBus: 0, bufferSize: tapBufferSize, format: hardwareFormat,
+                tapProvider: Self.makeTapProvider(feeder: feeder, relay: relay))
+        } catch {
+            throw VoiceRecognizerError.failed(error.localizedDescription)
+        }
 
         do {
             engine.prepare()
@@ -235,7 +269,12 @@ final class VoiceAudioEngine {
         let id = UUID()
         activePlaybackID = id
         Self.scheduleBuffer(buffer, on: player, owner: self, id: id)
-        player.play()
+        do {
+            try player.playAudio()
+        } catch {
+            activePlaybackID = nil
+            throw VoiceRecognizerError.failed(error.localizedDescription)
+        }
         while activePlaybackID == id {
             try Task.checkCancellation()
             guard engine.isRunning else {
@@ -274,10 +313,10 @@ final class VoiceAudioEngine {
         }
     }
 
-    nonisolated private static func makeTapBlock(
+    nonisolated private static func makeTapProvider(
         feeder: VoiceAudioFeeder,
         relay: VoiceChunkRelay
-    ) -> AVAudioNodeTapBlock {
+    ) -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
         { buffer, _ in
             if let chunk = feeder.chunk(from: buffer) {
                 relay.yield(chunk)
