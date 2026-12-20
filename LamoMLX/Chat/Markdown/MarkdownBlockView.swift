@@ -11,6 +11,11 @@ struct MarkdownBlockView: View {
     /// A multi-file mini app owns the run action at message level; individual
     /// HTML blocks must not launch an app without their CSS and JavaScript.
     var suppressesMiniApp = false
+    /// The last block of a streaming answer: unclosed `**`, backticks and
+    /// half-written links are completed so they never flash as raw syntax.
+    var isLive = false
+    /// Text color of prose; quotes render their nested blocks muted.
+    var textColor: Color = LAMColor.textPrimary
 
     /// How far a bullet sits above the text baseline; scales with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var bulletLift: CGFloat = 5.5
@@ -26,13 +31,19 @@ struct MarkdownBlockView: View {
                 .accessibilityAddTraits(.isHeader)
 
         case .bulletList(let items):
-            list(items, ordered: false)
+            list(items)
 
         case .numberedList(let items):
-            list(items, ordered: true)
+            list(items)
 
         case .quote(let text):
             quote(text)
+
+        case .callout(let kind, let title, let text):
+            callout(kind, title: title, text: text)
+
+        case .math(let latex):
+            math(latex)
 
         case .code(let language, let code):
             MarkdownCodeBlockView(
@@ -99,11 +110,12 @@ struct MarkdownBlockView: View {
         _ text: String,
         font: Font,
         codeSize: CGFloat? = nil,
-        color: Color = LAMColor.textPrimary
+        color: Color? = nil
     ) -> some View {
-        Text(MarkdownInlineCache.attributed(text, codeSize: codeSize))
+        let source = isLive ? MarkdownInlineSource.closingOpenDelimiters(text) : text
+        return Text(MarkdownInlineCache.attributed(source, codeSize: codeSize))
             .font(font)
-            .foregroundStyle(color)
+            .foregroundStyle(color ?? textColor)
             .lineSpacing(compact ? 2.5 : 4)
             .selectableText(isSelectable)
             .fixedSize(horizontal: false, vertical: true)
@@ -129,20 +141,20 @@ struct MarkdownBlockView: View {
 
     // MARK: - Lists
 
-    private func list(_ items: [MarkdownBlock.Item], ordered: Bool) -> some View {
+    private func list(_ items: [MarkdownBlock.Item]) -> some View {
         VStack(alignment: .leading, spacing: compact ? 5 : 7) {
             ForEach(items.indices, id: \.self) { index in
                 let item = items[index]
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    listMarker(item: item, ordered: ordered, index: index)
+                    // Nested lists may mix kinds, so the item decides.
+                    listMarker(item: item, ordered: item.number != nil, index: index)
 
                     inline(
                         item.text,
                         font: bodyFont,
                         codeSize: bodyCodeSize,
-                        color: item.checked == true
-                            ? LAMColor.textSecondary : LAMColor.textPrimary
+                        color: item.checked == true ? LAMColor.textSecondary : nil
                     )
                 }
                 .padding(.leading, CGFloat(item.depth) * (compact ? 14 : 18))
@@ -160,11 +172,11 @@ struct MarkdownBlockView: View {
         if let checked = item.checked {
             checkbox(checked: checked)
         } else if ordered {
-            Text("\(item.number ?? (index + 1)).")
-                .font(.callout.weight(.medium))
+            Text(verbatim: "\(item.number ?? (index + 1)).")
+                .font(bodyFont.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(LAMColor.textSecondary)
-                .frame(minWidth: 22, alignment: .trailing)
+                .frame(minWidth: compact ? 18 : 22, alignment: .trailing)
         } else {
             // `alignmentGuide` runs in a Sendable closure, so read the
             // main-actor property first and capture the value.
@@ -227,12 +239,7 @@ struct MarkdownBlockView: View {
                 .frame(width: 3)
 
             // No italics: Cyrillic is synthesized and looks coarse.
-            inline(
-                text,
-                font: .callout,
-                codeSize: compact ? 13 : 14,
-                color: LAMColor.textSecondary
-            )
+            nested(text, color: LAMColor.textSecondary)
         }
         .padding(.horizontal, compact ? 10 : 12)
         .padding(.vertical, compact ? 8 : 10)
@@ -240,5 +247,155 @@ struct MarkdownBlockView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(LAMColor.accent.opacity(0.06))
         )
+    }
+
+    /// Quote and callout bodies are Markdown of their own: a single paragraph
+    /// stays one `Text`, anything richer renders as nested blocks.
+    @ViewBuilder
+    private func nested(_ text: String, color: Color) -> some View {
+        let blocks = MarkdownNestedCache.blocks(for: text)
+        if blocks.count == 1, case .paragraph(let paragraph) = blocks[0].kind {
+            inline(paragraph, font: nestedFont, codeSize: nestedCodeSize, color: color)
+        } else {
+            VStack(alignment: .leading, spacing: compact ? 6 : 8) {
+                ForEach(blocks) { block in
+                    MarkdownBlockView(
+                        block: block,
+                        compact: true,
+                        isSelectable: isSelectable,
+                        suppressesMiniApp: true,
+                        isLive: isLive && block.id == blocks.last?.id,
+                        textColor: color
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var nestedFont: Font { .callout }
+
+    private var nestedCodeSize: CGFloat { compact ? 13 : 14 }
+
+    // MARK: - Callout
+
+    private func callout(_ kind: MarkdownCallout, title: String?, text: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let tint = kind.tint
+
+        return VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+            HStack(spacing: 7) {
+                Image(systemName: kind.symbol)
+                    .font(.system(size: compact ? 12 : 13, weight: .semibold))
+                    .accessibilityHidden(true)
+
+                Text(MarkdownInlineCache.attributed(title ?? kind.title, codeSize: nestedCodeSize))
+                    .font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(tint)
+            .accessibilityAddTraits(.isHeader)
+
+            if !text.isEmpty {
+                nested(text, color: LAMColor.textPrimary)
+            }
+        }
+        .padding(.leading, compact ? 13 : 15)
+        .padding(.trailing, compact ? 10 : 12)
+        .padding(.vertical, compact ? 9 : 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(shape.fill(tint.opacity(0.08)))
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(tint)
+                .frame(width: 3)
+        }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(tint.opacity(0.22), lineWidth: 0.75))
+        .accessibilityElement(children: .contain)
+    }
+
+    // MARK: - Math
+
+    /// Display math is centered like in a textbook. A formula wider than the
+    /// column scrolls on its own instead of wrapping mid-expression.
+    private func math(_ latex: String) -> some View {
+        let rendered = MarkdownMath.render(latex)
+        let formula = Text(verbatim: rendered)
+            .font(.system(compact ? .callout : .title3, design: .serif))
+            .foregroundStyle(textColor)
+            .multilineTextAlignment(.center)
+            .lineSpacing(5)
+            .selectableText(isSelectable)
+            .fixedSize()
+            .padding(.vertical, compact ? 4 : 6)
+
+        return ViewThatFits(in: .horizontal) {
+            formula
+                .frame(maxWidth: .infinity)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                formula.padding(.horizontal, 2)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .accessibilityLabel(Text(verbatim: rendered))
+    }
+}
+
+// MARK: - Callout style
+
+private extension MarkdownCallout {
+    var title: String {
+        switch self {
+        case .note: return String(localized: "Примечание")
+        case .tip: return String(localized: "Совет")
+        case .important: return String(localized: "Важно")
+        case .warning: return String(localized: "Внимание")
+        case .caution: return String(localized: "Осторожно")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .note: return "info.circle.fill"
+        case .tip: return "lightbulb.fill"
+        case .important: return "exclamationmark.bubble.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .caution: return "exclamationmark.octagon.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .note: return LAMColor.textSecondary
+        case .tip, .important: return LAMColor.accent
+        case .warning: return LAMColor.warning
+        case .caution: return LAMColor.danger
+        }
+    }
+}
+
+// MARK: - Nested parse cache
+
+/// Quote and callout bodies are reparsed on every render; during streaming
+/// that is every flush, so completed bodies are memoized.
+@MainActor
+enum MarkdownNestedCache {
+    private static var values: [String: [MarkdownBlock]] = [:]
+    private static var order: [String] = []
+
+    static func blocks(for source: String) -> [MarkdownBlock] {
+        if let cached = values[source] { return cached }
+
+        let blocks = MarkdownParser.parse(source)
+        values[source] = blocks
+        order.append(source)
+        if order.count > 120 {
+            for key in order.prefix(60) {
+                values[key] = nil
+            }
+            order.removeFirst(60)
+        }
+        return blocks
     }
 }

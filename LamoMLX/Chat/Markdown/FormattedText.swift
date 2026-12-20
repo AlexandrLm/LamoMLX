@@ -30,7 +30,8 @@ struct FormattedText: View {
                     block: block,
                     compact: compact,
                     isSelectable: !isStreaming,
-                    suppressesMiniApp: suppressesMiniApp || inlineMiniApp != nil
+                    suppressesMiniApp: suppressesMiniApp || inlineMiniApp != nil,
+                    isLive: isStreaming && block.id == blocks.last?.id
                 )
             }
         }
@@ -42,3 +43,43 @@ struct FormattedText: View {
         )
     }
 }
+
+#if DEBUG
+#Preview("Rich answer") {
+    ScrollView {
+        FormattedText(
+            text: """
+                ## Как решить уравнение
+
+                Нужно найти корни \\(ax^2 + bx + c = 0\\) при $a \\neq 0$.
+
+                1. **Дискриминант**
+                   - считаем $D = b^2 - 4ac$
+                   - если $D < 0$, корней нет
+                2. **Корни**
+
+                   Подставляем в формулу:
+
+                $$
+                x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}
+                $$
+
+                > [!TIP]
+                > Проверьте ответ подстановкой: H<sub>2</sub>O, угол $90^\\circ$ — это <b>просто</b> пример.
+
+                > [!WARNING]
+                > При $a = 0$ уравнение линейное.
+
+                > Цитата со списком:
+                > - первый пункт
+                > - второй пункт
+
+                Скорость света — около **300 000 км/с**, а стоит это $5 или $10.
+                """
+        )
+        .padding()
+    }
+    .frame(width: 420, height: 900)
+    .background(LAMColor.background)
+}
+#endif

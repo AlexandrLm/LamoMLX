@@ -94,3 +94,77 @@ extension MarkdownParser {
         return nil
     }
 }
+
+// MARK: - Display math
+
+extension MarkdownParser {
+    struct MathOpening {
+        /// `$$` or `\]`.
+        let closer: String
+        /// Everything after the opening delimiter on the same line.
+        let rest: Substring
+    }
+
+    /// Recognizes a line that opens display math: `$$` or `\[`.
+    ///
+    /// `$$` is also how people write sums of money, so an opening line with
+    /// text after it and no closing `$$` only counts when the text looks like
+    /// LaTeX. A bare `$$` line always opens a formula.
+    static func mathOpening(_ line: String) -> MathOpening? {
+        let opening: MathOpening
+        if line.hasPrefix("$$") {
+            let rest = line.dropFirst(2)
+            guard rest.first != "$" else { return nil }
+            opening = MathOpening(closer: "$$", rest: rest)
+        } else if line.hasPrefix("\\[") {
+            opening = MathOpening(closer: "\\]", rest: line.dropFirst(2))
+        } else {
+            return nil
+        }
+
+        let content = opening.rest.trimmingCharacters(in: .whitespaces)
+        if content.isEmpty || opening.rest.contains(opening.closer) {
+            return opening
+        }
+        return looksLikeLaTeX(content) ? opening : nil
+    }
+
+    /// True when a display formula is still open after `line`.
+    static func mathStaysOpen(_ opening: MathOpening) -> Bool {
+        !opening.rest.contains(opening.closer)
+    }
+
+    static func looksLikeLaTeX(_ text: some StringProtocol) -> Bool {
+        text.contains { "\\^_{}=".contains($0) }
+    }
+}
+
+// MARK: - Callouts and block starts
+
+extension MarkdownParser {
+    /// `[!NOTE]` or `[!WARNING] Custom title` on the first line of a quote.
+    static func calloutHeader(_ line: String) -> (kind: MarkdownCallout, title: String?)? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasPrefix("[!"), let close = trimmed.firstIndex(of: "]") else {
+            return nil
+        }
+        let marker = String(trimmed[...close])
+        guard let kind = MarkdownCallout(marker: marker) else { return nil }
+
+        let title = trimmed[trimmed.index(after: close)...]
+            .trimmingCharacters(in: .whitespaces)
+        return (kind, title.isEmpty ? nil : title)
+    }
+
+    /// True when `line` (trimmed) starts a block of its own and therefore can
+    /// not continue a list item.
+    static func startsBlock(_ line: String) -> Bool {
+        listItem(line) != nil
+            || heading(line) != nil
+            || fenceOpening(line) != nil
+            || mathOpening(line) != nil
+            || line.hasPrefix(">")
+            || line.hasPrefix("|")
+            || isThematicBreak(line)
+    }
+}

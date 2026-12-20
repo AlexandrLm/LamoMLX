@@ -9,10 +9,14 @@ enum MarkdownInline {
         options.interpretedSyntax = .inlineOnlyPreservingWhitespace
         options.failurePolicy = .returnPartiallyParsedIfPossible
 
+        // Inline LaTeX and simple HTML tags are rewritten first; Foundation
+        // would otherwise eat `\(` as an escape and print tags verbatim.
+        let prepared = MarkdownInlineSource.prepare(source)
+
         guard
-            var attributed = try? AttributedString(markdown: source, options: options)
+            var attributed = try? AttributedString(markdown: prepared, options: options)
         else {
-            return AttributedString(source)
+            return AttributedString(prepared)
         }
 
         // Long bare URLs dominate a phone screen and wrap at arbitrary

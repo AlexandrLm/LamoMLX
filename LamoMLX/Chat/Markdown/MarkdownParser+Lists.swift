@@ -98,27 +98,33 @@ extension MarkdownParser {
 extension MarkdownParser {
     /// True when a blank line does not end the surrounding list, so the
     /// incremental parser must not cut its stable prefix there.
+    ///
+    /// Answering `true` is always safe (the text is only parsed together);
+    /// `false` must only be returned when the parser would end the list too.
     static func continuesAcrossBlankLine(
         previous: String,
         previousRaw: String,
-        next: String
+        next: String,
+        nextRaw: String
     ) -> Bool {
-        if let previousItem = listItem(previous),
-            let nextItem = listItem(next),
-            previousItem.kind == nextItem.kind
-        {
-            return true
+        let previousIsItem = listItem(previous) != nil
+        let previousIsIndented = previousRaw.first == " " || previousRaw.first == "\t"
+        guard previousIsItem || previousIsIndented else { return false }
+
+        let nextIsIndented = nextRaw.first == " " || nextRaw.first == "\t"
+
+        if let nextItem = listItem(next) {
+            if let previousItem = listItem(previous), previousItem.kind == nextItem.kind {
+                return true
+            }
+            // A nested item of another kind, or the next item after a nested
+            // one, still belongs to the same list.
+            return previousIsIndented || nextIsIndented
         }
 
-        // An indented line right before the blank line is a list item's
-        // continuation, so the next item still belongs to the same list.
-        if previousRaw.first == " " || previousRaw.first == "\t",
-            listItem(next) != nil
-        {
-            return true
-        }
-
-        return false
+        // An indented paragraph after a blank line is the item's second
+        // paragraph.
+        return nextIsIndented
     }
 
     /// True when `previous` is a list item (or its continuation) whose list may

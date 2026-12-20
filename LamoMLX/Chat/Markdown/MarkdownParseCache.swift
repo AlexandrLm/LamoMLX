@@ -3,7 +3,7 @@ import Foundation
 /// Keeps the expensive part of Markdown parsing out of the streaming path.
 ///
 /// Model output only ever grows, so everything before the last blank line that
-/// is not inside a fenced code block can be parsed once. Each update reparses
+/// is not inside a fenced code block or a display formula can be parsed once. Each update reparses
 /// only the live tail and reuses the blocks that came before it.
 @MainActor
 final class MarkdownParseCache {
@@ -88,8 +88,13 @@ final class MarkdownParseCache {
             cursor = end == text.endIndex ? text.endIndex : text.index(after: end)
 
             if let fence = openFence {
-                // Only the same marker, at least as long, closes the block.
-                if MarkdownParser.isFenceClosing(line.trimmed, fence: fence) {
+                // Only the same marker, at least as long, closes the block;
+                // a formula closes wherever its delimiter appears.
+                let closes =
+                    fence == "$$" || fence == "\\]"
+                    ? line.raw.contains(fence)
+                    : MarkdownParser.isFenceClosing(line.trimmed, fence: fence)
+                if closes {
                     openFence = nil
                 }
                 previous = line
@@ -98,6 +103,16 @@ final class MarkdownParseCache {
 
             if let fence = MarkdownParser.fenceOpening(line.trimmed) {
                 openFence = fence
+                previous = line
+                continue
+            }
+
+            // A display formula is opaque until its closing delimiter, the
+            // same way a fence is.
+            if let opening = MarkdownParser.mathOpening(line.trimmed),
+                MarkdownParser.mathStaysOpen(opening)
+            {
+                openFence = opening.closer
                 previous = line
                 continue
             }
@@ -112,7 +127,8 @@ final class MarkdownParseCache {
                     !MarkdownParser.continuesAcrossBlankLine(
                         previous: previous.trimmed,
                         previousRaw: previous.raw,
-                        next: line.trimmed
+                        next: line.trimmed,
+                        nextRaw: line.raw
                     )
                 {
                     candidate = blank

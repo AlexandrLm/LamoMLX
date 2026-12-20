@@ -4,9 +4,10 @@ import Foundation
 ///
 /// It intentionally supports only what a chat model realistically emits:
 /// paragraphs, ATX and setext headings, bullet and numbered lists (including
-/// task items), quotes, tables, fenced code and rules. An unterminated fence is
-/// treated as a code block, so a partially streamed answer still renders
-/// cleanly.
+/// task items and bullets nested under numbered steps), quotes and GitHub
+/// alerts, display math, tables, fenced code and rules. An unterminated fence
+/// or formula is treated as complete up to the end of the text, so a
+/// partially streamed answer still renders cleanly.
 ///
 /// The scanner lives here; syntax details are split into `MarkdownParser+Blocks`,
 /// `MarkdownParser+Lists` and `MarkdownTableParser` so the streaming loop stays
@@ -86,6 +87,46 @@ enum MarkdownParser {
                 continue
             }
 
+            // Display math. Like a fence, an unclosed formula runs to the end
+            // of the text while the answer is still streaming.
+            if let opening = mathOpening(trimmed) {
+                flushParagraph()
+                index += 1
+
+                var body: [String] = []
+                var trailing = ""
+                if let close = opening.rest.range(of: opening.closer) {
+                    body.append(String(opening.rest[..<close.lowerBound]))
+                    trailing = String(opening.rest[close.upperBound...])
+                } else {
+                    body.append(String(opening.rest))
+                    while index < lines.count {
+                        let candidate = lines[index]
+                        index += 1
+                        if let close = candidate.range(of: opening.closer) {
+                            body.append(String(candidate[..<close.lowerBound]))
+                            trailing = String(candidate[close.upperBound...])
+                            break
+                        }
+                        body.append(candidate)
+                    }
+                }
+
+                let latex = body
+                    .joined(separator: "\n")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !latex.isEmpty {
+                    add(.math(latex))
+                }
+
+                // `$$ x $$ where x …` keeps the explanation as ordinary text.
+                let rest = trailing.trimmingCharacters(in: .whitespaces)
+                if !rest.isEmpty {
+                    paragraph.append(rest)
+                }
+                continue
+            }
+
             if trimmed.isEmpty {
                 flushParagraph()
                 index += 1
@@ -145,6 +186,14 @@ enum MarkdownParser {
                     index += 1
                 }
 
+                if let first = quoteLines.first, let header = calloutHeader(first) {
+                    let text = quoteLines.dropFirst()
+                        .joined(separator: "\n")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    add(.callout(header.kind, title: header.title, text: text))
+                    continue
+                }
+
                 add(
                     .quote(
                         quoteLines.joined(separator: "\n")
@@ -159,10 +208,25 @@ enum MarkdownParser {
 
                 var items: [MarkdownBlock.Item] = []
                 var indents: [Int] = []
+                let baseIndent = indentationWidth(raw)
+
+                // Indented lines after an item belong to it. The first
+                // non-indented line, or any other block start, ends the item.
+                func consumeContinuation() {
+                    while index < lines.count {
+                        let next = lines[index]
+                        let nextTrimmed = next.trimmingCharacters(in: .whitespaces)
+                        if nextTrimmed.isEmpty || startsBlock(nextTrimmed) { break }
+                        guard next.first == " " || next.first == "\t" else { break }
+
+                        items[items.count - 1].text += " " + nextTrimmed
+                        index += 1
+                    }
+                }
 
                 while index < lines.count {
                     // Loose lists put blank lines between items; skip them only
-                    // when another item of the same kind follows.
+                    // when the list really continues after them.
                     var probe = index
                     while probe < lines.count,
                         lines[probe].trimmingCharacters(in: .whitespaces).isEmpty
@@ -173,14 +237,34 @@ enum MarkdownParser {
 
                     let rawItem = lines[probe]
                     let candidate = rawItem.trimmingCharacters(in: .whitespaces)
-                    guard let parsed = listItem(candidate), parsed.kind == firstItem.kind else {
+                    let indentation = indentationWidth(rawItem)
+
+                    guard let parsed = listItem(candidate) else {
+                        // A second paragraph of the same item: blank line, then
+                        // text indented deeper than the item's marker.
+                        let itemIndent = indents.last ?? baseIndent
+                        if probe > index, !items.isEmpty,
+                            indentation >= 2, indentation > itemIndent,
+                            !startsBlock(candidate)
+                        {
+                            items[items.count - 1].text += "\n" + candidate
+                            index = probe + 1
+                            consumeContinuation()
+                            continue
+                        }
+                        break
+                    }
+
+                    // Another kind of marker only continues the list when it
+                    // is nested: bullets under a numbered step are one list,
+                    // a bullet list right after a numbered one is not.
+                    guard parsed.kind == firstItem.kind || indentation > baseIndent else {
                         break
                     }
                     index = probe
 
                     // Depth comes from the indentation stack, so two or four
                     // spaces both mean one level instead of a skipped level.
-                    let indentation = indentationWidth(rawItem)
                     while let last = indents.last, indentation < last {
                         indents.removeLast()
                     }
@@ -189,33 +273,16 @@ enum MarkdownParser {
                     }
                     let depth = min(indents.count - 1, 3)
 
-                    var item = MarkdownBlock.Item(
-                        text: parsed.text,
-                        depth: depth,
-                        number: parsed.number,
-                        checked: parsed.checked
+                    items.append(
+                        MarkdownBlock.Item(
+                            text: parsed.text,
+                            depth: depth,
+                            number: parsed.number,
+                            checked: parsed.checked
+                        )
                     )
                     index += 1
-
-                    // Indented continuation lines belong to the same item.
-                    while index < lines.count {
-                        let next = lines[index]
-                        let nextTrimmed = next.trimmingCharacters(in: .whitespaces)
-                        if nextTrimmed.isEmpty || listItem(nextTrimmed) != nil
-                            || heading(nextTrimmed) != nil
-                            || fenceOpening(nextTrimmed) != nil
-                            || nextTrimmed.hasPrefix(">")
-                            || isThematicBreak(nextTrimmed)
-                        {
-                            break
-                        }
-                        guard next.first == " " || next.first == "\t" else { break }
-
-                        item.text += " " + nextTrimmed
-                        index += 1
-                    }
-
-                    items.append(item)
+                    consumeContinuation()
                 }
 
                 add(firstItem.kind == .bullet ? .bulletList(items) : .numberedList(items))
