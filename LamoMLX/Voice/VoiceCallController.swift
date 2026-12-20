@@ -60,6 +60,8 @@ final class VoiceCallController {
     private(set) var partialUserText = ""
     /// Progress of the voice model download while the call prepares.
     private(set) var preparationDetail: String?
+    /// Download fraction (0...1) while a model is being fetched for the call.
+    private(set) var preparationProgress: Double?
     /// Set when the call uses the system voice instead of Supertonic 3.
     private(set) var voiceNotice: String?
 
@@ -132,6 +134,7 @@ final class VoiceCallController {
         turns = []
         partialUserText = ""
         preparationDetail = nil
+        preparationProgress = nil
         voiceNotice = nil
         restoreVariant = nil
         restoreWasReady = false
@@ -162,6 +165,7 @@ final class VoiceCallController {
         VoiceAudioSession.deactivate()
         partialUserText = ""
         preparationDetail = nil
+        preparationProgress = nil
         voiceNotice = nil
         phase = .idle
         let engine = chat.engine
@@ -184,6 +188,7 @@ final class VoiceCallController {
         VoiceAudioSession.deactivate()
         partialUserText = ""
         preparationDetail = nil
+        preparationProgress = nil
         voiceNotice = nil
         beginPreparation()
     }
@@ -193,6 +198,7 @@ final class VoiceCallController {
         callToken = token
         phase = .preparing
         preparationDetail = nil
+        preparationProgress = nil
         voiceNotice = nil
         preparationRunning = true
         lifecycleTask?.cancel()
@@ -218,24 +224,31 @@ final class VoiceCallController {
 
             let recognitionTitle = String(localized: "Загрузка распознавания…")
             preparationDetail = recognitionTitle
+            preparationProgress = nil
             try await recognizer.prepare(languageCode: selectedLanguage?.code) {
                 [weak self] fraction in
                 guard let self, self.callToken == token, self.isCallActive else { return }
-                let percent = Int((min(max(fraction, 0), 1) * 100).rounded())
+                let value = min(max(fraction, 0), 1)
+                self.preparationProgress = value
+                let percent = Int((value * 100).rounded())
                 self.preparationDetail = recognitionTitle + " \(percent)%"
             }
             guard callToken == token, isCallActive else { return }
             languageTag = recognizer.languageTag
 
             preparationDetail = String(localized: "Загрузка голоса…")
+            preparationProgress = nil
             try await speaker.prepare(language: languageTag) { [weak self] fraction in
                 guard let self, self.callToken == token, self.isCallActive else { return }
-                let percent = Int((min(max(fraction, 0), 1) * 100).rounded())
+                let value = min(max(fraction, 0), 1)
+                self.preparationProgress = value
+                let percent = Int((value * 100).rounded())
                 self.preparationDetail =
                     String(localized: "Загрузка голоса…") + " \(percent)%"
             }
             guard callToken == token, isCallActive else { return }
             preparationDetail = nil
+            preparationProgress = nil
             voiceNotice = speaker.notice
 
             try VoiceAudioSession.activate()
@@ -319,6 +332,7 @@ final class VoiceCallController {
         VoiceAudioSession.deactivate()
         partialUserText = ""
         preparationDetail = nil
+        preparationProgress = nil
         voiceNotice = nil
         phase = .failed(error.localizedDescription)
     }

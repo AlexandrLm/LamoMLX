@@ -2543,6 +2543,16 @@
         }
       }
     },
+    "Загрузка модели" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading model"
+          }
+        }
+      }
+    },
     "Загрузка модели в память…" : {
       "localizations" : {
         "en" : {
@@ -3734,6 +3744,7 @@
       }
     },
     "Модель занимает ≈ %@ и после загрузки работает офлайн." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4677,6 +4688,16 @@
         }
       }
     },
+    "Обе модели скачиваются при первом звонке и после этого работают офлайн." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both models download on the first call and then work offline."
+          }
+        }
+      }
+    },
     "Обзор источника" : {
       "localizations" : {
         "en" : {
@@ -4894,6 +4915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Остановить ответ и начать говорить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the answer and start speaking"
           }
         }
       }
@@ -5537,6 +5568,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The first link from the message is opened before a reply. If disabled, the model can open it itself."
+          }
+        }
+      }
+    },
+    "Перебить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupt"
           }
         }
       }
@@ -7014,6 +7055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Say something"
+          }
+        }
+      }
+    },
+    "Скажите, чтобы перебить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speak to interrupt"
           }
         }
       }
@@ -8724,26 +8775,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Languages"
-          }
-        }
-      }
-    },
-    "Перебить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interrupt"
-          }
-        }
-      }
-    },
-    "Скажите, чтобы перебить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speak to interrupt"
           }
         }
       }

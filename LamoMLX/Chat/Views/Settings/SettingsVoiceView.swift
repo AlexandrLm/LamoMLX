@@ -11,8 +11,7 @@ struct SettingsVoiceView: View {
             VStack(spacing: 10) {
                 hero
                 languageCard
-                recognitionCard
-                voiceCard
+                modelsCard
             }
         }
         .onChange(of: languageCode) { _, newValue in
@@ -41,6 +40,8 @@ struct SettingsVoiceView: View {
                 isActive: true
             )
         ) {
+            LAMTag(text: "Nemotron 3.5 ASR")
+                .fixedSize()
             LAMTag(text: "Supertonic 3")
                 .fixedSize()
             LAMTag(text: String(localized: "31 язык"))
@@ -80,112 +81,119 @@ struct SettingsVoiceView: View {
         }
     }
 
-    // MARK: - Speech recognition
+    // MARK: - Models
 
-    private var recognitionCard: some View {
+    private var modelsCard: some View {
         SettingsCard(
-            title: String(localized: "Распознавание речи"),
-            icon: "mic",
-            spacing: 10,
-            verticalPadding: 12
+            title: String(localized: "Модели"),
+            icon: "cpu",
+            spacing: 12,
+            verticalPadding: 14
         ) {
-            HStack(spacing: 8) {
-                Text(verbatim: "Nemotron 3.5 ASR")
-                    .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
+            VStack(alignment: .leading, spacing: 12) {
+                VoiceModelRow(
+                    icon: "mic.fill",
+                    title: "Nemotron 3.5 ASR",
+                    role: String(localized: "Распознавание речи"),
+                    size: "≈ " + ByteSizeFormatter.label(Int(VoiceASRAssets.totalBytes)),
+                    isDownloaded: VoiceASRAssets.hasAssets
+                )
 
-                Spacer(minLength: 8)
+                LAMDivider()
 
-                Text(recognitionStatusTitle)
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(
-                        VoiceASRAssets.hasAssets ? LAMColor.textSecondary : LAMColor.textTertiary
+                VoiceModelRow(
+                    icon: "speaker.wave.2.fill",
+                    title: "Supertonic 3",
+                    role: String(localized: "Синтез речи"),
+                    size: "≈ " + ByteSizeFormatter.label(Int(VoiceTTSAssets.totalBytes)),
+                    isDownloaded: VoiceTTSAssets.hasAssets
+                )
+
+                LAMDivider()
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(
+                        String(
+                            localized:
+                                "Обе модели скачиваются при первом звонке и после этого работают офлайн."
+                        )
                     )
+                    Text(
+                        String(
+                            localized:
+                                "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)."
+                        )
+                    )
+                    Text(
+                        String(
+                            localized:
+                                "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)."
+                        )
+                    )
+                }
+                .font(LAMFont.mono(9.5))
+                .foregroundStyle(LAMColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+}
+
+/// One voice model inside the models card: purpose, size and download state.
+private struct VoiceModelRow: View {
+    let icon: String
+    let title: String
+    let role: String
+    let size: String
+    let isDownloaded: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            LAMIconTile(systemName: icon, side: 34)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    String(
-                        localized:
-                            "Модель занимает ≈ \(ByteSizeFormatter.label(Int(VoiceASRAssets.totalBytes))) и после загрузки работает офлайн."
-                    )
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-
-                Text(
-                    String(
-                        localized:
-                            "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)."
-                    )
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var recognitionStatusTitle: String {
-        if VoiceASRAssets.hasAssets {
-            return String(localized: "Скачан")
-        }
-        return String(localized: "Скачается при первом звонке")
-    }
-
-    // MARK: - Speech synthesis
-
-    private var voiceCard: some View {
-        SettingsCard(
-            title: String(localized: "Синтез речи"),
-            icon: "speaker.wave.2",
-            spacing: 10,
-            verticalPadding: 12
-        ) {
-            HStack(spacing: 8) {
-                Text(verbatim: "Supertonic 3")
-                    .font(.system(.subheadline, weight: .medium))
+                Text(verbatim: title)
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Spacer(minLength: 8)
+                HStack(spacing: 5) {
+                    Text(role)
+                        .font(.system(.footnote))
+                        .foregroundStyle(LAMColor.textSecondary)
 
-                Text(voiceStatusTitle)
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(
-                        VoiceTTSAssets.hasAssets ? LAMColor.textSecondary : LAMColor.textTertiary
-                    )
+                    Text(verbatim: "·")
+                        .font(.system(.footnote))
+                        .foregroundStyle(LAMColor.textTertiary)
+
+                    Text(verbatim: size)
+                        .font(LAMFont.mono(9.5))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .monospacedDigit()
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+
+                statusBadge
+                    .padding(.top, 2)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    String(
-                        localized:
-                            "Модель занимает ≈ \(ByteSizeFormatter.label(Int(VoiceTTSAssets.totalBytes))) и после загрузки работает офлайн."
-                    )
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-
-                Text(
-                    String(
-                        localized:
-                            "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)."
-                    )
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
+            Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 
-    private var voiceStatusTitle: String {
-        if VoiceTTSAssets.hasAssets {
-            return String(localized: "Скачан")
-        }
-        return String(localized: "Скачается при первом звонке")
+    private var statusBadge: some View {
+        LAMBadge(
+            text: isDownloaded
+                ? String(localized: "Скачан")
+                : String(localized: "Скачается при первом звонке"),
+            tint: isDownloaded ? LAMColor.textPrimary : LAMColor.textTertiary,
+            fill: isDownloaded ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
+            borderTint: isDownloaded ? LAMColor.accent.opacity(0.30) : LAMColor.border,
+            leading: .dot(isDownloaded ? LAMColor.accent : LAMColor.textTertiary),
+            size: .compact
+        )
     }
 }
 
