@@ -15,6 +15,8 @@ nonisolated enum VoiceTTSAssets {
     /// Matches `vectorVariant`; the manager and the downloader must agree.
     static let vectorEstimator: Supertonic3VectorEstimator = .aneBucketed(.int6)
 
+    static var repositoryID: String { Repo.supertonic3.rawValue }
+
     /// Root handed to FluidAudio. The package stores the repository under
     /// `<root>/supertonic-3`.
     static var modelsRoot: URL {
@@ -67,6 +69,8 @@ protocol VoiceSpeaking: AnyObject {
     ) async throws
     func speak(_ text: String, language: String, completion: @escaping () -> Void)
     func stop()
+    /// Releases loaded weights so their files can be removed.
+    func unload()
     /// Non-nil when the call fell back to the system voice.
     var notice: String? { get }
 }
@@ -324,6 +328,13 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         if synthesizer.isSpeaking || synthesizer.isPaused {
             synthesizer.stopSpeaking(at: .immediate)
         }
+    }
+
+    func unload() {
+        stop()
+        manager = nil
+        style = nil
+        notice = nil
     }
 
     private func finish(_ token: UUID) {

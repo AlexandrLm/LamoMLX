@@ -211,6 +211,16 @@
         }
       }
     },
+    "%@ скачана не полностью. Действия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is partly downloaded. Actions"
+          }
+        }
+      }
+    },
     "%@ ток." : {
       "localizations" : {
         "en" : {
@@ -3431,16 +3441,6 @@
         }
       }
     },
-    "Кэш Hugging Face внутри приложения. При удалении моделей чаты и блокноты сохраняются." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hugging Face cache inside the app. Chats and notebooks are kept when models are deleted."
-          }
-        }
-      }
-    },
     "Кэш MLX" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4904,6 +4904,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ will be freed. You can download the model again."
+          }
+        }
+      }
+    },
+    "Освободится %@. Модель скачается заново при следующем звонке." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will be freed. The model will download again on the next call."
           }
         }
       }
@@ -7159,6 +7169,16 @@
         }
       }
     },
+    "Скачана не полностью" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partly downloaded"
+          }
+        }
+      }
+    },
     "Скачанные" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8385,6 +8405,16 @@
         }
       }
     },
+    "Файлы моделей внутри приложения. При удалении моделей чаты и блокноты сохраняются." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model files stay inside the app. Chats and notebooks are kept when models are deleted."
+          }
+        }
+      }
+    },
     "Файлы проекта" : {
       "localizations" : {
         "en" : {
@@ -8607,6 +8637,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Чат: %1$lld · доп.: %2$lld"
+          }
+        }
+      }
+    },
+    "Чат: %lld · доп.: %lld · голос: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat: %1$lld · helpers: %2$lld · voice: %3$lld"
           }
         }
       }

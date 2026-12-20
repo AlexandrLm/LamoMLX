@@ -44,6 +44,8 @@ nonisolated enum VoiceASRAssets {
     static let languageDirectory = "multilingual"
     static let chunkMs = 2_240
 
+    static var repositoryID: String { Repo.nemotronMultilingual.rawValue }
+
     static var modelsRoot: URL {
         let base =
             FileManager.default.urls(
@@ -274,6 +276,13 @@ final class VoiceRecognizer {
         consumeTask = nil
         isFinalizing = false
         resetUtteranceState()
+    }
+
+    /// Releases the loaded recognizer so its files can be removed; the next
+    /// `prepare` downloads and loads it again.
+    func unload() {
+        cancel()
+        manager = nil
     }
 
     // MARK: - Streaming

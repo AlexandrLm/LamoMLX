@@ -2,9 +2,10 @@ import Foundation
 import HuggingFace
 import Observation
 
-/// Tracks which checkpoints are already in the Hugging Face cache and owns
-/// downloads started from Settings. The active model itself lives in
-/// `ChatModel`; this type only manages files on disk.
+/// Tracks which models are already on device and owns downloads started from
+/// Settings. The active chat model itself lives in `ChatModel`; this type
+/// only manages files on disk, including the voice-call models in
+/// Application Support.
 @MainActor
 @Observable
 final class ModelLibrary {
@@ -87,15 +88,21 @@ final class ModelLibrary {
 
     private(set) var states: [String: ModelState] = [:]
     private(set) var companionStates: [CompanionModel: ModelState] = [:]
+    private(set) var voiceStates: [VoiceModel: ModelState] = [:]
     /// What is downloading now, if anything.
     private(set) var activeDownload: DownloadTarget?
     /// Waiting downloads, first in first out.
     private(set) var queue: [DownloadTarget] = []
     /// Bytes each repository takes on disk, measured from the cache.
     private(set) var diskUsage: [String: Int] = [:]
+    /// Bytes each voice model takes in Application Support.
+    private(set) var voiceDiskUsage: [VoiceModel: Int] = [:]
     /// Free space on the volume that holds the cache.
     private(set) var availableDiskBytes: Int?
     var errorMessage: String?
+    /// Called before a voice model's files are removed so the call
+    /// controller can release weights it still holds in memory.
+    @ObservationIgnored var onVoiceModelUnload: ((VoiceModel) -> Void)?
 
     /// The chat checkpoint being downloaded, for callers that only care
     /// about chat models.
@@ -130,6 +137,10 @@ final class ModelLibrary {
         companionStates[companion] ?? .notDownloaded
     }
 
+    func status(for voice: VoiceModel) -> ModelState {
+        voiceStates[voice] ?? .notDownloaded
+    }
+
     func isDownloaded(_ model: ModelVariant) -> Bool {
         if case .downloaded = status(for: model) {
             return true
@@ -144,11 +155,25 @@ final class ModelLibrary {
         return false
     }
 
+    func isDownloaded(_ voice: VoiceModel) -> Bool {
+        status(for: voice) == .downloaded
+    }
+
     func hasCachedData(_ model: ModelVariant) -> Bool {
         switch status(for: model) {
         case .downloaded, .partial:
             return true
         default:
+            return false
+        }
+    }
+
+    /// Whether a voice model has files on disk, fully or partially.
+    func hasCachedData(_ voice: VoiceModel) -> Bool {
+        switch status(for: voice) {
+        case .downloaded, .partial:
+            return true
+        case .notDownloaded, .queued, .downloading:
             return false
         }
     }
@@ -177,6 +202,10 @@ final class ModelLibrary {
             ?? (isDownloaded(companion) ? companion.approximateBytes : 0)
     }
 
+    func diskBytes(for voice: VoiceModel) -> Int {
+        voiceDiskUsage[voice] ?? (isDownloaded(voice) ? voice.approximateBytes : 0)
+    }
+
     /// Everything the app's models take on disk.
     var totalDiskBytes: Int {
         models.reduce(0) { total, model in
@@ -187,6 +216,9 @@ final class ModelLibrary {
                 case .downloaded, .partial: total + diskBytes(for: companion)
                 default: total
                 }
+            }
+            + VoiceModel.allCases.reduce(0) { total, voice in
+                total + (hasCachedData(voice) ? diskBytes(for: voice) : 0)
             }
     }
 
@@ -206,6 +238,9 @@ final class ModelLibrary {
             guard target != activeDownload, !queue.contains(target) else { continue }
             companionStates[companion] = Self.cacheStatus(for: companion)
         }
+        for voice in VoiceModel.allCases {
+            voiceStates[voice] = Self.cacheStatus(for: voice)
+        }
         refreshDiskUsage()
     }
 
@@ -219,6 +254,7 @@ final class ModelLibrary {
             + CompanionModel.allCases.filter {
                 status(for: $0) == .downloaded || status(for: $0) == .partial
             }.map(\.repositoryID)
+        let voiceModels = VoiceModel.allCases
         let cacheRoot = cache.cacheDirectory
         diskUsageTask?.cancel()
         diskUsageTask = Task {
@@ -229,11 +265,16 @@ final class ModelLibrary {
                     let directory = HubCache.default.repoDirectory(repo: repo, kind: .model)
                     usage[id] = ModelStorage.allocatedBytes(in: directory)
                 }
-                return (usage, ModelStorage.availableBytes(near: cacheRoot))
+                var voiceUsage: [VoiceModel: Int] = [:]
+                for voice in voiceModels {
+                    voiceUsage[voice] = ModelStorage.allocatedBytes(in: voice.directory)
+                }
+                return (usage, voiceUsage, ModelStorage.availableBytes(near: cacheRoot))
             }.value
             guard !Task.isCancelled else { return }
             diskUsage = measured.0
-            availableDiskBytes = measured.1
+            voiceDiskUsage = measured.1
+            availableDiskBytes = measured.2
         }
     }
 
@@ -396,6 +437,18 @@ final class ModelLibrary {
         refreshDiskUsage()
     }
 
+    /// Unloads the voice weights and removes their files; the next call
+    /// downloads the model again.
+    func delete(_ voice: VoiceModel) async throws {
+        onVoiceModelUnload?(voice)
+        try await Task.detached(priority: .utility) {
+            try voice.removeFiles()
+        }.value
+        voiceStates[voice] = .notDownloaded
+        voiceDiskUsage[voice] = nil
+        refreshDiskUsage()
+    }
+
     /// Removes files left by interrupted downloads.
     func deletePartialDownloads() throws {
         for target in partialTargets {
@@ -468,6 +521,14 @@ final class ModelLibrary {
         guard let repo = Repo.ID(rawValue: companion.repositoryID) else { return .notDownloaded }
         let directory = HubCache.default.repoDirectory(repo: repo, kind: .model)
         return FileManager.default.fileExists(atPath: directory.path) ? .partial : .notDownloaded
+    }
+
+    nonisolated private static func cacheStatus(for voice: VoiceModel) -> ModelState {
+        switch voice.state {
+        case .downloaded: .downloaded
+        case .partial: .partial
+        case .notDownloaded: .notDownloaded
+        }
     }
 
     /// Whether the checkpoint is fully in the cache, without a library
@@ -584,6 +645,9 @@ final class ModelLibrary {
             }
             for companion in CompanionModel.allCases {
                 library.companionStates[companion] = .notDownloaded
+            }
+            for voice in VoiceModel.allCases {
+                library.voiceStates[voice] = .notDownloaded
             }
             return library
         }

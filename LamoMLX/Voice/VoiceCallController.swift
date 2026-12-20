@@ -175,6 +175,16 @@ final class VoiceCallController {
         }
     }
 
+    /// Drops the voice weights held in memory after the call so their files
+    /// can be removed from Storage. Ignored while a call is active.
+    func unloadVoiceModel(_ model: VoiceModel) {
+        guard !isCallActive, !preparationRunning else { return }
+        switch model {
+        case .speechRecognition: recognizer.unload()
+        case .synthesis: speaker.unload()
+        }
+    }
+
     func retry() {
         guard isCallActive, case .failed = phase else { return }
         recognizer.cancel()

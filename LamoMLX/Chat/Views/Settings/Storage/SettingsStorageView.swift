@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Everything the app's models take on disk, in one place: what is
 /// downloading, chat checkpoints with their real size and last use, the
-/// helper models and leftovers of interrupted downloads.
+/// voice-call models, helper models and leftovers of interrupted downloads.
 struct SettingsStorageView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -20,6 +20,7 @@ struct SettingsStorageView: View {
                 }
 
                 chatModelsCard
+                voiceModelsSection
                 companionsCard
 
                 if !library.partialTargets.isEmpty {
@@ -29,7 +30,7 @@ struct SettingsStorageView: View {
                 Text(
                     String(
                         localized:
-                            "Кэш Hugging Face внутри приложения. При удалении моделей чаты и блокноты сохраняются."
+                            "Файлы моделей внутри приложения. При удалении моделей чаты и блокноты сохраняются."
                     )
                 )
                 .font(LAMFont.mono(9.5))
@@ -122,7 +123,7 @@ struct SettingsStorageView: View {
                 Text(
                     String(
                         localized:
-                            "Чат: \(library.downloadedVariants.count) · доп.: \(downloadedCompanionCount)"
+                            "Чат: \(library.downloadedVariants.count) · доп.: \(downloadedCompanionCount) · голос: \(downloadedVoiceCount)"
                     )
                 )
                 .font(.system(.caption2, design: .monospaced))
@@ -135,6 +136,10 @@ struct SettingsStorageView: View {
 
     private var downloadedCompanionCount: Int {
         CompanionModel.allCases.count { library.isDownloaded($0) }
+    }
+
+    private var downloadedVoiceCount: Int {
+        VoiceModel.allCases.count { library.isDownloaded($0) }
     }
 
     // MARK: - Downloads
@@ -336,6 +341,33 @@ struct SettingsStorageView: View {
             get: { pendingDeletion != nil },
             set: { if !$0 { pendingDeletion = nil } }
         )
+    }
+
+    // MARK: - Voice models
+
+    private var voiceModelsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardSectionHeader(title: String(localized: "Голос")) {
+                SettingsInfoButton(
+                    help: SettingsHelp(
+                        title: String(localized: "Голос"),
+                        text: String(localized: "Скачиваются при первом звонке и работают офлайн")
+                    ),
+                    side: 15
+                )
+            }
+            .padding(.horizontal, 4)
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
+                alignment: .leading,
+                spacing: 8
+            ) {
+                ForEach(VoiceModel.allCases) { voice in
+                    VoiceModelCard(voice: voice, library: library)
+                }
+            }
+        }
     }
 
     // MARK: - Companions

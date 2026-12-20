@@ -125,43 +125,16 @@ struct SettingsVoiceView: View {
         VStack(spacing: 0) {
             GenerationSectionLabel(title: String(localized: "Модели"))
 
-            modelRow(
-                title: "Nemotron 3.5 ASR",
-                role: String(localized: "Распознавание речи"),
-                size: "≈ " + ByteSizeFormatter.label(Int(VoiceASRAssets.totalBytes)),
-                isDownloaded: VoiceASRAssets.hasAssets,
-                help: SettingsHelp(
-                    title: "Nemotron 3.5 ASR",
-                    text: String(
-                        localized:
-                            "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)."
-                    )
-                )
-            )
-
-            modelRow(
-                title: "Supertonic 3",
-                role: String(localized: "Синтез речи"),
-                size: "≈ " + ByteSizeFormatter.label(Int(VoiceTTSAssets.totalBytes)),
-                isDownloaded: VoiceTTSAssets.hasAssets,
-                help: SettingsHelp(
-                    title: "Supertonic 3",
-                    text: String(
-                        localized:
-                            "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)."
-                    )
-                )
-            )
+            ForEach(VoiceModel.allCases) { voice in
+                modelRow(voice)
+            }
         }
     }
 
-    private func modelRow(
-        title: String,
-        role: String,
-        size: String,
-        isDownloaded: Bool,
-        help: SettingsHelp
-    ) -> some View {
+    private func modelRow(_ voice: VoiceModel) -> some View {
+        let isDownloaded = voice.isDownloaded
+        let size = "≈ " + ByteSizeFormatter.label(voice.approximateBytes)
+        let role = voice.role
         let status =
             isDownloaded
             ? String(localized: "Скачан")
@@ -170,7 +143,10 @@ struct SettingsVoiceView: View {
         return GenerationRow {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    GenerationLabel(title: title, help: help)
+                    GenerationLabel(
+                        title: voice.title,
+                        help: SettingsHelp(title: voice.title, text: voice.explanation)
+                    )
 
                     Spacer(minLength: 8)
 
@@ -201,7 +177,8 @@ struct SettingsVoiceView: View {
                         .minimumScaleFactor(0.8)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(verbatim: "\(title), \(role), \(status), \(size)"))
+                .accessibilityLabel(
+                    Text(verbatim: "\(voice.title), \(role), \(status), \(size)"))
             }
         }
     }

@@ -48,10 +48,14 @@ struct ContentView: View {
 
     init(model: ChatModel) {
         let library = ModelLibrary()
+        let voice = VoiceCallController(chat: model)
+        library.onVoiceModelUnload = { [weak voice] voiceModel in
+            voice?.unloadVoiceModel(voiceModel)
+        }
         _model = State(initialValue: model)
         _library = State(initialValue: library)
         _notebooks = State(initialValue: NotebookController(chat: model, library: library))
-        _voice = State(initialValue: VoiceCallController(chat: model))
+        _voice = State(initialValue: voice)
         _showsOnboarding = State(
             initialValue: Self.shouldShowOnboarding(model: model, library: library))
     }
