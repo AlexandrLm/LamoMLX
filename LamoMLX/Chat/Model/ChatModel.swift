@@ -263,6 +263,13 @@ final class ChatModel {
         hasStartedDownload && !downloadCompleted
     }
 
+    /// The composer has something to send and is not busy or generating.
+    var canSend: Bool {
+        !isGenerating && !isBusy && !isProcessingAttachments
+            && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !pendingAttachments.isEmpty)
+    }
+
     /// The composer may take another file right now.
     var canAttachMoreAttachments: Bool {
         pendingAttachments.count < Self.maxAttachmentsPerMessage

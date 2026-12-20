@@ -220,7 +220,11 @@ struct ConversationView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 6)
 
-                composer
+                ChatInputBar(
+                    model: model,
+                    isFocused: isInputFocused,
+                    maxWidth: columnWidth
+                )
             }
         }
         .sheet(item: $projectSheet) { sheet in
@@ -268,37 +272,6 @@ struct ConversationView: View {
             ? Self.pairGap : Self.turnGap
     }
 
-    // MARK: - Composer
-
-    private var composer: some View {
-        ChatInputBar(
-            draft: $model.draft,
-            isFocused: isInputFocused,
-            attachments: model.pendingAttachments,
-            allowsVisionAttachments: model.variant.supportsImages,
-            canAttachMoreAttachments: model.canAttachMoreAttachments,
-            canAttachMoreImages: model.canAttachMoreImages,
-            isProcessingAttachments: model.isProcessingAttachments,
-            attachmentNotice: model.attachmentNotice,
-            isGenerating: model.isGenerating,
-            isStopping: model.isStopping,
-            canSend: canSend,
-            networkToolsEnabled: model.networkToolsEnabled,
-            maxWidth: columnWidth,
-            onAddImage: { model.attachImage($0) },
-            onAddFiles: { model.attachFiles($0) },
-            onRemoveAttachment: { model.removePendingAttachment($0) },
-            onImportFailed: { model.reportAttachmentImportError($0) },
-            onSetNetworkTools: { model.setNetworkToolsEnabled($0) },
-            onSend: {
-                // The answer should get the full screen, not a keyboard.
-                isInputFocused.wrappedValue = false
-                model.send()
-            },
-            onStop: { model.stop() }
-        )
-    }
-
     private var hasRunnableMiniApp: Bool {
         model.visibleMiniAppProject?.isRunnable == true
     }
@@ -308,12 +281,6 @@ struct ConversationView: View {
         case workspace
 
         var id: String { rawValue }
-    }
-
-    private var canSend: Bool {
-        !model.isBusy && !model.isProcessingAttachments
-            && (!model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || !model.pendingAttachments.isEmpty)
     }
 
     private func continueAction(for message: ChatMessage) -> (() -> Void)? {

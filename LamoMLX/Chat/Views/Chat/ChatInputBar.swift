@@ -9,87 +9,40 @@ import UniformTypeIdentifiers
 /// сближаются или появляются/исчезают, стекло перетекает между ними
 /// (morphing).
 ///
-/// Не хранит состояние чата: черновик, вложения и действия приходят от родителя.
+/// Черновик, вложения и действия живут в `ChatModel`; здесь остаётся только
+/// локальное состояние системных пикеров и анимаций.
 struct ChatInputBar: View {
-    @Binding var draft: String
+    @Bindable var model: ChatModel
     @FocusState.Binding var isFocused: Bool
-    let attachments: [ChatAttachment]
-    /// VL-модели отправляют фото в энкодер; текстовые читают их через OCR.
-    let allowsVisionAttachments: Bool
-    let canAttachMoreAttachments: Bool
-    let canAttachMoreImages: Bool
-    let isProcessingAttachments: Bool
-    let attachmentNotice: String?
-    let isGenerating: Bool
-    let isStopping: Bool
-    let canSend: Bool
-    let networkToolsEnabled: Bool
     let maxWidth: CGFloat
-    let onAddImage: (Data) -> Void
-    let onAddFiles: ([URL]) -> Void
-    let onRemoveAttachment: (UUID) -> Void
-    let onImportFailed: (String) -> Void
-    let onSetNetworkTools: (Bool) -> Void
-    let onSend: () -> Void
-    let onStop: () -> Void
 
     @State private var pickerItems: [PhotosPickerItem] = []
-    @State private var showsPhotoPicker = false
-    @State private var showsFileImporter = false
-    @State private var showsCamera = false
     @State private var showsAttachMenu = false
     @State private var pendingAttachAction: AttachmentSheetAction?
+    /// The one system picker that is on screen right now.
+    @State private var systemPicker: AttachmentSheetAction?
     @State private var sendTick = 0
     @Namespace private var glassNamespace
 
+    private static let unreadableImageMessage = String(
+        localized: "Не удалось прочитать изображение.")
+
     private let control: CGFloat = 44
+    private let placeholder = String(localized: "Сообщение, файл или изображение")
 
     private var fieldShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: LAMRadius.composer, style: .continuous)
     }
 
-    private var placeholder: String {
-        String(localized: "Сообщение, файл или изображение")
-    }
+    private var isActive: Bool { model.isGenerating || model.canSend }
 
-    private var isActive: Bool { isGenerating || canSend }
-
-    private var visionImageCount: Int {
-        attachments.reduce(0) { $0 + $1.images.count }
-    }
-
-    private var photoSelectionLimit: Int {
-        let attachmentRoom =
-            ChatAttachmentSupport.maxAttachments - attachments.count
-        // OCR processes one photo at a time, so a text-only model picks one.
-        let imageRoom =
-            allowsVisionAttachments
-            ? ChatAttachmentSupport.maxVisionImages - visionImageCount
-            : 1
-        return max(1, min(attachmentRoom, imageRoom))
-    }
-
-    private var allowedContentTypes: [UTType] {
-        ChatAttachmentSupport.contentTypes()
-    }
-
-    private var canPickPhoto: Bool {
-        guard canAttachMoreAttachments, !isGenerating else { return false }
-        return !allowsVisionAttachments || canAttachMoreImages
-    }
-
-    private var canPickFile: Bool {
-        canAttachMoreAttachments && !isGenerating
-    }
-
-    /// Why the sheet greys out some sources, most important reason first.
-    private var attachMenuNotice: String? {
-        if isGenerating {
-            return String(localized: "Вложения можно добавить после ответа.")
-        }
-        if !canAttachMoreAttachments { return ChatModel.attachmentCountMessage }
-        if !canPickPhoto { return ChatModel.visionImageCountMessage }
-        return nil
+    private var pickerPolicy: ChatAttachmentPickerPolicy {
+        ChatAttachmentPickerPolicy(
+            attachmentCount: model.pendingAttachments.count,
+            visionImageCount: model.visionImageCount,
+            allowsVision: model.variant.supportsImages,
+            isGenerating: model.isGenerating
+        )
     }
 
     // MARK: - Body
@@ -110,21 +63,23 @@ struct ChatInputBar: View {
             }
         }
         .lamAnimation(.spring(response: 0.45, dampingFraction: 0.72), value: isActive)
-        .lamAnimation(.spring(response: 0.38, dampingFraction: 0.82), value: attachments.count)
+        .lamAnimation(
+            .spring(response: 0.38, dampingFraction: 0.82),
+            value: model.pendingAttachments.count)
         .lamAnimation(.easeOut(duration: 0.22), value: isFocused)
-        .lamAnimation(.easeOut(duration: 0.3), value: isGenerating)
-        .lamAnimation(.easeOut(duration: 0.2), value: attachmentNotice)
+        .lamAnimation(.easeOut(duration: 0.3), value: model.isGenerating)
+        .lamAnimation(.easeOut(duration: 0.2), value: model.attachmentNotice)
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .sensoryFeedback(.selection, trigger: attachments.count)
+        .sensoryFeedback(.selection, trigger: model.pendingAttachments.count)
         .sensoryFeedback(.impact(weight: .medium), trigger: sendTick)
-        .sensoryFeedback(.impact(flexibility: .soft), trigger: isGenerating)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: model.isGenerating)
         .photosPicker(
-            isPresented: $showsPhotoPicker,
+            isPresented: pickerBinding(for: .photos),
             selection: $pickerItems,
-            maxSelectionCount: photoSelectionLimit,
+            maxSelectionCount: pickerPolicy.photoSelectionLimit,
             matching: .images,
             photoLibrary: .shared()
         )
@@ -133,36 +88,38 @@ struct ChatInputBar: View {
             // presenting over a dismissing sheet is silently dropped.
             .sheet(isPresented: $showsAttachMenu, onDismiss: runPendingAttachAction) {
                 attachSheet
-                    .attachSheetChrome()
+                    .padding(.top, 8)
+                    .presentationSizing(.fitted)
+                    .presentationDragIndicator(.visible)
             }
-            .fullScreenCover(isPresented: $showsCamera) {
+            .fullScreenCover(isPresented: pickerBinding(for: .camera)) {
                 CameraPicker(
                     onCapture: { data in
-                        showsCamera = false
-                        onAddImage(data)
+                        systemPicker = nil
+                        model.attachImage(data)
                     },
-                    onCancel: { showsCamera = false }
+                    onCancel: { systemPicker = nil }
                 )
                 .ignoresSafeArea()
             }
         #endif
         .fileImporter(
-            isPresented: $showsFileImporter,
-            allowedContentTypes: allowedContentTypes,
+            isPresented: pickerBinding(for: .files),
+            allowedContentTypes: ChatAttachmentSupport.contentTypes(),
             allowsMultipleSelection: true
         ) { result in
             switch result {
             case .success(let urls):
-                onAddFiles(urls)
+                model.attachFiles(urls)
             case .failure(let error):
-                onImportFailed(error.localizedDescription)
+                model.reportAttachmentImportError(error.localizedDescription)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            guard canAttachMoreAttachments, !isProcessingAttachments else {
+            guard model.canAttachMoreAttachments, !model.isProcessingAttachments else {
                 return false
             }
-            onAddFiles(urls)
+            model.attachFiles(urls)
             return true
         }
         .onChange(of: pickerItems) { _, items in
@@ -170,10 +127,9 @@ struct ChatInputBar: View {
             Task {
                 for item in items {
                     if let data = try? await item.loadTransferable(type: Data.self) {
-                        onAddImage(data)
+                        model.attachImage(data)
                     } else {
-                        onImportFailed(
-                            String(localized: "Не удалось прочитать изображение."))
+                        model.reportAttachmentImportError(Self.unreadableImageMessage)
                     }
                 }
                 pickerItems = []
@@ -185,15 +141,15 @@ struct ChatInputBar: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !attachments.isEmpty {
+            if !model.pendingAttachments.isEmpty {
                 attachmentStrip
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            if let attachmentNotice {
+            if let notice = model.attachmentNotice {
                 LAMBanner(
                     role: .warning,
-                    message: attachmentNotice,
+                    message: notice,
                     style: .inline
                 )
                 .padding(.horizontal, 18)
@@ -206,7 +162,7 @@ struct ChatInputBar: View {
 
                 TextField(
                     "",
-                    text: $draft,
+                    text: $model.draft,
                     prompt: Text(placeholder).foregroundStyle(LAMColor.textTertiary),
                     axis: .vertical
                 )
@@ -217,15 +173,14 @@ struct ChatInputBar: View {
                 .lineLimit(1 ... 6)
                 .focused($isFocused)
                 .submitLabel(.send)
-                .onSubmit { if canSend { send() } }
+                .onSubmit { send() }
                 .padding(.trailing, 18)
                 .padding(.vertical, 12)
             }
         }
         .floatingGlass(in: fieldShape)
-
         .shadow(
-            color: LAMColor.accent.opacity(isGenerating ? 0.24 : 0),
+            color: LAMColor.accent.opacity(model.isGenerating ? 0.24 : 0),
             radius: 16
         )
         .contentShape(fieldShape)
@@ -237,11 +192,11 @@ struct ChatInputBar: View {
     private var attachmentStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(attachments) { attachment in
+                ForEach(model.pendingAttachments) { attachment in
                     ChatAttachmentTile(
                         attachment: attachment,
                         size: .compact,
-                        onRemove: { onRemoveAttachment(attachment.id) }
+                        onRemove: { model.removePendingAttachment(attachment.id) }
                     )
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
@@ -265,7 +220,7 @@ struct ChatInputBar: View {
             attachIcon
         }
         .buttonStyle(.plain)
-        .disabled(isProcessingAttachments)
+        .disabled(model.isProcessingAttachments)
         #if os(macOS)
             .popover(isPresented: $showsAttachMenu, arrowEdge: .top) {
                 attachSheet
@@ -277,24 +232,37 @@ struct ChatInputBar: View {
         #endif
         .accessibilityLabel(String(localized: "Прикрепить фото или файл"))
         .accessibilityValue(
-            isProcessingAttachments
+            model.isProcessingAttachments
                 ? String(localized: "Обрабатываем вложения…") : "")
     }
 
     private var attachSheet: some View {
-        AttachmentSheet(
-            canPickPhoto: canPickPhoto,
-            canPickFile: canPickFile,
-            photoSelectionLimit: photoSelectionLimit,
-            notice: attachMenuNotice,
-            networkToolsEnabled: networkToolsEnabled,
-            onSetNetworkTools: onSetNetworkTools,
+        let policy = pickerPolicy
+        return AttachmentSheet(
+            canPickPhoto: policy.canPickPhoto,
+            canPickFile: policy.canPickFile,
+            photoSelectionLimit: policy.photoSelectionLimit,
+            notice: policy.menuNotice,
+            networkToolsEnabled: model.networkToolsEnabled,
+            onSetNetworkTools: { model.setNetworkToolsEnabled($0) },
             onAction: { pendingAttachAction = $0 },
             onAttachPhotos: { images, failed in
-                images.forEach(onAddImage)
+                images.forEach(model.attachImage)
                 if failed > 0 {
-                    onImportFailed(
-                        String(localized: "Не удалось прочитать изображение."))
+                    model.reportAttachmentImportError(Self.unreadableImageMessage)
+                }
+            }
+        )
+    }
+
+    private func pickerBinding(for picker: AttachmentSheetAction) -> Binding<Bool> {
+        Binding(
+            get: { systemPicker == picker },
+            set: { isPresented in
+                if isPresented {
+                    systemPicker = picker
+                } else if systemPicker == picker {
+                    systemPicker = nil
                 }
             }
         )
@@ -303,17 +271,17 @@ struct ChatInputBar: View {
     private func runPendingAttachAction() {
         guard let action = pendingAttachAction else { return }
         pendingAttachAction = nil
-        switch action {
-        case .camera: openCamera()
-        case .photos: showsPhotoPicker = true
-        case .files: showsFileImporter = true
+        if action == .camera {
+            openCamera()
+        } else {
+            systemPicker = action
         }
     }
 
     @ViewBuilder
     private var attachIcon: some View {
         ZStack {
-            if isProcessingAttachments {
+            if model.isProcessingAttachments {
                 ProgressView()
                     .controlSize(.small)
                     .tint(LAMColor.textPrimary)
@@ -321,7 +289,7 @@ struct ChatInputBar: View {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(
-                        isGenerating ? LAMColor.textTertiary : LAMColor.textPrimary
+                        model.isGenerating ? LAMColor.textTertiary : LAMColor.textPrimary
                     )
             }
         }
@@ -331,10 +299,14 @@ struct ChatInputBar: View {
 
     private var actionButton: some View {
         Button {
-            isGenerating ? onStop() : send()
+            if model.isGenerating {
+                model.stop()
+            } else {
+                send()
+            }
         } label: {
             ZStack {
-                if isStopping {
+                if model.isStopping {
                     LAMActivityDots(
                         dotCount: 3,
                         diameter: 2.5,
@@ -343,7 +315,7 @@ struct ChatInputBar: View {
                     )
                     .transition(.opacity)
                 } else {
-                    Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
+                    Image(systemName: model.isGenerating ? "stop.fill" : "arrow.up")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(LAMColor.onSignal)
                         .contentTransition(.symbolEffect(.replace))
@@ -358,53 +330,31 @@ struct ChatInputBar: View {
             tint: LAMColor.signal,
             interactive: true
         )
-        .disabled(isGenerating ? isStopping : !canSend)
-        .lamAnimation(.snappy(duration: 0.2), value: isStopping)
-        .accessibilityLabel(isGenerating ? String(localized: "Остановить") : String(localized: "Отправить"))
+        .disabled(model.isGenerating ? model.isStopping : !model.canSend)
+        .lamAnimation(.snappy(duration: 0.2), value: model.isStopping)
+        .accessibilityLabel(
+            model.isGenerating
+                ? String(localized: "Остановить")
+                : String(localized: "Отправить")
+        )
     }
 
     private func openCamera() {
         #if os(iOS)
             Task {
                 guard await CameraCapture.requestAccess() else {
-                    onImportFailed(CameraCapture.deniedMessage)
+                    model.reportAttachmentImportError(CameraCapture.deniedMessage)
                     return
                 }
-                showsCamera = true
+                systemPicker = .camera
             }
         #endif
     }
 
     private func send() {
+        guard model.canSend else { return }
+        isFocused = false
         sendTick += 1
-        onSend()
-    }
-}
-
-// MARK: - Sheet chrome
-
-extension View {
-    /// The sheet is as tall as its content: a short menu, not a half screen.
-    fileprivate func attachSheetChrome() -> some View {
-        modifier(AttachSheetChrome())
-    }
-}
-
-private struct AttachSheetChrome: ViewModifier {
-    @State private var height: CGFloat = 360
-
-    func body(content: Content) -> some View {
-        content
-            // Room for the drag indicator above the first row.
-            .padding(.top, 8)
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                height = $0
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            #if os(iOS)
-                .presentationDetents([.height(height)])
-                .presentationDragIndicator(.visible)
-            #endif
+        model.send()
     }
 }

@@ -346,6 +346,54 @@ struct ChatAttachmentTests {
         #expect(model.pendingAttachments.isEmpty)
     }
 
+    @Test func pickerPolicyReflectsLimitsAndModelMode() {
+        let vision = ChatAttachmentPickerPolicy(
+            attachmentCount: 1,
+            visionImageCount: 3,
+            allowsVision: true,
+            isGenerating: false)
+        #expect(vision.photoSelectionLimit == 1)
+        #expect(vision.canPickPhoto)
+        #expect(vision.canPickFile)
+        #expect(vision.menuNotice == nil)
+
+        // OCR processes one photo at a time for text-only models.
+        let textOnly = ChatAttachmentPickerPolicy(
+            attachmentCount: 1,
+            visionImageCount: 0,
+            allowsVision: false,
+            isGenerating: false)
+        #expect(textOnly.photoSelectionLimit == 1)
+        #expect(textOnly.canPickPhoto)
+
+        let full = ChatAttachmentPickerPolicy(
+            attachmentCount: ChatAttachmentSupport.maxAttachments,
+            visionImageCount: 0,
+            allowsVision: true,
+            isGenerating: false)
+        #expect(!full.canPickPhoto)
+        #expect(!full.canPickFile)
+        #expect(full.menuNotice == ChatModel.attachmentCountMessage)
+
+        let imagesFull = ChatAttachmentPickerPolicy(
+            attachmentCount: 1,
+            visionImageCount: ChatAttachmentSupport.maxVisionImages,
+            allowsVision: true,
+            isGenerating: false)
+        #expect(!imagesFull.canPickPhoto)
+        #expect(imagesFull.canPickFile)
+        #expect(imagesFull.menuNotice == ChatModel.visionImageCountMessage)
+
+        let generating = ChatAttachmentPickerPolicy(
+            attachmentCount: 0,
+            visionImageCount: 0,
+            allowsVision: true,
+            isGenerating: true)
+        #expect(!generating.canPickPhoto)
+        #expect(!generating.canPickFile)
+        #expect(generating.menuNotice != nil)
+    }
+
     // MARK: - Helpers
 
     private func makeDirectory() throws -> URL {

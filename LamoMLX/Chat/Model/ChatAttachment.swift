@@ -324,3 +324,51 @@ nonisolated enum ChatAttachmentSupport {
         }
     }
 }
+
+/// What the composer's attachment menu may offer right now and why some
+/// sources are disabled. Kept outside the view so limits and notices stay
+/// testable without SwiftUI.
+struct ChatAttachmentPickerPolicy: Equatable {
+    let attachmentCount: Int
+    let visionImageCount: Int
+    let allowsVision: Bool
+    let isGenerating: Bool
+
+    private var canAddAttachment: Bool {
+        attachmentCount < ChatAttachmentSupport.maxAttachments
+    }
+
+    private var canAddImage: Bool {
+        allowsVision
+            && visionImageCount < ChatAttachmentSupport.maxVisionImages
+    }
+
+    /// OCR processes one photo at a time, so a text-only model picks one.
+    var photoSelectionLimit: Int {
+        let attachmentRoom =
+            ChatAttachmentSupport.maxAttachments - attachmentCount
+        let imageRoom =
+            allowsVision
+            ? ChatAttachmentSupport.maxVisionImages - visionImageCount
+            : 1
+        return max(1, min(attachmentRoom, imageRoom))
+    }
+
+    var canPickPhoto: Bool {
+        canAddAttachment && !isGenerating && (!allowsVision || canAddImage)
+    }
+
+    var canPickFile: Bool {
+        canAddAttachment && !isGenerating
+    }
+
+    /// Why the sheet greys out some sources, most important reason first.
+    var menuNotice: String? {
+        if isGenerating {
+            return String(localized: "Вложения можно добавить после ответа.")
+        }
+        if !canAddAttachment { return ChatModel.attachmentCountMessage }
+        if !canPickPhoto { return ChatModel.visionImageCountMessage }
+        return nil
+    }
+}

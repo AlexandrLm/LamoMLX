@@ -1,56 +1,6 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
-    "Важно" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Important"
-          }
-        }
-      }
-    },
-    "Внимание" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warning"
-          }
-        }
-      }
-    },
-    "Осторожно" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caution"
-          }
-        }
-      }
-    },
-    "Примечание" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note"
-          }
-        }
-      }
-    },
-    "Совет" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tip"
-          }
-        }
-      }
-    },
     "" : {
 
     },
@@ -488,9 +438,6 @@
           }
         }
       }
-    },
-    "%lld." : {
-
     },
     "%lld/%lld" : {
       "localizations" : {
@@ -1637,6 +1584,16 @@
         }
       }
     },
+    "Важно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Important"
+          }
+        }
+      }
+    },
     "Варианты" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1777,6 +1734,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attachments can be added after the answer."
+          }
+        }
+      }
+    },
+    "Внимание" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning"
           }
         }
       }
@@ -5003,6 +4970,16 @@
         }
       }
     },
+    "Осторожно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caution"
+          }
+        }
+      }
+    },
     "Ответ" : {
       "localizations" : {
         "en" : {
@@ -6382,6 +6359,16 @@
         }
       }
     },
+    "Примечание" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
     "Продолжить" : {
       "localizations" : {
         "en" : {
@@ -7600,6 +7587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gathering a source overview…"
+          }
+        }
+      }
+    },
+    "Совет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip"
           }
         }
       }
