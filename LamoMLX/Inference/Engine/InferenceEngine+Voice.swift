@@ -25,9 +25,10 @@ extension InferenceEngine {
     ///
     /// Each turn forks the previous voice session with the compact call
     /// history: the spoken rules and earlier turns stay in the cached KV
-    /// prefix, so only the new question is prefilled. The chat and notebook
-    /// sessions drop their realized cache instead; they rebuild it from their
-    /// transcripts on the next turn.
+    /// prefix, so only the new question is prefilled. Network tools use the
+    /// same dispatcher, budget and loop guard as chat turns. The chat and
+    /// notebook sessions drop their realized cache instead; they rebuild it
+    /// from their transcripts on the next turn.
     private func generateVoice(
         _ request: VoiceRequest,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
@@ -65,6 +66,12 @@ extension InferenceEngine {
             Memory.clearCache()
         #endif
 
+        let toolsEnabled = request.toolsEnabled
+        let schemas = toolsEnabled ? PromptComposition.toolSchemas(network: true) : []
+        let toolBudget = AgentToolPolicy.makeBudget()
+        let loopGuard = AgentToolLoopGuard()
+        let searchConfig = searchConfiguration
+
         let key = request.sessionKey
         let history = PromptComposition.history(request.history)
         let turnSession: ChatSession
@@ -79,9 +86,19 @@ extension InferenceEngine {
                 processing: UserInput.Processing(
                     maxPixels: PromptComposition.imageMaxPixels),
                 additionalContext: templateContext(thinking: request.thinking),
-                tools: [])
+                tools: schemas)
         }
-        turnSession.toolDispatch = nil
+        turnSession.tools = schemas
+        if toolsEnabled {
+            turnSession.toolDispatch = Self.networkToolDispatch(
+                loopGuard: loopGuard,
+                toolBudget: toolBudget,
+                searchConfig: searchConfig,
+                networkToolsEnabled: true,
+                continuation: continuation)
+        } else {
+            turnSession.toolDispatch = nil
+        }
 
         do {
             for try await generation in turnSession.streamDetails(

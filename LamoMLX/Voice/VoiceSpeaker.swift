@@ -88,7 +88,10 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     private var systemUtteranceID: ObjectIdentifier?
     private var player: AVAudioPlayer?
 
-    override init() {
+    private let audio: VoiceAudioEngine?
+
+    init(audio: VoiceAudioEngine? = nil) {
+        self.audio = audio
         super.init()
         synthesizer.delegate = self
     }
@@ -185,7 +188,7 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
                         speed: Supertonic3Constants.defaultSpeed)
                     try Task.checkCancellation()
                     guard let self, self.activeToken == token else { return }
-                    try await self.play(samples: result.samples, sampleRate: 44_100)
+                    try await self.playSamples(samples: result.samples, sampleRate: 44_100)
                     guard self.activeToken == token, !Task.isCancelled else {
                         return
                     }
@@ -207,6 +210,17 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     }
 
     // MARK: - Neural playback
+
+    /// Routes PCM through the call's shared audio engine so voice processing
+    /// can cancel the playback echo from the microphone. Falls back to
+    /// `AVAudioPlayer` when no shared engine is attached.
+    private func playSamples(samples: [Float], sampleRate: Int) async throws {
+        if let audio {
+            try await audio.play(samples: samples, sampleRate: sampleRate)
+        } else {
+            try await play(samples: samples, sampleRate: sampleRate)
+        }
+    }
 
     /// Plays the 44.1 kHz mono PCM returned by Supertonic through
     /// `AVAudioPlayer`, staying cancellable for the whole utterance.
@@ -305,6 +319,7 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         speechTask = nil
         player?.stop()
         player = nil
+        audio?.stopPlayback()
         systemUtteranceID = nil
         if synthesizer.isSpeaking || synthesizer.isPaused {
             synthesizer.stopSpeaking(at: .immediate)

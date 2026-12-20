@@ -143,4 +143,15 @@ struct VoiceHelpersTests {
         #expect(VoiceRecognizer.resolvedLanguageTag(for: nil, systemLanguage: "zh") == "en-US")
         #expect(VoiceRecognizer.resolvedLanguageTag(for: "de", systemLanguage: "ru") == "de-DE")
     }
+
+    @Test func voiceInstructionsAddToolRuleOnlyWhenToolsEnabled() {
+        let fixed = Date(timeIntervalSince1970: 1_800_000_000)
+        let withTools = VoicePrompt.instructions(now: fixed, toolsEnabled: true)
+        let withoutTools = VoicePrompt.instructions(now: fixed, toolsEnabled: false)
+        #expect(withTools.contains("available tools"))
+        #expect(withTools.contains("web search"))
+        #expect(!withoutTools.contains("available tools"))
+        #expect(withTools.contains("Current date:"))
+        #expect(withoutTools.contains("Current date:"))
+    }
 }

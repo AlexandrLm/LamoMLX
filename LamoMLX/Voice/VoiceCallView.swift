@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Call-like voice screen: model identity, a live dot orb, the current
-/// exchange and one button to end the call. Listening, thinking and speaking
-/// are phases of the same call.
+/// exchange, an interrupt button while the model answers, and the button to
+/// end the call. Listening, thinking and speaking are phases of the same call.
 struct VoiceCallView: View {
     let controller: VoiceCallController
     @Environment(\.dismiss) private var dismiss
@@ -100,6 +100,11 @@ struct VoiceCallView: View {
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+            } else if controller.canInterruptByVoice {
+                Text(String(localized: "Скажите, чтобы перебить"))
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .multilineTextAlignment(.center)
             } else if let notice = controller.voiceNotice, !controller.phase.isFailed {
                 Text(verbatim: notice)
                     .font(LAMFont.mono(9.5))
@@ -205,6 +210,13 @@ struct VoiceCallView: View {
             }
         } else {
             VStack(spacing: 8) {
+                if controller.canInterrupt {
+                    Button(String(localized: "Перебить")) {
+                        controller.interrupt()
+                    }
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                }
+
                 Button {
                     controller.end()
                     dismiss()

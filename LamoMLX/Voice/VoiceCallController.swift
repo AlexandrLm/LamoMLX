@@ -75,8 +75,26 @@ final class VoiceCallController {
         ModelCatalog.family(for: chat.variant)?.author ?? ""
     }
 
+    /// True while the caller can stop the model: during generation and speech.
+    var canInterrupt: Bool { phase == .thinking || phase == .speaking }
+
+    /// True when the user can also interrupt just by speaking. While the
+    /// model speaks this needs echo-cancelled playback; during thinking the
+    /// model plays no audio.
+    var canInterruptByVoice: Bool {
+        switch phase {
+        case .thinking:
+            return true
+        case .speaking:
+            return audio.echoCancellationEnabled && speaker.notice == nil
+        default:
+            return false
+        }
+    }
+
     private let chat: ChatModel
-    @ObservationIgnored private let recognizer = VoiceRecognizer()
+    @ObservationIgnored private let audio: VoiceAudioEngine
+    @ObservationIgnored private let recognizer: VoiceRecognizer
     @ObservationIgnored private let speaker: any VoiceSpeaking
     @ObservationIgnored private var callToken = UUID()
     @ObservationIgnored private var isCallActive = false
@@ -91,13 +109,19 @@ final class VoiceCallController {
     @ObservationIgnored private var responseTask: Task<Void, Never>?
     @ObservationIgnored private var listenTask: Task<Void, Never>?
     @ObservationIgnored private var preparationRunning = false
+    @ObservationIgnored private var toolsEnabled = false
+    @ObservationIgnored private var isCaptureActive = false
 
     init(chat: ChatModel, speaker: (any VoiceSpeaking)? = nil) {
+        let audio = VoiceAudioEngine()
         self.chat = chat
-        self.speaker = speaker ?? VoiceSpeaker()
+        self.audio = audio
+        self.recognizer = VoiceRecognizer(audio: audio)
+        self.speaker = speaker ?? VoiceSpeaker(audio: audio)
         recognizer.onPartial = { [weak self] text in self?.handlePartial(text) }
         recognizer.onFinal = { [weak self] text in self?.handleFinal(text) }
         recognizer.onError = { [weak self] message in self?.handleRecognizerError(message) }
+        recognizer.onSpeechStarted = { [weak self] in self?.handleSpeechStarted() }
     }
 
     // MARK: - Call lifecycle
@@ -112,7 +136,10 @@ final class VoiceCallController {
         restoreVariant = nil
         restoreWasReady = false
         selectedLanguage = VoiceSettingsStore.selectedLanguage
-        instructions = VoicePrompt.instructions(language: selectedLanguage)
+        toolsEnabled = chat.networkToolsEnabled
+        instructions = VoicePrompt.instructions(
+            language: selectedLanguage, toolsEnabled: toolsEnabled)
+        isCaptureActive = false
         beginPreparation()
     }
 
@@ -130,6 +157,8 @@ final class VoiceCallController {
         listenTask = nil
         recognizer.cancel()
         speaker.stop()
+        audio.stop()
+        isCaptureActive = false
         VoiceAudioSession.deactivate()
         partialUserText = ""
         preparationDetail = nil
@@ -146,8 +175,12 @@ final class VoiceCallController {
         guard isCallActive, case .failed = phase else { return }
         recognizer.cancel()
         speaker.stop()
+        audio.stop()
+        isCaptureActive = false
         listenTask?.cancel()
+        listenTask = nil
         responseTask?.cancel()
+        responseTask = nil
         VoiceAudioSession.deactivate()
         partialUserText = ""
         preparationDetail = nil
@@ -206,6 +239,7 @@ final class VoiceCallController {
             voiceNotice = speaker.notice
 
             try VoiceAudioSession.activate()
+            try audio.start()
             beginListening()
         } catch is CancellationError {
         } catch {
@@ -276,6 +310,8 @@ final class VoiceCallController {
     private func fail(_ error: Error) {
         recognizer.cancel()
         speaker.stop()
+        audio.stop()
+        isCaptureActive = false
         listenTask?.cancel()
         listenTask = nil
         responseTask?.cancel()
@@ -291,10 +327,18 @@ final class VoiceCallController {
 
     private func beginListening() {
         guard isCallActive else { return }
-        let token = callToken
         partialUserText = ""
         phase = .listening
+        startRecognition()
+    }
+
+    /// Starts microphone capture without changing the phase: used both for
+    /// normal listening and to catch speech while the model is thinking or
+    /// speaking.
+    private func startRecognition() {
+        let token = callToken
         listenTask?.cancel()
+        isCaptureActive = true
         listenTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -307,6 +351,26 @@ final class VoiceCallController {
         }
     }
 
+    /// Stops the model's answer and starts listening immediately. The
+    /// recognizer's current capture session stays open if it is already
+    /// running, so an utterance that triggered barge-in is not lost.
+    func interrupt() {
+        guard isCallActive, canInterrupt else { return }
+        speaker.stop()
+        responseTask?.cancel()
+        responseTask = nil
+        partialUserText = ""
+        phase = .listening
+        if !isCaptureActive {
+            startRecognition()
+        }
+    }
+
+    private func handleSpeechStarted() {
+        guard isCallActive, phase == .thinking || phase == .speaking else { return }
+        interrupt()
+    }
+
     private func handlePartial(_ text: String) {
         guard isCallActive, phase == .listening else { return }
         partialUserText = text
@@ -316,12 +380,16 @@ final class VoiceCallController {
         guard isCallActive, phase == .listening else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         partialUserText = ""
+        isCaptureActive = false
         guard !trimmed.isEmpty else {
             beginListening()
             return
         }
         turns.append(Turn(id: UUID(), user: trimmed, assistant: ""))
         phase = .thinking
+        // Keep the microphone open during generation so the user can
+        // interrupt by speaking before the answer is finished.
+        startRecognition()
         respond(to: trimmed, token: callToken)
     }
 
@@ -352,7 +420,8 @@ final class VoiceCallController {
             sampling: chat.variant.recommendedSampling,
             maxTokens: VoicePrompt.maxTokens,
             contextTokens: VoicePrompt.contextTokens,
-            thinking: false)
+            thinking: false,
+            toolsEnabled: toolsEnabled)
 
         var raw = ""
         do {
@@ -390,6 +459,15 @@ final class VoiceCallController {
             return
         }
 
+        // Without echo-cancelled playback, a hot microphone during speech
+        // would hear the model itself. The interrupt button still works and
+        // normal listening resumes when playback ends.
+        if !audio.echoCancellationEnabled || speaker.notice != nil {
+            listenTask?.cancel()
+            listenTask = nil
+            recognizer.cancel()
+            isCaptureActive = false
+        }
         turns[index].assistant = spoken
         phase = .speaking
         speaker.speak(spoken, language: languageTag) { [weak self] in
@@ -399,6 +477,10 @@ final class VoiceCallController {
 
     private func speechDidFinish(token: UUID) {
         guard isCallActive, callToken == token, phase == .speaking else { return }
-        beginListening()
+        partialUserText = ""
+        phase = .listening
+        if !isCaptureActive {
+            startRecognition()
+        }
     }
 }

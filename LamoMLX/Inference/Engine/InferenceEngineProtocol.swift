@@ -58,8 +58,9 @@ protocol InferenceEngineProtocol: Sendable {
     /// A utility completion with reasoning disabled and an explicit window.
     func complete(_ request: UtilityRequest) async throws -> String
 
-    /// A voice-call turn: brief spoken instructions, compact call history, no
-    /// tools. Runs in a session separate from the chat and the notebook.
+    /// A voice-call turn: brief spoken instructions, compact call history and
+    /// optional network tools. Runs in a session separate from the chat and
+    /// the notebook.
     nonisolated func stream(
         voice request: VoiceRequest
     ) -> AsyncThrowingStream<InferenceEvent, Error>

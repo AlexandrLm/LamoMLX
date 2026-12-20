@@ -8727,6 +8727,26 @@
           }
         }
       }
+    },
+    "Перебить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupt"
+          }
+        }
+      }
+    },
+    "Скажите, чтобы перебить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speak to interrupt"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

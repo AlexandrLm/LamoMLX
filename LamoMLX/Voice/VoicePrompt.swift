@@ -30,12 +30,26 @@ nonisolated enum VoicePrompt {
         return "- Answer in the user's language."
     }
 
+    /// Tool-use rule, added only when network tools are enabled for the call.
+    static let toolsRule = """
+    - You can use the available tools for web search, weather, and links. Use them for current facts or weather, and never read tool names, URLs, or raw tool results aloud.
+    """
+
     /// Stable for the whole call, so the engine can keep the prompt prefix in
-    /// the cached KV state between turns.
-    static func instructions(language: VoiceLanguage? = nil, now: Date = Date()) -> String {
+    /// the cached KV state between turns. `toolsEnabled` changes the cached
+    /// prefix, so it is part of the voice session key.
+    static func instructions(
+        language: VoiceLanguage? = nil,
+        now: Date = Date(),
+        toolsEnabled: Bool = true
+    ) -> String {
+        var ruleLines = [languageRule(for: language)]
+        if toolsEnabled {
+            ruleLines.append(toolsRule)
+        }
         let rules = coreInstructions.replacingOccurrences(
             of: "Rules:\n",
-            with: "Rules:\n\(languageRule(for: language))\n")
+            with: "Rules:\n" + ruleLines.joined(separator: "\n") + "\n")
         return rules + "\n\n" + PromptComposition.dateLine(now)
     }
 

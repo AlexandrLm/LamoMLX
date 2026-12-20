@@ -97,138 +97,12 @@ extension InferenceEngine {
             session.toolDispatch = Self.runtimeToolDispatch(
                 runtime: runtime, continuation: continuation)
         } else if networkToolsEnabled {
-            session.toolDispatch = { call in
-                let activityID = UUID()
-                let detail = AgentTools.detail(for: call)
-                let signature = AgentTools.signature(for: call)
-                let trace = AgentToolTrace.begin(
-                    name: call.function.name,
-                    arguments: AgentTools.traceArguments(for: call))
-
-                // The same call in one answer is usually a small model looping.
-                // Return the first outcome and tell it to move on instead of
-                // repeating the network request.
-                if let cached = await loopGuard.cached(for: signature) {
-                    let repeats = await loopGuard.noteRepeat(for: signature)
-                    let allowed = await toolBudget.consume(
-                        call.function.name, repeated: true)
-                    let repeatDetail: String
-                    if !allowed {
-                        repeatDetail = String(localized: "лимит вызовов на этот ответ")
-                    } else if repeats > 1 {
-                        repeatDetail = String(localized: "повторный вызов отклонён")
-                    } else if cached.result == nil {
-                        repeatDetail = String(localized: "\(detail) · ошибка уже получена")
-                    } else {
-                        repeatDetail = String(localized: "\(detail) · из кэша")
-                    }
-                    let state: ToolActivity.State =
-                        cached.result != nil && allowed ? .finished : .failed
-                    _ = continuation.yield(
-                        .tool(
-                            ToolActivity(
-                                id: activityID,
-                                name: call.function.name,
-                                detail: ToolSupport.shortened(
-                                    repeatDetail, limit: 110),
-                                state: state,
-                                sources: cached.result?.sources
-                            )
-                        )
-                    )
-
-                    let outcome: AgentToolTrace.Outcome =
-                        !allowed ? .budget : (repeats > 1 ? .rejected : .cached)
-                    AgentToolTrace.finish(
-                        trace,
-                        outcome: outcome,
-                        result: cached.result?.text,
-                        error: cached.error)
-
-                    guard allowed, repeats <= 1 else {
-                        return
-                            "STOP. This tool was already called with the same arguments. "
-                            + "Do not repeat it; answer the user using the data already received."
-                    }
-
-                    if let result = cached.result {
-                        return
-                            result.promptText
-                            + "\n\n[This call already ran; its result is above. "
-                            + "Do not repeat it — use this data.]"
-                    }
-                    return
-                        "The tool already ran and returned an error: "
-                        + "\(cached.error ?? "unknown error"). "
-                        + "Repeating it is useless; answer without it."
-                }
-
-                _ = continuation.yield(
-                    .tool(
-                        ToolActivity(
-                            id: activityID,
-                            name: call.function.name,
-                            detail: detail,
-                            state: .running
-                        )
-                    )
-                )
-
-                guard await toolBudget.consume(call.function.name) else {
-                    AgentToolTrace.finish(trace, outcome: .budget)
-                    _ = continuation.yield(
-                        .tool(
-                            ToolActivity(
-                                id: activityID,
-                                name: call.function.name,
-                                detail: String(localized: "лимит вызовов на этот ответ"),
-                                state: .failed
-                            )
-                        )
-                    )
-                    return "The tool budget for this answer is exhausted. Answer the user without new calls."
-                }
-
-                do {
-                    let result = try await AgentTools.execute(
-                        call,
-                        configuration: searchConfig,
-                        networkToolsEnabled: networkToolsEnabled)
-                    AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
-                    await loopGuard.record(signature, result: result)
-                    let finishedDetail = result.detailSuffix.map {
-                        ToolSupport.shortened("\(detail) · \($0)", limit: 110)
-                    } ?? detail
-                    _ = continuation.yield(
-                        .tool(
-                            ToolActivity(
-                                id: activityID,
-                                name: call.function.name,
-                                detail: finishedDetail,
-                                state: .finished,
-                                sources: result.sources.isEmpty ? nil : result.sources
-                            )
-                        )
-                    )
-                    return result.promptText
-                } catch {
-                    AgentToolTrace.finish(
-                        trace, outcome: .error, error: error.localizedDescription)
-                    await loopGuard.recordFailure(
-                        signature, error: error.localizedDescription)
-                    _ = continuation.yield(
-                        .tool(
-                            ToolActivity(
-                                id: activityID,
-                                name: call.function.name,
-                                detail: error.localizedDescription,
-                                state: .failed
-                            )
-                        )
-                    )
-                    return "Tool failed: \(error.localizedDescription)"
-                }
-            }
+            session.toolDispatch = Self.networkToolDispatch(
+                loopGuard: loopGuard,
+                toolBudget: toolBudget,
+                searchConfig: searchConfig,
+                networkToolsEnabled: networkToolsEnabled,
+                continuation: continuation)
         } else {
             session.toolDispatch = nil
         }
@@ -343,6 +217,151 @@ extension InferenceEngine {
         } catch {
             finishGeneration()
             continuation.finish(throwing: error)
+        }
+    }
+
+    /// Network tool dispatcher shared by chat and voice turns. Enforces the
+    /// per-answer tool budget and the loop guard, runs the tool, and reports
+    /// `ToolActivity` events while returning the framed tool output to the
+    /// model.
+    nonisolated static func networkToolDispatch(
+        loopGuard: AgentToolLoopGuard,
+        toolBudget: AgentToolBudget,
+        searchConfig: SearchConfiguration,
+        networkToolsEnabled: Bool,
+        continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
+    ) -> @Sendable (ToolCall) async throws -> String {
+        { call in
+            let activityID = UUID()
+            let detail = AgentTools.detail(for: call)
+            let signature = AgentTools.signature(for: call)
+            let trace = AgentToolTrace.begin(
+                name: call.function.name,
+                arguments: AgentTools.traceArguments(for: call))
+
+            // The same call in one answer is usually a small model looping.
+            // Return the first outcome and tell it to move on instead of
+            // repeating the network request.
+            if let cached = await loopGuard.cached(for: signature) {
+                let repeats = await loopGuard.noteRepeat(for: signature)
+                let allowed = await toolBudget.consume(
+                    call.function.name, repeated: true)
+                let repeatDetail: String
+                if !allowed {
+                    repeatDetail = String(localized: "лимит вызовов на этот ответ")
+                } else if repeats > 1 {
+                    repeatDetail = String(localized: "повторный вызов отклонён")
+                } else if cached.result == nil {
+                    repeatDetail = String(localized: "\(detail) · ошибка уже получена")
+                } else {
+                    repeatDetail = String(localized: "\(detail) · из кэша")
+                }
+                let state: ToolActivity.State =
+                    cached.result != nil && allowed ? .finished : .failed
+                _ = continuation.yield(
+                    .tool(
+                        ToolActivity(
+                            id: activityID,
+                            name: call.function.name,
+                            detail: ToolSupport.shortened(
+                                repeatDetail, limit: 110),
+                            state: state,
+                            sources: cached.result?.sources
+                        )
+                    )
+                )
+
+                let outcome: AgentToolTrace.Outcome =
+                    !allowed ? .budget : (repeats > 1 ? .rejected : .cached)
+                AgentToolTrace.finish(
+                    trace,
+                    outcome: outcome,
+                    result: cached.result?.text,
+                    error: cached.error)
+
+                guard allowed, repeats <= 1 else {
+                    return
+                        "STOP. This tool was already called with the same arguments. "
+                        + "Do not repeat it; answer the user using the data already received."
+                }
+
+                if let result = cached.result {
+                    return
+                        result.promptText
+                        + "\n\n[This call already ran; its result is above. "
+                        + "Do not repeat it — use this data.]"
+                }
+                return
+                    "The tool already ran and returned an error: "
+                    + "\(cached.error ?? "unknown error"). "
+                    + "Repeating it is useless; answer without it."
+            }
+
+            _ = continuation.yield(
+                .tool(
+                    ToolActivity(
+                        id: activityID,
+                        name: call.function.name,
+                        detail: detail,
+                        state: .running
+                    )
+                )
+            )
+
+            guard await toolBudget.consume(call.function.name) else {
+                AgentToolTrace.finish(trace, outcome: .budget)
+                _ = continuation.yield(
+                    .tool(
+                        ToolActivity(
+                            id: activityID,
+                            name: call.function.name,
+                            detail: String(localized: "лимит вызовов на этот ответ"),
+                            state: .failed
+                        )
+                    )
+                )
+                return "The tool budget for this answer is exhausted. Answer the user without new calls."
+            }
+
+            do {
+                let result = try await AgentTools.execute(
+                    call,
+                    configuration: searchConfig,
+                    networkToolsEnabled: networkToolsEnabled)
+                AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
+                await loopGuard.record(signature, result: result)
+                let finishedDetail = result.detailSuffix.map {
+                    ToolSupport.shortened("\(detail) · \($0)", limit: 110)
+                } ?? detail
+                _ = continuation.yield(
+                    .tool(
+                        ToolActivity(
+                            id: activityID,
+                            name: call.function.name,
+                            detail: finishedDetail,
+                            state: .finished,
+                            sources: result.sources.isEmpty ? nil : result.sources
+                        )
+                    )
+                )
+                return result.promptText
+            } catch {
+                AgentToolTrace.finish(
+                    trace, outcome: .error, error: error.localizedDescription)
+                await loopGuard.recordFailure(
+                    signature, error: error.localizedDescription)
+                _ = continuation.yield(
+                    .tool(
+                        ToolActivity(
+                            id: activityID,
+                            name: call.function.name,
+                            detail: error.localizedDescription,
+                            state: .failed
+                        )
+                    )
+                )
+                return "Tool failed: \(error.localizedDescription)"
+            }
         }
     }
 

@@ -1,5 +1,3 @@
-import AVFAudio
-import Accelerate
 import FluidAudio
 import Foundation
 
@@ -99,111 +97,41 @@ nonisolated enum VoiceASRAssets {
     }
 }
 
-/// One 16 kHz mono Float32 microphone buffer and its RMS level.
-nonisolated struct VoicePCMChunk: Sendable {
-    let samples: [Float]
-    let rms: Float
-}
-
-/// Resamples microphone buffers to 16 kHz mono Float32 on the audio thread
-/// and measures their RMS level for endpointing.
-nonisolated final class VoiceAudioFeeder: @unchecked Sendable {
-    static let sampleRate: Double = 16_000
-    private let inputFormat: AVAudioFormat
-    private let outputFormat: AVAudioFormat
-    private let converter: AVAudioConverter?
-    private var isActive = true
-
-    init?(inputFormat: AVAudioFormat) {
-        guard
-            let outputFormat = AVAudioFormat(
-                commonFormat: .pcmFormatFloat32,
-                sampleRate: Self.sampleRate,
-                channels: 1,
-                interleaved: false)
-        else { return nil }
-        let converter: AVAudioConverter?
-        if inputFormat == outputFormat {
-            converter = nil
-        } else if let created = AVAudioConverter(from: inputFormat, to: outputFormat) {
-            converter = created
-        } else {
-            return nil
-        }
-        self.inputFormat = inputFormat
-        self.outputFormat = outputFormat
-        self.converter = converter
-    }
-
-    func stop() {
-        isActive = false
-    }
-
-    func chunk(from buffer: AVAudioPCMBuffer) -> VoicePCMChunk? {
-        guard isActive, let converted = convert(buffer) else { return nil }
-        let count = Int(converted.frameLength)
-        guard count > 0, let channel = converted.floatChannelData?[0] else { return nil }
-        var rms: Float = 0
-        vDSP_rmsqv(channel, 1, &rms, vDSP_Length(count))
-        let samples = Array(UnsafeBufferPointer(start: channel, count: count))
-        return VoicePCMChunk(samples: samples, rms: rms)
-    }
-
-    private func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
-        guard let converter else { return buffer }
-        let ratio = outputFormat.sampleRate / max(inputFormat.sampleRate, 1)
-        let capacity =
-            AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 64
-        guard
-            let output = AVAudioPCMBuffer(
-                pcmFormat: outputFormat, frameCapacity: capacity)
-        else { return nil }
-        var error: NSError?
-        var supplied = false
-        let status = converter.convert(to: output, error: &error) { _, outStatus in
-            if supplied {
-                outStatus.pointee = .noDataNow
-                return nil
-            }
-            supplied = true
-            outStatus.pointee = .haveData
-            return buffer
-        }
-        guard error == nil, status == .haveData || status == .inputRanDry else {
-            return nil
-        }
-        return output
-    }
-}
-
 /// Listens to the microphone with Nemotron 3.5 ASR Streaming Multilingual
 /// (0.6B, CoreML/ANE via FluidAudio). Raw 16 kHz audio feeds the streaming
 /// manager; a pause after speech finalizes one utterance, and the controller
 /// starts a fresh listener after the reply. A fresh streaming state per turn
 /// also keeps late results from an earlier utterance out of the next question.
+///
+/// The recognizer also runs while the model thinks and speaks: speech onset
+/// fires `onSpeechStarted` before decoding starts, which lets the controller
+/// stop the model for voice barge-in without losing the first words.
 @MainActor
 final class VoiceRecognizer {
     var onPartial: ((String) -> Void)?
     var onFinal: ((String) -> Void)?
     var onError: ((String) -> Void)?
+    /// Fires once when speech is detected, before streaming decode starts.
+    var onSpeechStarted: (() -> Void)?
 
     private(set) var languageTag = "en-US"
 
+    private let audio: VoiceAudioEngine
     private var manager: StreamingNemotronMultilingualAsrManager?
-    private var audioEngine: AVAudioEngine?
-    private var feeder: VoiceAudioFeeder?
-    private var inputContinuation: AsyncStream<VoicePCMChunk>.Continuation?
     private var consumeTask: Task<Void, Never>?
     private var generation = 0
     private var isListening = false
-    private var hasTap = false
     private var isFinalizing = false
     private var pendingSamples: [Float] = []
     private var preRollSamples: [Float] = []
     private var speechDetected = false
+    private var speechOnsetChunks = 0
     private var silenceSamples = 0
 
     private static let speechRMS: Float = 0.015
+    /// Three buffers (about 65 ms) above the threshold confirm speech and
+    /// keep short clicks or the tail of playback from starting an utterance.
+    private static let speechOnsetRequiredChunks = 3
     private static let prerollSampleCount = Int(VoiceAudioFeeder.sampleRate * 0.5)
     private static let feedBatchSize = 3_200  // 200 ms at 16 kHz
     private static let silenceSampleCount = Int(VoiceAudioFeeder.sampleRate * 0.9)
@@ -220,6 +148,10 @@ final class VoiceRecognizer {
         "sk": "sk-SK", "sl": "sl-SI", "es": "es-ES", "sv": "sv-SE",
         "tr": "tr-TR", "uk": "uk-UA", "vi": "vi-VN",
     ]
+
+    init(audio: VoiceAudioEngine) {
+        self.audio = audio
+    }
 
     nonisolated static func promptTag(for code: String?) -> String? {
         guard let code, !code.isEmpty else { return nil }
@@ -313,6 +245,7 @@ final class VoiceRecognizer {
     func startListening() async throws {
         cancel()
         guard let manager else { throw VoiceRecognizerError.unavailable }
+        guard audio.isRunning else { throw VoiceRecognizerError.unavailable }
 
         generation &+= 1
         let token = generation
@@ -326,37 +259,7 @@ final class VoiceRecognizer {
         }
         try Task.checkCancellation()
 
-        let (stream, continuation) = AsyncStream.makeStream(of: VoicePCMChunk.self)
-        inputContinuation = continuation
-
-        // A fresh engine per turn: a stopped engine keeps reporting a stale
-        // hardware format after a route change.
-        let engine = AVAudioEngine()
-        let input = engine.inputNode
-        let hardwareFormat = input.outputFormat(forBus: 0)
-        guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
-            cancel()
-            throw VoiceRecognizerError.noMicrophone
-        }
-        guard let feeder = VoiceAudioFeeder(inputFormat: hardwareFormat) else {
-            cancel()
-            throw VoiceRecognizerError.unsupportedAudio
-        }
-        self.feeder = feeder
-        audioEngine = engine
-
-        input.installTap(
-            onBus: 0, bufferSize: 1_024, format: hardwareFormat,
-            block: Self.makeTapBlock(feeder: feeder, continuation: continuation))
-        hasTap = true
-
-        engine.prepare()
-        do {
-            try engine.start()
-        } catch {
-            cancel()
-            throw VoiceRecognizerError.failed(error.localizedDescription)
-        }
+        let stream = audio.beginDelivery()
         isListening = true
         consumeTask = Task { @MainActor [weak self] in
             await self?.consume(stream: stream, token: token)
@@ -386,14 +289,21 @@ final class VoiceRecognizer {
             guard isListening, generation == token, !isFinalizing else { return }
             if !speechDetected {
                 guard chunk.rms >= Self.speechRMS else {
+                    speechOnsetChunks = 0
                     appendPreRoll(chunk.samples)
                     continue
                 }
+                speechOnsetChunks += 1
+                appendPreRoll(chunk.samples)
+                guard speechOnsetChunks >= Self.speechOnsetRequiredChunks else {
+                    continue
+                }
                 speechDetected = true
+                speechOnsetChunks = 0
                 silenceSamples = 0
                 pendingSamples = preRollSamples
                 preRollSamples.removeAll(keepingCapacity: true)
-                pendingSamples.append(contentsOf: chunk.samples)
+                onSpeechStarted?()
             } else {
                 if chunk.rms >= Self.speechRMS {
                     silenceSamples = 0
@@ -463,6 +373,7 @@ final class VoiceRecognizer {
         pendingSamples.removeAll(keepingCapacity: true)
         preRollSamples.removeAll(keepingCapacity: true)
         speechDetected = false
+        speechOnsetChunks = 0
         silenceSamples = 0
     }
 
@@ -470,35 +381,10 @@ final class VoiceRecognizer {
         (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
     }
 
-    /// Builds the tap callback outside the main actor. The audio thread calls
-    /// this block directly; under the project's default main-actor isolation
-    /// a closure formed in a main-actor method would trap there.
-    nonisolated private static func makeTapBlock(
-        feeder: VoiceAudioFeeder,
-        continuation: AsyncStream<VoicePCMChunk>.Continuation
-    ) -> AVAudioNodeTapBlock {
-        { buffer, _ in
-            if let chunk = feeder.chunk(from: buffer) {
-                continuation.yield(chunk)
-            }
-        }
-    }
-
     // MARK: - Teardown
 
     private func stopAudio() {
         isListening = false
-        feeder?.stop()
-        feeder = nil
-        if let engine = audioEngine {
-            if hasTap {
-                engine.inputNode.removeTap(onBus: 0)
-                hasTap = false
-            }
-            engine.stop()
-        }
-        audioEngine = nil
-        inputContinuation?.finish()
-        inputContinuation = nil
+        audio.endDelivery()
     }
 }
