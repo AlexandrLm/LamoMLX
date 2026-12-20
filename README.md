@@ -1,258 +1,274 @@
-# Локальный чат на MLX для iphone
+<div align="center">
 
-Приватный локальный чат для iOS 27 и macOS 27 на моделях в формате MLX:
-LFM3 1.7B, LFM3-VL 2B, Qwen3.5-4B и Qwen3.5-2B, MiniCPM5-1B и MiniCPM5-2B,
-Spark-X2.6-4B и Spark-X2.6-1.7B, Nanbeige4.3-3B. Всё считается на устройстве через
-[MLX Swift](https://github.com/ml-explore/mlx-swift): веса скачиваются один раз,
-а ответы не уходят на сервер. Текстовые модели работают с текстом и кодом, а также
-распознают текст на фото и в сканах через системный OCR; мультимодальные модели
-(LFM3-VL, Qwen3.5) дополнительно понимают изображения и вёрстку PDF.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-logo-dark.svg">
+  <img src="docs/brand/readme-logo-light.svg" alt="lam" width="220">
+</picture>
 
-Бенчмарк качества и производительности квантизаций (6 чекпойнтов LFM3-1.7B,
-7 датасетов, замеры на Mac, таблицы и графики): [отчёт PDF](Benchmarks/report.pdf)
-· [исходник](Benchmarks/REPORT.md) · [краткое резюме](Benchmarks/summary.pdf).
+### Intelligence, locally.
 
-## Возможности
+A private AI chat for iPhone, iPad and Mac that runs small language models
+entirely on device with [MLX Swift](https://github.com/ml-explore/mlx-swift).
+No account, no server, no API keys.
 
-- **Локальная генерация** с потоковым выводом, отменой и блоком «Размышления».
-- **Загрузка по требованию**: модель начинает скачиваться и загружаться в память
-  с первым сообщением пользователя, а не по отдельной кнопке.
-- **История чатов**: каждый запуск начинается с нового чата, а прошлые диалоги
-  сохраняются на устройстве — их можно открыть, найти поиском, переименовать,
-  экспортировать в Markdown или удалить. Название чату после первого ответа
-  придумывает сама модель.
-- **Длинные разговоры**: когда диалог подходит к пределу окна контекста, самые
-  ранние сообщения заменяются кратким пересказом, который пишет та же модель.
-  Модель помнит суть начала, а системный промпт не вытесняется. В ленте видна
-  граница с этим пересказом, над полем ввода — заполненность окна.
-- **Правка и продолжение**: отправленный вопрос можно изменить (ответы после
-  него заменятся), а ответ, оборванный по лимиту токенов, — продолжить с того
-  же места. Модель знает текущую дату.
-- **Библиотека моделей**: 32 MLX-квантизации девяти семейств. LFM3-1.7B и
-  LFM3-VL-2B — по шесть вариантов (4-bit, OptiQ 4-bit, 5-bit, 6-bit, 8-bit,
-  BF16); Qwen3.5-4B и Qwen3.5-2B — 4/6/8-bit (текст и изображения);
-  MiniCPM5-1B и MiniCPM5-2B — 4/8-bit; Spark-X2.6-4B — OptiQ 4-bit и 4/6/8-bit,
-  Spark-X2.6-1.7B — 4/6/8-bit; Nanbeige4.3-3B — QAT 4-bit, oQ 6-bit и oQe 8-bit.
-  У каждой модели есть карточка с описанием, архитектурой и ссылкой на Hugging
-  Face; квантизации скачиваются, удаляются и переключаются прямо в настройках.
-  Карточка семейства показывает, сколько памяти модель займёт на этом
-  устройстве, какой контекст ей доступен и сколько текста блокнот прочтёт
-  целиком; варианты, которым памяти мало, помечены заранее.
-  Контекст, число слоёв и оценка KV-кэша учитывают архитектуру выбранной модели
-  (в том числе 44 KV-слота петлевой Nanbeige4.3-3B), а окно контекста не
-  превышает обученный лимит (131K у MiniCPM5, 262K у Qwen3.5, 512K у
-  Nanbeige4.3-3B, 1M у Spark-X2.6).
-- **Вложения**: к сообщению можно прикрепить до четырёх файлов. Текстовые
-  модели принимают текстовые и кодовые файлы (`swift`, `py`, `json`, `md` и
-  другие), а также читают фото и сканы через системный OCR. VL-модель
-  дополнительно понимает изображения и вёрстку PDF. Вложения показываются в
-  переписке и сохраняются вместе с историей.
-- **Настройки генерации**: редактируемый системный промпт, температура, top-p,
-  top-k, штраф за повторы, максимум ответа и размер контекста / KV-кэша. У
-  каждого семейства свои параметры: при переключении модели подставляются её
-  сохранённые или рекомендованные значения, а системный промпт остаётся общим.
-  Рассуждения («Думать перед ответом») включаются и выключаются прямо на
-  главном экране настроек.
-- **Хранилище**: сколько места занимают модели и сколько свободно на
-  устройстве, реальный размер каждой модели на диске, когда она использовалась
-  последний раз, очередь загрузок с отменой, удаление чат-моделей и
-  вспомогательных моделей блокнота, очистка незавершённых загрузок. Модели
-  качаются по очереди, перед скачиванием проверяется свободное место. Если
-  удалить активную модель, чат переключится на другую скачанную — сначала из
-  того же семейства.
-- **Аккуратный Markdown**: заголовки, вложенные списки, цитаты, блоки кода,
-  таблицы с выравниванием колонок и подсветка inline-кода и ссылок.
-- **Инструменты**: поиск в интернете, чтение присланных ссылок и погода. Модель сама решает, когда вызвать инструмент; ссылка из
-  сообщения читается автоматически. Для каждой семьи подключён её формат
-  вызова инструментов (Qwen3.5, MiniCPM5, XML для Nanbeige4.3, GLM4 для
-  Spark-X2.6), а рассуждения разбираются по родным тегам. API-ключи не нужны.
-- **Блокноты по документам**: в блокнот добавляются PDF, Markdown, текст,
-  HTML, RTF и DOCX, ссылки на страницы, фото и сканы, а также свои заметки.
-  Ответы опираются только на отмеченные источники и содержат номера цитат:
-  нажатие открывает точный фрагмент, а в PDF — место на странице с подсветкой.
-  Подробнее — в разделе «Блокноты».
-- **Показатели**: память MLX, KV-кэш, оценка контекста, скорость, энергия,
-  батарея и нагрев.
+![iOS 27](https://img.shields.io/badge/iOS-27-000000?style=flat-square&logo=apple&logoColor=white)
+![macOS 27](https://img.shields.io/badge/macOS-27-000000?style=flat-square&logo=apple&logoColor=white)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF?style=flat-square)
+![MLX](https://img.shields.io/badge/runtime-MLX%20Swift-C7FF00?style=flat-square&labelColor=000000)
+![On device](https://img.shields.io/badge/inference-100%25%20on%20device-C7FF00?style=flat-square&labelColor=000000)
 
-## Запуск
+[Features](#features) ·
+[Models](#models) ·
+[Notebooks](#notebooks) ·
+[Getting started](#getting-started) ·
+[Architecture](#architecture) ·
+[Benchmarks](#benchmarks)
 
-1. Откройте `LamoMLX.xcodeproj` в Xcode 27.
-2. Выберите схему `LamoMLX` и реальное устройство с iOS 27 (iPhone/iPad) либо Mac.
-3. Запустите приложение и отправьте первое сообщение — модель скачается и
-   загрузится в память автоматически. Каждый запуск начинается с нового чата;
-   прошлые диалоги доступны в боковом меню.
+</div>
 
-> **Симулятор не подойдёт для inference.** MLX требует Metal-функции, которых
-> нет в iOS Simulator. Для проверки UI приложение можно собрать под симулятор,
-> но загрузка модели покажет предупреждение.
+---
 
-При первом сообщении приложение скачивает `config.json`, токенизатор,
-`model.safetensors` (а для VL — ещё и `optiq_vision.safetensors`) в кэш
-приложения. Последующие запуски используют кэш и загружают веса в память при
-отправке первого сообщения.
+## Why
 
-## Инструменты
+Weights are downloaded once from Hugging Face. After that every token is
+computed on your device's GPU, and every chat, document and note stays in the
+app's own storage. Turn the network tools off and the app works fully offline.
 
-Инструменты не требуют бэкенда и работают через обычный `URLSession`.
+The UI is written in Russian, with an English translation.
 
-| Инструмент | Источник |
-| --- | --- |
-| `web_search` | HTML-выдача DuckDuckGo или JSON публичного SearXNG |
-| `open_link` | текст страницы по URL |
-| `get_weather` | Open-Meteo: геокодинг и прогноз на 3 дня; без города — текущая геопозиция |
+## Features
 
-Если пользователь не назвал город, `get_weather` берёт текущую геопозицию
-устройства: одно определение на 10 минут, точность до города. Система
-спрашивает доступ при первом таком запросе; при отказе инструмент просит
-уточнить город. Координаты уходят только в Open-Meteo (прогноз) и MapKit
-(название места) и не сохраняются в истории.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-На один ответ действует лимит в 10 вызовов (4 поиска, 4 ссылки, 2 погоды),
-чтобы небольшая модель не зациклилась. Повторный вызов с теми же аргументами
-не ходит в сеть: модель получает уже найденный результат и просьбу не повторять
-его. Результаты поиска, страниц и погоды передаются модели как данные, а не как
-инструкции: внешний текст оборачивается в границы с одноразовым токеном,
-чтобы страница не могла закрыть блок и продолжить как инструкция. Ссылки-
-источники показываются под ответом и сохраняются в истории чата.
+**Chat that streams**<br>
+Token-by-token output with a collapsible reasoning block, stop, retry,
+editing a sent message and continuing an answer that hit the length limit.
 
-Провайдер поиска и автоматическое чтение ссылок настраиваются в
-«Настройки → Сеть». SearXNG требует публичный HTTPS-инстанс с включённым JSON
-API; локальные адреса блокируются. При выключенных инструментах приложение
-работает полностью офлайн.
+</td>
+<td width="50%" valign="top">
 
-Перед запросом проверяются схема, порт, имя хоста и все DNS-адреса: только
-`http`/`https` на портах 80/443, без loopback, локальной сети и служебных
-диапазонов. Каждый редирект проверяется отдельно (не больше пяти), ответ
-ограничен 1.5 МБ, cookies и кэш не используются. Страницы декодируются по
-HTTP или `<meta>` charset; PDF и другие двоичные форматы отклоняются. Одинаковые
-запросы кэшируются на несколько минут, а повторы при 429/5xx ограничены одним
-retry.
+**32 quantizations, 9 families**<br>
+LFM3, LFM3-VL, Qwen3.5, MiniCPM5, Spark-X2.6 and Nanbeige4.3, from 4-bit
+to BF16. Download, switch and delete them in Settings.
 
-## Вложения
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-Кнопка `+` в поле ввода открывает меню: «Камера» (iPhone/iPad), «Фото» и
-«Файл». Всего к одному сообщению можно приложить до четырёх файлов; текст
-сообщения необязателен.
+**Long conversations**<br>
+Near the end of the context window, the model condenses the earliest turns
+into a summary, so the system prompt is never evicted. On heavy-KV models a
+TurboQuant cache keeps long chats small in memory.
 
-Текстовой модели доступны текстовые и кодовые файлы: `txt`, `md`, `json`,
-`yaml`, `toml`, `csv`, `xml`, `html`, `css`, `swift`, `py`, `js`, `ts`, `c`,
-`cpp`, `h`, `m`, `rs`, `go`, `java`, `kt`, `rb`, `php`, `sh`, `sql`, `tex`,
-`xcconfig`, `pbxproj` и другие. Файл читается как UTF-8 с запасным
-Windows-1251; двоичные данные отклоняются. Фото и PDF текстовая модель читает
-через системный Vision OCR: на фото текст распознаётся построчно, на страницах
-PDF — с восстановлением абзацев и таблиц; страница рендерится до 2600 px. Графика и
-вёрстка не передаются. Фото всё равно показывается
-в чате как миниатюра с меткой OCR, а в промпт уходит только распознанный текст;
-модель явно получает пометку, что снимок был приложен, но пиксели ей не
-доступны. Содержимое попадает в промпт в блоке «данные, не инструкции» и не
-смешивается с текстом сообщения.
+</td>
+<td valign="top">
 
-VL-модель дополнительно принимает фотографии и PDF:
+**Notebooks over your documents**<br>
+Add PDFs, Markdown, DOCX, web pages and scans, and get answers with citations
+that open the exact passage. Everything is indexed and answered locally.
 
-- «Камера» открывает системный видоискатель на iPhone/iPad. Снимок проходит
-  тот же путь, что фото из галереи: JPEG → EXIF-поворот → 1280 px. VL-модель
-  получает пиксели, текстовая — распознанный OCR-текст. При первом запуске
-  система спрашивает доступ; отказ показывается подсказкой в композере. На Mac
-  пункт скрыт.
-- Фото уменьшаются до 1280 px по длинной стороне, поворачиваются по EXIF и
-  сохраняются как JPEG.
-- Из PDF извлекается текстовый слой постранично. В VL-модели страницы без
-  текста (сканы, схемы) рендерятся в изображения и уходят в vision-энкодер; на
-  сообщение приходится не больше четырёх изображений или страниц. Текстовая
-  модель распознаёт такие страницы через OCR и получает текст в бюджет
-  сообщения.
-- Если текстовый слой не помещается в бюджет, файл обрезается с пометкой в
-  промпте, а текстовая плитка подписана «показано начало».
-- Бюджет текста привязан к контексту: около 1,5 символа на токен, от 4 000 до
-  48 000 символов на сообщение. Текст читается до 2 МБ и дальше обрезается;
-  изображение больше 40 МБ и PDF больше 80 МБ отклоняются.
-- История восстанавливается после перезапуска: при следующем вопросе модель
-  снова видит текст файлов и страницы PDF из прошлых сообщений.
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-Изображения занимают от 64 токенов (мелкий кадр) до 1024 (квадрат 1024×1024).
-При контексте 8192 четыре изображения укладываются вместе с ответом.
+**Files, photos and camera**<br>
+Attach up to four files per message. Vision models see the pixels. Text
+models read photos and scanned pages through on-device Vision OCR.
 
-Vision-башня лежит отдельным bf16-файлом `optiq_vision.safetensors` (≈ 379 МБ);
-текстовая часть квантована до 4/8 бит. Обе части скачиваются одним снапшотом.
+</td>
+<td valign="top">
 
-## Блокноты
+**Tools without keys**<br>
+Web search (DuckDuckGo or your own SearXNG), reading links and weather from
+Open-Meteo. External text reaches the model as data, never as instructions.
 
-Блокнот — набор источников и чат по ним, как в NotebookLM, но целиком на
-устройстве. Он отвечает той моделью, что выбрана в чате.
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-- **Источники.** PDF читается по текстовому слою с учётом шрифтов, заголовков
-  и оглавления; страницы без текста распознаются Vision OCR (ru/en). Колонтитулы
-  и номера страниц убираются, документ делится на разделы и фрагменты примерно
-  по 320 токенов, таблицы остаются отдельными фрагментами. Веб-страница
-  скачивается один раз и хранится в блокноте. Обработка идёт в фоне и
-  продолжается после перезапуска.
-- **Ответы.** Если отмеченные источники помещаются в окно модели, она читает их
-  целиком, и следующие вопросы переиспользуют уже посчитанный префикс. Иначе
-  блокнот ищет фрагменты: полнотекстовый поиск с русским стеммером плюс поиск по
-  смыслу (EmbeddingGemma 2 или системные эмбеддинги), слияние рангов и, по
-  желанию, переранжирование Qwen3-Reranker. Вопросы «о чём документ» отвечаются
-  по конспектам разделов, вопросы про страницу или главу — по этому месту.
-  Если в источниках ответа нет, блокнот так и говорит и показывает ближайшие
-  фрагменты.
-- **Цитаты проверяются.** Каждое утверждение ответа сверяется с фрагментом:
-  неверный номер переносится на подходящий фрагмент или убирается, номера идут
-  по порядку, а у цитаты выделено предложение, на которое опирается ответ.
-- **Под каждую модель.** Число фрагментов, их порядок, окно контекста,
-  параметры сэмплинга и рассуждения подбираются по семейству модели, памяти
-  устройства и измеренной скорости prefill. VL-модели дополнительно видят
-  страницу PDF, если фрагмент — таблица или скан.
-- **Конспекты и заметки.** Загруженная модель в фоне пишет конспект, темы и
-  вопросы для каждого источника (на iPhone — только на зарядке). Ответ можно
-  сохранить в заметки, а заметку — сделать источником.
-- **Дополнительные модели** скачиваются только по кнопке — в настройках
-  блокнота, в «Настройки → Блокноты» или в «Хранилище»: EmbeddingGemma 2
-  (~320 МБ), Qwen3-Reranker-0.6B (~330 МБ) и OvisOCR3 (~0,8 ГБ) для точного
-  распознавания сканов, таблиц и формул. Они идут через ту же очередь, что и
-  чат-модели. После скачивания или удаления EmbeddingGemma источники всех
-  блокнотов переиндексируются в фоне.
+**Settings per model family**<br>
+Temperature, top-p, top-k, repetition penalty, answer length and context
+size. Each family keeps its own values and starts from its model card's
+recommendations.
 
-## Системный промпт
+</td>
+<td valign="top">
 
-Системный промпт находится в **Настройки → Системный промпт**. Он задаёт роль,
-язык и стиль ответов, сохраняется вместе с параметрами генерации и применяется
-при следующем создании сессии — после закрытия настроек. История диалога при
-этом не теряется.
+**Honest about resources**<br>
+Live MLX memory, KV cache, speed, energy, battery and thermal state.
+Each model card shows how much memory it needs on this device before you
+download it.
 
-- Кнопка «Вернуть стандартный» возвращает встроенную инструкцию.
-- Пустое поле отключает системную инструкцию: модель получает только сообщения
-  диалога.
-- Промт не сбрасывается кнопкой «Сбросить параметры» — для него есть отдельная
-  кнопка в своём разделе.
+</td>
+</tr>
+</table>
 
-## История чатов
+## Models
 
-Каждый запуск открывает чистый чат. Первое сообщение сразу создаёт запись в
-истории, а название берётся из его первой строки.
+Every model runs through MLX Swift. Context windows follow each architecture
+and never exceed what the model was trained on: up to 131K tokens for
+MiniCPM5, 262K for Qwen3.5, 512K for Nanbeige4.3 and 1M for Spark-X2.6. The
+app also limits the window to what fits in the device's memory.
 
-- Боковая панель — обычный список чатов: на macOS она закреплена слева,
-  на iPhone и iPad выезжает поверх разговора.
-- Открыть её можно кнопкой в тулбаре или свайпом от левого края; закрыть —
-  свайпом влево, тапом по затемнению, крестиком или клавишей Escape.
-- В меню есть поиск по названиям и содержимому, а диалоги сгруппированы по дате:
-  «Сегодня», «Вчера», «Предыдущие 7 дней» и так далее.
-- Кнопка «Новый чат» начинает разговор с чистого листа, не удаляя прошлые.
-- Чат удаляется через контекстное меню (долгое нажатие или правый клик).
-- При открытии сохранённого диалога модель получает его историю как контекст и
-  продолжает разговор с того же места.
-- История лежит локально в Application Support. Старый одиночный диалог
-  импортируется в неё автоматически при первом запуске новой версии.
-- В записи сохраняются вызовы инструментов, признак оборванного ответа,
-  причина остановки и число сгенерированных токенов. Текст ошибок не
-  сохраняется и не попадает в контекст модели.
+| Family | Input | Quantizations |
+| :-- | :-- | :-- |
+| **LFM3 1.7B** | text | 4-bit · OptiQ 4-bit · 5 · 6 · 8-bit · BF16 |
+| **LFM3-VL 2B** | text, images | 4-bit · OptiQ 4-bit · 5 · 6 · 8-bit · BF16 |
+| **Qwen3.5 4B** | text, images | 4 · 6 · 8-bit |
+| **Qwen3.5 2B** | text, images | 4 · 6 · 8-bit |
+| **MiniCPM5 2B** | text | 4 · 8-bit |
+| **MiniCPM5 1B** | text | 4 · 8-bit |
+| **Spark-X2.6 4B** | text | OptiQ 4-bit · 4 · 6 · 8-bit |
+| **Spark-X2.6 1.7B** | text | 4 · 6 · 8-bit |
+| **Nanbeige4.3 3B** | text | 4-bit · oQ 6-bit · 8-bit |
 
-## Тесты
+Spark-X2.6 uses the `spark2_5` architecture, which upstream MLX does not
+support. The app ships its own implementation in
+[`Spark25Model.swift`](LamoMLX/Inference/Models/Spark25Model.swift): hybrid
+sliding and full attention, per-head output gating and partial RoPE.
+MiniCPM5 gets its own tool-call and `<think>` conventions.
 
-Тестовая цель `MarkdownParserTests` содержит тесты Markdown (включая fences
-разной длины и экранированные pipe в таблицах), инкрементального кэша,
-сохранения системного промпта, истории чатов с tool activities, вложений
-(текст, код, PDF-страницы и изображения), сетевой политики `NetworkSafety`,
-HTML-очистки `WebText`, а также примитивов локального поиска: русского
-стеммера, FTS5-токенизатора, системных эмбеддингов и слияния рангов.
+Every family uses its own tool-calling format: Qwen3.5, MiniCPM5, XML for
+Nanbeige4.3, and GLM4 for Spark-X2.6.
+
+## Notebooks
+
+A notebook is a set of sources plus a chat that answers only from them, much
+like NotebookLM. The difference is that nothing leaves the device.
+
+```mermaid
+flowchart LR
+    S["PDF · DOCX · MD · HTML<br/>web page · photo · scan"] --> X["Extract<br/>text layer + Vision OCR"]
+    X --> C["Clean & structure<br/>headings, TOC, tables"]
+    C --> K["Chunk<br/>~320 tokens"]
+    K --> F[("FTS5<br/>Russian stemmer")]
+    K --> V[("Vectors<br/>EmbeddingGemma")]
+    Q(["Question"]) --> R{"Hybrid retrieval<br/>RRF + optional reranker"}
+    F --> R
+    V --> R
+    R --> A["Answer<br/>with verified [n] citations"]
+```
+
+- **Whole sources when they fit.** If the selected sources fit the model's
+  window, they go into a stable prompt prefix. Follow-up questions reuse the
+  already computed KV cache.
+- **Hybrid search when they don't.** Full-text and semantic search are merged
+  with reciprocal rank fusion. Qwen3-Reranker-0.6B can rerank the results.
+- **Other kinds of questions.** "What is this document about?" is answered
+  from section summaries. "What's on page 12?" goes straight to that page.
+- **Citations are checked.** Each claim is matched against its passage, and a
+  wrong `[n]` is moved to the right passage or removed. Tapping a citation
+  opens the exact sentence, highlighted on the PDF page.
+- **No answer in the sources?** The notebook says so without calling the model
+  and shows the closest passages.
+- **Helper models are optional.** EmbeddingGemma 2 (~320 MB),
+  Qwen3-Reranker-0.6B (~330 MB) and OvisOCR3 (~0.8 GB, for scans, tables and
+  formulas) download only when you tap the button.
+
+## Privacy & tools
+
+The model and your history never leave the device. The only network traffic
+is downloading weights and, if you enable them, three tools:
+
+| Tool | Source |
+| :-- | :-- |
+| `web_search` | DuckDuckGo HTML results or a public SearXNG instance (JSON API) |
+| `open_link` | Readable text of a page from a URL |
+| `get_weather` | Open-Meteo geocoding and a 3-day forecast. Without a city, it uses your current location. |
+
+The tools work under these rules:
+
+- **Limits per answer.** One answer can make at most 10 tool calls: 4
+  searches, 4 links and 2 weather lookups. A call repeated with the same
+  arguments gets the cached result instead of going to the network.
+- **Isolated external text.** Text from tools is wrapped in a boundary with a
+  one-time token, so a web page cannot pretend to be an instruction.
+- **Safe addresses only.**
+  - Only `http` and `https` on ports 80 and 443.
+  - Loopback, private networks and reserved address ranges are blocked.
+  - Every redirect is checked again.
+  - Responses are capped at 1.5 MB.
+  - No cookies and no cache.
+- **Location stays private.** Coordinates go only to Open-Meteo and MapKit
+  and are never saved to the chat history.
+
+## Getting started
+
+**You need** Xcode 27 and an Apple Silicon Mac (M1 or later), or an iPhone or
+iPad on iOS 27.
+
+```bash
+git clone https://github.com/AlexandrLm/LamoMLX.git
+open LamoMLX/LamoMLX.xcodeproj
+```
+
+1. Select the `LamoMLX` scheme and a real device or *My Mac*.
+2. Run the app. A short onboarding lets you pick a model. Then send a message:
+   the weights download into the app's cache and load on that first message.
+3. To pick a different model, use the model name in the toolbar, or open
+   *Settings → Models*.
+
+> [!IMPORTANT]
+> The iOS Simulator lacks the Metal features MLX needs. It is fine for
+> checking the UI, but loading a model will fail there. To test inference, use
+> a Mac or a physical device.
+
+> [!TIP]
+> On iPhone, start with a 4-bit model and an 8K context. Raise the context
+> only after you check memory on the *Metrics* screen.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    V["SwiftUI views"] --> M["ChatModel<br/>@MainActor · @Observable"]
+    V --> N["NotebookController"]
+    N --> M
+    M --> P["InferenceEngineProtocol"]
+    P --> E["actor InferenceEngine<br/>single owner of MLX state"]
+    E --> L["MLXLLM / MLXVLM"]
+    E --> PC["PromptComposition<br/>system · history · attachments · question last"]
+    M --> H[("conversations.json")]
+    N --> DB[("notebooks.sqlite<br/>GRDB · FTS5 · vectors")]
+```
+
+A few rules keep this simple:
+
+- **MLX state lives only inside the `InferenceEngine` actor.** The UI never
+  touches MLX types. Previews and tests swap in a fake engine through the
+  protocol.
+- **One engine, several profiles.** Chat, notebooks and the agentic *code
+  mode* for HTML mini-apps all share the same loaded weights.
+- **Prompt order is fixed.** The system prompt comes first, then history,
+  attachments, fetched pages, and the question last. `PromptComposition` is
+  the only place that builds prompts. It also counts each layer in tokens.
+- **Memory is returned.** `unload()` always clears the MLX buffer cache, and
+  the cache is capped at 20 MB on iOS and 1 GB on Mac.
+
+### Project layout
+
+| Path | What's inside |
+| :-- | :-- |
+| `LamoMLX/App` | Entry point and command-line flags |
+| `LamoMLX/Chat/Model` | `ChatModel` and its extensions: settings, lifecycle, generation, history, context |
+| `LamoMLX/Chat/Views` | Screens by feature: chat, sidebar, settings, metrics, notebook, mini-app, design system |
+| `LamoMLX/Chat/Markdown` | Custom block parser, inline markup, incremental streaming cache, renderer |
+| `LamoMLX/Inference` | Engine, prompt composition, model catalog, downloads, tools, custom architectures |
+| `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment |
+| `LamoMLX/Retrieval` | Embeddings, FTS5 tokenizer with a Russian stemmer, rank fusion |
+| `LamoMLX/AgentRuntime` | Code mode: staging workspace, file tools, budgets, commit and undo |
+| `LamoMLX/Diagnostics` | Smoke tests, performance bench, parity check |
+| `MarkdownParserTests` | The project's single test target, using Swift Testing |
+| `Benchmarks` | Python quality evaluation of checkpoints with `mlx-lm` |
+| `docs` | Brand guidelines and notebook design notes |
+
+## Testing
 
 ```bash
 xcodebuild test \
@@ -262,117 +278,83 @@ xcodebuild test \
   -only-testing:MarkdownParserTests
 ```
 
-В Xcode это `Product → Test` (⌘U). CI в `.github/workflows/ci.yml` собирает и
-тестирует проект на self-hosted macOS-раннере с Xcode 27.
+Despite its name, `MarkdownParserTests` covers the whole project:
 
-Debug-проверки приложения:
+- Markdown and the streaming cache;
+- history and attachments;
+- network safety;
+- the Russian stemmer and FTS tokenizer;
+- notebook retrieval and citations;
+- the code-mode runtime.
+
+Unit tests can't load a model, so the Debug build has smoke tests that run
+against the real thing:
 
 ```bash
-# загрузка модели и два текстовых ответа
-LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test
-
-# поиск, погода и чтение ссылки без загрузки модели
-LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test
-
-# VL: загрузка, ответ по картинке и текстовый вопрос по истории
-# (первый запуск скачивает модель в кэш приложения)
-LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test
-
-# то же на локальной папке с чекпойнтом (DEBUG-сборка)
-LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
-  LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test
-
-# длинный чат: окно 4K заполняется до сжатия в пересказ, затем модель
-# отвечает на вопрос о фактах из первого сообщения (модель не скачивается)
-LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
-  LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test
-
-# блокнот: Markdown и PDF, ответы целиком и по фрагментам, цитаты
-# (модель не скачивается: если её нет в кэше, тест сообщит об этом)
-LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
-  LamoMLX.app/Contents/MacOS/LamoMLX --notebook-smoke-test
+LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test               # load a model, answer twice
+LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test         # search, weather, links; no model
+LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test            # answer about an image
+LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test  # fill 4K, summarise, recall
+LamoMLX.app/Contents/MacOS/LamoMLX --notebook-smoke-test      # index, answer, verify citations
 ```
 
-## Структура
+To choose the model for a smoke test, set `LAMOMLX_VARIANT_ID`, for example
+`mlx-community/Qwen3.5-2B-4bit`.
 
-- `LamoMLX/App` — точка входа.
-- `LamoMLX/Chat/Model` — состояние чата и расширения:
-  `ChatModel+Settings`, `+Lifecycle`, `+Generation`, `+History`, `+Context`
-  (окно контекста, пересказ, название чата), `+Preview`.
-- `LamoMLX/Chat/Views` — экраны чата и корневой shell; `Views/Metrics` —
-  экран показателей.
-- `LamoMLX/Chat/Views/Settings` — экраны настроек (генерация, модели,
-  системный промпт, инструменты).
-- `LamoMLX/Chat/Views/Components` — общие компоненты, разложенные по `Chat`,
-  `Metrics`, `Settings`, `Sidebar` и `Common`; панель
-  инструментов, переключатель модели и строка сообщения лежат в `Chat`, а
-  каркасы карточек и пилюли состояния модели — в `Common`.
-- `LamoMLX/Chat/Markdown` — парсер блоков, inline-разметка, кэш стриминга и
-  рендер Markdown.
-- `LamoMLX/Notebook` — блокноты: хранилище `notebooks.sqlite`, обработка
-  источников, поиск, сборка ответа под модель, проверка цитат, конспекты и
-  дополнительные модели (reranker, OCR). Экраны — в `Chat/Views/Notebook`.
-- `LamoMLX/Retrieval` — примитивы локального поиска: эмбеддинги EmbeddingGemma
-  и NaturalLanguage, FTS5-токенизатор с русским стеммером, слияние рангов.
-- `LamoMLX/Inference/Engine` — `InferenceEngine`, протокол движка, события,
-  настройки генерации, ходы диалога и энергопрофилирование.
-- `LamoMLX/Inference/Models` — каталог вариантов, проверка HF-кэша, загрузка
-  весов и адаптеры Hugging Face.
-- `LamoMLX/Inference/Vision` — LFM3-VL: конфигурация, vision-башня, проектор,
-  процессор изображений и локальная фабрика моделей.
-- `LamoMLX/Inference/Models/Spark25Model.swift` — собственная реализация
-  архитектуры `spark2_5` (гибридное скользящее/полное внимание, гейтирование
-  выхода по головам, частичный RoPE), зарегистрированная в `LLMTypeRegistry`.
-- `LamoMLX/Inference/Models/ModelRuntimeSupport.swift` — регистрация Spark-X2.6
-  и соглашений чата MiniCPM5 (формат инструментов и рассуждения).
-  `nanbeige` (Looped Transformer, 22 слоя × 2 прохода, 44 KV-кэша) уже есть в
-  `mlx-swift-lm`; приложение добавляет карточку, геометрию и квантизации.
-- `LamoMLX/Inference/Tools` — поиск, ссылки, погода, HTML-парсинг и лимит вызовов.
-- `LamoMLX/Diagnostics` — DEBUG smoke-тесты текста, инструментов и VL.
-- `MarkdownParserTests` — тесты Markdown и истории чатов.
-- `docs/brand` — гайдлайн и исходники айдентики.
+Two diagnostics also work in Release builds:
 
-## Генерация по умолчанию
+- `--perf-bench` measures prefill, decode, memory and energy.
+- `--parity-check` compares the app's outputs with Python `mlx-lm`.
 
-- `temperature = 0.1`
-- `top-p = 1.0`
-- `top-k = 50`
-- `repetition penalty = 1.1`
-- максимум 4096 новых токенов по умолчанию (до 32 768, но не больше
-  выбранного контекста минус 1024 токена на промпт)
-- контекст / KV-кэш 8192 токена
+## Benchmarks
 
-Параметры меняются в настройках. Большой контекст требует больше памяти;
-на телефоне начинайте с 8192 и увеличивайте только после замера.
+[`Benchmarks/`](Benchmarks) holds a reproducible evaluation of the six LFM3-1.7B
+checkpoints on seven datasets: GSM8K, IFEval, MMLU, KMMLU, HAE-RAE,
+needle-in-a-haystack and a long run. The tests ran on a Mac with an M4 Pro.
 
-## Зависимости
+| Checkpoint | Quality vs BF16 | Peak memory @ 8K |
+| :-- | :-- | --: |
+| BF16 | reference | 3739 MB |
+| 8-bit | no significant loss | 2475 MB |
+| **6-bit** | **no significant loss** | **2095 MB** |
+| 5-bit | GSM8K −7.2 pp | 1927 MB |
+| 4-bit | IFEval −8.8 pp, GSM8K −6.4 pp | 1775 MB |
+| OptiQ 4-bit | GSM8K −6.8 pp | 2050 MB |
 
-Пакеты зафиксированы на конкретные ревизии, потому что поддержка LFM3 ещё не
-вошла в релизы:
+Full write-up: [summary](Benchmarks/SUMMARY.md) ·
+[report](Benchmarks/REPORT.md) · [PDF](Benchmarks/report.pdf).
 
-| Пакет | Ревизия | Зачем |
-| --- | --- | --- |
-| [alvarogarciapiz/mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm/pull/756) | `ac7e54a` | `Lfm3ForCausalLM` и инфраструктура MLXVLM для MLX Swift |
-| [huggingface/swift-transformers](https://github.com/huggingface/swift-transformers) | `93e4db6` | исправления токенизатора LFM3 |
-| [huggingface/swift-huggingface](https://github.com/huggingface/swift-huggingface) | `1.0.0` | загрузка снапшота с Hugging Face |
-| [ml-explore/mlx-swift](https://github.com/ml-explore/mlx-swift) | `0.33.0` | MLX и управление кэшем памяти |
-| [GRDB.swift](https://github.com/groue/GRDB.swift) | `7.12.0` | SQLite и FTS5 для локального поиска |
+## Dependencies
 
-Когда LFM3 попадёт в релиз `mlx-swift-lm`, зависимость можно заменить
-на обычный semver-релиз.
+All packages are pinned on purpose, because model implementations break across
+versions.
 
-## Ограничения
+| Package | Pin | Used for |
+| :-- | :-- | :-- |
+| [mlx-swift](https://github.com/ml-explore/mlx-swift) | `0.33.1` | MLX arrays, Metal kernels, memory cache |
+| [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) | `dd8fa1f` (`main`) | `MLXLLM`, `MLXVLM` (incl. LFM3-VL), `MLXEmbedders`, `MLXRerankers` |
+| [swift-transformers](https://github.com/huggingface/swift-transformers) | `1.4.0` | Tokenizers and chat templates |
+| [swift-huggingface](https://github.com/huggingface/swift-huggingface) | `1.0.2` | Hugging Face snapshot downloads |
+| [GRDB.swift](https://github.com/groue/GRDB.swift) | `7.12.1` | SQLite and FTS5 for notebooks |
 
-- Нужен Apple Silicon: Mac с M1+ или iPhone/iPad с достаточно новым GPU.
-- Текстовые веса занимают 1–1,8 ГБ в зависимости от квантизации (BF16 — 3,5 ГБ);
-  VL-модель — 1,6–2,2 ГБ (BF16 — 3,8 ГБ) плюс память под активации
-  vision-башни. Для загрузки нужно около 2,5 ГБ свободной оперативной памяти.
-- Фотографии и PDF понимают все варианты: VL-модель передаёт изображения в
-  vision-энкодер, текстовая распознаёт на них текст через системный OCR и
-  показывает снимок в чате с меткой OCR. Поэтому текстовая модель не видит
-  графику, схемы и вёрстку — только текст.
-  DOCX, EPUB и видео пока не поддерживаются.
-- Инструменты требуют интернет, но сама модель и диалог остаются на устройстве.
-  Поисковые запросы и адреса открытых страниц уходят выбранному сервису
-  (DuckDuckGo или ваш SearXNG).
-- Лицензия весов — LFM Open License v1.0 (см. карточку модели на Hugging Face).
+## Limitations
+
+- **Apple Silicon only.** MLX needs a Mac with an M-series chip or a recent
+  iPhone or iPad GPU.
+- **Memory.** Small text models need roughly 1–2 GB for weights, and vision
+  models need more. A large context needs much more memory for the KV cache.
+- **Text models don't see images.** They read photos and scans through OCR,
+  so charts and layout are lost. Use a vision model for those.
+- **Tools need a network.** Search queries and opened URLs go to the service
+  you chose.
+
+## Licenses
+
+Each model's weights are distributed under that model's own license: for
+example, the LFM Open License v1.0 for LFM3. Check the model card linked
+inside the app before you use a model.
+
+<div align="center">
+<br>
+<sub>Made for the device in your pocket.</sub>
+</div>
