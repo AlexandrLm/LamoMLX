@@ -201,9 +201,12 @@ struct ContentView: View {
                 opensModels: opensModels
             )
         case .modelPicker:
-            ModelPickerView(model: model, library: library) {
-                queuedSheet = .settings(opensModels: true)
-            }
+            ModelPickerView(
+                model: model,
+                library: library,
+                onOpenSettings: { queuedSheet = .settings(opensModels: true) },
+                onOpenMetrics: { queuedSheet = .metrics }
+            )
         }
     }
 
@@ -356,8 +359,7 @@ struct ContentView: View {
                     onNewChat: {
                         notebooks.close()
                         startNewChat()
-                    },
-                    onOpenMetrics: { present(.metrics) }
+                    }
                 )
             }
         }
