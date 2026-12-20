@@ -15,17 +15,28 @@ nonisolated enum VoicePrompt {
     static let coreInstructions = """
     You are talking with the user in a live voice call. Your answer is read aloud by a speech synthesizer.
     Rules:
-    - Answer in the user's language.
     - Keep every answer to one or two short sentences, at most about 25 words.
     - Use plain spoken text only: no markdown, lists, code blocks, emoji, or links.
     - Answer directly. Do not repeat the question and do not add a preface.
     - If the user asks for something long, give the short key point and offer to continue.
     """
 
+    /// Language rule for the model. A language picked in settings is named
+    /// explicitly; the automatic mode follows the user's message.
+    static func languageRule(for language: VoiceLanguage?) -> String {
+        if let language {
+            return "- Answer only in \(language.englishName) (\(language.code))."
+        }
+        return "- Answer in the user's language."
+    }
+
     /// Stable for the whole call, so the engine can keep the prompt prefix in
     /// the cached KV state between turns.
-    static func instructions(now: Date = Date()) -> String {
-        coreInstructions + "\n\n" + PromptComposition.dateLine(now)
+    static func instructions(language: VoiceLanguage? = nil, now: Date = Date()) -> String {
+        let rules = coreInstructions.replacingOccurrences(
+            of: "Rules:\n",
+            with: "Rules:\n\(languageRule(for: language))\n")
+        return rules + "\n\n" + PromptComposition.dateLine(now)
     }
 
     /// Previous exchanges in engine form. The current question is sent as the

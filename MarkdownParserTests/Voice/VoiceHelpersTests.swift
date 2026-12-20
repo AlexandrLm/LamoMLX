@@ -76,4 +76,53 @@ struct VoiceHelpersTests {
         #expect(first.contains("Current date:"))
         #expect(VoicePrompt.maxTokens <= 256)
     }
+
+    @Test func voiceInstructionsNameTheSelectedLanguage() {
+        let fixed = Date(timeIntervalSince1970: 1_800_000_000)
+        let russian = VoicePrompt.instructions(
+            language: VoiceLanguage(code: "ru"), now: fixed)
+        #expect(russian.contains("- Answer only in Russian (ru)."))
+        #expect(!russian.contains("user's language"))
+        #expect(russian.contains("Current date:"))
+
+        let english = VoicePrompt.instructions(
+            language: VoiceLanguage(code: "en"), now: fixed)
+        #expect(english.contains("- Answer only in English (en)."))
+
+        let automatic = VoicePrompt.instructions(now: fixed)
+        #expect(automatic.contains("- Answer in the user's language."))
+    }
+
+    @Test func voiceLanguageStoreKeepsOnlySupportedCodes() {
+        let suite = "voiceLanguageTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        #expect(VoiceSettingsStore.languageCode(defaults: defaults) == nil)
+        VoiceSettingsStore.setLanguageCode("ru", defaults: defaults)
+        #expect(VoiceSettingsStore.languageCode(defaults: defaults) == "ru")
+        VoiceSettingsStore.setLanguageCode("xx", defaults: defaults)
+        #expect(VoiceSettingsStore.languageCode(defaults: defaults) == nil)
+        VoiceSettingsStore.setLanguageCode("en", defaults: defaults)
+        VoiceSettingsStore.setLanguageCode(nil, defaults: defaults)
+        #expect(VoiceSettingsStore.languageCode(defaults: defaults) == nil)
+    }
+
+    @Test func voiceLanguageCatalogCoversSupertonicLanguages() {
+        #expect(VoiceLanguage.all.count == 31)
+        #expect(Set(VoiceLanguage.all.map(\.code)).count == 31)
+        #expect(VoiceLanguage.all.first?.code == "ru")
+        #expect(VoiceSettingsStore.language(for: "ru")?.englishName == "Russian")
+        #expect(VoiceSettingsStore.language(for: "en")?.englishName == "English")
+        #expect(VoiceSettingsStore.language(for: "xx") == nil)
+        #expect(VoiceSettingsStore.selectionTitle(for: nil).isEmpty == false)
+    }
+
+    @Test func voiceLanguageTagsMapToSupertonicCodes() {
+        #expect(VoiceSpeaker.supertonicLanguage(for: "ru-RU") == "ru")
+        #expect(VoiceSpeaker.supertonicLanguage(for: "en_US") == "en")
+        #expect(VoiceSpeaker.supertonicLanguage(for: "uk") == "uk")
+        #expect(VoiceSpeaker.supertonicLanguage(for: "xx-YY") == "na")
+        #expect(VoiceTTSAssets.vectorVariant == "ane-int6")
+    }
 }

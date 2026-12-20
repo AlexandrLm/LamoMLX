@@ -8526,6 +8526,146 @@
           }
         }
       }
+    },
+    "Голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice"
+          }
+        }
+      }
+    },
+    "Язык общения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation language"
+          }
+        }
+      }
+    },
+    "Язык" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        }
+      }
+    },
+    "Как в системе" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System default"
+          }
+        }
+      }
+    },
+    "31 язык" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "31 languages"
+          }
+        }
+      }
+    },
+    "Приложение слушает вас, отвечает и озвучивает ответ на выбранном языке." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app listens to you, answers, and reads the answer aloud in the selected language."
+          }
+        }
+      }
+    },
+    "Распознавание речи, ответ модели и озвучка идут на этом языке. «Как в системе» берёт язык устройства." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition, the model's answer, and voice output use this language. System default follows the device language."
+          }
+        }
+      }
+    },
+    "Синтез речи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech synthesis"
+          }
+        }
+      }
+    },
+    "Скачан" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded"
+          }
+        }
+      }
+    },
+    "Скачается при первом звонке" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads on the first call"
+          }
+        }
+      }
+    },
+    "Модель занимает ≈ %@ и после загрузки работает офлайн." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model takes up ≈ %@ and works offline once loaded."
+          }
+        }
+      }
+    },
+    "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supertonic 3 by Supertone. Weights are under OpenRAIL-M, synthesis by FluidAudio (Apache 2.0)."
+          }
+        }
+      }
+    },
+    "Загрузка голоса…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading voice…"
+          }
+        }
+      }
+    },
+    "Голос Supertonic 3 не загрузился — используется системный голос." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supertonic 3 voice did not load; using the system voice."
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

@@ -42,6 +42,11 @@ final class VoiceCallController {
         case thinking
         case speaking
         case failed(String)
+
+        var isFailed: Bool {
+            if case .failed = self { return true }
+            return false
+        }
     }
 
     struct Turn: Identifiable, Equatable {
@@ -53,6 +58,10 @@ final class VoiceCallController {
     private(set) var phase: Phase = .idle
     private(set) var turns: [Turn] = []
     private(set) var partialUserText = ""
+    /// Progress of the voice model download while the call prepares.
+    private(set) var preparationDetail: String?
+    /// Set when the call uses the system voice instead of Supertonic 3.
+    private(set) var voiceNotice: String?
 
     var isActive: Bool { phase != .idle }
 
@@ -73,6 +82,7 @@ final class VoiceCallController {
     @ObservationIgnored private var isCallActive = false
     @ObservationIgnored private var instructions = ""
     @ObservationIgnored private var languageTag = "en-US"
+    @ObservationIgnored private var selectedLanguage: VoiceLanguage?
     /// Chat model that was active before the call chose LFM3, and whether it
     /// was loaded at that moment. Both are restored when the call ends.
     @ObservationIgnored private var restoreVariant: ModelVariant?
@@ -97,9 +107,12 @@ final class VoiceCallController {
         isCallActive = true
         turns = []
         partialUserText = ""
+        preparationDetail = nil
+        voiceNotice = nil
         restoreVariant = nil
         restoreWasReady = false
-        instructions = VoicePrompt.instructions()
+        selectedLanguage = VoiceSettingsStore.selectedLanguage
+        instructions = VoicePrompt.instructions(language: selectedLanguage)
         beginPreparation()
     }
 
@@ -119,6 +132,8 @@ final class VoiceCallController {
         speaker.stop()
         VoiceAudioSession.deactivate()
         partialUserText = ""
+        preparationDetail = nil
+        voiceNotice = nil
         phase = .idle
         let engine = chat.engine
         Task { await engine.resetVoiceSession() }
@@ -135,6 +150,8 @@ final class VoiceCallController {
         responseTask?.cancel()
         VoiceAudioSession.deactivate()
         partialUserText = ""
+        preparationDetail = nil
+        voiceNotice = nil
         beginPreparation()
     }
 
@@ -142,6 +159,8 @@ final class VoiceCallController {
         let token = UUID()
         callToken = token
         phase = .preparing
+        preparationDetail = nil
+        voiceNotice = nil
         preparationRunning = true
         lifecycleTask?.cancel()
         lifecycleTask = Task { [weak self] in
@@ -161,12 +180,23 @@ final class VoiceCallController {
             guard callToken == token, isCallActive else { return }
             guard granted else { throw VoiceCallError.microphoneDenied }
 
-            try await recognizer.prepare()
+            try await recognizer.prepare(languageCode: selectedLanguage?.code)
             guard callToken == token, isCallActive else { return }
             languageTag = recognizer.languageTag
 
             try await ensureModelReady(token: token)
             guard callToken == token, isCallActive else { return }
+
+            preparationDetail = String(localized: "Загрузка голоса…")
+            try await speaker.prepare(language: languageTag) { [weak self] fraction in
+                guard let self, self.callToken == token, self.isCallActive else { return }
+                let percent = Int((min(max(fraction, 0), 1) * 100).rounded())
+                self.preparationDetail =
+                    String(localized: "Загрузка голоса…") + " \(percent)%"
+            }
+            guard callToken == token, isCallActive else { return }
+            preparationDetail = nil
+            voiceNotice = speaker.notice
 
             try VoiceAudioSession.activate()
             beginListening()
@@ -245,6 +275,8 @@ final class VoiceCallController {
         responseTask = nil
         VoiceAudioSession.deactivate()
         partialUserText = ""
+        preparationDetail = nil
+        voiceNotice = nil
         phase = .failed(error.localizedDescription)
     }
 

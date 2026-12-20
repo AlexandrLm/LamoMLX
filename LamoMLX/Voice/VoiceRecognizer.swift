@@ -121,11 +121,13 @@ final class VoiceRecognizer {
 
     /// Resolves the recognition language and installs its on-device model
     /// when needed. The first install can take a while on a slow network.
-    func prepare() async throws {
+    /// A nil `languageCode` follows the system language; an explicit code
+    /// must be supported by `SpeechTranscriber` on this device.
+    func prepare(languageCode: String?) async throws {
         guard SpeechTranscriber.isAvailable else {
             throw VoiceRecognizerError.unavailable
         }
-        guard let resolved = await Self.resolveLocale() else {
+        guard let resolved = await Self.resolveLocale(languageCode: languageCode) else {
             throw VoiceRecognizerError.unsupportedLanguage
         }
         let transcriber = SpeechTranscriber(
@@ -139,7 +141,11 @@ final class VoiceRecognizer {
         languageTag = resolved.identifier(.bcp47)
     }
 
-    private static func resolveLocale() async -> Locale? {
+    private static func resolveLocale(languageCode: String?) async -> Locale? {
+        if let languageCode, !languageCode.isEmpty {
+            return await SpeechTranscriber.supportedLocale(
+                equivalentTo: Locale(identifier: languageCode))
+        }
         let candidates = [
             Locale.current,
             Locale(identifier: "ru_RU"),

@@ -13,6 +13,7 @@ struct SettingsView: View {
     let opensModels: Bool
 
     @State private var draft: GenerationSettings
+    @State private var voiceLanguageCode: String
     @State private var showsModels = false
 
     init(
@@ -24,6 +25,7 @@ struct SettingsView: View {
         self.notebooks = notebooks
         self.opensModels = opensModels
         _draft = State(initialValue: model.settings)
+        _voiceLanguageCode = State(initialValue: VoiceSettingsStore.languageCode() ?? "")
     }
 
     var body: some View {
@@ -166,6 +168,16 @@ struct SettingsView: View {
                         }
                     } detail: {
                         SettingsValueLine(items: generationValues)
+                    }
+                }
+
+                rowDivider
+
+                indexLink {
+                    SettingsVoiceView(languageCode: $voiceLanguageCode)
+                } label: {
+                    SettingsIndexRow(title: String(localized: "Голос")) {
+                        SettingsIndexCaption(text: voiceSubtitle)
                     }
                 }
             }
@@ -337,6 +349,12 @@ struct SettingsView: View {
         guard model.networkToolsEnabled else { return String(localized: "Работа офлайн") }
         let search = model.searchConfiguration.provider.title
         return model.autoReadLinksEnabled ? String(localized: "\(search) · ссылки") : search
+    }
+
+    private var voiceSubtitle: String {
+        let language = VoiceSettingsStore.selectionTitle(
+            for: voiceLanguageCode.isEmpty ? nil : voiceLanguageCode)
+        return "\(language) · Supertonic 3"
     }
 
     // MARK: - Footer

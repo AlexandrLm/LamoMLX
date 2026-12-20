@@ -92,6 +92,22 @@ struct VoiceCallView: View {
             LAMStatusCaption(text: statusText, isActive: isActivePhase)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(statusText)
+
+            if controller.phase == .preparing, let detail = controller.preparationDetail {
+                Text(verbatim: detail)
+                    .font(LAMFont.mono(10))
+                    .monospacedDigit()
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else if let notice = controller.voiceNotice, !controller.phase.isFailed {
+                Text(verbatim: notice)
+                    .font(LAMFont.mono(9.5))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320)
+            }
         }
     }
 

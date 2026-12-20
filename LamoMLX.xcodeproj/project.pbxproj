@@ -16,6 +16,7 @@
 		CG0000000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = BG0000000000000000000001 /* GRDB */; };
 		CH0000000000000000000001 /* MLXEmbedders in Frameworks */ = {isa = PBXBuildFile; productRef = BH0000000000000000000001 /* MLXEmbedders */; };
 		CH0000000000000000000002 /* MLXRerankers in Frameworks */ = {isa = PBXBuildFile; productRef = BH0000000000000000000002 /* MLXRerankers */; };
+		D10000000000000000000001 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000001 /* FluidAudio */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +60,7 @@
 				CG0000000000000000000001 /* GRDB in Frameworks */,
 				CH0000000000000000000001 /* MLXEmbedders in Frameworks */,
 				CH0000000000000000000002 /* MLXRerankers in Frameworks */,
+				D10000000000000000000001 /* FluidAudio in Frameworks */,
 			);
 		};
 		000000000000000200000122 /* Frameworks */ = {
@@ -114,6 +116,7 @@
 				BG0000000000000000000001 /* GRDB */,
 				BH0000000000000000000001 /* MLXEmbedders */,
 				BH0000000000000000000002 /* MLXRerankers */,
+				B10000000000000000000001 /* FluidAudio */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* LamoMLX.app */;
@@ -175,6 +178,7 @@
 				AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */,
 				AE0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */,
 				AF0000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB" */,
+				A10000000000000000000001 /* XCRemoteSwiftPackageReference "FluidAudio" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -574,6 +578,14 @@
 				version = 7.12.1;
 			};
 		};
+		A10000000000000000000001 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.18.7;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -621,6 +633,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AB0000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXRerankers;
+		};
+		B10000000000000000000001 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000001 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
