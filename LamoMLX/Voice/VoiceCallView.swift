@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Call-like voice screen: model identity, a live dot orb, the current
-/// exchange, an interrupt button while the model answers, and the button to
-/// end the call. Listening, thinking and speaking are phases of the same call.
+/// Call-like voice screen in the settings generation style: a flat page with
+/// a monospaced model header and status dot, the dot-matrix orb, a quiet
+/// centered transcript, and a control row whose end button stays on the
+/// screen's center line.
 struct VoiceCallView: View {
     let controller: VoiceCallController
     @Environment(\.dismiss) private var dismiss
@@ -12,44 +13,30 @@ struct VoiceCallView: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let height = proxy.size.height
-            let orbSide = min(260, max(156, min(height * 0.30, width - 96)))
+            let orbSide = min(250, max(152, min(height * 0.29, width - 96)))
 
-            ZStack {
-                ambientGlow
-                    .frame(width: width, height: height)
-                    .clipped()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: controller.phase)
+            VStack(spacing: 0) {
+                header
 
-                LAMDotField()
-                    .frame(width: width, height: height)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                Spacer(minLength: 12)
 
-                VStack(spacing: 0) {
-                    header
+                orbArea(orbSide: orbSide)
 
-                    Spacer(minLength: 12)
+                Spacer(minLength: 12)
 
-                    orbArea(orbSide: orbSide)
+                transcript
 
-                    Spacer(minLength: 12)
+                Spacer(minLength: 16)
 
-                    transcript
-
-                    Spacer(minLength: 16)
-
-                    controls
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 18)
-                .frame(maxWidth: 560)
-                .frame(width: width, height: height)
+                controls
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 18)
+            .frame(maxWidth: 720)
             .frame(width: width, height: height)
         }
-        .background(LAMColor.background.ignoresSafeArea())
+        .background(Color.screenBackground.ignoresSafeArea())
         .task {
             controller.start()
         }
@@ -58,120 +45,73 @@ struct VoiceCallView: View {
         }
     }
 
-    /// Soft accent glow behind the orb; brighter while the call is active.
-    /// The caller clips it to the screen so it never changes the layout size.
-    private var ambientGlow: some View {
-        Circle()
-            .fill(
-                RadialGradient(
-                    colors: [
-                        LAMColor.accent.opacity(isActivePhase ? 0.14 : 0.05),
-                        .clear,
-                    ],
-                    center: .center,
-                    startRadius: 10,
-                    endRadius: 230
-                )
-            )
-            .frame(width: 460, height: 460)
-    }
-
     // MARK: - Header
 
-    /// Avatar and model names centered as one group at the top of the call.
+    /// Model identity and call state, on one hairline row like the generation
+    /// settings header.
     private var header: some View {
-        HStack(spacing: 10) {
-            HFAvatarBadge(author: controller.modelAuthor, side: 38)
+        GenerationRow {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(controller.modelFamilyTitle)
+                        .font(.system(.headline, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(controller.modelFamilyTitle)
-                    .font(.system(.headline, weight: .semibold))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-
-                Text(controller.modelVariantTitle)
-                    .font(LAMFont.mono(10))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .overlay(alignment: .topTrailing) {
-            #if os(macOS)
-                Button {
-                    controller.end()
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .frame(width: 34, height: 34)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .floatingGlass(in: Circle(), interactive: true)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(String(localized: "Закрыть"))
-            #endif
-        }
-    }
-
-    // MARK: - Orb and status
-
-    private func orbArea(orbSide: CGFloat) -> some View {
-        VStack(spacing: 12) {
-            VoiceCallOrb(phase: controller.phase)
-                .frame(width: orbSide, height: orbSide)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: controller.phase)
-
-            LAMStatusCaption(text: statusText, isActive: isActivePhase)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(statusText)
-
-            orbDetail
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private var orbDetail: some View {
-        if controller.phase == .preparing {
-            VStack(spacing: 8) {
-                if let detail = controller.preparationDetail {
-                    Text(verbatim: detail)
-                        .font(LAMFont.mono(10))
-                        .monospacedDigit()
+                    Text(controller.modelVariantTitle)
+                        .font(LAMFont.mono(11))
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
 
-                if let progress = controller.preparationProgress {
-                    ProgressView(value: min(max(progress, 0), 1))
-                        .progressViewStyle(.linear)
-                        .tint(LAMColor.accent)
-                        .frame(width: 170)
-                        .scaleEffect(y: 0.7)
-                        .accessibilityLabel(String(localized: "Загрузка модели"))
-                } else {
-                    LAMActivityDots(active: true)
+                Spacer(minLength: 8)
+
+                statusBadge
+
+                #if os(macOS)
+                    Button {
+                        controller.end()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(LAMColor.textSecondary)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityLabel(String(localized: "Закрыть"))
+                #endif
+            }
+        }
+    }
+
+    /// Filled signal dot while the call works, a ring before it starts, and a
+    /// danger dot on failure.
+    private var statusBadge: some View {
+        HStack(spacing: 6) {
+            Group {
+                switch controller.phase {
+                case .failed:
+                    Circle()
+                        .fill(LAMColor.danger)
+                case .preparing, .listening, .thinking, .speaking:
+                    Circle()
+                        .fill(LAMColor.accent)
+                case .idle:
+                    Circle()
+                        .strokeBorder(LAMColor.accent, lineWidth: 1.2)
                 }
             }
-        } else if controller.canInterruptByVoice {
-            Text(String(localized: "Скажите, чтобы перебить"))
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .multilineTextAlignment(.center)
-        } else if let notice = controller.voiceNotice, !controller.phase.isFailed {
-            Text(verbatim: notice)
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 320)
+            .frame(width: 7, height: 7)
+
+            GenerationLabel(title: statusText, isSecondary: true)
         }
+        .contentTransition(.opacity)
+        .accessibilityElement(children: .combine)
     }
 
     private var statusText: String {
@@ -191,10 +131,57 @@ struct VoiceCallView: View {
         }
     }
 
-    private var isActivePhase: Bool {
-        switch controller.phase {
-        case .preparing, .listening, .thinking, .speaking: true
-        default: false
+    // MARK: - Orb and detail
+
+    private func orbArea(orbSide: CGFloat) -> some View {
+        VStack(spacing: 12) {
+            VoiceCallOrb(phase: controller.phase)
+                .frame(width: orbSide, height: orbSide)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: controller.phase)
+
+            orbDetail
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var orbDetail: some View {
+        if controller.phase == .preparing {
+            VStack(spacing: 8) {
+                if let detail = controller.preparationDetail {
+                    Text(verbatim: detail)
+                        .font(LAMFont.mono(11))
+                        .monospacedDigit()
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+
+                if let progress = controller.preparationProgress {
+                    LAMDotMeter(
+                        value: min(max(progress, 0), 1),
+                        tint: LAMColor.accent,
+                        dotDiameter: 2.6,
+                        dotSpacing: 3.6,
+                        label: String(localized: "Загрузка модели")
+                    )
+                    .frame(width: 150)
+                } else {
+                    LAMActivityDots(active: true)
+                }
+            }
+        } else if controller.canInterruptByVoice {
+            Text(String(localized: "Скажите, чтобы перебить"))
+                .font(LAMFont.mono(11))
+                .foregroundStyle(LAMColor.textTertiary)
+                .multilineTextAlignment(.center)
+        } else if let notice = controller.voiceNotice, !controller.phase.isFailed {
+            Text(verbatim: notice)
+                .font(LAMFont.mono(11))
+                .foregroundStyle(LAMColor.textTertiary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 320)
         }
     }
 
@@ -204,33 +191,32 @@ struct VoiceCallView: View {
     private var transcript: some View {
         VStack(spacing: 12) {
             if case .failed(let message) = controller.phase {
-                LAMBanner(role: .danger, message: message)
+                VStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(LAMColor.warning)
+
+                    Text(verbatim: message)
+                        .font(.system(.footnote))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: 420)
             } else {
                 if let userText = currentUserText, !userText.isEmpty {
                     Text(verbatim: userText)
-                        .font(.system(.footnote))
+                        .font(.system(.callout))
                         .foregroundStyle(LAMColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .lineLimit(4)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(
-                            LAMColor.surfaceMuted,
-                            in: RoundedRectangle(
-                                cornerRadius: LAMRadius.control, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(
-                                cornerRadius: LAMRadius.control, style: .continuous)
-                                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-                        )
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                        .transition(.opacity)
                 }
 
                 if let assistantText = currentAssistantText, !assistantText.isEmpty {
                     Text(verbatim: assistantText)
-                        .font(LAMFont.body(18))
+                        .font(.system(.title3))
                         .foregroundStyle(LAMColor.textPrimary)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
@@ -240,15 +226,12 @@ struct VoiceCallView: View {
                 } else if controller.phase == .listening, controller.turns.isEmpty,
                     controller.partialUserText.isEmpty
                 {
-                    VStack(spacing: 8) {
-                        Image(systemName: "waveform")
-                            .font(.system(size: 22, weight: .medium))
-                            .foregroundStyle(LAMColor.textTertiary)
-
-                        Text(String(localized: "Скажите что-нибудь"))
-                            .font(LAMFont.body(16))
-                            .foregroundStyle(LAMColor.textTertiary)
-                    }
+                    DotMatrixText(
+                        text: String(localized: "Скажите что-нибудь"),
+                        dotSize: 1.6,
+                        spacing: 0.75,
+                        color: LAMColor.textTertiary
+                    )
                 }
             }
         }
@@ -318,11 +301,9 @@ struct VoiceCallView: View {
                 Image(systemName: "hand.raised.fill")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
-                    .frame(width: 64, height: 64)
+                    .frame(width: 60, height: 60)
                     .background(LAMColor.surfaceMuted, in: Circle())
-                    .overlay(
-                        Circle().strokeBorder(
-                            LAMColor.textTertiary.opacity(0.35), lineWidth: 0.75))
+                    .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
                     .contentShape(Circle())
             }
             .buttonStyle(LAMPressableStyle(shape: .circle, scale: 0.94, pressedOpacity: 0.8))
@@ -342,7 +323,7 @@ struct VoiceCallView: View {
                 Image(systemName: "phone.down.fill")
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Color.white)
-                    .frame(width: 64, height: 64)
+                    .frame(width: 60, height: 60)
                     .background(Color(hex: 0xD92D20), in: Circle())
                     .contentShape(Circle())
             }
@@ -355,12 +336,10 @@ struct VoiceCallView: View {
 
     private func controlLabel(_ text: String) -> some View {
         Text(text)
-            .font(LAMFont.micro(10))
-            .tracking(0.8)
-            .textCase(.uppercase)
+            .font(LAMFont.mono(11))
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
-            .minimumScaleFactor(0.65)
+            .minimumScaleFactor(0.75)
     }
 }
 

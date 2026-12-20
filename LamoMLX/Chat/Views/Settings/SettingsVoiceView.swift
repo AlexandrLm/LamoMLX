@@ -1,17 +1,26 @@
 import SwiftUI
 
-/// Voice call settings: the language the call listens, answers and speaks
-/// in, the Nemotron speech recognition model and the Supertonic 3 voice
-/// model that both download on first use.
+/// Voice call settings in the generation screen's style: a flat list on the
+/// page background, hairlines instead of cards, monospaced values and
+/// explanations behind the labels.
 struct SettingsVoiceView: View {
     @Binding var languageCode: String
 
     var body: some View {
         SettingsScreen(title: String(localized: "Голос")) {
-            VStack(spacing: 10) {
-                hero
-                languageCard
-                modelsCard
+            VStack(spacing: 0) {
+                header
+                languageRow
+                modelsSection
+
+                Text(String(localized: "Скачиваются при первом звонке и работают офлайн"))
+                    .font(LAMFont.mono(11))
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 20)
             }
         }
         .onChange(of: languageCode) { _, newValue in
@@ -24,176 +33,177 @@ struct SettingsVoiceView: View {
             for: languageCode.isEmpty ? nil : languageCode)
     }
 
-    // MARK: - Hero
+    // MARK: - Header
 
-    private var hero: some View {
-        SettingsHeroCard(
-            icon: "waveform",
-            title: String(localized: "Голосовой режим"),
-            summary: String(
-                localized:
-                    "Приложение слушает вас, отвечает и озвучивает ответ на выбранном языке."
-            ),
-            status: SettingsHeroStatus(
-                label: selectedLanguageTitle,
-                tint: LAMColor.textPrimary,
-                isActive: true
-            )
-        ) {
-            LAMTag(text: "Nemotron 3.5 ASR")
-                .fixedSize()
-            LAMTag(text: "Supertonic 3")
-                .fixedSize()
-            LAMTag(text: String(localized: "31 язык"))
-                .fixedSize()
+    /// Screen identity and the current language, as one flat row with the
+    /// same status dot and monospaced title as the generation screen.
+    private var header: some View {
+        GenerationRow {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(String(localized: "Голосовой режим"))
+                        .font(.system(.headline, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+
+                    Text(verbatim: "Nemotron 3.5 ASR · Supertonic 3")
+                        .font(LAMFont.mono(11))
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+
+                Spacer(minLength: 8)
+
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(LAMColor.accent)
+                        .frame(width: 7, height: 7)
+
+                    GenerationLabel(title: selectedLanguageTitle, isSecondary: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    Text(verbatim: "\(String(localized: "Язык общения")): \(selectedLanguageTitle)"))
+            }
         }
     }
 
     // MARK: - Language
 
-    private var languageCard: some View {
-        SettingsCard(
-            title: String(localized: "Язык общения"),
-            icon: "globe",
-            spacing: 8,
-            verticalPadding: 12
-        ) {
-            SettingsPickerRow(
-                title: String(localized: "Язык"),
-                icon: "character.bubble",
-                selection: $languageCode
-            ) {
-                Text(String(localized: "Как в системе")).tag("")
-                ForEach(VoiceLanguage.all) { language in
-                    Text(language.title).tag(language.code)
-                }
-            }
-
-            Text(
-                String(
-                    localized:
-                        "Распознавание речи, ответ модели и озвучка идут на этом языке. «Как в системе» берёт язык устройства."
+    private var languageRow: some View {
+        GenerationRow {
+            HStack(spacing: 12) {
+                GenerationLabel(
+                    title: String(localized: "Язык общения"),
+                    help: SettingsHelp(
+                        title: String(localized: "Язык общения"),
+                        text: String(
+                            localized:
+                                "Распознавание речи, ответ модели и озвучка идут на этом языке. «Как в системе» берёт язык устройства."
+                        )
+                    )
                 )
-            )
-            .font(LAMFont.mono(9.5))
-            .foregroundStyle(LAMColor.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 8)
+
+                Menu {
+                    Picker(String(localized: "Язык"), selection: $languageCode) {
+                        Text(String(localized: "Как в системе")).tag("")
+                        ForEach(VoiceLanguage.all) { language in
+                            Text(language.title).tag(language.code)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(selectedLanguageTitle)
+                            .font(.system(.callout, design: .monospaced, weight: .medium))
+                            .foregroundStyle(LAMColor.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(LAMColor.textTertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .menuIndicator(.hidden)
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .fixedSize()
+                .accessibilityLabel(String(localized: "Язык общения"))
+                .accessibilityValue(selectedLanguageTitle)
+            }
         }
     }
 
     // MARK: - Models
 
-    private var modelsCard: some View {
-        SettingsCard(
-            title: String(localized: "Модели"),
-            icon: "cpu",
-            spacing: 12,
-            verticalPadding: 14
-        ) {
-            VStack(alignment: .leading, spacing: 12) {
-                VoiceModelRow(
-                    icon: "mic.fill",
+    private var modelsSection: some View {
+        VStack(spacing: 0) {
+            GenerationSectionLabel(title: String(localized: "Модели"))
+
+            modelRow(
+                title: "Nemotron 3.5 ASR",
+                role: String(localized: "Распознавание речи"),
+                size: "≈ " + ByteSizeFormatter.label(Int(VoiceASRAssets.totalBytes)),
+                isDownloaded: VoiceASRAssets.hasAssets,
+                help: SettingsHelp(
                     title: "Nemotron 3.5 ASR",
-                    role: String(localized: "Распознавание речи"),
-                    size: "≈ " + ByteSizeFormatter.label(Int(VoiceASRAssets.totalBytes)),
-                    isDownloaded: VoiceASRAssets.hasAssets
+                    text: String(
+                        localized:
+                            "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)."
+                    )
                 )
+            )
 
-                LAMDivider()
-
-                VoiceModelRow(
-                    icon: "speaker.wave.2.fill",
+            modelRow(
+                title: "Supertonic 3",
+                role: String(localized: "Синтез речи"),
+                size: "≈ " + ByteSizeFormatter.label(Int(VoiceTTSAssets.totalBytes)),
+                isDownloaded: VoiceTTSAssets.hasAssets,
+                help: SettingsHelp(
                     title: "Supertonic 3",
-                    role: String(localized: "Синтез речи"),
-                    size: "≈ " + ByteSizeFormatter.label(Int(VoiceTTSAssets.totalBytes)),
-                    isDownloaded: VoiceTTSAssets.hasAssets
+                    text: String(
+                        localized:
+                            "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)."
+                    )
                 )
-
-                LAMDivider()
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(
-                        String(
-                            localized:
-                                "Обе модели скачиваются при первом звонке и после этого работают офлайн."
-                        )
-                    )
-                    Text(
-                        String(
-                            localized:
-                                "NVIDIA Nemotron 3.5 ASR Streaming Multilingual 0.6B. Запуск — FluidAudio (Apache 2.0)."
-                        )
-                    )
-                    Text(
-                        String(
-                            localized:
-                                "Supertonic 3 от Supertone. Веса под лицензией OpenRAIL-M, синтез — FluidAudio (Apache 2.0)."
-                        )
-                    )
-                }
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
+            )
         }
     }
-}
 
-/// One voice model inside the models card: purpose, size and download state.
-private struct VoiceModelRow: View {
-    let icon: String
-    let title: String
-    let role: String
-    let size: String
-    let isDownloaded: Bool
+    private func modelRow(
+        title: String,
+        role: String,
+        size: String,
+        isDownloaded: Bool,
+        help: SettingsHelp
+    ) -> some View {
+        let status =
+            isDownloaded
+            ? String(localized: "Скачан")
+            : String(localized: "Скачается при первом звонке")
 
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            LAMIconTile(systemName: icon, side: 34)
-
+        return GenerationRow {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: title)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    GenerationLabel(title: title, help: help)
 
-                HStack(spacing: 5) {
-                    Text(role)
-                        .font(.system(.footnote))
-                        .foregroundStyle(LAMColor.textSecondary)
-
-                    Text(verbatim: "·")
-                        .font(.system(.footnote))
-                        .foregroundStyle(LAMColor.textTertiary)
+                    Spacer(minLength: 8)
 
                     Text(verbatim: size)
-                        .font(LAMFont.mono(9.5))
-                        .foregroundStyle(LAMColor.textTertiary)
+                        .font(.system(.callout, design: .monospaced, weight: .medium))
+                        .foregroundStyle(isDownloaded ? LAMColor.textPrimary : LAMColor.textTertiary)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
 
-                statusBadge
-                    .padding(.top, 2)
+                HStack(spacing: 6) {
+                    Group {
+                        if isDownloaded {
+                            Circle()
+                                .fill(LAMColor.accent)
+                        } else {
+                            Circle()
+                                .strokeBorder(LAMColor.textTertiary.opacity(0.5), lineWidth: 1)
+                        }
+                    }
+                    .frame(width: 7, height: 7)
+
+                    Text(verbatim: role + " · " + status)
+                        .font(LAMFont.mono(11))
+                        .foregroundStyle(isDownloaded ? LAMColor.textSecondary : LAMColor.textTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: "\(title), \(role), \(status), \(size)"))
             }
-
-            Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var statusBadge: some View {
-        LAMBadge(
-            text: isDownloaded
-                ? String(localized: "Скачан")
-                : String(localized: "Скачается при первом звонке"),
-            tint: isDownloaded ? LAMColor.textPrimary : LAMColor.textTertiary,
-            fill: isDownloaded ? .tinted(LAMColor.accent) : .solid(LAMColor.surfaceMuted),
-            borderTint: isDownloaded ? LAMColor.accent.opacity(0.30) : LAMColor.border,
-            leading: .dot(isDownloaded ? LAMColor.accent : LAMColor.textTertiary),
-            size: .compact
-        )
     }
 }
 

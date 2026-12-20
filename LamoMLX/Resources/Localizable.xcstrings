@@ -803,6 +803,7 @@
       }
     },
     "31 язык" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4689,6 +4690,7 @@
       }
     },
     "Обе модели скачиваются при первом звонке и после этого работают офлайн." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6289,6 +6291,7 @@
       }
     },
     "Приложение слушает вас, отвечает и озвучивает ответ на выбранном языке." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7277,6 +7280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloading model…"
+          }
+        }
+      }
+    },
+    "Скачиваются при первом звонке и работают офлайн" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download on the first call and work offline"
           }
         }
       }
