@@ -3,14 +3,18 @@ import SwiftUI
 
 /// Checkpoint switcher for the chat toolbar. Only installed variants appear:
 /// choosing a model never starts a download. Missing checkpoints are managed
-/// in Settings → Models, which the footer opens directly.
+/// in Settings → Models, which the footer opens directly. A compact live
+/// metrics summary at the top opens the full dashboard.
 struct ModelPickerView: View {
     let model: ChatModel
     let library: ModelLibrary
     let onOpenSettings: () -> Void
+    let onOpenMetrics: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var sampler = MetricsSampler()
 
     /// Строка, которую только что выбрали. Галочка переезжает на неё сразу,
     /// не дожидаясь окончания переключения, и лист закрывается через мгновение:
@@ -35,13 +39,34 @@ struct ModelPickerView: View {
         let installed = installedVariants
         let sections = sections(from: installed)
         let warnings = memoryWarnings(for: installed)
+        // Only the very first pass, before `start` publishes, reads the
+        // transcript here; every later pass takes the sampler's copy.
+        let stats = sampler.stats ?? ConversationStats(
+            messages: model.messages,
+            systemPrompt: model.settings.effectiveSystemPrompt,
+            contextLimit: model.settings.contextTokens,
+            geometry: model.variant.geometry,
+            kvCompressed: model.variant.usesKVCompression(model.settings)
+        )
+        let sample = sampler.sample
+        let phase = ModelPhaseStyle(
+            phase: model.phase,
+            isGenerating: model.isGenerating
+        )
 
         NavigationStack {
             Group {
                 if installed.isEmpty {
                     emptyState
                 } else {
-                    installedList(sections, installed: installed, warnings: warnings)
+                    installedList(
+                        sections,
+                        installed: installed,
+                        warnings: warnings,
+                        stats: stats,
+                        sample: sample,
+                        phase: phase
+                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -57,6 +82,21 @@ struct ModelPickerView: View {
             .sheetCloseToolbar()
             .task {
                 library.refresh()
+            }
+            .onAppear {
+                sampler.start(model: model)
+            }
+            .onDisappear {
+                sampler.stop()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                sampler.setActive(newPhase == .active)
+            }
+            .onChange(of: model.isGenerating) {
+                sampler.modelStateChanged()
+            }
+            .onChange(of: model.isReady) {
+                sampler.modelStateChanged()
             }
         }
         .sensoryFeedback(.selection, trigger: chosenID)
@@ -137,10 +177,22 @@ struct ModelPickerView: View {
     private func installedList(
         _ sections: [FamilySection],
         installed: [ModelVariant],
-        warnings: [String: String]
+        warnings: [String: String],
+        stats: ConversationStats,
+        sample: MetricsSample,
+        phase: ModelPhaseStyle
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                MetricsSummaryCard(
+                    phase: phase,
+                    stats: stats,
+                    sample: sample,
+                    liveSpeed: sampler.liveSpeed,
+                    isGenerating: model.isGenerating,
+                    onTap: openMetrics
+                )
+
                 if !canSelect {
                     LAMBanner(
                         role: .info,
@@ -407,6 +459,11 @@ struct ModelPickerView: View {
         onOpenSettings()
     }
 
+    private func openMetrics() {
+        dismiss()
+        onOpenMetrics()
+    }
+
     private func select(_ variant: ModelVariant) {
         if variant.id == model.variant.id {
             dismiss()
@@ -581,11 +638,18 @@ private extension View {
                 downloaded: Set(
                     ModelCatalog.families.prefix(4).flatMap { $0.variants.prefix(2) }.map(\.id)
                 )
-            )
-        ) {}
+            ),
+            onOpenSettings: {},
+            onOpenMetrics: {}
+        )
     }
 
     #Preview("Нет моделей") {
-        ModelPickerView(model: .preview(), library: .preview(downloaded: [])) {}
+        ModelPickerView(
+            model: .preview(),
+            library: .preview(downloaded: []),
+            onOpenSettings: {},
+            onOpenMetrics: {}
+        )
     }
 #endif

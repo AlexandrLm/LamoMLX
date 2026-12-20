@@ -5317,6 +5317,16 @@
         }
       }
     },
+    "Открыть экран показателей" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the metrics dashboard"
+          }
+        }
+      }
+    },
     "Отмена" : {
       "localizations" : {
         "en" : {

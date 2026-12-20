@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// Панель инструментов чата: меню, переключатель модели, новый чат и
-/// показатели. Состояния не хранит: всё приходит параметрами и замыканиями.
+/// Панель инструментов чата: меню, переключатель модели и новый чат.
+/// Состояния не хранит: всё приходит параметрами и замыканиями.
 struct ChatToolbar: ToolbarContent {
     let model: ChatModel
     let showsSidebar: Bool
     let onToggleSidebar: () -> Void
     let onSwitchModel: () -> Void
     let onNewChat: () -> Void
-    let onOpenMetrics: () -> Void
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
@@ -38,14 +37,6 @@ struct ChatToolbar: ToolbarContent {
             .keyboardShortcut("n", modifiers: .command)
             .help(String(localized: "Новый чат"))
             .accessibilityLabel(String(localized: "Новый чат"))
-
-            Button(action: onOpenMetrics) {
-                Image(systemName: "gauge.with.dots.needle.67percent")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-            }
-            .help(String(localized: "Показатели"))
-            .accessibilityLabel(String(localized: "Показатели"))
         }
     }
 }
