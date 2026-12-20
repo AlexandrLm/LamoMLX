@@ -60,6 +60,10 @@ extension InferenceEngine {
         if let session {
             try? await session.evict()
         }
+        if voiceSession != nil {
+            voiceSession = nil
+            voiceSessionKey = nil
+        }
         #if os(iOS)
             Memory.clearCache()
         #endif
@@ -79,7 +83,7 @@ extension InferenceEngine {
                 generateParameters: Self.groundedParameters(request),
                 processing: UserInput.Processing(
                     maxPixels: PromptComposition.imageMaxPixels),
-                additionalContext: groundedTemplateContext(thinking: request.thinking),
+                additionalContext: templateContext(thinking: request.thinking),
                 tools: [])
         }
         turnSession.toolDispatch = nil
@@ -159,7 +163,7 @@ extension InferenceEngine {
             instructions: nil,
             history: [],
             generateParameters: parameters,
-            additionalContext: groundedTemplateContext(thinking: false),
+            additionalContext: templateContext(thinking: false),
             tools: [])
 
         var output = ""
@@ -182,7 +186,7 @@ extension InferenceEngine {
     /// `enable_thinking` to true, so leaving it out made a 1.7B model spend
     /// the whole answer budget reasoning on overview questions. Templates
     /// without the variable ignore it.
-    func groundedTemplateContext(thinking: Bool) -> [String: any Sendable]? {
+    func templateContext(thinking: Bool) -> [String: any Sendable]? {
         var context = loadedVariant?.chatTemplateContext ?? [:]
         context["enable_thinking"] = thinking
         return context

@@ -58,8 +58,17 @@ protocol InferenceEngineProtocol: Sendable {
     /// A utility completion with reasoning disabled and an explicit window.
     func complete(_ request: UtilityRequest) async throws -> String
 
+    /// A voice-call turn: brief spoken instructions, compact call history, no
+    /// tools. Runs in a session separate from the chat and the notebook.
+    nonisolated func stream(
+        voice request: VoiceRequest
+    ) -> AsyncThrowingStream<InferenceEvent, Error>
+
     /// Frees the notebook session and its KV cache.
     func resetGroundedSession() async
+
+    /// Frees the voice session and its KV cache.
+    func resetVoiceSession() async
 
     func clear() async
     func unload() async
@@ -116,6 +125,15 @@ extension InferenceEngineProtocol {
     }
 
     func resetGroundedSession() async {}
+
+    /// Test doubles answer a voice turn through the plain prompt path.
+    nonisolated func stream(
+        voice request: VoiceRequest
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        stream(prompt: request.prompt, images: [])
+    }
+
+    func resetVoiceSession() async {}
 
     /// Text-only convenience used by smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {

@@ -8366,6 +8366,166 @@
           }
         }
       }
+    },
+    "Распознавание речи недоступно на этом устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition is not available on this device."
+          }
+        }
+      }
+    },
+    "Распознавание речи не поддерживает ваш язык." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition does not support your language."
+          }
+        }
+      }
+    },
+    "Микрофон недоступен. Разрешите доступ в настройках устройства." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The microphone is unavailable. Allow access in device settings."
+          }
+        }
+      }
+    },
+    "Не удалось запустить распознавание речи: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not start speech recognition: %@"
+          }
+        }
+      }
+    },
+    "Нужна скачанная модель LFM3-1.7B. Скачайте её в настройках." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A downloaded LFM3-1.7B model is required. Download it in Settings."
+          }
+        }
+      }
+    },
+    "Дождитесь окончания текущего ответа." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the current answer to finish."
+          }
+        }
+      }
+    },
+    "Не удалось загрузить модель: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the model: %@"
+          }
+        }
+      }
+    },
+    "Модель не загружена. Скачайте её в настройках." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model is not loaded. Download it in Settings."
+          }
+        }
+      }
+    },
+    "Голосовой режим" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice mode"
+          }
+        }
+      }
+    },
+    "Подготовка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing"
+          }
+        }
+      }
+    },
+    "Слушаю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening"
+          }
+        }
+      }
+    },
+    "Думаю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking"
+          }
+        }
+      }
+    },
+    "Говорю" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speaking"
+          }
+        }
+      }
+    },
+    "Скажите что-нибудь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say something"
+          }
+        }
+      }
+    },
+    "Завершить звонок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End call"
+          }
+        }
+      }
+    },
+    "Не удалось подготовить звук с микрофона." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not prepare audio from the microphone."
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

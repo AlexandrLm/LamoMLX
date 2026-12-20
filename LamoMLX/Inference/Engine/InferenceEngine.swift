@@ -14,6 +14,10 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// so a notebook turn never leaks into the chat transcript.
     var groundedSession: ChatSession?
     var groundedSessionKey: GroundedSessionKey?
+    /// Voice call session on the same weights. Kept apart from the chat and
+    /// notebook sessions so a spoken answer never leaks into the chat.
+    var voiceSession: ChatSession?
+    var voiceSessionKey: VoiceSessionKey?
     /// The checkpoint the live session was built from, so a second `load`
     /// cannot silently keep an older model.
     var loadedModelID: String?
@@ -62,6 +66,8 @@ actor InferenceEngine: InferenceEngineProtocol {
         session = nil
         groundedSession = nil
         groundedSessionKey = nil
+        voiceSession = nil
+        voiceSessionKey = nil
         sessionSettings = nil
         container = nil
         loadedModelID = nil

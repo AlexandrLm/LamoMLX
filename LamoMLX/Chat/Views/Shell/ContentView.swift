@@ -17,6 +17,9 @@ struct ContentView: View {
     @State private var model: ChatModel
     @State private var notebooks: NotebookController
     @State private var library: ModelLibrary
+    @State private var voice: VoiceCallController
+    /// Full-screen call UI (sheet on macOS) for the voice mode.
+    @State private var showsVoice = false
     /// Лист, который показан сейчас. Один лист вместо пяти флагов: два листа
     /// одновременно показать нельзя, и это видно по типу.
     @State private var sheet: ActiveSheet?
@@ -48,6 +51,7 @@ struct ContentView: View {
         _model = State(initialValue: model)
         _library = State(initialValue: library)
         _notebooks = State(initialValue: NotebookController(chat: model, library: library))
+        _voice = State(initialValue: VoiceCallController(chat: model))
         _showsOnboarding = State(
             initialValue: Self.shouldShowOnboarding(model: model, library: library))
     }
@@ -129,10 +133,24 @@ struct ContentView: View {
         .sheet(item: $sheet, onDismiss: presentQueuedSheet) { sheet in
             sheetContent(sheet)
         }
+        #if os(iOS)
+            .fullScreenCover(isPresented: $showsVoice) {
+                VoiceCallView(controller: voice)
+            }
+        #else
+            .sheet(isPresented: $showsVoice) {
+                VoiceCallView(controller: voice)
+                    .frame(minWidth: 440, minHeight: 680)
+            }
+        #endif
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 model.handleSceneBecameActive()
             } else if newPhase == .background {
+                if showsVoice {
+                    voice.end()
+                    showsVoice = false
+                }
                 Task { await model.flushHistory() }
             }
         }
@@ -329,6 +347,13 @@ struct ContentView: View {
                         notebooks.stop()
                         library.refresh()
                         present(.modelPicker)
+                    },
+                    onOpenVoice: {
+                        // The voice call reuses the loaded weights; a notebook
+                        // answer in progress must stop before the engine swaps.
+                        notebooks.stop()
+                        library.refresh()
+                        showsVoice = true
                     },
                     onNewChat: {
                         notebooks.close()

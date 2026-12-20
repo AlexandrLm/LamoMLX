@@ -1,0 +1,365 @@
+import AVFAudio
+import Foundation
+import Observation
+
+enum VoiceCallError: LocalizedError {
+    case microphoneDenied
+    case speech(String)
+    case noModel
+    case modelBusy
+    case modelFailed(String)
+    case modelMissing
+
+    var errorDescription: String? {
+        switch self {
+        case .microphoneDenied:
+            String(localized: "Микрофон недоступен. Разрешите доступ в настройках устройства.")
+        case .speech(let message):
+            message
+        case .noModel:
+            String(localized: "Нужна скачанная модель LFM3-1.7B. Скачайте её в настройках.")
+        case .modelBusy:
+            String(localized: "Дождитесь окончания текущего ответа.")
+        case .modelFailed(let message):
+            String(localized: "Не удалось загрузить модель: \(message)")
+        case .modelMissing:
+            String(localized: "Модель не загружена. Скачайте её в настройках.")
+        }
+    }
+}
+
+/// Drives one voice call: listens to the user, asks the local LFM3 model for
+/// a short spoken answer, reads it aloud, and listens again until the call
+/// ends. Owns no MLX state: generation goes through `ChatModel.engine` in a
+/// separate voice session, and the chat itself is left untouched.
+@MainActor
+@Observable
+final class VoiceCallController {
+    enum Phase: Equatable {
+        case idle
+        case preparing
+        case listening
+        case thinking
+        case speaking
+        case failed(String)
+    }
+
+    struct Turn: Identifiable, Equatable {
+        let id: UUID
+        let user: String
+        var assistant: String
+    }
+
+    private(set) var phase: Phase = .idle
+    private(set) var turns: [Turn] = []
+    private(set) var partialUserText = ""
+
+    var isActive: Bool { phase != .idle }
+
+    var modelFamilyTitle: String {
+        ModelCatalog.family(for: chat.variant)?.title ?? chat.variant.title
+    }
+
+    var modelVariantTitle: String { chat.variant.title }
+
+    var modelAuthor: String {
+        ModelCatalog.family(for: chat.variant)?.author ?? ""
+    }
+
+    private let chat: ChatModel
+    @ObservationIgnored private let recognizer = VoiceRecognizer()
+    @ObservationIgnored private let speaker: any VoiceSpeaking
+    @ObservationIgnored private var callToken = UUID()
+    @ObservationIgnored private var isCallActive = false
+    @ObservationIgnored private var instructions = ""
+    @ObservationIgnored private var languageTag = "en-US"
+    /// Chat model that was active before the call chose LFM3, and whether it
+    /// was loaded at that moment. Both are restored when the call ends.
+    @ObservationIgnored private var restoreVariant: ModelVariant?
+    @ObservationIgnored private var restoreWasReady = false
+    @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
+    @ObservationIgnored private var responseTask: Task<Void, Never>?
+    @ObservationIgnored private var listenTask: Task<Void, Never>?
+    @ObservationIgnored private var preparationRunning = false
+
+    init(chat: ChatModel, speaker: (any VoiceSpeaking)? = nil) {
+        self.chat = chat
+        self.speaker = speaker ?? VoiceSpeaker()
+        recognizer.onPartial = { [weak self] text in self?.handlePartial(text) }
+        recognizer.onFinal = { [weak self] text in self?.handleFinal(text) }
+        recognizer.onError = { [weak self] message in self?.handleRecognizerError(message) }
+    }
+
+    // MARK: - Call lifecycle
+
+    func start() {
+        guard !isCallActive else { return }
+        isCallActive = true
+        turns = []
+        partialUserText = ""
+        restoreVariant = nil
+        restoreWasReady = false
+        instructions = VoicePrompt.instructions()
+        beginPreparation()
+    }
+
+    /// Ends the call, releases the microphone and the voice session, and
+    /// returns the chat to the model it used before the call.
+    func end() {
+        guard isCallActive else { return }
+        isCallActive = false
+        callToken = UUID()
+        lifecycleTask?.cancel()
+        lifecycleTask = nil
+        responseTask?.cancel()
+        responseTask = nil
+        listenTask?.cancel()
+        listenTask = nil
+        recognizer.cancel()
+        speaker.stop()
+        VoiceAudioSession.deactivate()
+        partialUserText = ""
+        phase = .idle
+        let engine = chat.engine
+        Task { await engine.resetVoiceSession() }
+        if !preparationRunning {
+            restoreModelIfNeeded()
+        }
+    }
+
+    func retry() {
+        guard isCallActive, case .failed = phase else { return }
+        recognizer.cancel()
+        speaker.stop()
+        listenTask?.cancel()
+        responseTask?.cancel()
+        VoiceAudioSession.deactivate()
+        partialUserText = ""
+        beginPreparation()
+    }
+
+    private func beginPreparation() {
+        let token = UUID()
+        callToken = token
+        phase = .preparing
+        preparationRunning = true
+        lifecycleTask?.cancel()
+        lifecycleTask = Task { [weak self] in
+            guard let self else { return }
+            await self.prepareCall(token: token)
+            self.preparationRunning = false
+            if self.callToken != token {
+                // The call ended while the model or speech assets were loading.
+                self.restoreModelIfNeeded()
+            }
+        }
+    }
+
+    private func prepareCall(token: UUID) async {
+        do {
+            let granted = await AVAudioApplication.requestRecordPermission()
+            guard callToken == token, isCallActive else { return }
+            guard granted else { throw VoiceCallError.microphoneDenied }
+
+            try await recognizer.prepare()
+            guard callToken == token, isCallActive else { return }
+            languageTag = recognizer.languageTag
+
+            try await ensureModelReady(token: token)
+            guard callToken == token, isCallActive else { return }
+
+            try VoiceAudioSession.activate()
+            beginListening()
+        } catch is CancellationError {
+        } catch {
+            guard callToken == token, isCallActive else { return }
+            fail(error)
+        }
+    }
+
+    /// Makes sure the engine holds the voice base model: the installed
+    /// LFM3-1.7B checkpoint, or the already loaded model when no LFM3 is on
+    /// device. Remembers the previous chat model for `end()`.
+    private func ensureModelReady(token: UUID) async throws {
+        if chat.isGenerating || chat.isBusy { throw VoiceCallError.modelBusy }
+        let installed = ModelCatalog.variants.filter { ModelLibrary.isCached($0) }
+        guard
+            let target = VoiceModelSelector.select(
+                current: chat.variant,
+                currentIsReady: chat.isReady,
+                installed: installed)
+        else {
+            throw VoiceCallError.noModel
+        }
+
+        if target != chat.variant {
+            if restoreVariant == nil {
+                restoreVariant = chat.variant
+                restoreWasReady = chat.isReady
+            }
+            await chat.activateVariant(target)
+            guard callToken == token, isCallActive else { return }
+        }
+
+        // A failed previous attempt (or restored state) starts from idle so
+        // `load()` runs again instead of returning early.
+        if chat.phase.isFailure {
+            chat.phase = .idle
+        }
+        if !chat.isReady, !chat.isBusy {
+            await chat.load()
+            guard callToken == token, isCallActive else { return }
+        }
+        if case .failed(let message) = chat.phase {
+            throw VoiceCallError.modelFailed(message)
+        }
+        guard chat.isReady else { throw VoiceCallError.modelMissing }
+    }
+
+    private func restoreModelIfNeeded() {
+        guard let previous = restoreVariant else { return }
+        restoreVariant = nil
+        let wasReady = restoreWasReady
+        restoreWasReady = false
+        guard chat.variant != previous else { return }
+        Task { [chat] in
+            if wasReady {
+                await chat.activateVariant(previous)
+                if !chat.isReady, !chat.phase.isFailure {
+                    await chat.load()
+                }
+            } else {
+                await chat.releaseModel()
+                if chat.phase.isFailure { chat.phase = .idle }
+                chat.applyVariant(previous)
+            }
+        }
+    }
+
+    private func fail(_ error: Error) {
+        recognizer.cancel()
+        speaker.stop()
+        listenTask?.cancel()
+        listenTask = nil
+        responseTask?.cancel()
+        responseTask = nil
+        VoiceAudioSession.deactivate()
+        partialUserText = ""
+        phase = .failed(error.localizedDescription)
+    }
+
+    // MARK: - Listening
+
+    private func beginListening() {
+        guard isCallActive else { return }
+        let token = callToken
+        partialUserText = ""
+        phase = .listening
+        listenTask?.cancel()
+        listenTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.recognizer.startListening()
+            } catch is CancellationError {
+            } catch {
+                guard self.callToken == token, self.isCallActive else { return }
+                self.fail(error)
+            }
+        }
+    }
+
+    private func handlePartial(_ text: String) {
+        guard isCallActive, phase == .listening else { return }
+        partialUserText = text
+    }
+
+    private func handleFinal(_ text: String) {
+        guard isCallActive, phase == .listening else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        partialUserText = ""
+        guard !trimmed.isEmpty else {
+            beginListening()
+            return
+        }
+        turns.append(Turn(id: UUID(), user: trimmed, assistant: ""))
+        phase = .thinking
+        respond(to: trimmed, token: callToken)
+    }
+
+    private func handleRecognizerError(_ message: String) {
+        guard isCallActive, phase == .listening else { return }
+        fail(VoiceCallError.speech(message))
+    }
+
+    // MARK: - Answering
+
+    private func respond(to prompt: String, token: UUID) {
+        responseTask?.cancel()
+        responseTask = Task { [weak self] in
+            await self?.generateAnswer(for: prompt, token: token)
+        }
+    }
+
+    private func generateAnswer(for prompt: String, token: UUID) async {
+        guard let turn = turns.last else { return }
+        let turnID = turn.id
+        let previous = turns.dropLast().map {
+            (user: $0.user, assistant: $0.assistant)
+        }
+        let request = VoiceRequest(
+            instructions: instructions,
+            history: VoicePrompt.history(from: previous),
+            prompt: prompt,
+            sampling: chat.variant.recommendedSampling,
+            maxTokens: VoicePrompt.maxTokens,
+            contextTokens: VoicePrompt.contextTokens,
+            thinking: false)
+
+        var raw = ""
+        do {
+            for try await event in chat.engine.stream(voice: request) {
+                guard isCallActive, callToken == token, !Task.isCancelled else {
+                    return
+                }
+                if case .text(let chunk) = event {
+                    raw += chunk
+                    if let index = turns.firstIndex(where: { $0.id == turnID }) {
+                        turns[index].assistant = raw.trimmingCharacters(
+                            in: .whitespacesAndNewlines)
+                    }
+                }
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            guard isCallActive, callToken == token else { return }
+            fail(error)
+            return
+        }
+
+        guard isCallActive, callToken == token, !Task.isCancelled,
+            let index = turns.firstIndex(where: { $0.id == turnID })
+        else { return }
+
+        let split = AnswerCleanup.splitReasoning(raw)
+        let plain = split.answer.isEmpty ? split.reasoning : split.answer
+        let spoken = VoiceSpeechText.clean(plain)
+        guard !spoken.isEmpty else {
+            // Nothing to say: drop the empty exchange and keep listening.
+            turns.remove(at: index)
+            beginListening()
+            return
+        }
+
+        turns[index].assistant = spoken
+        phase = .speaking
+        speaker.speak(spoken, language: languageTag) { [weak self] in
+            self?.speechDidFinish(token: token)
+        }
+    }
+
+    private func speechDidFinish(token: UUID) {
+        guard isCallActive, callToken == token, phase == .speaking else { return }
+        beginListening()
+    }
+}

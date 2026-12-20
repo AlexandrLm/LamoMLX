@@ -101,6 +101,24 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The microphone is used to listen to your voice in voice mode."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Микрофон нужен, чтобы слушать ваш голос в голосовом режиме."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

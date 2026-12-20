@@ -73,11 +73,13 @@ extension InferenceEngine {
 
         isGenerating = true
 
-        // The notebook session holds its own KV cache; a chat turn needs the
-        // memory more. The notebook re-prefills its rules on its next turn.
-        if groundedSession != nil {
+        // The notebook and voice sessions hold their own KV caches; a chat
+        // turn needs the memory more. They re-prefill on their next turn.
+        if groundedSession != nil || voiceSession != nil {
             groundedSession = nil
             groundedSessionKey = nil
+            voiceSession = nil
+            voiceSessionKey = nil
             Memory.clearCache()
         }
 
