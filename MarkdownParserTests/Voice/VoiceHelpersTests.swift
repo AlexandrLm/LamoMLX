@@ -144,6 +144,28 @@ struct VoiceHelpersTests {
         #expect(VoiceRecognizer.resolvedLanguageTag(for: "de", systemLanguage: "ru") == "de-DE")
     }
 
+    @Test func voiceModelsKeepSeparateFoldersUnderTheVoiceRoot() {
+        let models = VoiceModel.allCases
+        #expect(models.count == 2)
+        #expect(Set(models.map(\.id)).count == models.count)
+        #expect(Set(models.map(\.directory)).count == models.count)
+        #expect(VoiceASRAssets.modelsRoot == VoiceTTSAssets.modelsRoot)
+        for model in models {
+            #expect(!model.title.isEmpty)
+            #expect(!model.role.isEmpty)
+            #expect(!model.explanation.isEmpty)
+            #expect(!model.publisher.isEmpty)
+            #expect(model.approximateBytes > 100_000_000)
+            #expect(model.directory.path.hasPrefix(VoiceASRAssets.modelsRoot.path + "/"))
+            #expect(model.directory.path != VoiceASRAssets.modelsRoot.path)
+            #expect(model.hfURL.host == "huggingface.co")
+            #expect(model.hfURL.path.contains(model.repositoryID))
+        }
+        #expect(VoiceModel.speechRecognition.repositoryID == VoiceASRAssets.repositoryID)
+        #expect(VoiceModel.synthesis.repositoryID == VoiceTTSAssets.repositoryID)
+        #expect(Set(models.map(\.publisher)).count == models.count)
+    }
+
     @Test func voiceInstructionsAddToolRuleOnlyWhenToolsEnabled() {
         let fixed = Date(timeIntervalSince1970: 1_800_000_000)
         let withTools = VoicePrompt.instructions(now: fixed, toolsEnabled: true)
