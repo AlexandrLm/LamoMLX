@@ -328,7 +328,8 @@ struct ContentView: View {
                     ConversationView(
                         model: model,
                         isInputFocused: $isInputFocused,
-                        columnWidth: columnWidth
+                        columnWidth: columnWidth,
+                        onOpenVoice: openVoice
                     )
                     .transition(.opacity)
                     }
@@ -351,13 +352,6 @@ struct ContentView: View {
                         notebooks.stop()
                         library.refresh()
                         present(.modelPicker)
-                    },
-                    onOpenVoice: {
-                        // The voice call reuses the loaded weights; a notebook
-                        // answer in progress must stop before the engine swaps.
-                        notebooks.stop()
-                        library.refresh()
-                        showsVoice = true
                     },
                     onNewChat: {
                         notebooks.close()
@@ -383,6 +377,14 @@ struct ContentView: View {
     }
 
     // MARK: - Actions
+
+    private func openVoice() {
+        // The voice call reuses the loaded weights; a notebook answer in
+        // progress must stop before the engine swaps.
+        notebooks.stop()
+        library.refresh()
+        showsVoice = true
+    }
 
     private func setSidebar(_ isVisible: Bool) {
         guard showsSidebar != isVisible else { return }
