@@ -4,10 +4,10 @@ import UniformTypeIdentifiers
 
 /// Плавающий композер сообщений в стиле Liquid Glass (iOS 26+ / iOS 27).
 ///
-/// Три стеклянных элемента в одном `GlassEffectContainer`: кнопка вложений,
-/// поле ввода и кнопка действия. Когда они сближаются или появляются/исчезают,
-/// стекло перетекает между ними (morphing). На iOS < 26 — аккуратный фолбэк
-/// на материал.
+/// Два стеклянных элемента в одном `GlassEffectContainer`: поле ввода
+/// (с кнопкой вложений и лентой вложений внутри) и кнопка действия. Когда они
+/// сближаются или появляются/исчезают, стекло перетекает между ними
+/// (morphing).
 ///
 /// Не хранит состояние чата: черновик, вложения и действия приходят от родителя.
 struct ChatInputBar: View {
@@ -97,10 +97,6 @@ struct ChatInputBar: View {
     var body: some View {
         GlassEffectContainer(spacing: 6) {
             HStack(alignment: .bottom, spacing: 8) {
-                attachButton
-                    .glassEffectID("attach", in: glassNamespace)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-
                 field
                     .glassEffectID("field", in: glassNamespace)
 
@@ -205,22 +201,26 @@ struct ChatInputBar: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
-            TextField(
-                "",
-                text: $draft,
-                prompt: Text(placeholder).foregroundStyle(LAMColor.textTertiary),
-                axis: .vertical
-            )
-            .textFieldStyle(.plain)
-            .font(LAMFont.body(16))
-            .foregroundStyle(LAMColor.textPrimary)
-            .tint(LAMColor.accent)
-            .lineLimit(1 ... 6)
-            .focused($isFocused)
-            .submitLabel(.send)
-            .onSubmit { if canSend { send() } }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
+            HStack(alignment: .bottom, spacing: 0) {
+                attachButton
+
+                TextField(
+                    "",
+                    text: $draft,
+                    prompt: Text(placeholder).foregroundStyle(LAMColor.textTertiary),
+                    axis: .vertical
+                )
+                .textFieldStyle(.plain)
+                .font(LAMFont.body(16))
+                .foregroundStyle(LAMColor.textPrimary)
+                .tint(LAMColor.accent)
+                .lineLimit(1 ... 6)
+                .focused($isFocused)
+                .submitLabel(.send)
+                .onSubmit { if canSend { send() } }
+                .padding(.trailing, 18)
+                .padding(.vertical, 12)
+            }
         }
         .floatingGlass(in: fieldShape)
 
@@ -265,7 +265,6 @@ struct ChatInputBar: View {
             attachIcon
         }
         .buttonStyle(.plain)
-        .floatingGlass(in: Circle(), interactive: true)
         .disabled(isProcessingAttachments)
         #if os(macOS)
             .popover(isPresented: $showsAttachMenu, arrowEdge: .top) {
