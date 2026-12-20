@@ -15,6 +15,7 @@ struct ChatInputBar: View {
     @Bindable var model: ChatModel
     @FocusState.Binding var isFocused: Bool
     let maxWidth: CGFloat
+    let onOpenVoice: () -> Void
 
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var showsAttachMenu = false
@@ -35,6 +36,11 @@ struct ChatInputBar: View {
     }
 
     private var isActive: Bool { model.isGenerating || model.canSend }
+
+    /// The voice shortcut sits in the input row only while the composer is
+    /// empty; as soon as there is text or an attachment, the send button takes
+    /// its place and the field narrows.
+    private var showsVoiceButton: Bool { !isActive }
 
     private var pickerPolicy: ChatAttachmentPickerPolicy {
         ChatAttachmentPickerPolicy(
@@ -174,8 +180,13 @@ struct ChatInputBar: View {
                 .focused($isFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }
-                .padding(.trailing, 18)
+                .padding(.trailing, showsVoiceButton ? 0 : 18)
                 .padding(.vertical, 12)
+
+                if showsVoiceButton {
+                    voiceButton
+                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                }
             }
         }
         .floatingGlass(in: fieldShape)
@@ -295,6 +306,23 @@ struct ChatInputBar: View {
         }
         .frame(width: control, height: control)
         .contentShape(Circle())
+    }
+
+    private var voiceButton: some View {
+        Button {
+            isFocused = false
+            onOpenVoice()
+        } label: {
+            Image(systemName: "waveform")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(model.isBusy ? LAMColor.textTertiary : LAMColor.textPrimary)
+                .frame(width: control, height: control)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isBusy)
+        .help(String(localized: "Голосовой режим"))
+        .accessibilityLabel(String(localized: "Голосовой режим"))
     }
 
     private var actionButton: some View {

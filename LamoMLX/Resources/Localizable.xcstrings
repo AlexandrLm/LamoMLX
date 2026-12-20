@@ -201,22 +201,22 @@
         }
       }
     },
-    "%@ скачана. Действия" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ downloaded. Actions"
-          }
-        }
-      }
-    },
     "%@ скачана не полностью. Действия" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is partly downloaded. Actions"
+          }
+        }
+      }
+    },
+    "%@ скачана. Действия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ downloaded. Actions"
           }
         }
       }
@@ -8626,6 +8626,7 @@
       }
     },
     "Чат: %lld · доп.: %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

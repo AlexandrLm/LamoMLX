@@ -10,6 +10,7 @@ struct ConversationView: View {
     @Bindable var model: ChatModel
     var isInputFocused: FocusState<Bool>.Binding
     let columnWidth: CGFloat
+    let onOpenVoice: () -> Void
 
     /// The transcript position. The geometry watcher below re-pins it to the
     /// bottom whenever content grows and following is on; a user gesture
@@ -223,7 +224,8 @@ struct ConversationView: View {
                 ChatInputBar(
                     model: model,
                     isFocused: isInputFocused,
-                    maxWidth: columnWidth
+                    maxWidth: columnWidth,
+                    onOpenVoice: onOpenVoice
                 )
             }
         }

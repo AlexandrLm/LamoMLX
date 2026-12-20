@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// Панель инструментов чата: меню, переключатель модели, голосовой режим,
-/// новый чат и показатели. Состояния не хранит: всё приходит параметрами и
-/// замыканиями.
+/// Панель инструментов чата: меню, переключатель модели, новый чат и
+/// показатели. Состояния не хранит: всё приходит параметрами и замыканиями.
 struct ChatToolbar: ToolbarContent {
     let model: ChatModel
     let showsSidebar: Bool
     let onToggleSidebar: () -> Void
     let onSwitchModel: () -> Void
-    let onOpenVoice: () -> Void
     let onNewChat: () -> Void
     let onOpenMetrics: () -> Void
 
@@ -31,15 +29,6 @@ struct ChatToolbar: ToolbarContent {
         }
 
         ToolbarItemGroup(placement: .primaryAction) {
-            Button(action: onOpenVoice) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-            }
-            .disabled(model.isBusy || model.isGenerating)
-            .help(String(localized: "Голосовой режим"))
-            .accessibilityLabel(String(localized: "Голосовой режим"))
-
             Button(action: onNewChat) {
                 Image(systemName: "square.and.pencil")
                     .font(.system(size: 13, weight: .medium))
