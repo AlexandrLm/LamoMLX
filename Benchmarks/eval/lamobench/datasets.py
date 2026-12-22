@@ -37,6 +37,7 @@ class DatasetSpec:
     # Configs loaded from the Hub list but not sampled (e.g. free-form
     # generative subsets that have no answer choices).
     exclude_configs: list[str] | None = None
+    exclude_subjects: list[str] | None = None
     split: str = "test"
     revision: str | None = None
     size: int = 0
@@ -70,11 +71,12 @@ def dataset_specs(config_dir: str | Path | None = None) -> dict[str, DatasetSpec
     for name, entry in raw.get("datasets", {}).items():
         known = {
             "hf_id", "config", "configs", "config_list", "exclude_configs",
-            "split", "revision", "size", "mode", "max_tokens", "stratify",
-            "fields", "generator", "file", "regression_only",
+            "exclude_subjects", "split", "revision", "size", "mode", "max_tokens",
+            "stratify", "fields", "generator", "file", "regression_only",
         }
         config_list = entry.get("config_list")
         exclude_configs = entry.get("exclude_configs")
+        exclude_subjects = entry.get("exclude_subjects")
         specs[name] = DatasetSpec(
             name=name,
             hf_id=entry.get("hf_id"),
@@ -83,6 +85,9 @@ def dataset_specs(config_dir: str | Path | None = None) -> dict[str, DatasetSpec
             config_list=[str(x) for x in config_list] if config_list else None,
             exclude_configs=(
                 [str(x) for x in exclude_configs] if exclude_configs else None
+            ),
+            exclude_subjects=(
+                [str(x) for x in exclude_subjects] if exclude_subjects else None
             ),
             split=entry.get("split", "test"),
             revision=entry.get("revision"),
@@ -134,12 +139,21 @@ def normalize_item(
         item["gold"] = str(row[fields.get("answer", "answer")])
         return item
 
-    if dataset == "mmlu":
+    if dataset in ("mmlu", "mmmlu-en"):
         item["question"] = row[fields.get("question", "question")]
         item["choices"] = [str(c) for c in row[fields.get("choices", "choices")]]
         answer = int(row[fields.get("answer", "answer")])
         item["gold_index"] = answer
         item["gold"] = LETTERS[answer]
+        return item
+
+    if dataset == "mmmlu-ko":
+        item["question"] = row[fields.get("question", "Question")]
+        choices_field = fields.get("choices", ["A", "B", "C", "D"])
+        item["choices"] = [str(row[c]) for c in choices_field]
+        letter = str(row[fields.get("answer", "Answer")]).strip().upper()
+        item["gold"] = letter
+        item["gold_index"] = LETTERS.index(letter) if letter in LETTERS else -1
         return item
 
     if dataset == "kmmlu":
@@ -172,7 +186,7 @@ def normalize_item(
         item["key"] = row.get(fields.get("key", "key"), index)
         return item
 
-    if dataset == "needle":
+    if dataset in ("needle", "ruler"):
         item.update(row)
         return item
 
@@ -189,6 +203,11 @@ def load_raw_items(spec: DatasetSpec) -> list[dict[str, Any]]:
         raise ValueError(
             "needle items are generated with a model tokenizer: "
             "run `python -m lamobench.needle --model <repo>`"
+        )
+    if spec.generator == "ruler":
+        raise ValueError(
+            "ruler items are generated with a model tokenizer: "
+            "run `python -m lamobench.ruler --model <repo>`"
         )
 
     if spec.file:
@@ -236,10 +255,16 @@ def load_raw_items(spec: DatasetSpec) -> list[dict[str, Any]]:
         for row in split:
             rows.append((dict(row), spec.config))
 
-    return [
+    items = [
         normalize_item(spec.name, row, i, config_name, spec.fields)
         for i, (row, config_name) in enumerate(rows)
     ]
+    if spec.exclude_subjects:
+        excluded = set(spec.exclude_subjects)
+        # Keep the original row index in the item id, so paired datasets
+        # (MMMLU English and Korean) share ids after the same exclusion.
+        items = [item for item in items if str(item.get("subject")) not in excluded]
+    return items
 
 
 # ---------------------------------------------------------------------------
@@ -368,6 +393,8 @@ def build_subset(
     spec = specs[name]
     if spec.generator == "needle":
         raise ValueError("needle subsets are written by lamobench.needle")
+    if spec.generator == "ruler":
+        raise ValueError("ruler subsets are written by lamobench.ruler")
     items = load_raw_items(spec)
     chosen = select_subset(
         items,

@@ -26,7 +26,25 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 QUANT_ORDER = ["bf16", "int8", "int6", "int5", "int4", "optiq-4bit"]
-DATASET_ORDER = ["gsm8k", "mmlu", "kmmlu", "hae-rae", "ifeval", "needle", "legacy"]
+DATASET_ORDER = [
+    "gsm8k", "mmlu", "mmmlu-en", "mmmlu-ko", "kmmlu", "hae-rae",
+    "ifeval", "ruler", "needle", "legacy",
+]
+RULER_TASK_ORDER = [
+    "niah_single_1", "niah_multikey_1", "niah_multikey_2",
+    "niah_multivalue", "niah_multiquery", "vt", "cwe", "fwe", "qa_1",
+]
+RULER_TASK_LABELS = {
+    "niah_single_1": "NIAH single",
+    "niah_multikey_1": "NIAH multi-key",
+    "niah_multikey_2": "NIAH needle haystack",
+    "niah_multivalue": "NIAH multi-value",
+    "niah_multiquery": "NIAH multi-query",
+    "vt": "Variable tracking",
+    "cwe": "Common words",
+    "fwe": "Frequent words",
+    "qa_1": "SQuAD QA",
+}
 
 # Swift PerfSample uses the variant id and its display title. Map them to the
 # quality benchmark names (`lfm3-1.7b`, `int4`) before joining tables.
@@ -57,10 +75,13 @@ QUANT_LABELS = {
 DATASET_LABELS = {
     "gsm8k": "GSM8K (math)",
     "mmlu": "MMLU (EN)",
-    "kmmlu": "KMMLU (KO)",
+    "mmmlu-en": "MMMLU (EN)",
+    "mmmlu-ko": "MMMLU (KO)",
+    "kmmlu": "KMMLU (KO, old)",
     "hae-rae": "HAE-RAE (KO)",
     "ifeval": "IFEval",
-    "needle": "Needle",
+    "ruler": "RULER (long context)",
+    "needle": "Needle (retired)",
     "legacy": "Legacy",
 }
 
@@ -79,10 +100,13 @@ QUANT_COLORS = {
 DATASET_COLORS = {
     "gsm8k": "#c94c5b",
     "mmlu": "#1f3a68",
-    "kmmlu": "#d99a2b",
+    "mmmlu-en": "#3f6fb5",
+    "mmmlu-ko": "#d99a2b",
+    "kmmlu": "#b07d1f",
     "hae-rae": "#2f8f8a",
     "ifeval": "#7b5ea7",
-    "needle": "#5b6270",
+    "ruler": "#5b6270",
+    "needle": "#8b93a1",
     "legacy": "#8f6b4a",
 }
 
@@ -152,28 +176,62 @@ def normalize_perf(perf: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
-def plot_heatmap_delta(summary: pd.DataFrame, out: Path) -> Path:
-    """Category x quantization heatmap of delta from BF16, in pp."""
-    baseline = summary[summary["quant"] == "bf16"].set_index("dataset")["accuracy"]
+def _baseline_quant(part: pd.DataFrame, baseline_quant: str = "bf16") -> str | None:
+    quants = set(part["quant"])
+    if baseline_quant in quants:
+        return baseline_quant
+    for candidate in ("bf16", "int8", "int6", "int5", "int4", "optiq-4bit"):
+        if candidate in quants:
+            return candidate
+    return None
+
+
+def plot_heatmap_delta(
+    summary: pd.DataFrame, out: Path, model: str | None = None
+) -> Path:
+    """Dataset x quantization heatmap of delta from the model baseline, in pp."""
+    source = summary[summary["model"] == model] if model else summary
+    models = sorted(source["model"].unique()) if "model" in source else [""]
+    multi = len(models) > 1
+    skip = {"legacy", "needle"}
+    if "mmmlu-ko" in set(source["dataset"]):
+        skip.add("kmmlu")
     rows: dict[str, dict[str, float]] = {}
-    for _, row in summary.iterrows():
-        if row["quant"] == "bf16":
+    row_order: list[str] = []
+    for model_name in models:
+        part = source[source["model"] == model_name] if "model" in source else source
+        base_quant = _baseline_quant(part)
+        if base_quant is None:
             continue
-        base = baseline.get(row["dataset"])
-        if base is None:
-            continue
-        rows.setdefault(row["dataset"], {})[row["quant"]] = (
-            row["accuracy"] - base
-        ) * 100
-    frame = pd.DataFrame(rows).T
-    frame = frame.loc[_dataset_order(frame.index)]
+        baseline = part[part["quant"] == base_quant].set_index("dataset")["accuracy"]
+        order = [d for d in _dataset_order(part["dataset"].unique()) if d not in skip]
+        for dataset in order:
+            base = baseline.get(dataset)
+            if base is None:
+                continue
+            label = (
+                f"{model_name} · {_dataset_label(dataset)}" if multi else dataset
+            )
+            row_order.append(label)
+            for _, row in part[part["dataset"] == dataset].iterrows():
+                if row["quant"] == base_quant:
+                    continue
+                rows.setdefault(label, {})[row["quant"]] = (
+                    row["accuracy"] - base
+                ) * 100
+    if not rows:
+        return out
+    frame = pd.DataFrame([rows[key] for key in row_order], index=row_order)
     frame = frame[[q for q in _ordered(frame.columns)]]
+    tick_labels = [
+        label if multi else _dataset_label(label) for label in frame.index
+    ]
     fig, ax = plt.subplots(figsize=(1.25 * len(frame.columns) + 2.4, 0.62 * len(frame) + 1.9))
     image = ax.imshow(
         frame.values, cmap="RdBu", vmin=-40, vmax=40, aspect="auto", interpolation="nearest"
     )
     ax.set_xticks(range(len(frame.columns)), [_quant_label(q) for q in frame.columns])
-    ax.set_yticks(range(len(frame.index)), [_dataset_label(d) for d in frame.index])
+    ax.set_yticks(range(len(frame.index)), tick_labels)
     ax.grid(False)
     for spine in ax.spines.values():
         spine.set_visible(False)
@@ -195,11 +253,11 @@ def plot_heatmap_delta(summary: pd.DataFrame, out: Path) -> Path:
                     fontweight=weight,
                 )
     colorbar = fig.colorbar(image, ax=ax, fraction=0.035, pad=0.03)
-    colorbar.set_label("Δ accuracy vs BF16 (percentage points)")
+    colorbar.set_label("Δ accuracy vs baseline (percentage points)")
     colorbar.outline.set_visible(False)
     colorbar.ax.tick_params(length=0, colors=MUTED)
     ax.set_title(
-        "Δ accuracy vs BF16: what breaks first",
+        "Δ accuracy vs baseline: what breaks first",
         loc="left",
         color=ACCENT,
         pad=16,
@@ -207,7 +265,8 @@ def plot_heatmap_delta(summary: pd.DataFrame, out: Path) -> Path:
     fig.text(
         0.01,
         0.015,
-        "Negative = loss vs BF16. Bold cells drop by 5 percentage points or more.",
+        "Negative = loss vs the model baseline (BF16, or 8-bit where no BF16 exists). "
+        "Bold cells drop by 5 percentage points or more.",
         fontsize=8,
         color=MUTED,
     )
@@ -218,22 +277,43 @@ def plot_heatmap_delta(summary: pd.DataFrame, out: Path) -> Path:
     return out
 
 
-def plot_mmlu_vs_kmmlu(summary: pd.DataFrame, out: Path) -> Path:
-    """Drop on MMLU vs KMMLU by quantization."""
+def plot_language_comparison(
+    summary: pd.DataFrame, out: Path, model: str | None = None
+) -> Path:
+    """Delta from baseline on parallel English and Korean MMMLU rows."""
+    datasets = set(summary["dataset"])
+    if {"mmmlu-en", "mmmlu-ko"} <= datasets:
+        styles = (
+            ("mmmlu-en", "o", QUANT_COLORS["bf16"], "MMMLU English"),
+            ("mmmlu-ko", "s", QUANT_COLORS["int4"], "MMMLU Korean"),
+        )
+        title = "English vs Korean MMMLU by precision"
+    else:
+        styles = (
+            ("mmlu", "o", QUANT_COLORS["bf16"], "MMLU (English)"),
+            ("kmmlu", "s", QUANT_COLORS["int4"], "KMMLU (Korean)"),
+        )
+        title = "English MMLU vs Korean KMMLU by precision"
+    models = sorted(summary["model"].unique()) if "model" in summary else [""]
+    if model:
+        source = summary[summary["model"] == model]
+    elif len(models) > 1:
+        # The plot has one panel; show the family that has the parallel pair.
+        source = summary[summary["model"] == "lfm3-1.7b"] if "lfm3-1.7b" in models else summary
+    else:
+        source = summary
+    if source.empty:
+        return out
     fig, ax = plt.subplots(figsize=(8.2, 4.3))
-    styles = (
-        ("mmlu", "o", QUANT_COLORS["bf16"], "MMLU (English)"),
-        ("kmmlu", "s", QUANT_COLORS["int4"], "KMMLU (Korean)"),
-    )
     plotted = False
     for dataset, marker, color, label in styles:
-        frame = summary[summary["dataset"] == dataset]
+        frame = source[source["dataset"] == dataset]
         if frame.empty:
             continue
-        base = frame[frame["quant"] == "bf16"]["accuracy"]
-        if base.empty:
+        base_quant = _baseline_quant(frame)
+        if base_quant is None:
             continue
-        base_acc = float(base.iloc[0])
+        base_acc = float(frame[frame["quant"] == base_quant]["accuracy"].iloc[0])
         frame = frame.set_index("quant").reindex(_ordered(frame["quant"]))
         delta = (frame["accuracy"] - base_acc) * 100
         x = np.arange(len(delta))
@@ -247,7 +327,7 @@ def plot_mmlu_vs_kmmlu(summary: pd.DataFrame, out: Path) -> Path:
             label=label,
             zorder=3,
         )
-        offset = -15 if dataset == "mmlu" else 8
+        offset = -15 if dataset.endswith("en") or dataset == "mmlu" else 8
         for xi, value in zip(x, delta.values):
             if pd.notna(value) and abs(value) >= 0.05:
                 ax.annotate(
@@ -264,12 +344,13 @@ def plot_mmlu_vs_kmmlu(summary: pd.DataFrame, out: Path) -> Path:
     if not plotted:
         plt.close(fig)
         return out
-    quants = _ordered(summary["quant"].unique())
+    quants = _ordered(source["quant"].unique())
     ax.set_xticks(range(len(quants)), [_quant_label(q) for q in quants])
     ax.axhline(0, color="#8b93a1", linewidth=0.9, zorder=1)
-    ax.set_ylabel("Δ accuracy vs BF16 (percentage points)")
+    ax.set_ylabel("Δ accuracy vs baseline (percentage points)")
     ax.set_xlabel("Weight precision")
-    ax.set_title("English MMLU vs Korean KMMLU by precision", loc="left", color=ACCENT, pad=14)
+    subtitle = f"{model} · " if model else ""
+    ax.set_title(subtitle + title, loc="left", color=ACCENT, pad=14)
     ax.legend(loc="lower left")
     ax.margins(x=0.06, y=0.18)
     fig.tight_layout()
@@ -279,74 +360,139 @@ def plot_mmlu_vs_kmmlu(summary: pd.DataFrame, out: Path) -> Path:
     return out
 
 
+def plot_mmlu_vs_kmmlu(summary: pd.DataFrame, out: Path) -> Path:
+    """Backward-compatible alias for the language comparison plot."""
+    return plot_language_comparison(summary, out)
+
+
+def _ruler_score(record: dict[str, Any]) -> float | None:
+    extracted = record.get("extracted")
+    if isinstance(extracted, dict) and isinstance(extracted.get("score"), (int, float)):
+        return float(extracted["score"])
+    if record.get("status") == "correct":
+        return 1.0
+    if record.get("status") == "wrong":
+        return 0.0
+    return None
+
+
+def plot_ruler(
+    raw_records: list[dict[str, Any]], out: Path, model: str | None = None
+) -> Path:
+    """RULER mean answer recall per task and quantization."""
+    rows = [r for r in raw_records if r.get("dataset") == "ruler"]
+    if model:
+        rows = [r for r in rows if r.get("model") == model]
+    if not rows:
+        return out
+    parsed = []
+    for record in rows:
+        score = _ruler_score(record)
+        if score is None:
+            continue
+        task = record.get("ruler_task") or record.get("item_id", "").split(":")[1]
+        parsed.append(
+            {
+                "model": record.get("model"),
+                "quant": record.get("quant"),
+                "task": task,
+                "score": score,
+            }
+        )
+    if not parsed:
+        return out
+    frame = pd.DataFrame(parsed)
+    quants = _ordered(frame["quant"].unique())
+    models = [model] if model else sorted(frame["model"].dropna().unique())
+    tasks = [t for t in RULER_TASK_ORDER if t in set(frame["task"])]
+    tasks += [t for t in sorted(set(frame["task"])) if t not in tasks]
+    labels: list[str] = []
+    matrix: list[list[float]] = []
+    for model_name in models:
+        for task in tasks:
+            part = frame[(frame["model"] == model_name) & (frame["task"] == task)]
+            if part.empty:
+                continue
+            label = RULER_TASK_LABELS.get(task, task)
+            if len(models) > 1:
+                label = f"{model_name} · {label}"
+            labels.append(label)
+            values = []
+            for quant in quants:
+                cell = part[part["quant"] == quant]["score"]
+                values.append(float(cell.mean() * 100) if not cell.empty else np.nan)
+            matrix.append(values)
+    if not matrix:
+        return out
+    values = np.asarray(matrix, dtype=float)
+    fig, ax = plt.subplots(
+        figsize=(1.25 * len(quants) + 2.8, 0.5 * len(labels) + 2.0)
+    )
+    ax.imshow(values, cmap="RdYlGn", vmin=0, vmax=100, aspect="auto", interpolation="nearest")
+    ax.set_xticks(range(len(quants)), [_quant_label(q) for q in quants])
+    ax.set_yticks(range(len(labels)), labels)
+    ax.grid(False)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.tick_params(length=0, colors=INK)
+    for i in range(values.shape[0]):
+        for j in range(values.shape[1]):
+            value = values[i, j]
+            if pd.notna(value):
+                ax.text(
+                    j,
+                    i,
+                    f"{value:.0f}",
+                    ha="center",
+                    va="center",
+                    fontsize=9.5,
+                    color=INK,
+                )
+    title = "RULER long context: mean answer recall, %"
+    if model:
+        title += f" · {model}"
+    ax.set_title(title, loc="left", color=ACCENT, pad=14)
+    ax.set_xlabel("Weight precision")
+    fig.text(
+        0.01,
+        0.015,
+        "Mean over 4K/8K/16K prompts, 2 samples per task and length. "
+        "100 = every reference answer found in the response.",
+        fontsize=8,
+        color=MUTED,
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
+    return out
+
+
 def plot_needle(raw_records: list[dict[str, Any]], out: Path) -> Path:
-    """Needle accuracy by length and depth for each quantization."""
+    """Legacy needle plot (retired benchmark, kept for old runs)."""
     rows = [r for r in raw_records if r.get("dataset") == "needle"]
     if not rows:
         return out
     frame = pd.DataFrame(rows)
     frame["correct"] = frame["status"] == "correct"
-    frame["length"] = frame["item_id"].str.split(":").str[2].astype(int)
-    frame["depth"] = frame["item_id"].str.split(":").str[3].astype(int)
+    lengths = sorted(frame["item_id"].str.split(":").str[2].astype(int).unique())
     quants = _ordered(frame["quant"].unique())
-    lengths = sorted(frame["length"].unique())
-    counts = (
-        frame.groupby(["length", "quant"])["correct"].agg(["sum", "count"]).reset_index()
-    )
     fig, ax = plt.subplots(figsize=(1.25 * len(quants) + 1.8, 0.56 * len(lengths) + 1.9))
     for i, length in enumerate(lengths):
         for j, quant in enumerate(quants):
-            part = counts[(counts["length"] == length) & (counts["quant"] == quant)]
+            part = frame[(frame["item_id"].str.split(":").str[2].astype(int) == length) & (frame["quant"] == quant)]
             if part.empty:
                 continue
-            hit = int(part.iloc[0]["sum"])
-            total = int(part.iloc[0]["count"])
-            perfect = hit == total
-            ax.add_patch(
-                plt.Rectangle(
-                    (j - 0.44, i - 0.4),
-                    0.88,
-                    0.8,
-                    facecolor="#e7f1ea" if perfect else "#fbe9e7",
-                    edgecolor="#b9d4c2" if perfect else "#e0a79f",
-                    linewidth=0.8,
-                    zorder=1,
-                )
-            )
-            ax.text(
-                j,
-                i,
-                f"{hit}/{total}",
-                ha="center",
-                va="center",
-                fontsize=10,
-                color="#22553a" if perfect else "#8a2f25",
-                fontweight="bold",
-                zorder=2,
-            )
-    ax.set_xlim(-0.5, len(quants) - 0.5)
-    ax.set_ylim(len(lengths) - 0.5, -0.5)
+            hit = int(part["correct"].sum())
+            total = len(part)
+            ax.text(j, i, f"{hit}/{total}", ha="center", va="center", fontsize=10)
     ax.set_xticks(range(len(quants)), [_quant_label(q) for q in quants])
     ax.set_yticks(range(len(lengths)), [f"{n} tokens" for n in lengths])
     ax.grid(False)
     for spine in ax.spines.values():
         spine.set_visible(False)
     ax.tick_params(length=0, colors=INK)
-    ax.set_title(
-        f"Needle-in-a-haystack: {int(frame['correct'].sum())}/{len(frame)} correct for every checkpoint",
-        loc="left",
-        color=ACCENT,
-        pad=14,
-    )
-    ax.set_xlabel("Weight precision")
-    fig.text(
-        0.01,
-        0.015,
-        "Correct answers per haystack length, summed over 10 depths and 3 languages (EN/KO/RU).",
-        fontsize=8,
-        color=MUTED,
-    )
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    ax.set_title("Needle-in-a-haystack (retired benchmark)", loc="left", color=ACCENT, pad=14)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=200)
     plt.close(fig)
@@ -585,19 +731,24 @@ def main(argv: Iterable[str] | None = None) -> int:
         default=1024,
         help="prefill length used for the Pareto plot (default: 1024)",
     )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="limit heatmap, language and RULER plots to one model family",
+    )
     parser.add_argument("--out", default="results/plots")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     out = Path(args.out)
     summary = pd.read_csv(args.summary)
-    plot_heatmap_delta(summary, out / "heatmap_delta.png")
-    plot_mmlu_vs_kmmlu(summary, out / "mmlu_vs_kmmlu.png")
+    plot_heatmap_delta(summary, out / "heatmap_delta.png", model=args.model)
+    plot_language_comparison(summary, out / "language_gap.png", model=args.model)
     raw_records: list[dict[str, Any]] = []
     for path in args.raw:
         with open(path, encoding="utf-8") as handle:
             raw_records.extend(json.loads(line) for line in handle if line.strip())
     if raw_records:
-        plot_needle(raw_records, out / "needle.png")
+        plot_ruler(raw_records, out / "ruler.png", model=args.model)
     if args.perf:
         perf_paths = args.perf if isinstance(args.perf, list) else [args.perf]
         perf_frames = []

@@ -33,6 +33,41 @@ datasets:
       answer: answer
       subject: subject
 
+  # Parallel translations of only the shared MMLU test rows. MMMLU's
+  # high_school_world_history block has different answer-key order than MMLU
+  # (116 of 237 rows), so that subject is excluded to keep exact pairing.
+  mmmlu-en:
+    hf_id: cais/mmlu
+    config: all
+    split: test
+    revision: c30699e8356da336a370243923dbaf21066bb9fe
+    exclude_subjects: [high_school_world_history]
+    size: 300
+    stratify: subject
+    mode: loglikelihood
+    max_tokens: 8
+    fields:
+      question: question
+      choices: choices
+      answer: answer
+      subject: subject
+
+  mmmlu-ko:
+    hf_id: openai/MMMLU
+    config: KO_KR
+    split: test
+    revision: 325a01dc3e173cac1578df94120499aaca2e2504
+    exclude_subjects: [high_school_world_history]
+    size: 300
+    stratify: subject
+    mode: loglikelihood
+    max_tokens: 8
+    fields:
+      question: Question
+      choices: [A, B, C, D]
+      answer: Answer
+      subject: Subject
+
   kmmlu:
     hf_id: HAERAE-HUB/KMMLU
     # KMMLU has one config per subject; `configs: all` loads every subject
@@ -156,6 +191,16 @@ datasets:
     lengths: [2048, 4096, 8192]
     depths: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
     languages: [en, ko, ru]
+
+  # RULER replaces plain needle in the main matrix (protocol 1.3.0).
+  ruler:
+    generator: ruler
+    size: 18
+    mode: generation
+    max_tokens: 96
+    # 9 tasks x 2 lengths (4K, 16K) x 1 sample = 18 items; lamobench.ruler
+    lengths: [4096, 16384]
+    samples: 1
 
   legacy:
     file: data/legacy_tasks.json

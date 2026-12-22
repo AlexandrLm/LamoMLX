@@ -48,7 +48,7 @@ def build_prompt(dataset: str, item: dict, mode: str = "generation") -> str:
     if dataset == "gsm8k":
         return f"{GSM8K_INSTRUCTION}\n\nProblem: {item['question']}"
 
-    if dataset in ("mmlu", "kmmlu"):
+    if dataset in ("mmlu", "kmmlu", "mmmlu-en", "mmmlu-ko"):
         choices = item["choices"]
         return (
             f"{item['question']}\n\n{_format_choices(choices)}\n\n{MC_INSTRUCTION}"
@@ -62,13 +62,7 @@ def build_prompt(dataset: str, item: dict, mode: str = "generation") -> str:
         n_choices = len(parse_options(item.get("options")))
         return f"{question}\n\n{mc_instruction(n_choices)}"
 
-    if dataset == "ifeval":
-        return item["prompt"]
-
-    if dataset == "needle":
-        return item["prompt"]
-
-    if dataset == "legacy":
+    if dataset in ("ifeval", "needle", "ruler", "legacy"):
         return item["prompt"]
 
     raise ValueError(f"unknown dataset: {dataset}")
@@ -76,7 +70,7 @@ def build_prompt(dataset: str, item: dict, mode: str = "generation") -> str:
 
 def mc_letters(dataset: str, item: dict) -> str:
     """Answer letters for log-likelihood scoring, one per choice (`ABCD`)."""
-    if dataset in ("mmlu", "kmmlu"):
+    if dataset in ("mmlu", "kmmlu", "mmmlu-en", "mmmlu-ko"):
         return LETTERS[: len(item["choices"])]
     if dataset == "hae-rae":
         return LETTERS[: len(parse_options(item.get("options")))]

@@ -182,6 +182,36 @@ def score_needle(output: str, code: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# RULER
+
+
+def score_ruler(output: str, answers: Sequence[str]) -> dict:
+    """RULER string_match_all: fraction of reference answers found in output.
+
+    Matching is case-insensitive substring matching, as in NVIDIA/RULER
+    `string_match_all`. `status` is `correct` only when every reference answer
+    is found; partial recall stays in `extracted.score` for the RULER metric.
+    """
+    text = (output or "").strip()
+    if not text:
+        return _result(FORMAT_ERROR, None, "empty output")
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    refs = [str(answer) for answer in answers]
+    matched = [
+        answer
+        for answer in refs
+        if unicodedata.normalize("NFKC", answer).casefold() in folded
+    ]
+    total = len(refs)
+    ratio = len(matched) / total if total else 0.0
+    extracted = {"matched": len(matched), "total": total, "score": round(ratio, 6)}
+    if total and len(matched) == total:
+        return _result(CORRECT, extracted, "all answers found")
+    missing = [answer for answer in refs if answer not in matched]
+    return _result(WRONG, extracted, "missing: " + ", ".join(missing[:3]))
+
+
+# ---------------------------------------------------------------------------
 # IFEval (official checker)
 
 
@@ -344,7 +374,7 @@ def score(dataset: str, output: str, item: dict, mode: str = "generation") -> di
     """
     if dataset == "gsm8k":
         return score_gsm8k(output, item["gold"])
-    if dataset in ("mmlu", "kmmlu", "hae-rae"):
+    if dataset in ("mmlu", "kmmlu", "mmmlu-en", "mmmlu-ko", "hae-rae"):
         if mode == "loglikelihood":
             return score_mc_loglikelihood(item["choice_scores"], item["gold_index"])
         allowed = "ABCDE" if dataset == "hae-rae" else "ABCD"
@@ -353,6 +383,8 @@ def score(dataset: str, output: str, item: dict, mode: str = "generation") -> di
         return score_ifeval(output, item)
     if dataset == "needle":
         return score_needle(output, item["code"])
+    if dataset == "ruler":
+        return score_ruler(output, item["answers"])
     if dataset == "legacy":
         return score_legacy(output, item)
     raise ValueError(f"unknown dataset: {dataset}")

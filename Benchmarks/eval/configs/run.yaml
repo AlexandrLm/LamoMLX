@@ -12,6 +12,9 @@ max_tokens: 512
 
 models:
   - lfm3-1.7b
+  - qwen3.5-2b
+  - spark-x2.6-1.7b
+  - minicpm5-2b
 
 quants:
   - bf16
@@ -21,11 +24,13 @@ quants:
   - int4
   - optiq-4bit
 
+# `--all` skips a quant that a model does not define. The retired needle
+# and the 24-item legacy suite are not part of the main matrix.
 datasets:
   - gsm8k
   - mmlu
-  - kmmlu
+  - mmmlu-en
+  - mmmlu-ko
   - hae-rae
   - ifeval
-  - needle
-  - legacy
+  - ruler

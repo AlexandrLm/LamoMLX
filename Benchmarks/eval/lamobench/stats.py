@@ -76,6 +76,8 @@ def summarize_records(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
     low, high = bootstrap_ci(correct)
     instruction_total = 0
     instruction_passed = 0
+    score_total = 0.0
+    score_count = 0
     for record in records:
         extracted = record.get("extracted")
         if isinstance(extracted, dict):
@@ -83,6 +85,10 @@ def summarize_records(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
             if isinstance(followed, list):
                 instruction_total += len(followed)
                 instruction_passed += sum(1 for ok in followed if ok)
+            partial = extracted.get("score")
+            if isinstance(partial, (int, float)):
+                score_total += float(partial)
+                score_count += 1
     return {
         "n": n,
         "correct": sum(correct),
@@ -95,6 +101,7 @@ def summarize_records(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
             instruction_passed / instruction_total if instruction_total else None
         ),
         "n_instructions": instruction_total,
+        "score_mean": score_total / score_count if score_count else None,
     }
 
 
@@ -187,14 +194,29 @@ def build_deltas(
 
     rows: list[dict[str, Any]] = []
     datasets = sorted({key[2] for key in groups if key is not None})
+    quant_priority = [
+        "bf16", "int8", "int6", "int5", "int4", "optiq-4bit",
+    ]
     for model in sorted({key[0] for key in groups}, key=str):
+        model_quants = {key[1] for key in groups if key[0] == model}
+        if baseline_quant in model_quants:
+            model_baseline = baseline_quant
+        else:
+            # A family without a BF16 checkpoint (distributed only as MLX
+            # quants) is compared against its highest precision checkpoint.
+            model_baseline = next(
+                (quant for quant in quant_priority if quant in model_quants),
+                None,
+            )
+        if model_baseline is None:
+            continue
         for dataset in datasets:
             for mode in sorted({key[3] for key in groups}):
-                baseline = groups.get((model, baseline_quant, dataset, mode))
+                baseline = groups.get((model, model_baseline, dataset, mode))
                 if not baseline:
                     continue
                 for quant in sorted({key[1] for key in groups}, key=str):
-                    if quant in (None, baseline_quant):
+                    if quant in (None, model_baseline):
                         continue
                     candidate = groups.get((model, quant, dataset, mode))
                     if not candidate:
@@ -208,7 +230,7 @@ def build_deltas(
                             "quant": quant,
                             "dataset": dataset,
                             "mode": mode,
-                            "baseline_quant": baseline_quant,
+                            "baseline_quant": model_baseline,
                             **comparison,
                         }
                     )

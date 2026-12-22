@@ -247,8 +247,16 @@ def letter_scores(log_probs: Any, token_ids: list[list[int]]) -> list[float]:
 def _gold_fields(spec: DatasetSpec, item: dict[str, Any]) -> dict[str, Any]:
     if spec.name == "gsm8k":
         return {"gold": item["gold"]}
-    if spec.name in ("mmlu", "kmmlu", "hae-rae"):
+    if spec.name in ("mmlu", "kmmlu", "mmmlu-en", "mmmlu-ko", "hae-rae"):
         return {"gold": item["gold"], "gold_index": item["gold_index"]}
+    if spec.name == "ruler":
+        return {
+            "gold": " | ".join(item["answers"]),
+            "answers": item["answers"],
+            "ruler_task": item["task"],
+            "target_tokens": item.get("target_tokens"),
+            "sample": item.get("sample"),
+        }
     if spec.name == "needle":
         return {
             "gold": item["code"],
@@ -372,16 +380,16 @@ def run_dataset(
     effective_mode = mode or spec.mode
     effective_max_tokens = max_tokens or spec.max_tokens or run_cfg.get("max_tokens", 512)
 
-    if spec.generator == "needle":
-        needle_path = subset_path("needle", subset_dir)
-        if not needle_path.exists():
+    if spec.generator in ("needle", "ruler"):
+        generated_path = subset_path(dataset, subset_dir)
+        if not generated_path.exists():
             raise FileNotFoundError(
-                "needle subset is missing: run `python -m lamobench.needle "
-                "--model <repo> --out data/subsets/needle.jsonl` first"
+                f"{dataset} subset is missing: run `python -m lamobench.{dataset} "
+                f"--model <repo> --out data/subsets/{dataset}.jsonl` first"
             )
         items = [
             json.loads(line)
-            for line in needle_path.read_text(encoding="utf-8").splitlines()
+            for line in generated_path.read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
     else:
@@ -543,9 +551,13 @@ def run_all(
 ) -> list[Path]:
     configs = load_configs(config_dir)
     run_cfg = configs["run"]
+    models_cfg = configs["models"]["models"]
     paths: list[Path] = []
     for model in run_cfg.get("models", []):
+        available = models_cfg.get(model, {}).get("quants", {})
         for quant in run_cfg.get("quants", []):
+            if quant not in available:
+                continue
             for dataset in run_cfg.get("datasets", []):
                 paths.append(
                     run_dataset(
