@@ -277,6 +277,7 @@ extension ChatModel {
                     return
                 }
                 phase = .ready
+                draftState = await engine.draftState()
                 ModelUsageLog.record(variant.id)
                 sessionDirty = false
                 applySettingsIfNeeded()

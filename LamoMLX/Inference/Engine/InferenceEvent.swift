@@ -122,6 +122,8 @@ nonisolated struct InferenceInfo: Equatable, Sendable {
     var cachedPromptTokens: Int = 0
     /// Wall time of the prefill, in seconds.
     var promptSeconds: Double = 0
+    /// What the drafter did, or nil when the answer was written without one.
+    var draft: DraftStatistics?
 
     /// Prefill speed of this turn, or nil when the prefill was too short to
     /// say anything about the device.
@@ -129,6 +131,30 @@ nonisolated struct InferenceInfo: Equatable, Sendable {
         guard promptTokens >= 64, promptSeconds > 0.05 else { return nil }
         return Double(promptTokens) / promptSeconds
     }
+}
+
+/// How well a drafter guessed during one answer.
+nonisolated struct DraftStatistics: Equatable, Sendable {
+    /// Passes of the chat model that checked drafts.
+    let passes: Int
+    /// Tokens those passes produced, the corrected one included.
+    let tokens: Int
+    let draftedTokens: Int
+    let acceptedTokens: Int
+
+    /// Tokens per pass; an answer without a drafter always has 1.
+    var tokensPerPass: Double {
+        passes > 0 ? Double(tokens) / Double(passes) : 0
+    }
+}
+
+/// Whether the drafter from the settings is working.
+nonisolated enum DraftRuntimeState: Equatable, Sendable {
+    /// None is selected, or the model has no drafters.
+    case off
+    case active(String)
+    /// Selected, but answers are written without it. Carries the reason.
+    case unavailable(String)
 }
 
 /// Events a generation stream can produce, independent of MLX types.

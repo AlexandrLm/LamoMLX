@@ -89,6 +89,7 @@ extension InferenceEngine {
             try validateLoadedMemory(model: model, settings: settings)
             Memory.clearCache()
         #endif
+        await prepareDraft(settings: settings, variant: model, container: container)
         self.container = container
         self.session = makeSession(
             container: container, settings: settings, history: history,
@@ -105,6 +106,11 @@ extension InferenceEngine {
         // asks for a rebuild, so wait instead of failing with `.busy`.
         await waitUntilIdle()
         guard let container else { throw InferenceError.notLoaded }
+        // Reading a drafter takes a moment; hold the engine so an answer
+        // cannot start on the session that is about to be replaced.
+        isGenerating = true
+        defer { finishGeneration() }
+        await prepareDraft(settings: settings, variant: loadedVariant, container: container)
         contextTokens = settings.contextTokens
         session = makeSession(
             container: container, settings: settings, history: history,
@@ -137,11 +143,14 @@ extension InferenceEngine {
         variant: ModelVariant?,
         additionalContext: [String: any Sendable]? = nil
     ) -> ChatSession {
-        ChatSession(
-            container,
+        let draft = draft
+        return ChatSession(
+            draft?.target ?? container,
             instructions: PromptComposition.instructions(settings),
             history: PromptComposition.history(history),
-            generateParameters: makeParameters(settings, variant: variant),
+            speculativeDecoding: draft?.speculation,
+            generateParameters: makeParameters(
+                settings, variant: variant, drafts: draft != nil),
             // Let the processor's smart resize pick the reference grid. A fixed
             // square would upscale small photos and discard resolution from
             // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
@@ -195,7 +204,14 @@ extension InferenceEngine {
             }(),
             promptTokens: info.promptTokenCount,
             cachedPromptTokens: info.cachedPromptTokenCount,
-            promptSeconds: info.promptTime
+            promptSeconds: info.promptTime,
+            draft: info.speculativeDecodingTelemetry.map {
+                DraftStatistics(
+                    passes: $0.targetModelCallCount,
+                    tokens: $0.emittedTokenCount,
+                    draftedTokens: $0.draftTokenCount,
+                    acceptedTokens: $0.acceptedDraftTokenCount)
+            }
         )
     }
 
@@ -215,8 +231,10 @@ extension InferenceEngine {
             compatibility: .requireAtLeastOneLayer)
     }()
 
-    private func makeParameters(
-        _ settings: GenerationSettings, variant: ModelVariant?
+    nonisolated static let repetitionContextSize = 64
+
+    func makeParameters(
+        _ settings: GenerationSettings, variant: ModelVariant?, drafts: Bool
     ) -> GenerateParameters {
         // Reasoning and the answer share this budget, so leave room for a
         // long thought plus a full reply.
@@ -229,17 +247,21 @@ extension InferenceEngine {
                 topP: settings.topP,
                 topK: settings.topK,
                 repetitionPenalty: settings.repetitionPenalty,
-                repetitionContextSize: 64
+                repetitionContextSize: Self.repetitionContextSize
             )
         } else {
             parameters = GenerateParameters(
                 maxTokens: settings.maxTokens,
-                maxKVSize: settings.contextTokens,
+                // A capped cache is a ring that a rejected draft cannot be
+                // cut from in place: every pass would copy the whole window.
+                // `ChatContextPlanner` keeps the chat inside it either way.
+                maxKVSize: drafts ? nil : settings.contextTokens,
                 temperature: settings.temperature,
                 topP: settings.topP,
                 topK: settings.topK,
-                repetitionPenalty: settings.repetitionPenalty,
-                repetitionContextSize: 64
+                // With a drafter `LFM3DraftTarget` applies it.
+                repetitionPenalty: drafts ? nil : settings.repetitionPenalty,
+                repetitionContextSize: Self.repetitionContextSize
             )
         }
         #if os(iOS)

@@ -27,6 +27,8 @@ nonisolated struct ConversationStats: Equatable {
     /// Decode speeds of the most recent answers, oldest first. Feeds the
     /// speed chart, which shows as many as fit across the panel.
     let recentSpeeds: [Double]
+    /// Tokens per pass in the last answer when a drafter helped.
+    let lastDraftTokensPerPass: Double?
     let lastStopReason: InferenceInfo.StopReason?
     let lastAnswerUsedTools: Bool
     /// Total tool calls recorded in this conversation.
@@ -113,6 +115,7 @@ nonisolated struct ConversationStats: Equatable {
         self.lastAnswerSpeed = messages.last(where: {
             $0.role == .assistant && $0.tokensPerSecond != nil
         })?.tokensPerSecond
+        self.lastDraftTokensPerPass = lastAnswer?.draftTokensPerPass
         self.lastStopReason = lastAnswer?.stopReason
         self.lastAnswerUsedTools = !(lastAnswer?.toolActivities.isEmpty ?? true)
     }

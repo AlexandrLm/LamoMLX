@@ -1718,6 +1718,16 @@
         }
       }
     },
+    "Включён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "Включены" : {
       "localizations" : {
         "en" : {
@@ -3564,6 +3574,16 @@
         }
       }
     },
+    "Маленькая модель-помощник предлагает продолжение, а %@ проверяет его за один проход. Ответы того же качества, но пишутся быстрее." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A small helper model suggests the next words, and %@ checks them in one pass. Answers keep the same quality but are written faster."
+          }
+        }
+      }
+    },
     "Маленькая: только по найденным фрагментам" : {
       "localizations" : {
         "en" : {
@@ -4174,6 +4194,16 @@
         }
       }
     },
+    "Не запущен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not running"
+          }
+        }
+      }
+    },
     "Не получилось" : {
       "localizations" : {
         "en" : {
@@ -4431,6 +4461,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not enough space: ≈ %@ more is needed. Choose a smaller model or free up space on the device."
+          }
+        }
+      }
+    },
+    "Не хватает памяти. Уменьшите окно контекста или выберите ускоритель меньше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough memory. Reduce the context window or choose a smaller accelerator."
           }
         }
       }
@@ -5093,6 +5133,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answers"
+          }
+        }
+      }
+    },
+    "Ответы станут писаться с обычной скоростью. Ускоритель можно скачать снова." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answers will be written at the usual speed. The accelerator can be downloaded again."
           }
         }
       }
@@ -6276,6 +6326,26 @@
         }
       }
     },
+    "Предлагает до 15 токенов за раз. Сильнее в предсказуемом тексте" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggests up to 15 tokens at a time. Stronger in predictable text"
+          }
+        }
+      }
+    },
+    "Предлагает до 6 токенов за раз. Быстрее в большинстве ответов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggests up to 6 tokens at a time. Faster in most answers"
+          }
+        }
+      }
+    },
     "Предыдущие 7 дней" : {
       "localizations" : {
         "en" : {
@@ -6917,6 +6987,16 @@
         }
       }
     },
+    "Свернуть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse"
+          }
+        }
+      }
+    },
     "Свободно" : {
       "localizations" : {
         "en" : {
@@ -7064,6 +7144,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "high randomness"
+          }
+        }
+      }
+    },
+    "Сильнее всего помогает там, где текст предсказуем: в расчётах, рассуждениях и коде. В свободном тексте прирост меньше. Ускоритель занимает место на диске и память, пока модель загружена. В блокнотах и звонках он не используется." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helps most where the text is predictable: calculations, reasoning, and code. The gain is smaller in free-form text. The accelerator takes disk space, and memory while the model is loaded. It is not used in notebooks and calls."
           }
         }
       }
@@ -8365,6 +8455,56 @@
         }
       }
     },
+    "Ускорение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceleration"
+          }
+        }
+      }
+    },
+    "Ускорители" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accelerators"
+          }
+        }
+      }
+    },
+    "Ускоритель не подходит к загруженной модели: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The accelerator does not match the loaded model: %@"
+          }
+        }
+      }
+    },
+    "Ускоритель не скачан." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The accelerator is not downloaded."
+          }
+        }
+      }
+    },
+    "Ускоритель, токенов за проход" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accelerator, tokens per pass"
+          }
+        }
+      }
+    },
     "Файл «%@» больше %@." : {
       "localizations" : {
         "en" : {
@@ -8431,6 +8571,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Project files"
+          }
+        }
+      }
+    },
+    "Файлы ускорителя не подходят этой версии приложения: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The accelerator files do not work with this version of the app: %@"
           }
         }
       }

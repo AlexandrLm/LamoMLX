@@ -33,6 +33,13 @@ struct MetricsConversationCard: View {
                 value: maxOutputTokens.formatted()
             )
 
+            if let perPass = stats.lastDraftTokensPerPass {
+                MetricRow(
+                    label: String(localized: "Ускоритель, токенов за проход"),
+                    value: LAMFormat.decimal(perPass)
+                )
+            }
+
             if let reason = stats.lastStopReason {
                 MetricRow(
                     label: String(localized: "Остановка"),

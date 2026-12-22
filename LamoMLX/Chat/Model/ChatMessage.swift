@@ -27,6 +27,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     var stopReason: InferenceInfo.StopReason?
     /// Tokens generated in this turn, when the engine reported them.
     var generatedTokens: Int?
+    /// Tokens per pass of the chat model when a drafter helped.
+    var draftTokensPerPass: Double?
     /// Tool calls made while producing this answer.
     var toolActivities: [ToolActivity]
     /// Files attached to a user message, in the order they were added.
@@ -52,6 +54,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         tokensPerSecond: Double? = nil,
         stopReason: InferenceInfo.StopReason? = nil,
         generatedTokens: Int? = nil,
+        draftTokensPerPass: Double? = nil,
         toolActivities: [ToolActivity] = [],
         attachments: [ChatAttachment] = []
     ) {
@@ -67,6 +70,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         self.tokensPerSecond = tokensPerSecond
         self.stopReason = stopReason
         self.generatedTokens = generatedTokens
+        self.draftTokensPerPass = draftTokensPerPass
         self.toolActivities = toolActivities
         self.attachments = attachments
     }

@@ -24,6 +24,10 @@ actor InferenceEngine: InferenceEngineProtocol {
     /// Settings the live session was built from. `clear` rebuilds the session
     /// instead of sending a non-Sendable `ChatSession` off the actor.
     var sessionSettings: GenerationSettings?
+    /// Drafter of the chat session and why it may be missing; see
+    /// `InferenceEngine+Draft.swift`.
+    var draft: LoadedDraft?
+    var draftRuntimeState = DraftRuntimeState.off
     var isGenerating = false
     /// Active utility completions sharing the container.
     /// An interactive stream bumps `interruptedBeforeUtilityGeneration` to
@@ -69,6 +73,8 @@ actor InferenceEngine: InferenceEngineProtocol {
         voiceSession = nil
         voiceSessionKey = nil
         sessionSettings = nil
+        draft = nil
+        draftRuntimeState = .off
         container = nil
         loadedModelID = nil
         // MLX keeps a pool of GPU buffers outside Swift's object graph; dropping

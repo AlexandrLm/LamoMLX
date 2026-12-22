@@ -49,6 +49,10 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     /// Compress the KV cache of a long chat. Takes effect only on families
     /// where `ModelVariant.supportsKVCompression`; elsewhere it is ignored.
     var compressLongContext: Bool
+    /// Repository of the drafter that speeds up answers, or nil for none.
+    /// `ChatModel.sessionSettings` fills it in from `DraftSelection` on the way
+    /// to the engine; it is not saved with the parameters.
+    var draftModelID: String?
 
     static let defaults = GenerationSettings(
         temperature: 0.1,
@@ -82,7 +86,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         contextTokens: Int,
         systemPrompt: String = ModelCatalog.systemPrompt,
         thinkingEnabled: Bool = true,
-        compressLongContext: Bool = true
+        compressLongContext: Bool = true,
+        draftModelID: String? = nil
     ) {
         self.temperature = temperature
         self.topP = topP
@@ -93,6 +98,7 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         self.systemPrompt = systemPrompt
         self.thinkingEnabled = thinkingEnabled
         self.compressLongContext = compressLongContext
+        self.draftModelID = draftModelID
     }
 
     /// Settings saved before newer keys existed do not contain them, so fall

@@ -67,6 +67,11 @@ final class ChatModel {
     /// Automatic reading of the first URL in a user message.
     var autoReadLinksEnabled: Bool
     var searchConfiguration: SearchConfiguration
+    /// Drafter turned on for each model family, by id. Kept apart from
+    /// `settings`: resetting the parameters must not turn it off.
+    var draftSelection: [String: String]
+    /// Whether the loaded session answers with the drafter.
+    var draftState = DraftRuntimeState.off
 
     // MARK: - Transcript and generation
 
@@ -224,6 +229,7 @@ final class ChatModel {
             (UserDefaults.standard.object(forKey: Self.autoReadLinksDefaultsKey) as? Bool)
             ?? true
         searchConfiguration = SearchConfiguration.load()
+        draftSelection = DraftSelection.load()
         conversations = historyStore.load()
         historyStore.removeLegacyMemoryArchive()
         rebuildConversationSearchIndex()

@@ -52,6 +52,9 @@ struct ContentView: View {
         library.onVoiceModelUnload = { [weak voice] voiceModel in
             voice?.unloadVoiceModel(voiceModel)
         }
+        library.onDraftDownloaded = { [weak model] draft in
+            model?.draftDownloaded(draft)
+        }
         _model = State(initialValue: model)
         _library = State(initialValue: library)
         _notebooks = State(initialValue: NotebookController(chat: model, library: library))

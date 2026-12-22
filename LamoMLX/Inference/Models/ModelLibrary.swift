@@ -19,15 +19,18 @@ final class ModelLibrary {
         case partial
     }
 
-    /// Anything the library can download: a chat checkpoint or a companion.
+    /// Anything the library can download: a chat checkpoint, a drafter for one
+    /// or a companion.
     nonisolated enum DownloadTarget: Hashable, Sendable {
         case variant(String)
         case companion(CompanionModel)
+        case draft(DraftModel)
 
         var repositoryID: String {
             switch self {
             case .variant(let id): id
             case .companion(let companion): companion.repositoryID
+            case .draft(let draft): draft.repositoryID
             }
         }
 
@@ -37,6 +40,8 @@ final class ModelLibrary {
                 ModelCatalog.variants.first { $0.id == id }?.title ?? id
             case .companion(let companion):
                 companion.title
+            case .draft(let draft):
+                draft.title
             }
         }
     }
@@ -88,6 +93,7 @@ final class ModelLibrary {
 
     private(set) var states: [String: ModelState] = [:]
     private(set) var companionStates: [CompanionModel: ModelState] = [:]
+    private(set) var draftStates: [DraftModel: ModelState] = [:]
     private(set) var voiceStates: [VoiceModel: ModelState] = [:]
     /// What is downloading now, if anything.
     private(set) var activeDownload: DownloadTarget?
@@ -103,6 +109,8 @@ final class ModelLibrary {
     /// Called before a voice model's files are removed so the call
     /// controller can release weights it still holds in memory.
     @ObservationIgnored var onVoiceModelUnload: ((VoiceModel) -> Void)?
+    /// Called with a drafter that has just been downloaded.
+    @ObservationIgnored var onDraftDownloaded: ((DraftModel) -> Void)?
 
     /// The chat checkpoint being downloaded, for callers that only care
     /// about chat models.
@@ -137,6 +145,10 @@ final class ModelLibrary {
         companionStates[companion] ?? .notDownloaded
     }
 
+    func status(for draft: DraftModel) -> ModelState {
+        draftStates[draft] ?? .notDownloaded
+    }
+
     func status(for voice: VoiceModel) -> ModelState {
         voiceStates[voice] ?? .notDownloaded
     }
@@ -155,6 +167,10 @@ final class ModelLibrary {
         return false
     }
 
+    func isDownloaded(_ draft: DraftModel) -> Bool {
+        status(for: draft) == .downloaded
+    }
+
     func isDownloaded(_ voice: VoiceModel) -> Bool {
         status(for: voice) == .downloaded
     }
@@ -166,6 +182,12 @@ final class ModelLibrary {
         default:
             return false
         }
+    }
+
+    /// Whether a drafter has files on disk, fully or partially.
+    func hasCachedData(_ draft: DraftModel) -> Bool {
+        let state = status(for: draft)
+        return state == .downloaded || state == .partial
     }
 
     /// Whether a voice model has files on disk, fully or partially.
@@ -183,12 +205,13 @@ final class ModelLibrary {
         models.filter { isDownloaded($0) }
     }
 
-    /// Checkpoints and companions with files left from an interrupted download.
+    /// Everything with files left from an interrupted download.
     var partialTargets: [DownloadTarget] {
         models.filter { status(for: $0) == .partial }.map { .variant($0.id) }
             + CompanionModel.allCases.filter { status(for: $0) == .partial }.map {
                 .companion($0)
             }
+            + DraftModel.all.filter { status(for: $0) == .partial }.map { .draft($0) }
     }
 
     /// Measured bytes of a repository, or the catalog estimate until the
@@ -200,6 +223,10 @@ final class ModelLibrary {
     func diskBytes(for companion: CompanionModel) -> Int {
         diskUsage[companion.repositoryID]
             ?? (isDownloaded(companion) ? companion.approximateBytes : 0)
+    }
+
+    func diskBytes(for draft: DraftModel) -> Int {
+        diskUsage[draft.repositoryID] ?? (isDownloaded(draft) ? draft.weightsBytes : 0)
     }
 
     func diskBytes(for voice: VoiceModel) -> Int {
@@ -216,6 +243,9 @@ final class ModelLibrary {
                 case .downloaded, .partial: total + diskBytes(for: companion)
                 default: total
                 }
+            }
+            + DraftModel.all.reduce(0) { total, draft in
+                total + (hasCachedData(draft) ? diskBytes(for: draft) : 0)
             }
             + VoiceModel.allCases.reduce(0) { total, voice in
                 total + (hasCachedData(voice) ? diskBytes(for: voice) : 0)
@@ -238,6 +268,11 @@ final class ModelLibrary {
             guard target != activeDownload, !queue.contains(target) else { continue }
             companionStates[companion] = Self.cacheStatus(for: companion)
         }
+        for draft in DraftModel.all {
+            let target = DownloadTarget.draft(draft)
+            guard target != activeDownload, !queue.contains(target) else { continue }
+            draftStates[draft] = Self.cacheStatus(for: draft)
+        }
         for voice in VoiceModel.allCases {
             voiceStates[voice] = Self.cacheStatus(for: voice)
         }
@@ -254,6 +289,7 @@ final class ModelLibrary {
             + CompanionModel.allCases.filter {
                 status(for: $0) == .downloaded || status(for: $0) == .partial
             }.map(\.repositoryID)
+            + DraftModel.all.filter { hasCachedData($0) }.map(\.repositoryID)
         let voiceModels = VoiceModel.allCases
         let cacheRoot = cache.cacheDirectory
         diskUsageTask?.cancel()
@@ -296,6 +332,11 @@ final class ModelLibrary {
     func download(_ companion: CompanionModel) {
         guard !isDownloaded(companion) else { return }
         enqueue(.companion(companion))
+    }
+
+    func download(_ draft: DraftModel) {
+        guard !isDownloaded(draft) else { return }
+        enqueue(.draft(draft))
     }
 
     private func enqueue(_ target: DownloadTarget) {
@@ -346,6 +387,8 @@ final class ModelLibrary {
                             "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз.")
                 } else if case .companion(let companion) = target {
                     notifyCompanion(companion, downloaded: true)
+                } else if case .draft(let draft) = target {
+                    onDraftDownloaded?(draft)
                 }
             } catch {
                 guard activeDownload == target else { return }
@@ -379,6 +422,8 @@ final class ModelLibrary {
             )
         case .companion(let companion):
             try await companion.download(progress: report)
+        case .draft(let draft):
+            try await draft.download(progress: report)
         }
     }
 
@@ -434,6 +479,18 @@ final class ModelLibrary {
         companionStates[companion] = .notDownloaded
         diskUsage[companion.repositoryID] = nil
         notifyCompanion(companion, downloaded: false)
+        refreshDiskUsage()
+    }
+
+    /// Removes a drafter's files. `ChatModel.removeDraft` also takes it out
+    /// of the live session.
+    func delete(_ draft: DraftModel) throws {
+        let target = DownloadTarget.draft(draft)
+        guard activeDownload != target else { return }
+        queue.removeAll { $0 == target }
+        try removeCache(repositoryID: draft.repositoryID)
+        draftStates[draft] = .notDownloaded
+        diskUsage[draft.repositoryID] = nil
         refreshDiskUsage()
     }
 
@@ -496,6 +553,7 @@ final class ModelLibrary {
         switch target {
         case .variant(let id): states[id] = state
         case .companion(let companion): companionStates[companion] = state
+        case .draft(let draft): draftStates[draft] = state
         }
     }
 
@@ -506,6 +564,8 @@ final class ModelLibrary {
             return Self.cacheStatus(for: model)
         case .companion(let companion):
             return Self.cacheStatus(for: companion)
+        case .draft(let draft):
+            return Self.cacheStatus(for: draft)
         }
     }
 
@@ -513,12 +573,20 @@ final class ModelLibrary {
         switch target {
         case .variant(let id): models.first { $0.id == id }?.weightsBytes ?? 0
         case .companion(let companion): companion.approximateBytes
+        case .draft(let draft): draft.weightsBytes
         }
     }
 
     nonisolated private static func cacheStatus(for companion: CompanionModel) -> ModelState {
-        if companion.isDownloaded { return .downloaded }
-        guard let repo = Repo.ID(rawValue: companion.repositoryID) else { return .notDownloaded }
+        companion.isDownloaded ? .downloaded : partialStatus(companion.repositoryID)
+    }
+
+    nonisolated private static func cacheStatus(for draft: DraftModel) -> ModelState {
+        draft.isDownloaded ? .downloaded : partialStatus(draft.repositoryID)
+    }
+
+    nonisolated private static func partialStatus(_ repositoryID: String) -> ModelState {
+        guard let repo = Repo.ID(rawValue: repositoryID) else { return .notDownloaded }
         let directory = HubCache.default.repoDirectory(repo: repo, kind: .model)
         return FileManager.default.fileExists(atPath: directory.path) ? .partial : .notDownloaded
     }
@@ -645,6 +713,9 @@ final class ModelLibrary {
             }
             for companion in CompanionModel.allCases {
                 library.companionStates[companion] = .notDownloaded
+            }
+            for draft in DraftModel.all {
+                library.draftStates[draft] = ids.contains(draft.id) ? .downloaded : .notDownloaded
             }
             for voice in VoiceModel.allCases {
                 library.voiceStates[voice] = .notDownloaded

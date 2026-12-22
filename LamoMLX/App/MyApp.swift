@@ -9,6 +9,12 @@ import SwiftUI
                 await PerfRunner.run(configPath: path, allowDebug: allowDebug)
             }
         }
+        if CommandLine.arguments.contains("--draft-bench") {
+            let path = Self.argument(after: "--draft-bench")
+            Task { @MainActor in
+                await DraftBench.run(configPath: path)
+            }
+        }
         if CommandLine.arguments.contains("--parity-check") {
             let input = Self.argument(after: "--parity-check")
             let output = Self.argument(after: "--out")

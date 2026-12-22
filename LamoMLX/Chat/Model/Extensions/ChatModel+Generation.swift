@@ -439,6 +439,7 @@ extension ChatModel {
             messages[index].tokensPerSecond = info?.tokensPerSecond ?? tokensPerSecond
             messages[index].stopReason = info?.stopReason
             messages[index].generatedTokens = info?.generatedTokens
+            messages[index].draftTokensPerPass = info?.draft?.tokensPerPass
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
             // that only reasoned or ran tools still has something to show.
@@ -545,7 +546,8 @@ extension ChatModel {
             errorMessage: message.errorMessage, isStreaming: message.isStreaming,
             endedWithoutAnswer: message.endedWithoutAnswer,
             tokensPerSecond: message.tokensPerSecond, stopReason: message.stopReason,
-            generatedTokens: message.generatedTokens, toolActivities: message.toolActivities,
+            generatedTokens: message.generatedTokens,
+            draftTokensPerPass: message.draftTokensPerPass, toolActivities: message.toolActivities,
             attachments: message.attachments)
     }
 

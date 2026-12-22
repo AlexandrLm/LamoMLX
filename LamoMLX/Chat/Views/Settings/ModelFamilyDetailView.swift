@@ -29,6 +29,9 @@ struct ModelFamilyDetailView: View {
 
                 heroHeader
                 precisionCard
+                if !DraftModel.compatible(withFamily: family.id).isEmpty {
+                    DraftModelCard(family: family, model: model, library: library)
+                }
                 metricsStrip
                 LAMDivider()
                 editorialAbout

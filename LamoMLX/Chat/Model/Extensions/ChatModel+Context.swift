@@ -8,10 +8,12 @@ extension ChatModel {
     // MARK: - Session inputs
 
     /// Settings handed to the engine: the user's own, with the summary of the
-    /// dropped part folded into the system message. The stored settings are
+    /// dropped part folded into the system message and the family's drafter. The stored settings are
     /// never changed, so the settings screen still shows the user's prompt.
     func sessionSettings(_ base: GenerationSettings) -> GenerationSettings {
-        Self.sessionSettings(base, summary: contextSummary)
+        var settings = Self.sessionSettings(base, summary: contextSummary)
+        settings.draftModelID = draftSelection[variant.familyID]
+        return settings
     }
 
     static func sessionSettings(

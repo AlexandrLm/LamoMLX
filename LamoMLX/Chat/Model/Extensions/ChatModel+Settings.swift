@@ -94,6 +94,7 @@ extension ChatModel {
             guard let self else { return }
 
             let attempted = settings
+            let attemptedDraft = draftSelection[variant.familyID]
             var succeeded = false
 
             defer {
@@ -112,7 +113,8 @@ extension ChatModel {
                 )
                 succeeded = true
                 sessionDirty = false
-                if settings == attempted {
+                draftState = await engine.draftState()
+                if settings == attempted, draftSelection[variant.familyID] == attemptedDraft {
                     settingsNeedApply = false
                 }
             } catch {

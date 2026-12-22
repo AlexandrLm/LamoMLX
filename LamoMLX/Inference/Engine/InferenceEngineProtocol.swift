@@ -71,6 +71,9 @@ protocol InferenceEngineProtocol: Sendable {
     /// Frees the voice session and its KV cache.
     func resetVoiceSession() async
 
+    /// Whether the drafter from the settings is in use by the chat session.
+    func draftState() async -> DraftRuntimeState
+
     func clear() async
     func unload() async
     func runSmokeTest() async
@@ -135,6 +138,8 @@ extension InferenceEngineProtocol {
     }
 
     func resetVoiceSession() async {}
+
+    func draftState() async -> DraftRuntimeState { .off }
 
     /// Text-only convenience used by smoke tests.
     nonisolated func stream(prompt: String) -> AsyncThrowingStream<InferenceEvent, Error> {

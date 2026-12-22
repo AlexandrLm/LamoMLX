@@ -45,6 +45,7 @@ extension InferenceEngine {
                 var reasoning = ""
                 var answer = ""
                 var tokensPerSecond: Double?
+                var draft: DraftStatistics?
 
                 do {
                     for try await event in stream(prompt: prompt) {
@@ -55,6 +56,7 @@ extension InferenceEngine {
                             answer += chunk
                         case .info(let info):
                             tokensPerSecond = info.tokensPerSecond
+                            draft = info.draft
                         case .tool:
                             break
                         }
@@ -72,6 +74,9 @@ extension InferenceEngine {
                         String(
                             format: "SMOKE SPEED %d: %.1f tok/s", turn + 1,
                             tokensPerSecond))
+                }
+                if let draft {
+                    print(String(format: "SMOKE DRAFTER %d: %.2f tokens per pass", turn + 1, draft.tokensPerPass))
                 }
                 print(trimmed)
 
@@ -204,6 +209,7 @@ extension InferenceEngine {
             if environment["LAMOMLX_SMOKE_THINKING"] == "0" {
                 settings.thinkingEnabled = false
             }
+            settings.draftModelID = environment["LAMOMLX_DRAFT_ID"]
             if let prompt = environment["LAMOMLX_SMOKE_SYSTEM_PROMPT"] {
                 settings.systemPrompt = prompt
             }

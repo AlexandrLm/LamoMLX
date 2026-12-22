@@ -8,6 +8,7 @@ struct SettingsStorageView: View {
     let library: ModelLibrary
 
     @State private var pendingDeletion: ModelVariant?
+    @State private var pendingDraftDeletion: DraftModel?
     @State private var confirmsPartialCleanup = false
 
     var body: some View {
@@ -20,6 +21,9 @@ struct SettingsStorageView: View {
                 }
 
                 chatModelsCard
+                if !storedDrafts.isEmpty {
+                    draftsCard
+                }
                 voiceModelsSection
                 companionsCard
 
@@ -136,6 +140,7 @@ struct SettingsStorageView: View {
 
     private var downloadedCompanionCount: Int {
         CompanionModel.allCases.count { library.isDownloaded($0) }
+            + DraftModel.all.count { library.isDownloaded($0) }
     }
 
     private var downloadedVoiceCount: Int {
@@ -201,6 +206,8 @@ struct SettingsStorageView: View {
             state = library.status(for: variant)
         case .companion(let companion):
             state = library.status(for: companion)
+        case .draft(let draft):
+            state = library.status(for: draft)
         }
         if case .downloading(let value) = state { return value }
         return nil
@@ -341,6 +348,94 @@ struct SettingsStorageView: View {
             get: { pendingDeletion != nil },
             set: { if !$0 { pendingDeletion = nil } }
         )
+    }
+
+    // MARK: - Drafters
+
+    /// Only what takes space: drafters are chosen and downloaded on the page
+    /// of their model.
+    private var storedDrafts: [DraftModel] {
+        DraftModel.all.filter { library.isDownloaded($0) }
+    }
+
+    private var draftsCard: some View {
+        SettingsCard(
+            title: String(localized: "Ускорители"),
+            icon: "bolt",
+            subtitle: ByteSizeFormatter.label(
+                storedDrafts.reduce(0) { $0 + library.diskBytes(for: $1) })
+        ) {
+            VStack(spacing: 0) {
+                ForEach(Array(storedDrafts.enumerated()), id: \.element.id) { index, draft in
+                    if index > 0 { LAMDivider() }
+                    draftRow(draft)
+                }
+            }
+        }
+        .confirmationDialog(
+            String(localized: "Удалить \(pendingDraftDeletion?.title ?? "")?"),
+            isPresented: Binding(
+                get: { pendingDraftDeletion != nil },
+                set: { if !$0 { pendingDraftDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDraftDeletion
+        ) { draft in
+            Button(String(localized: "Удалить"), role: .destructive) {
+                pendingDraftDeletion = nil
+                model.removeDraft(draft, library: library)
+            }
+            Button(String(localized: "Отмена"), role: .cancel) { pendingDraftDeletion = nil }
+        } message: { _ in
+            Text(DraftModelCard.deletionMessage)
+        }
+    }
+
+    private func draftRow(_ draft: DraftModel) -> some View {
+        let isActive = model.selectedDraft(familyID: draft.familyID) == draft
+        let family = ModelCatalog.families.first { $0.id == draft.familyID }
+
+        return HStack(spacing: 12) {
+            LAMIconTile(systemName: "bolt", side: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(draft.title)
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .lineLimit(1)
+                    if isActive {
+                        LAMBadge(
+                            text: String(localized: "Включён"),
+                            tint: LAMColor.accent,
+                            fill: .tinted(LAMColor.accent),
+                            borderTint: .clear,
+                            size: .compact,
+                            tracking: 0.3
+                        )
+                    }
+                }
+                Text(
+                    verbatim: [ByteSizeFormatter.label(library.diskBytes(for: draft)), family?.title]
+                        .compactMap { $0 }.joined(separator: " · ")
+                )
+                .font(.system(.caption))
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Button(role: .destructive) {
+                pendingDraftDeletion = draft
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 14))
+                    .foregroundStyle(canDelete ? LAMColor.danger : LAMColor.textTertiary)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!canDelete)
+            .accessibilityLabel(String(localized: "Удалить \(draft.title)"))
+        }
+        .padding(.vertical, 8)
     }
 
     // MARK: - Voice models

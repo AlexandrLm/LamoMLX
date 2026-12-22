@@ -11,7 +11,8 @@ import Foundation
 /// past `KVCompression.startTokens`, so check it with a larger window on a
 /// family that supports it, e.g. `LAMOMLX_CONTEXT_TOKENS=8192` and
 /// `LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-4B-4bit`; the passages grow with
-/// it. `LAMOMLX_KV_COMPRESSION=0` runs the same chat on an fp16 cache.
+/// it. `LAMOMLX_KV_COMPRESSION=0` runs the same chat on an fp16 cache, and
+/// `LAMOMLX_DRAFT_ID` adds a downloaded LFM3 drafter.
 enum ChatContextSmokeTest {
     @MainActor
     static func run() async {
@@ -40,6 +41,9 @@ enum ChatContextSmokeTest {
             settings.maxTokens = 600
             settings.thinkingEnabled = false
             model.settings = settings
+            // Not `selectDraft`: a test must not change the user's choice.
+            model.draftSelection[model.variant.familyID] =
+                ProcessInfo.processInfo.environment["LAMOMLX_DRAFT_ID"]
             model.networkToolsEnabled = false
 
             await model.load()
@@ -47,6 +51,7 @@ enum ChatContextSmokeTest {
                 print("CHAT CONTEXT SMOKE FAILED: load \(model.phase)")
                 exit(1)
             }
+            print("DRAFTER: \(await model.engine.draftState())")
 
             let prompts =
                 [
