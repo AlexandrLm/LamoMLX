@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Граница в ленте: сообщения выше модель больше не читает дословно, только
-/// их краткий пересказ. Пересказ можно раскрыть и прочитать.
+/// A border in the transcript: the model no longer reads the messages above it
+/// word for word, only their summary, which can be opened and read.
 struct ContextBoundaryRow: View {
     let summary: String?
     let hiddenCount: Int
@@ -72,9 +72,9 @@ struct ContextBoundaryRow: View {
     }
 }
 
-/// Тонкая строка над полем ввода: режим правки сообщения или заполненность
-/// окна контекста. Пока окно заполнено меньше чем наполовину и правки нет,
-/// строка не занимает места.
+/// A thin line above the input: message editing, or how full the context
+/// window is. It takes no space while the window is less than half full and
+/// nothing is being edited.
 struct ComposerContextStrip: View {
     let isEditing: Bool
     let fill: Double

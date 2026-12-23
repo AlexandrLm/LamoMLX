@@ -4,27 +4,30 @@ import SwiftUI
     import UIKit
 #endif
 
-/// Корневой экран: оболочка с боковой панелью, навигация чата и листы.
+/// The root screen: the shell with the sidebar, chat navigation and sheets.
 ///
-/// Экран намеренно тонкий. Лента и её прокрутка живут в `ConversationView`,
-/// шторка в `DrawerShell`, переключатель модели в `ModelSwitcher`, панель
-/// инструментов в `ChatToolbar`, диалоги в `ModelAlerts` и `MemoryDialogs`.
-/// Здесь остаются только состояние оболочки и переходы между экранами.
+/// It is thin on purpose. The transcript and its scrolling live in
+/// `ConversationView`, the drawer in `DrawerShell`, the model switcher in
+/// `ModelSwitcher`, the toolbar in `ChatToolbar`, the dialogs in `ModelAlerts`.
+/// The models live in `AppServices`: the window shows them but does not own
+/// them. Only the shell's state and the moves between screens stay here.
 @MainActor
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var model: ChatModel
-    @State private var notebooks: NotebookController
-    @State private var library: ModelLibrary
-    @State private var voice: VoiceCallController
+    let services: AppServices
+    private var model: ChatModel { services.model }
+    private var notebooks: NotebookController { services.notebooks }
+    private var library: ModelLibrary { services.library }
+    private var voice: VoiceCallController { services.voice }
+
     /// Full-screen call UI (sheet on macOS) for the voice mode.
     @State private var showsVoice = false
-    /// Лист, который показан сейчас. Один лист вместо пяти флагов: два листа
-    /// одновременно показать нельзя, и это видно по типу.
+    /// The sheet on screen. One value instead of five flags: two sheets cannot be
+    /// shown at once, and the type says so.
     @State private var sheet: ActiveSheet?
-    /// Лист, который нужно показать сразу после закрытия текущего. Выбор
-    /// модели просит открыть настройки, но ждёт, пока закроется сам.
+    /// The sheet to show right after the current one closes. The model picker asks
+    /// for the settings but waits until it is closed itself.
     @State private var queuedSheet: ActiveSheet?
     @State private var showsSidebar: Bool = {
         #if os(macOS)
@@ -46,21 +49,11 @@ struct ContentView: View {
         #endif
     }
 
-    init(model: ChatModel) {
-        let library = ModelLibrary()
-        let voice = VoiceCallController(chat: model)
-        library.onVoiceModelUnload = { [weak voice] voiceModel in
-            voice?.unloadVoiceModel(voiceModel)
-        }
-        library.onDraftDownloaded = { [weak model] draft in
-            model?.draftDownloaded(draft)
-        }
-        _model = State(initialValue: model)
-        _library = State(initialValue: library)
-        _notebooks = State(initialValue: NotebookController(chat: model, library: library))
-        _voice = State(initialValue: voice)
+    init(services: AppServices) {
+        self.services = services
         _showsOnboarding = State(
-            initialValue: Self.shouldShowOnboarding(model: model, library: library))
+            initialValue: Self.shouldShowOnboarding(
+                model: services.model, library: services.library))
     }
 
     /// Runs the onboarding on a clean install only. Someone who already has
@@ -93,10 +86,6 @@ struct ContentView: View {
         return true
     }
 
-    init() {
-        self.init(model: ChatModel())
-    }
-
     // MARK: - Sheets
 
     private enum ActiveSheet: Identifiable, Equatable {
@@ -117,6 +106,9 @@ struct ContentView: View {
             return false
         }
     }
+
+    /// Came while the model was busy.
+    @State private var deferredRequest: AppRequest?
 
     // MARK: - Body
 
@@ -139,6 +131,7 @@ struct ContentView: View {
         .sensoryFeedback(.selection, trigger: model.variant.id)
         .sheet(item: $sheet, onDismiss: presentQueuedSheet) { sheet in
             sheetContent(sheet)
+                .downloadConsent()
         }
         #if os(iOS)
             .fullScreenCover(isPresented: $showsVoice) {
@@ -153,6 +146,7 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 model.handleSceneBecameActive()
+                services.checkSharedInbox()
             } else if newPhase == .background {
                 if showsVoice {
                     voice.end()
@@ -161,34 +155,25 @@ struct ContentView: View {
                 Task { await model.flushHistory() }
             }
         }
+        .onChange(of: services.request, initial: true) { _, request in
+            guard let request else { return }
+            services.request = nil
+            handle(request)
+        }
+        .onChange(of: model.isBusy) { _, isBusy in
+            guard !isBusy, let request = deferredRequest else { return }
+            deferredRequest = nil
+            handle(request)
+        }
         .onChange(of: sheet) { old, new in
-            // Настройки закрылись: применить то, что в них изменили.
+            // The settings were closed: apply what was changed in them.
             if old?.isSettings == true, new?.isSettings != true {
                 model.applySettingsIfNeeded()
             }
         }
-        .modelAlerts(model)
+        .modelAlerts(model, notebooks: notebooks)
         .onChange(of: model.isReady) { _, _ in notebooks.modelStateChanged() }
         .onChange(of: model.variant.id) { _, _ in notebooks.modelStateChanged() }
-        .task {
-            #if DEBUG
-                if CommandLine.arguments.contains("--smoke-test") {
-                    await model.runSmokeTest()
-                }
-                if CommandLine.arguments.contains("--tools-smoke-test") {
-                    await AgentTools.runSmokeTest()
-                }
-                if CommandLine.arguments.contains("--vl-smoke-test") {
-                    await InferenceEngine().runVisionSmokeTest()
-                }
-                if CommandLine.arguments.contains("--notebook-smoke-test") {
-                    await NotebookSmokeTest.run()
-                }
-                if CommandLine.arguments.contains("--chat-context-smoke-test") {
-                    await ChatContextSmokeTest.run()
-                }
-            #endif
-        }
     }
 
     @ViewBuilder
@@ -383,6 +368,38 @@ struct ContentView: View {
 
     // MARK: - Actions
 
+    /// Menu commands, shortcuts and shared files end up here.
+    private func handle(_ request: AppRequest) {
+        switch request {
+        case .newChat(let prompt):
+            guard !model.isBusy else {
+                // The model is loading: ask as soon as it is done.
+                deferredRequest = request
+                return
+            }
+            notebooks.close()
+            Task {
+                await model.startNewChat()
+                if let prompt, !prompt.isEmpty {
+                    model.draft = prompt
+                    model.send()
+                } else {
+                    isInputFocused = true
+                }
+            }
+        case .newNotebook:
+            notebooks.createNotebook()
+        case .openNotebook(let id):
+            notebooks.open(id)
+        case .openSettings:
+            present(.settings(opensModels: false))
+        case .openVoice:
+            openVoice()
+        case .importShared:
+            if let id = notebooks.importShared(from: .shared) { notebooks.open(id) }
+        }
+    }
+
     private func openVoice() {
         // The voice call reuses the loaded weights; a notebook answer in
         // progress must stop before the engine swaps.
@@ -425,10 +442,10 @@ struct ContentView: View {
 
 #if DEBUG
     #Preview("Разговор") {
-        ContentView(model: .previewWithConversation())
+        ContentView(services: AppServices(model: .previewWithConversation()))
     }
 
     #Preview("Пустой чат") {
-        ContentView(model: .preview())
+        ContentView(services: AppServices(model: .preview()))
     }
 #endif

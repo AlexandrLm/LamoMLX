@@ -100,9 +100,14 @@ final class ChatModel {
     /// downloading/loading phase.
     var isPreparingModel = false
 
-    var draft = ""
+    /// Text in the composer. Kept per chat; see `ChatModel+Drafts`.
+    var draft = "" {
+        didSet { if draft != oldValue { draftChanged() } }
+    }
     /// Files waiting to be sent with the next user message.
-    var pendingAttachments: [ChatAttachment] = []
+    var pendingAttachments: [ChatAttachment] = [] {
+        didSet { if pendingAttachments != oldValue { draftChanged() } }
+    }
     /// A rejected attachment or a file that could not be read. The composer
     /// shows it inline and clears it automatically.
     var attachmentNotice: String?
@@ -115,6 +120,10 @@ final class ChatModel {
     let historyStore: ChatHistoryStore
     /// Writes snapshots without blocking the main actor.
     @ObservationIgnored let historyWriter: ChatHistoryWriter
+    /// Composer content of the chats that are not open, by draft key.
+    @ObservationIgnored var drafts: [String: ChatDraft] = [:]
+    /// Debounced hand-off of the open draft to the history writer.
+    @ObservationIgnored var draftSaveTask: Task<Void, Never>?
     /// Serializes snapshot hand-off so `flushHistory()` sees the latest one.
     @ObservationIgnored var historyEnqueueTask: Task<Void, Never>?
     // Bookkeeping that no view reads: keeping it out of observation avoids
@@ -123,6 +132,13 @@ final class ChatModel {
     /// In-flight checkpoint download/load task so the user can cancel a large
     /// download from `ModelDownloadView`.
     @ObservationIgnored var loadTask: Task<Void, Never>?
+    /// Identifies the load that owns `phase`. A cancelled load unwinds later
+    /// and must not touch the phase of the one that replaced it.
+    @ObservationIgnored var currentLoadID: UUID?
+    /// The engine's part of the current load, so any caller can be cancelled.
+    @ObservationIgnored var engineLoadTask: Task<Void, any Error>?
+    /// A cancelled load giving its weights back; the next load waits for it.
+    @ObservationIgnored var loadCleanupTask: Task<Void, Never>?
     /// Identifies the run that owns `isGenerating` and `generationTask`, so a
     /// late-finishing old task cannot reset state that a newer one already set.
     @ObservationIgnored var currentRunID: UUID?
@@ -148,6 +164,8 @@ final class ChatModel {
     /// A saved chat could not be restored into the live session. Shown as an
     /// alert; the previous, consistent conversation stays open.
     var sessionErrorMessage: String?
+    /// Chats could not be read from or written to disk. Shown as an alert.
+    var historyErrorMessage: String?
 
     /// The user said "Позже" to the current failure; do not ask again on every
     /// return to the foreground until a new failure happens.
@@ -236,8 +254,11 @@ final class ChatModel {
         searchConfiguration = SearchConfiguration.load(defaults: defaults)
         draftSelection = DraftSelection.load(defaults: defaults)
         conversations = historyStore.load()
+        historyErrorMessage = historyStore.storageError
         historyStore.removeLegacyMemoryArchive()
         rebuildConversationSearchIndex()
+        restoreDraftsAtLaunch()
+        observeHistoryFailures()
     }
 
     // MARK: - Derived state

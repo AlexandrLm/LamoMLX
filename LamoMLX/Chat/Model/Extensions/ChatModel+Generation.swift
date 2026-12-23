@@ -152,6 +152,7 @@ extension ChatModel {
             var tokensPerSecond: Double?
             var latestInfo: InferenceInfo?
             var wasCancelled = false
+            var wasInterrupted = false
             var history = history
 
             // A chat about to outgrow the window drops its oldest turns into
@@ -319,6 +320,10 @@ extension ChatModel {
             } catch is CancellationError {
                 // The user pressed stop; the partial answer stays in the transcript.
                 wasCancelled = true
+            } catch is GPUWorkInterrupted {
+                // Not a failure: the answer can be continued on return.
+                wasCancelled = true
+                wasInterrupted = true
             } catch {
                 // Keep the failure out of the answer text: it must not be
                 // persisted or replayed as part of the model's reply.
@@ -337,7 +342,8 @@ extension ChatModel {
                 tokensPerSecond: tokensPerSecond,
                 energyStart: energyStart,
                 info: latestInfo,
-                runtime: runtime
+                runtime: runtime,
+                interrupted: wasInterrupted
             )
         }
     }
@@ -411,7 +417,8 @@ extension ChatModel {
         tokensPerSecond: Double?,
         energyStart: EnergySnapshot,
         info: InferenceInfo? = nil,
-        runtime: AgentRuntimeSession? = nil
+        runtime: AgentRuntimeSession? = nil,
+        interrupted: Bool = false
     ) async {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
@@ -437,7 +444,7 @@ extension ChatModel {
             Self.moveStrayReasoning(in: &messages[index])
             messages[index].isStreaming = false
             messages[index].tokensPerSecond = info?.tokensPerSecond ?? tokensPerSecond
-            messages[index].stopReason = info?.stopReason
+            messages[index].stopReason = interrupted ? .interrupted : info?.stopReason
             messages[index].generatedTokens = info?.generatedTokens
             messages[index].draftTokensPerPass = info?.draft?.tokensPerPass
             // A turn that produced no visible text (for example, it was stopped
@@ -451,7 +458,10 @@ extension ChatModel {
                 }
             }
 
-            if messages[index].text.isEmpty, messages[index].reasoning.isEmpty,
+            if interrupted {
+                // Stays on screen even when empty: its notice offers to go on.
+                messages[index].endedWithoutAnswer = messages[index].text.isEmpty
+            } else if messages[index].text.isEmpty, messages[index].reasoning.isEmpty,
                 messages[index].toolActivities.isEmpty,
                 messages[index].errorMessage == nil
             {
@@ -558,11 +568,13 @@ extension ChatModel {
         "Continue your previous answer exactly where it stopped. "
         + "Do not repeat anything already written and do not add a preface."
 
-    /// The newest answer stopped at the token limit with text in it.
+    /// The newest answer was cut by the token limit or by the app going to
+    /// the background, with text in it.
     func canContinue(_ id: UUID) -> Bool {
         guard let message = messages.last, message.id == id,
             message.role == .assistant, !message.isStreaming,
-            !message.text.isEmpty, message.stopReason == .length
+            !message.text.isEmpty,
+            message.stopReason == .length || message.stopReason == .interrupted
         else { return false }
         return true
     }

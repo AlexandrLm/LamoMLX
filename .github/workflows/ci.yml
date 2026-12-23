@@ -2,37 +2,69 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # No certificates here: the products are only built and tested. The macros
+  # and plugins come from packages pinned in Package.resolved.
+  FLAGS: >-
+    -project LamoMLX.xcodeproj -scheme LamoMLX
+    -skipMacroValidation -skipPackagePluginValidation
+    -clonedSourcePackagesDirPath .packages
+    CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+
 jobs:
-  test:
-    # The project targets iOS/macOS 27 and needs Xcode 27. GitHub-hosted images
-    # do not guarantee that toolchain yet, so the job uses a dedicated runner.
-    runs-on: [self-hosted, macOS, xcode-27]
+  macos:
+    name: Build and test (macOS)
+    runs-on: xcode-27
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-
-      - name: Toolchain
-        run: xcodebuild -version
-
-      - name: Build (macOS)
+      - uses: actions/cache@v4
+        with:
+          path: .packages
+          key: packages-${{ hashFiles('**/Package.resolved') }}
+      - run: xcodebuild -version
+      - name: Test
         run: |
-          xcodebuild build \
-            -project LamoMLX.xcodeproj \
-            -scheme LamoMLX \
-            -destination 'platform=macOS'
+          xcodebuild test $FLAGS \
+            -destination 'platform=macOS,arch=arm64' \
+            -only-testing:MarkdownParserTests \
+            -resultBundlePath TestResults.xcresult
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: TestResults
+          path: TestResults.xcresult
 
-      - name: Build (iOS Simulator)
+  ios:
+    name: Build (iOS, Release)
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .packages
+          key: packages-${{ hashFiles('**/Package.resolved') }}
+      - name: Build
         run: |
-          xcodebuild build \
-            -project LamoMLX.xcodeproj \
-            -scheme LamoMLX \
-            -destination 'generic/platform=iOS Simulator'
+          xcodebuild build $FLAGS \
+            -configuration Release \
+            -destination 'generic/platform=iOS'
 
-      - name: Test (macOS)
-        run: |
-          xcodebuild test \
-            -project LamoMLX.xcodeproj \
-            -scheme LamoMLX \
-            -destination 'platform=macOS' \
-            -only-testing:MarkdownParserTests
+  data:
+    name: Notebook questions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Fails when a question's evidence is not in its document.
+      - run: python3 Benchmarks/notebook/questions.py

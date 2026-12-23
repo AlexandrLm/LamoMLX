@@ -166,7 +166,7 @@ struct AgentCodeEditorView: View {
             .background(LAMColor.surface)
 
             TextEditor(text: $workspace.draft)
-                .font(.system(size: 13, design: .monospaced))
+                .font(LAMFont.mono(13))
                 .lineSpacing(2)
                 .foregroundStyle(LAMColor.textPrimary)
                 .scrollContentBackground(.hidden)

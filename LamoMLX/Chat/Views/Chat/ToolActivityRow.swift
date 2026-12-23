@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Компактный след инструмента, который решила использовать модель.
+/// A compact trace of a tool the model decided to use.
 ///
-/// Визуально продолжает `ReasoningBlock`: та же мягкая карточка, но с иконкой
-/// в плитке и цветом состояния — идёт работа (accent), готово, ошибка (warning).
+/// Continues the look of `ReasoningBlock`: the same soft card, but with an
+/// icon tile coloured by state: running (accent), done, failed (warning).
 struct ToolActivityRow: View {
     let activity: ToolActivity
 
@@ -67,7 +67,7 @@ struct ToolActivityRow: View {
 
     // MARK: - Parts
 
-    /// Иконка инструмента в маленькой плитке, окрашенной по состоянию.
+    /// The tool icon in a small tile, coloured by state.
     private var iconTile: some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(tileColor)

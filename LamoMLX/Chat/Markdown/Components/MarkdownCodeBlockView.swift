@@ -58,7 +58,7 @@ struct MarkdownCodeBlockView: View {
     }
 
     private var codeFont: Font {
-        .system(size: compact ? 12.5 : 13.5, design: .monospaced)
+        LAMFont.mono(compact ? 12.5 : 13.5)
     }
 
     /// An HTML page can be launched as a small app, but only after the fence

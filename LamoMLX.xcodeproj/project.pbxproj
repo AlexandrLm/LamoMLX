@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1F631EF030DBE7F50047323B /* LamoShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1F631EE930DBE7F50047323B /* LamoShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CA0000000000000000000001 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = BA0000000000000000000001 /* MLXLLM */; };
 		CB0000000000000000000001 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000001 /* MLXLMCommon */; };
 		CC0000000000000000000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = BC0000000000000000000001 /* HuggingFace */; };
@@ -27,22 +28,83 @@
 			remoteGlobalIDString = 000000000000000100000000;
 			remoteInfo = LamoMLX;
 		};
+		1F631EEE30DBE7F50047323B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1F631EE830DBE7F50047323B;
+			remoteInfo = LamoShareExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1F631EF530DBE7F50047323B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				1F631EF030DBE7F50047323B /* LamoShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* LamoMLX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LamoMLX.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000200000120 /* MarkdownParserTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MarkdownParserTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F631EE930DBE7F50047323B /* LamoShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LamoShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		1F631BE930DBE24F0047323B /* Exceptions for "LamoMLX" folder in "LamoMLX" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Chat/CLAUDE.md,
+				Diagnostics/CLAUDE.md,
+				Inference/CLAUDE.md,
+				Info.plist,
+				Notebook/CLAUDE.md,
+				Voice/CLAUDE.md,
+			);
+			target = 000000000000000100000000 /* LamoMLX */;
+		};
+		1F631EF430DBE7F50047323B /* Exceptions for "LamoShareExtension" folder in "LamoShareExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 1F631EE830DBE7F50047323B /* LamoShareExtension */;
+		};
+		1F631EF630DBE7F50047323B /* Exceptions for "LamoMLX" folder in "LamoShareExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Sharing/SharedInbox.swift,
+			);
+			target = 1F631EE830DBE7F50047323B /* LamoShareExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		000000000000000000000010 /* LamoMLX */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				1F631BE930DBE24F0047323B /* Exceptions for "LamoMLX" folder in "LamoMLX" target */,
+				1F631EF630DBE7F50047323B /* Exceptions for "LamoMLX" folder in "LamoShareExtension" target */,
+			);
 			path = LamoMLX;
 			sourceTree = "<group>";
 		};
 		000000000000000200000010 /* MarkdownParserTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MarkdownParserTests;
+			sourceTree = "<group>";
+		};
+		1F631EEA30DBE7F50047323B /* LamoShareExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				1F631EF430DBE7F50047323B /* Exceptions for "LamoShareExtension" folder in "LamoShareExtension" target */,
+			);
+			path = LamoShareExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -68,6 +130,11 @@
 			files = (
 			);
 		};
+		1F631EE630DBE7F50047323B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -76,6 +143,7 @@
 			children = (
 				000000000000000000000010 /* LamoMLX */,
 				000000000000000200000010 /* MarkdownParserTests */,
+				1F631EEA30DBE7F50047323B /* LamoShareExtension */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -85,6 +153,7 @@
 			children = (
 				000000000000000000000120 /* LamoMLX.app */,
 				000000000000000200000120 /* MarkdownParserTests.xctest */,
+				1F631EE930DBE7F50047323B /* LamoShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -99,8 +168,12 @@
 				000000000000000120000000 /* Sources */,
 				000000000000000130000000 /* Frameworks */,
 				000000000000000140000000 /* Resources */,
+				1F631EF530DBE7F50047323B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				1F631EEF30DBE7F50047323B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				000000000000000000000010 /* LamoMLX */,
@@ -143,6 +216,24 @@
 			productReference = 000000000000000200000120 /* MarkdownParserTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		1F631EE830DBE7F50047323B /* LamoShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F631EF130DBE7F50047323B /* Build configuration list for PBXNativeTarget "LamoShareExtension" */;
+			buildPhases = (
+				1F631EE530DBE7F50047323B /* Sources */,
+				1F631EE630DBE7F50047323B /* Frameworks */,
+				1F631EE730DBE7F50047323B /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				1F631EEA30DBE7F50047323B /* LamoShareExtension */,
+			);
+			name = LamoShareExtension;
+			productName = LamoShareExtension;
+			productReference = 1F631EE930DBE7F50047323B /* LamoShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -150,7 +241,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2630;
+				LastSwiftUpdateCheck = 2730;
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					000000000000000100000000 = {
@@ -159,6 +250,9 @@
 					000000000000000200000000 = {
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = 000000000000000100000000;
+					};
+					1F631EE830DBE7F50047323B = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -187,6 +281,7 @@
 			targets = (
 				000000000000000100000000 /* LamoMLX */,
 				000000000000000200000000 /* MarkdownParserTests */,
+				1F631EE830DBE7F50047323B /* LamoShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -198,6 +293,11 @@
 			);
 		};
 		000000000000000200000123 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		1F631EE730DBE7F50047323B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -215,6 +315,11 @@
 			files = (
 			);
 		};
+		1F631EE530DBE7F50047323B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -222,6 +327,11 @@
 			isa = PBXTargetDependency;
 			target = 000000000000000100000000 /* LamoMLX */;
 			targetProxy = 000000000000000200000131 /* PBXContainerItemProxy */;
+		};
+		1F631EEF30DBE7F50047323B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1F631EE830DBE7F50047323B /* LamoShareExtension */;
+			targetProxy = 1F631EEE30DBE7F50047323B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -374,16 +484,16 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LamoMLX/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = lam;
 				INFOPLIST_KEY_CFBundleName = LAM;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы прикрепить снимок к сообщению.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы слушать ваш голос в голосовом режиме.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ к фото нужен, чтобы показать недавние снимки в меню вложений.";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
@@ -423,16 +533,16 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LamoMLX/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = lam;
 				INFOPLIST_KEY_CFBundleName = LAM;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера нужна, чтобы прикрепить снимок к сообщению.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Геопозиция нужна, чтобы показать погоду там, где вы находитесь.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон нужен, чтобы слушать ваш голос в голосовом режиме.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ к фото нужен, чтобы показать недавние снимки в меню вложений.";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
@@ -504,6 +614,80 @@
 			};
 			name = Release;
 		};
+		1F631EF230DBE7F50047323B /* Debug configuration for PBXNativeTarget "LamoShareExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/LamoShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LamoShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = lam;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personalteam.LamoMLX.LamoShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1F631EF330DBE7F50047323B /* Release configuration for PBXNativeTarget "LamoShareExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/LamoShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LamoShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = lam;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personalteam.LamoMLX.LamoShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -528,6 +712,14 @@
 			buildConfigurations = (
 				000000000000000200000111 /* Debug configuration for PBXNativeTarget "MarkdownParserTests" */,
 				000000000000000200000112 /* Release configuration for PBXNativeTarget "MarkdownParserTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		1F631EF130DBE7F50047323B /* Build configuration list for PBXNativeTarget "LamoShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F631EF230DBE7F50047323B /* Debug configuration for PBXNativeTarget "LamoShareExtension" */,
+				1F631EF330DBE7F50047323B /* Release configuration for PBXNativeTarget "LamoShareExtension" */,
 			);
 			defaultConfigurationName = Release;
 		};

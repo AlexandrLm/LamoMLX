@@ -12,6 +12,7 @@ struct SettingsView: View {
     /// library directly.
     let opensModels: Bool
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: GenerationSettings
     @State private var voiceLanguageCode: String
     @State private var showsModels = false
@@ -108,7 +109,11 @@ struct SettingsView: View {
     /// Reasoning and network access are the switches people flip most, so
     /// they sit on the index as tiles instead of one level down.
     private var modes: some View {
-        HStack(spacing: 10) {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+
+        return layout {
             Toggle(String(localized: "Рассуждения"), isOn: $draft.thinkingEnabled)
                 .toggleStyle(
                     SettingsModeToggleStyle(
@@ -217,6 +222,16 @@ struct SettingsView: View {
             } label: {
                 SettingsIndexRow(title: String(localized: "Поиск")) {
                     SettingsIndexCaption(text: toolsSubtitle)
+                }
+            }
+
+            listDivider
+
+            indexLink {
+                SettingsAboutView()
+            } label: {
+                SettingsIndexRow(title: String(localized: "О приложении")) {
+                    SettingsIndexCaption(text: SettingsAboutView.version)
                 }
             }
         }

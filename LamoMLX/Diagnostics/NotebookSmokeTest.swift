@@ -235,7 +235,8 @@ enum NotebookSmokeTest {
         }
 
         /// Ingests one file with no model and prints the process footprint
-        /// every half second: `LAMOMLX_NOTEBOOK_INGEST=/path/file.pdf`.
+        /// every half second: `LAMOMLX_NOTEBOOK_INGEST=/path/file.pdf`. With
+        /// `LAMOMLX_NOTEBOOK_OCR=1` OvisOCR3 reads it and the text is printed.
         static func ingestOnly(_ url: URL) async -> Never {
             let directory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("notebook-ingest-\(UUID().uuidString)", isDirectory: true)
@@ -259,8 +260,18 @@ enum NotebookSmokeTest {
                 try database.insert(notebook)
                 let index = NotebookVectorIndex(database: database)
                 let ingestor = NotebookIngestor(database: database, vectorIndex: index)
-                let source = try SourceImporter.importFile(
+                var source = try SourceImporter.importFile(
                     url, notebookID: notebook.id, database: database)
+                let readsWithModel =
+                    ProcessInfo.processInfo.environment["LAMOMLX_NOTEBOOK_OCR"] == "1"
+                if readsWithModel {
+                    guard DocumentOCREngine.isDownloaded() else {
+                        print("NOTEBOOK INGEST FAILED: OvisOCR3 is not downloaded")
+                        exit(2)
+                    }
+                    source.ocrMode = .model
+                    try database.update(source)
+                }
                 let started = Date()
                 let ready = await ingest([source.id], ingestor: ingestor)
                 try? await Task.sleep(for: .seconds(2))
@@ -272,6 +283,11 @@ enum NotebookSmokeTest {
                             source.title, source.status.rawValue,
                             Date().timeIntervalSince(started), source.pageCount,
                             source.tokenCount))
+                    if readsWithModel {
+                        for block in try database.fetchBlocks(sourceID: source.id) {
+                            print("\(block.page ?? 0) \(block.kind.rawValue): \(block.text)")
+                        }
+                    }
                 }
                 exit(ready.first?.status == .ready ? 0 : 1)
             } catch {

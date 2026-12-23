@@ -26,6 +26,7 @@ struct SettingsStorageView: View {
                 }
                 voiceModelsSection
                 companionsCard
+                networkCard
 
                 if !library.partialTargets.isEmpty {
                     partialCard
@@ -149,6 +150,24 @@ struct SettingsStorageView: View {
 
     // MARK: - Downloads
 
+    private var networkCard: some View {
+        CardSurface {
+            SettingsToggleRow(
+                title: String(localized: "Скачивать без Wi‑Fi"),
+                isOn: Binding(
+                    get: { DownloadConsent.shared.allowsMetered },
+                    set: { DownloadConsent.shared.allowsMetered = $0 }),
+                help: SettingsHelp(
+                    title: String(localized: "Скачивать без Wi‑Fi"),
+                    text: String(
+                        localized:
+                            "Модели занимают от сотен мегабайт до нескольких гигабайт. Если выключено, перед скачиванием по мобильной сети или через режим модема приложение спросит, начать сразу или дождаться Wi‑Fi."
+                    ))
+            )
+            .padding(16)
+        }
+    }
+
     private var downloadsCard: some View {
         SettingsCard(
             title: String(localized: "Загрузки"),
@@ -194,6 +213,7 @@ struct SettingsStorageView: View {
             }
             if isActive {
                 LAMProgressBar(value: progress ?? 0)
+                WiFiWaitingLine(target: target, library: library)
             }
         }
     }

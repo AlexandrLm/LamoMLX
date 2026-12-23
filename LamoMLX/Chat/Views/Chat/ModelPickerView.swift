@@ -16,9 +16,9 @@ struct ModelPickerView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var sampler = MetricsSampler()
 
-    /// Строка, которую только что выбрали. Галочка переезжает на неё сразу,
-    /// не дожидаясь окончания переключения, и лист закрывается через мгновение:
-    /// выбор виден, а не исчезает вместе с листом.
+    /// The row that was just chosen. The check mark moves to it at once, without
+    /// waiting for the switch to finish, and the sheet closes a moment later, so
+    /// the choice is seen instead of vanishing with the sheet.
     @State private var chosenID: String?
     @State private var searchQuery = ""
 
@@ -280,7 +280,7 @@ struct ModelPickerView: View {
             ModelPickerRow(variant: variant, isActive: isActive, warning: warning)
         }
         .buttonStyle(LAMPressableStyle(highlight: LAMColor.textPrimary.opacity(0.06)))
-        // Активная строка не блокируется: тап по ней просто закрывает лист.
+        // The active row is not disabled: a tap on it simply closes the sheet.
         .disabled(isDimmed)
         .opacity(isDimmed ? 0.45 : 1)
         .lamAnimation(.snappy(duration: 0.22), value: isActive)
@@ -469,7 +469,7 @@ struct ModelPickerView: View {
             dismiss()
             return
         }
-        // Повторный тап, пока переключение уже началось, ничего не делает.
+        // A repeated tap while the switch is in progress does nothing.
         guard canSelect, chosenID == nil else { return }
 
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
@@ -479,7 +479,7 @@ struct ModelPickerView: View {
         Task {
             await model.activateVariant(variant)
         }
-        // Лист закрывается чуть позже, чтобы выбор успел показаться.
+        // The sheet closes a little later, so the choice has time to show.
         Task {
             try? await Task.sleep(for: .milliseconds(240))
             dismiss()
@@ -611,8 +611,8 @@ private extension View {
         }
     }
 
-    /// Короткий список умещается в половину экрана, длинный раскрывается. На
-    /// iOS 26 лист остаётся стеклянным; сплошной фон только у старых систем.
+    /// A short list fits in half of the screen, a long one expands. On iOS 26 the
+    /// sheet stays glass; only older systems get a solid background.
     @ViewBuilder
     func pickerSheetChrome() -> some View {
         #if os(iOS)

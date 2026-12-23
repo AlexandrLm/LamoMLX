@@ -11,13 +11,8 @@ extension InferenceEngine {
     nonisolated func stream(
         voice request: VoiceRequest
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task {
-                await self.generateVoice(request, into: continuation)
-            }
-            continuation.onTermination = { @Sendable _ in
-                task.cancel()
-            }
+        Self.gatedStream { work, continuation in
+            try await self.generateVoice(request, work: work, into: continuation)
         }
     }
 
@@ -31,29 +26,24 @@ extension InferenceEngine {
     /// from their transcripts on the next turn.
     private func generateVoice(
         _ request: VoiceRequest,
+        work: GPUWorkGate.Work,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
-    ) async {
+    ) async throws {
         interruptUtilityCompletion()
         await waitUntilIdle()
-        guard !Task.isCancelled else {
-            continuation.finish()
-            return
-        }
-        guard let container else {
-            continuation.finish(throwing: InferenceError.notLoaded)
-            return
-        }
+        guard !Task.isCancelled else { return }
+        guard let container else { throw InferenceError.notLoaded }
 
         #if os(iOS)
             if let available = GenerationMemoryBudget.availableBytes,
                 available < GenerationMemoryBudget.minimumSendBytes
             {
-                continuation.finish(throwing: InferenceError.insufficientMemory)
-                return
+                throw InferenceError.insufficientMemory
             }
         #endif
 
         isGenerating = true
+        defer { finishGeneration() }
 
         if let session {
             try? await session.evict()
@@ -100,33 +90,24 @@ extension InferenceEngine {
             turnSession.toolDispatch = nil
         }
 
-        do {
-            for try await generation in turnSession.streamDetails(
-                to: request.prompt, images: []
-            ) {
-                if Task.isCancelled { break }
-                switch generation {
-                case .reasoning(let chunk):
-                    continuation.yield(.reasoning(chunk))
-                case .chunk(let chunk):
-                    continuation.yield(.text(chunk))
-                case .info(let info):
-                    continuation.yield(.info(Self.inferenceInfo(from: info)))
-                default:
-                    break
-                }
+        try await turnSession.streamUntilSettled(to: request.prompt) { generation in
+            try work.check()
+            switch generation {
+            case .reasoning(let chunk):
+                continuation.yield(.reasoning(chunk))
+            case .chunk(let chunk):
+                continuation.yield(.text(chunk))
+            case .info(let info):
+                continuation.yield(.info(Self.inferenceInfo(from: info)))
+            default:
+                break
             }
-            // A cancelled turn left a half-written answer in this session.
-            // Keep the old base: its cache still matches the next prompt prefix.
-            if !Task.isCancelled {
-                voiceSession = turnSession
-                voiceSessionKey = key
-            }
-            finishGeneration()
-            continuation.finish()
-        } catch {
-            finishGeneration()
-            continuation.finish(throwing: error)
+        }
+        // A cancelled turn left a half-written answer in this session.
+        // Keep the old base: its cache still matches the next prompt prefix.
+        if !Task.isCancelled {
+            voiceSession = turnSession
+            voiceSessionKey = key
         }
     }
 

@@ -223,4 +223,12 @@ struct ModelCatalogTests {
         #expect(ModelCatalog.defaultVariant.id == "LiquidAI/LFM3-1.7B-MLX-4bit")
         #expect(ModelCatalog.family(for: ModelCatalog.defaultVariant)?.supportsImages == false)
     }
+
+    @Test func devicesWithMoreMemoryAreOfferedTheMoreAccurateModel() {
+        // An iPhone with 8 GB reports about 7.4.
+        #expect(ModelCatalog.suggestedVariant(physicalMemory: 7_900_000_000).id == ModelVariant.sixBit.id)
+        #expect(ModelCatalog.suggestedVariant(physicalMemory: 6 << 30).id == ModelVariant.fourBit.id)
+        #expect(ModelVariant.sixBit.fitsInMemory(
+            contextTokens: ModelCatalog.defaultContextTokens, physicalMemory: 7_900_000_000))
+    }
 }

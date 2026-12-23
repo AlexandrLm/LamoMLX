@@ -245,6 +245,20 @@ struct NotebookPipelineTests {
         #expect(verified.needsFallback)
     }
 
+    @Test(arguments: [
+        "The provided documents do not state the colour of the bridge.",
+        "Информация в документах не содержит указания на цвет корпуса.",
+        "В договоре об этом не сказано.",
+        "Based on the documents, there is no mention of a client library.",
+    ])
+    func verifierRecognizesOtherRefusals(answer: String) {
+        #expect(CitationVerifier.saysNotFound(answer))
+    }
+
+    @Test func anAnswerIsNotARefusal() {
+        #expect(!CitationVerifier.saysNotFound("Залог составляет полторы суммы аренды [1]."))
+    }
+
     @Test func markersArePlacedBeforeFinalPunctuation() {
         #expect(CitationVerifier.place(markers: [1, 2], in: "Факт.") == "Факт [1][2].")
         #expect(CitationVerifier.place(markers: [3], in: "- пункт") == "- пункт [3]")

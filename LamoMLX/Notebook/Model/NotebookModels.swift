@@ -326,11 +326,19 @@ nonisolated struct RetrievedChunk: Identifiable, Hashable, Sendable {
                 parts.append(String(localized: "стр. \(page + 1)"))
             }
         }
-        let path = chunk.headingPath
-        if !path.isEmpty, path != sourceTitle {
-            parts.append(path)
-        }
+        let path = chunk.headingPath.droppingTitle(sourceTitle)
+        if !path.isEmpty { parts.append(path) }
         return parts.joined(separator: " · ")
+    }
+}
+
+nonisolated extension String {
+    /// A heading path without the document's title in front: the first heading
+    /// of a document is often the title, and it is shown next to the path.
+    func droppingTitle(_ title: String) -> String {
+        if self == title { return "" }
+        let repeated = title + " › "
+        return hasPrefix(repeated) ? String(dropFirst(repeated.count)) : self
     }
 }
 

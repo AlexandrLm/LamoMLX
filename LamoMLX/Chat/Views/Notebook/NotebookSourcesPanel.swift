@@ -1,8 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Список источников блокнота: отметки «использовать в ответе», статус
-/// обработки и добавление файлов, ссылок и текста.
+/// The list of sources: whether an answer uses them, processing status, and
+/// adding files, links and text.
 struct NotebookSourcesPanel: View {
     @Bindable var notebooks: NotebookController
     let onOpen: (NotebookSource) -> Void

@@ -1,0 +1,60 @@
+# Diagnostics
+
+Smoke-тесты и бенчмарки из собранного приложения.
+
+Флаги разбираются в `App/MyApp.swift` (`init`, до появления окна) и `App/LaunchMode.swift`. Диагностика и тесты никогда не открывают чаты, блокноты и настройки пользователя: `AppServices.isolated()`. Smoke-тесты есть только в DEBUG и сами вызывают `exit()`:
+
+```bash
+# текст: загрузка модели и два последовательных ответа
+LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test
+
+# сетевые инструменты без загрузки модели
+LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test
+
+# VL: ответ по картинке и текстовый вопрос по истории
+LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
+  LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test
+
+# длинный чат: окно 4K заполняется до сжатия, затем вопрос о фактах из первого сообщения
+LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
+  LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test
+
+# блокнот: индексация Markdown и PDF, ответы целиком и по фрагментам,
+# переиспользование префикса, проверка цитат и «нет в источниках»
+LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
+  LamoMLX.app/Contents/MacOS/LamoMLX --notebook-smoke-test
+```
+
+`--audio-overview-smoke-test` пишет и озвучивает аудиообзор документа `LAMOMLX_AUDIO_SOURCE` в файл `LAMOMLX_AUDIO_OUT`, рядом кладёт расшифровку. Голос должен быть скачан; `LAMOMLX_VOICE_DIR` (только DEBUG) указывает на другую папку с голосами.
+
+`--notebook-smoke-test` не скачивает модель: если её нет в кэше, тест печатает список скачанных и выходит с кодом 2. `LAMOMLX_NOTEBOOK_ONLY=<n>` оставляет один вопрос, `LAMOMLX_NOTEBOOK_RAW=1` печатает сырой ответ, `LAMOMLX_NOTEBOOK_INGEST=/path/file.pdf` только индексирует файл без модели и раз в полсекунды печатает footprint процесса (проверка памяти на больших документах). Приложение в песочнице видит только свой кэш Hugging Face; чтобы проверить модели из `~/.cache/huggingface`, соберите диагностическую копию в отдельную DerivedData с `ENABLE_APP_SANDBOX=NO` и `CODE_SIGN_ENTITLEMENTS`, указывающим на копию `Config/LamoMLX.entitlements` без ключа `app-sandbox`, и запустите её с `HF_HUB_CACHE=~/.cache/huggingface/hub`. **Без диагностического флага такую копию не запускайте:** она откроется как обычное приложение и создаст базы в `~/Library/Application Support/LamoMLX`. Неизвестный флаг вроде `--help` считается обычным запуском.
+
+В DEBUG вариант модели выбирается через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`); параметры smoke-генерации — `LAMOMLX_SMOKE_*` (`LAMOMLX_SMOKE_THINKING=0` выключает рассуждения). `LAMOMLX_DRAFT_ID=<репозиторий ускорителя>` включает ускоритель в `--smoke-test` и `--chat-context-smoke-test`.
+
+Замеры производительности и parity-check работают и в Release (`Diagnostics/PerfBench`):
+
+```bash
+LamoMLX.app/Contents/MacOS/LamoMLX --perf-bench - < perf-config.json   # sandbox: конфиг через stdin
+LamoMLX.app/Contents/MacOS/LamoMLX --parity-check - --out swift.jsonl --max-tokens 512 < parity_prompts.jsonl
+```
+
+Ускорители (спекулятивное декодирование) замеряет `--draft-bench`, тоже в Release: скорость без ускорителя до и после, токены за проход, задержка, пик памяти; `checkLogits` проверяет, что каждый токен — лучший по мнению самой модели, `chat` вместо `prompts` гоняет настоящую сессию с остановкой ответа. Задержку первого токена на следующих сообщениях проверяйте только чатом с длинной историей: на коротком не видно, что история перечитывается целиком. `sampling: "greedy"` в чате сравнивает ответы с обычными. Для LFM3-VL у запроса вместо `tokens` задаются `text` и `image` (путь к файлу), у чата — `chatImages`. Поля конфига — `DraftBenchConfig`. Замер сам отключает App Nap и сон: без этого процесс без окна через полминуты работает вдвое медленнее. У `--perf-bench` такой защиты нет.
+
+```bash
+LamoMLX.app/Contents/MacOS/LamoMLX --draft-bench - < draft-config.json
+```
+
+На iOS конфиг передаётся аргументом схемы или через `LAMOMLX_PERF_CONFIG`. Веса во время замера не скачиваются; результаты — в `Documents/PerfRuns/<run_id>/`. Замеры на Debug-сборке (`-Onone`) в разы медленнее — для цифр собирайте Release.
+
+`--download-smoke-test` скачивает маленький репозиторий настоящим загрузчиком, обрывает и докачивает.
+
+`LAMOMLX_NOTEBOOK_INGEST=/path/scan.pdf LAMOMLX_NOTEBOOK_OCR=1` читает файл через OvisOCR3 и печатает распознанный текст.
+
+`--notebook-eval` работает и в Release (Debug в разы медленнее), модель берётся из настроек или аргумента `-selectedModelVariantID <id>`:
+
+```bash
+python3 Benchmarks/notebook/questions.py
+LamoMLX.app/Contents/MacOS/LamoMLX --notebook-eval - --configs gemma+rerank --generate \
+  --out out.jsonl < Benchmarks/notebook/bundle.json
+python3 Benchmarks/notebook/report.py out.jsonl
+```

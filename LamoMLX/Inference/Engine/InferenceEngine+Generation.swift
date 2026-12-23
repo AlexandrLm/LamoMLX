@@ -26,13 +26,35 @@ extension InferenceEngine {
         images: [Data],
         runtime: AgentRuntimeSession?
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
+        Self.gatedStream { work, continuation in
+            try await self.generate(
+                turn: turn,
+                images: images,
+                runtime: runtime,
+                work: work,
+                into: continuation)
+        }
+    }
+
+    /// A stream whose producer runs behind `GPUWorkGate`. The producer throws
+    /// or returns; closing the stream is done here, after the engine has
+    /// cleared its busy state.
+    nonisolated static func gatedStream(
+        _ produce:
+            @escaping @Sendable (
+                GPUWorkGate.Work, AsyncThrowingStream<InferenceEvent, Error>.Continuation
+            ) async throws -> Void
+    ) -> AsyncThrowingStream<InferenceEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                await self.generate(
-                    turn: turn,
-                    images: images,
-                    runtime: runtime,
-                    into: continuation)
+                do {
+                    try await GPUWorkGate.shared.perform { work in
+                        try await produce(work, continuation)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
             }
             continuation.onTermination = { @Sendable _ in
                 task.cancel()
@@ -44,34 +66,31 @@ extension InferenceEngine {
         turn: PromptComposition.Turn,
         images: [Data],
         runtime: AgentRuntimeSession?,
+        work: GPUWorkGate.Work,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
-    ) async {
+    ) async throws {
         // A user request has priority over a utility completion. Set the flag
         // before waiting so a running utility completion can unwind.
         interruptUtilityCompletion()
         // Wait for a previous stream that is still unwinding instead of racing
         // it for the session.
         await waitUntilIdle()
-        guard !Task.isCancelled else {
-            continuation.finish()
-            return
-        }
-        guard let session else {
-            continuation.finish(throwing: InferenceError.notLoaded)
-            return
-        }
+        guard !Task.isCancelled else { return }
+        guard let session else { throw InferenceError.notLoaded }
 
         #if os(iOS)
             if let available = GenerationMemoryBudget.availableBytes,
                 available < GenerationMemoryBudget.minimumSendBytes
             {
-                continuation.finish(throwing: InferenceError.insufficientMemory)
-                return
+                throw InferenceError.insufficientMemory
             }
             Memory.clearCache()
         #endif
 
         isGenerating = true
+        // Runs before the stream is closed, so the next send or apply never
+        // races with the cleanup.
+        defer { finishGeneration() }
 
         // The notebook and voice sessions hold their own KV caches; a chat
         // turn needs the memory more. They re-prefill on their next turn.
@@ -183,43 +202,30 @@ extension InferenceEngine {
                 externalLink = .failure(error.localizedDescription)
             }
 
-            if Task.isCancelled {
-                finishGeneration()
-                continuation.finish()
-                return
-            }
+            if Task.isCancelled { return }
         }
 
         let effectivePrompt = turn.prompt(externalLink: externalLink)
         let userImages = PromptComposition.images(from: images)
 
-        do {
-            for try await generation in session.streamDetails(
-                to: effectivePrompt, images: userImages
-            ) {
-                if Task.isCancelled { break }
+        try await session.streamUntilSettled(
+            to: effectivePrompt, images: userImages
+        ) { generation in
+            try work.check()
 
-                switch generation {
-                case .reasoning(let chunk):
-                    continuation.yield(.reasoning(chunk))
-                case .chunk(let chunk):
-                    continuation.yield(.text(chunk))
-                case .info(let info):
-                    continuation.yield(
-                        .info(
-                            Self.inferenceInfo(from: info)
-                                .counting(restored: draft?.checkpoint.restoredTokenCount ?? 0)))
-                default:
-                    break
-                }
+            switch generation {
+            case .reasoning(let chunk):
+                continuation.yield(.reasoning(chunk))
+            case .chunk(let chunk):
+                continuation.yield(.text(chunk))
+            case .info(let info):
+                continuation.yield(
+                    .info(
+                        Self.inferenceInfo(from: info)
+                            .counting(restored: draft?.checkpoint.restoredTokenCount ?? 0)))
+            default:
+                break
             }
-            // Clear the engine's busy state before the consumer learns that the
-            // stream ended; otherwise the next send/apply races with cleanup.
-            finishGeneration()
-            continuation.finish()
-        } catch {
-            finishGeneration()
-            continuation.finish(throwing: error)
         }
     }
 
@@ -442,6 +448,14 @@ extension InferenceEngine {
     /// A separate `ChatSession` on the same container: a utility completion
     /// can never leak into the user's transcript or overwrite its KV cache.
     func complete(prompt: String, maxTokens: Int) async throws -> String {
+        try await GPUWorkGate.shared.perform { work in
+            try await self.runCompletion(prompt: prompt, maxTokens: maxTokens, work: work)
+        }
+    }
+
+    private func runCompletion(
+        prompt: String, maxTokens: Int, work: GPUWorkGate.Work
+    ) async throws -> String {
         // Record this completion's ticket before waiting so an interactive turn
         // arriving mid-wait preempts it without affecting later jobs.
         utilityGeneration &+= 1
@@ -474,14 +488,14 @@ extension InferenceEngine {
             tools: [])
 
         var output = ""
-        for try await event in utility.streamDetails(to: prompt, images: []) {
-            if Task.isCancelled || ticket <= interruptedBeforeUtilityGeneration {
-                throw CancellationError()
-            }
+        try await utility.streamUntilSettled(to: prompt) { event in
+            guard ticket > interruptedBeforeUtilityGeneration else { throw CancellationError() }
+            try work.check()
             if case .chunk(let chunk) = event {
                 output += chunk
             }
         }
+        try Task.checkCancellation()
         return output
     }
 

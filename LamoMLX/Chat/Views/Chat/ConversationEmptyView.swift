@@ -57,8 +57,8 @@ struct ConversationEmptyView: View {
             startDate = nil
             isSettled = false
         }
-        // Логотип — декор. VoiceOver читает один понятный элемент вместо
-        // россыпи точек.
+        // The logo is decoration. VoiceOver reads one clear element instead of a
+        // scatter of dots.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Чат пуст. Напишите сообщение, чтобы начать."))
     }

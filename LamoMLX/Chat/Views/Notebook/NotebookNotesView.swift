@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Заметки блокнота: сохранённые ответы и свои записи. Заметку можно
-/// превратить в источник, чтобы на неё ссылались следующие ответы.
+/// Notes of the notebook: saved answers and the user's own. A note can become
+/// a source, so that later answers cite it.
 struct NotebookNotesView: View {
     @Bindable var notebooks: NotebookController
     @State private var editing: NotebookNote?

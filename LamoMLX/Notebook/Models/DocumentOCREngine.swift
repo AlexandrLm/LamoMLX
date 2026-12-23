@@ -6,10 +6,7 @@ import MLX
 import MLXLMCommon
 import MLXVLM
 import UniformTypeIdentifiers
-
-#if os(iOS)
-    import os
-#endif
+import os
 
 /// Optional document OCR model for scans: OvisOCR3 (Qwen3.5 architecture,
 /// 0.9B, Apache-2.0) on MLXVLM in a 6-bit affine MLX quantization. It reads
@@ -75,33 +72,24 @@ actor DocumentOCREngine {
     }
 
     /// Recognizes one page. Returns nil when the model is missing or the
-    /// output is unusable; the caller then falls back to Vision.
+    /// output is unusable; the caller then falls back to Vision. A page cut
+    /// short by the background is read again when the app returns.
     func recognize(_ image: CGImage, page: Int) async -> VisionDocumentExtractor.PageResult? {
-        guard let model = try? await loadIfNeeded(),
-            let data = Self.png(image)
-        else { return nil }
+        guard let data = Self.png(image) else { return nil }
         defer { scheduleIdleUnload() }
-
-        let session = ChatSession(
-            model,
-            instructions: nil,
-            generateParameters: GenerateParameters(
-                maxTokens: Self.maxTokensPerPage, temperature: 0,
-                repetitionPenalty: 1.05, repetitionContextSize: 64),
-            processing: UserInput.Processing(maxPixels: Self.pagePixels * Self.pagePixels),
-            additionalContext: ["enable_thinking": false],
-            tools: [])
-        session.toolDispatch = nil
-
-        var output = ""
+        let output: String
         do {
-            for try await generation in session.streamDetails(
-                to: Self.prompt, images: PromptComposition.images(from: [data])
-            ) {
-                if Task.isCancelled { return nil }
-                if case .chunk(let text) = generation { output += text }
+            output = try await GPUWorkGate.shared.performWhenActive {
+                let model = try await self.loadIfNeeded()
+                return try await GPUWorkGate.shared.perform { work in
+                    try await Self.read(data, with: model, work: work)
+                }
             }
         } catch {
+            if !(error is CancellationError) {
+                AppLog.notebook.error(
+                    "Page \(page, privacy: .public) was not read: \(error, privacy: .public)")
+            }
             return nil
         }
         let markdown = Self.postprocess(output)
@@ -116,6 +104,31 @@ actor DocumentOCREngine {
         return VisionDocumentExtractor.PageResult(
             blocks: blocks, confidence: 0.9,
             hasTables: hasFigures || blocks.contains { $0.kind == .table })
+    }
+
+    private nonisolated static func read(
+        _ page: Data, with model: ModelContainer, work: GPUWorkGate.Work
+    ) async throws -> String {
+        let session = ChatSession(
+            model,
+            instructions: nil,
+            generateParameters: GenerateParameters(
+                maxTokens: Self.maxTokensPerPage, temperature: 0,
+                repetitionPenalty: 1.05, repetitionContextSize: 64),
+            processing: UserInput.Processing(maxPixels: Self.pagePixels * Self.pagePixels),
+            additionalContext: ["enable_thinking": false],
+            tools: [])
+        session.toolDispatch = nil
+
+        var output = ""
+        try await session.streamUntilSettled(
+            to: Self.prompt, images: PromptComposition.images(from: [page])
+        ) { generation in
+            try work.check()
+            if case .chunk(let text) = generation { output += text }
+        }
+        try Task.checkCancellation()
+        return output
     }
 
     // MARK: - Post-processing
@@ -187,8 +200,10 @@ actor DocumentOCREngine {
             }
         #endif
         await ModelRuntimeSupport.registerIfNeeded()
-        let loaded = try await VLMModelFactory.shared.loadContainer(
-            from: directory, using: HuggingFaceTokenizerLoader())
+        let loaded = try await GPUWorkGate.shared.perform { _ in
+            try await VLMModelFactory.shared.loadContainer(
+                from: directory, using: HuggingFaceTokenizerLoader())
+        }
         container = loaded
         return loaded
     }

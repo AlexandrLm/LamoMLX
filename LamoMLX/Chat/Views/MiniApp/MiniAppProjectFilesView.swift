@@ -155,7 +155,7 @@ private struct MiniAppFileEditor: View {
             LAMDivider()
 
             TextEditor(text: $draft)
-                .font(.system(size: 13, design: .monospaced))
+                .font(LAMFont.mono(13))
                 .foregroundStyle(LAMColor.textPrimary)
                 .scrollContentBackground(.hidden)
                 .background(LAMColor.background)

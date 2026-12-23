@@ -2,9 +2,9 @@ import SwiftUI
 
 // MARK: - Model switcher
 
-/// Единственная кнопка смены модели: короткое имя семейства и живая фаза,
-/// пока модель работает. В покое фаза не показывается, чтобы заголовок
-/// оставался спокойным.
+/// The only button that changes the model: the short family name, and the live
+/// phase while the model works. At rest the phase is hidden, so the title
+/// stays calm.
 struct ModelSwitcher: View {
     let model: ChatModel
     let onTap: () -> Void

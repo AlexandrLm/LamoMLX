@@ -33,7 +33,8 @@ No account, no server, no API keys.
 
 Weights are downloaded once from Hugging Face. After that every token is
 computed on your device's GPU, and every chat, document and note stays in the
-app's own storage. Turn the network tools off and the app works fully offline.
+app's own storage. Turn the network tools off and the app answers fully
+offline.
 
 The UI is written in Russian, with an English translation.
 
@@ -86,6 +87,41 @@ models read photos and scanned pages through on-device Vision OCR.
 **Tools without keys**<br>
 Web search (DuckDuckGo or your own SearXNG), reading links and weather from
 Open-Meteo. External text reaches the model as data, never as instructions.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Voice calls**<br>
+Talk to the model in 31 languages and interrupt it whenever you like. Speech
+is recognized and spoken on the device, sentence by sentence, while the answer
+is still being written.
+
+</td>
+<td valign="top">
+
+**Audio overviews**<br>
+Two voices talk through the main points of a notebook. The script is written
+by the model you chose, and sentences with numbers that are not in the sources
+are dropped before recording.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Faster LFM3**<br>
+Optional accelerators (DFlash2, DSpark) draft several tokens per pass of the
+main model. Every drafted token is checked, so the answer stays the model's
+own.
+
+</td>
+<td valign="top">
+
+**Part of the system**<br>
+Send files, links and text to a notebook from the share sheet. Ask a question
+from Siri, Shortcuts or Spotlight.
 
 </td>
 </tr>
@@ -173,14 +209,19 @@ flowchart LR
 
 ## Privacy & tools
 
-The model and your history never leave the device. The only network traffic
-is downloading weights and, if you enable them, three tools:
+The model and your history never leave the device. There is no telemetry; crash
+reports stay on the device until you share them. The app uses the network to:
+
+- download weights from Hugging Face (chat, helper and voice models), and show
+  the model card and the publisher's avatar;
+- read a web page you add to a notebook;
+- run three tools, which you can turn off:
 
 | Tool | Source |
 | :-- | :-- |
 | `web_search` | DuckDuckGo HTML results or a public SearXNG instance (JSON API) |
 | `open_link` | Readable text of a page from a URL |
-| `get_weather` | Open-Meteo geocoding and a 3-day forecast. Without a city, it uses your current location. |
+| `get_weather` | [Open-Meteo](https://open-meteo.com/) geocoding and a 3-day forecast. Without a city, it uses your current location. |
 
 The tools work under these rules:
 
@@ -197,6 +238,8 @@ The tools work under these rules:
   - No cookies and no cache.
 - **Location stays private.** Coordinates go only to Open-Meteo and MapKit
   and are never saved to the chat history.
+
+The full text is in [`docs/release/PRIVACY.md`](docs/release/PRIVACY.md).
 
 ## Getting started
 
@@ -234,7 +277,8 @@ flowchart TB
     P --> E["actor InferenceEngine<br/>single owner of MLX state"]
     E --> L["MLXLLM / MLXVLM"]
     E --> PC["PromptComposition<br/>system · history · attachments · question last"]
-    M --> H[("conversations.json")]
+    M --> H[("chats.sqlite<br/>GRDB · images as files")]
+    E --> G["GPUWorkGate<br/>stops MLX in the background"]
     N --> DB[("notebooks.sqlite<br/>GRDB · FTS5 · vectors")]
 ```
 
@@ -248,6 +292,9 @@ A few rules keep this simple:
 - **Prompt order is fixed.** The system prompt comes first, then history,
   attachments, fetched pages, and the question last. `PromptComposition` is
   the only place that builds prompts. It also counts each layer in tokens.
+- **No GPU work in the background.** iOS forbids it, and an unhandled MLX error
+  ends the process. All MLX work goes through `GPUWorkGate`, which stops it
+  before the app is suspended and turns MLX errors into Swift errors.
 - **Memory is returned.** `unload()` always clears the MLX buffer cache, and
   the cache is capped at 20 MB on iOS and 1 GB on Mac.
 
@@ -255,18 +302,20 @@ A few rules keep this simple:
 
 | Path | What's inside |
 | :-- | :-- |
-| `LamoMLX/App` | Entry point and command-line flags |
+| `LamoMLX/App` | Entry point, `AppServices`, menu commands, App Intents |
 | `LamoMLX/Chat/Model` | `ChatModel` and its extensions: settings, lifecycle, generation, history, context |
 | `LamoMLX/Chat/Views` | Screens by feature: chat, sidebar, settings, metrics, notebook, mini-app, design system |
 | `LamoMLX/Chat/Markdown` | Custom block parser, inline markup, incremental streaming cache, renderer |
 | `LamoMLX/Inference` | Engine, prompt composition, model catalog, downloads, tools, custom architectures |
-| `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment |
+| `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment, audio overviews |
+| `LamoMLX/Voice` | Voice calls: recognition, synthesis, interruption |
 | `LamoMLX/Retrieval` | Embeddings, FTS5 tokenizer with a Russian stemmer, rank fusion |
 | `LamoMLX/AgentRuntime` | Code mode: staging workspace, file tools, budgets, commit and undo |
-| `LamoMLX/Diagnostics` | Smoke tests, performance bench, parity check |
+| `LamoMLX/Diagnostics` | Smoke tests, performance bench, parity check, notebook evaluation, crash reports |
+| `LamoShareExtension` | Share sheet: hands files, links and text to a notebook |
 | `MarkdownParserTests` | The project's single test target, using Swift Testing |
-| `Benchmarks` | Python quality evaluation of checkpoints with `mlx-lm` |
-| `docs` | Brand guidelines and notebook design notes |
+| `Benchmarks` | Python quality evaluation of checkpoints with `mlx-lm`, and the notebook question set |
+| `docs` | Brand guidelines, notebook design notes, App Store texts and the release checklist |
 
 ## Testing
 
@@ -296,14 +345,20 @@ LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test         # search, weather,
 LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test            # answer about an image
 LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test  # fill 4K, summarise, recall
 LamoMLX.app/Contents/MacOS/LamoMLX --notebook-smoke-test      # index, answer, verify citations
+LamoMLX.app/Contents/MacOS/LamoMLX --audio-overview-smoke-test  # script and record an overview
+LamoMLX.app/Contents/MacOS/LamoMLX --download-smoke-test      # interrupt and resume a download
 ```
 
 To choose the model for a smoke test, set `LAMOMLX_VARIANT_ID`, for example
 `mlx-community/Qwen3.5-2B-4bit`.
 
-Two diagnostics also work in Release builds:
+These diagnostics also work in Release builds:
 
-- `--perf-bench` measures prefill, decode, memory and energy.
+- `--perf-bench` measures prefill, decode, memory and energy; `--draft-bench`
+  does the same for the LFM3 accelerators.
+- `--notebook-eval` asks 145 questions about ten documents and reports whether
+  search found the passage and the model answered from it. See
+  [`Benchmarks/notebook`](Benchmarks/notebook).
 - `--parity-check` compares the app's outputs with Python `mlx-lm`.
 
 ## Benchmarks
@@ -335,7 +390,8 @@ versions.
 | [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) | `dd8fa1f` (`main`) | `MLXLLM`, `MLXVLM` (incl. LFM3-VL), `MLXEmbedders`, `MLXRerankers` |
 | [swift-transformers](https://github.com/huggingface/swift-transformers) | `1.4.0` | Tokenizers and chat templates |
 | [swift-huggingface](https://github.com/huggingface/swift-huggingface) | `1.0.2` | Hugging Face snapshot downloads |
-| [GRDB.swift](https://github.com/groue/GRDB.swift) | `7.12.1` | SQLite and FTS5 for notebooks |
+| [GRDB.swift](https://github.com/groue/GRDB.swift) | `7.12.1` | SQLite for chats and notebooks, FTS5 |
+| [FluidAudio](https://github.com/FluidInference/FluidAudio) | `0.18.7` | Speech recognition (Nemotron 3.5) and synthesis (Supertonic 3) on CoreML |
 
 ## Limitations
 
@@ -353,6 +409,9 @@ versions.
 Each model's weights are distributed under that model's own license: for
 example, the LFM Open License v1.0 for LFM3. Check the model card linked
 inside the app before you use a model.
+
+Licenses of the packages are listed in the app under *Settings → About*. After
+changing a package, run `python3 Scripts/third_party_notices.py`.
 
 <div align="center">
 <br>

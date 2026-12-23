@@ -2,6 +2,7 @@ import AVFAudio
 import CoreML
 import FluidAudio
 import Foundation
+import os
 
 /// Where the Supertonic 3 voice model lives. Application Support rather than
 /// Caches: the system may purge Caches, and the model is a ~217 MB download
@@ -20,6 +21,12 @@ nonisolated enum VoiceTTSAssets {
     /// Root handed to FluidAudio. The package stores the repository under
     /// `<root>/supertonic-3`.
     static var modelsRoot: URL {
+        #if DEBUG
+            // Smoke tests of a copy without the sandbox keep it elsewhere.
+            if let path = ProcessInfo.processInfo.environment["LAMOMLX_VOICE_DIR"] {
+                return URL(fileURLWithPath: path, isDirectory: true)
+            }
+        #endif
         let base =
             FileManager.default.urls(
                 for: .applicationSupportDirectory, in: .userDomainMask
@@ -67,7 +74,11 @@ protocol VoiceSpeaking: AnyObject {
         language: String,
         progress: @escaping @MainActor (Double) -> Void
     ) async throws
-    func speak(_ text: String, language: String, completion: @escaping () -> Void)
+    /// Adds a sentence to what is being spoken; the first one starts at once.
+    func enqueue(_ text: String, language: String)
+    /// Runs `completion` when everything added so far has been spoken. It is
+    /// not called after `stop()`.
+    func finish(completion: @escaping () -> Void)
     func stop()
     /// Releases loaded weights so their files can be removed.
     func unload()
@@ -86,13 +97,18 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     private var style: Supertonic3VoiceStyle?
     private(set) var notice: String?
 
-    private var activeToken: UUID?
-    private var completion: (() -> Void)?
-    private var speechTask: Task<Void, Never>?
-    private var systemUtteranceID: ObjectIdentifier?
+    private var queue: VoiceSpeechQueue<Line>?
+    private var systemUtterance: (id: ObjectIdentifier, done: CheckedContinuation<Void, Never>)?
     private var player: AVAudioPlayer?
 
     private let audio: VoiceAudioEngine?
+
+    /// A sentence ready to be played.
+    private enum Line: Sendable {
+        case samples([Float])
+        /// The neural voice is missing or failed on this sentence.
+        case system(String, language: String)
+    }
 
     init(audio: VoiceAudioEngine? = nil) {
         self.audio = audio
@@ -170,46 +186,52 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
             localized: "Голос Supertonic 3 не загрузился — используется системный голос.")
     }
 
-    func speak(_ text: String, language: String, completion: @escaping () -> Void) {
-        stop()
-        guard !text.isEmpty else {
+    func enqueue(_ text: String, language: String) {
+        guard !text.isEmpty else { return }
+        if queue == nil {
+            queue = VoiceSpeechQueue(
+                render: { [weak self] text in
+                    guard let self else { throw CancellationError() }
+                    return try await self.render(text, language: language)
+                },
+                play: { [weak self] line in try await self?.play(line) })
+        }
+        queue?.add(text)
+    }
+
+    func finish(completion: @escaping () -> Void) {
+        guard let queue else {
             completion()
             return
         }
-        let token = UUID()
-        activeToken = token
-        self.completion = completion
+        queue.finish { [weak self] in
+            self?.queue = nil
+            completion()
+        }
+    }
 
-        if let manager, let style {
-            let synthesisLanguage = Self.supertonicLanguage(for: language)
-            speechTask = Task { @MainActor [weak self] in
-                do {
-                    let result = try await manager.synthesize(
-                        text: text,
-                        language: synthesisLanguage,
-                        style: style,
-                        totalSteps: Supertonic3Constants.defaultTotalSteps,
-                        speed: Supertonic3Constants.defaultSpeed)
-                    try Task.checkCancellation()
-                    guard let self, self.activeToken == token else { return }
-                    try await self.playSamples(samples: result.samples, sampleRate: 44_100)
-                    guard self.activeToken == token, !Task.isCancelled else {
-                        return
-                    }
-                    self.speechTask = nil
-                    self.finish(token)
-                } catch is CancellationError {
-                    // Stopped or replaced by another utterance.
-                } catch {
-                    guard let self, self.activeToken == token, !Task.isCancelled else {
-                        return
-                    }
-                    self.speechTask = nil
-                    self.speakWithSystem(text: text, language: language)
-                }
-            }
-        } else {
-            speakWithSystem(text: text, language: language)
+    private func render(_ text: String, language: String) async throws -> Line {
+        guard let manager, let style else { return .system(text, language: language) }
+        do {
+            let result = try await manager.synthesize(
+                text: text,
+                language: Self.supertonicLanguage(for: language),
+                style: style,
+                totalSteps: Supertonic3Constants.defaultTotalSteps,
+                speed: Supertonic3Constants.defaultSpeed)
+            return .samples(result.samples)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            AppLog.voice.error("Synthesis failed: \(error, privacy: .public)")
+            return .system(text, language: language)
+        }
+    }
+
+    private func play(_ line: Line) async throws {
+        switch line {
+        case .samples(let samples): try await playSamples(samples: samples, sampleRate: 44_100)
+        case .system(let text, let language): await speakWithSystem(text: text, language: language)
         }
     }
 
@@ -306,28 +328,30 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
 
     // MARK: - System fallback
 
-    private func speakWithSystem(text: String, language: String) {
+    private func speakWithSystem(text: String, language: String) async {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = Self.voice(for: language)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.preUtteranceDelay = 0
         utterance.postUtteranceDelay = 0
-        systemUtteranceID = ObjectIdentifier(utterance)
-        synthesizer.speak(utterance)
+        await withCheckedContinuation { continuation in
+            systemUtterance?.done.resume()
+            systemUtterance = (ObjectIdentifier(utterance), continuation)
+            synthesizer.speak(utterance)
+        }
     }
 
     func stop() {
-        activeToken = nil
-        completion = nil
-        speechTask?.cancel()
-        speechTask = nil
+        queue?.stop()
+        queue = nil
         player?.stop()
         player = nil
         audio?.stopPlayback()
-        systemUtteranceID = nil
         if synthesizer.isSpeaking || synthesizer.isPaused {
             synthesizer.stopSpeaking(at: .immediate)
         }
+        systemUtterance?.done.resume()
+        systemUtterance = nil
     }
 
     func unload() {
@@ -335,14 +359,6 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         manager = nil
         style = nil
         notice = nil
-    }
-
-    private func finish(_ token: UUID) {
-        guard activeToken == token else { return }
-        activeToken = nil
-        let callback = completion
-        completion = nil
-        callback?()
     }
 
     /// Highest-quality installed system voice for the call language. Used
@@ -378,11 +394,9 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     }
 
     private func systemSpeechEnded(_ id: ObjectIdentifier) {
-        guard systemUtteranceID == id else { return }
-        systemUtteranceID = nil
-        if let token = activeToken {
-            finish(token)
-        }
+        guard systemUtterance?.id == id else { return }
+        systemUtterance?.done.resume()
+        systemUtterance = nil
     }
 }
 

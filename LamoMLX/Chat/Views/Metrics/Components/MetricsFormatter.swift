@@ -126,6 +126,7 @@ nonisolated enum MetricsFormatter {
         case .stop: String(localized: "Завершён")
         case .length: String(localized: "Лимит токенов")
         case .cancelled: String(localized: "Остановлен")
+        case .interrupted: String(localized: "Прерван в фоне")
         }
     }
 }

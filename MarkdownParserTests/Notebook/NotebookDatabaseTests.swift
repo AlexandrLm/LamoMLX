@@ -21,6 +21,15 @@ final class NotebookDatabaseTests {
             blockTo: ordinal + 1, tokens: NotebookTokens.estimate(text), boxes: [])
     }
 
+    /// GRDB ends the process when a tokenizer is registered in a file it
+    /// cannot read: the app would crash at every launch.
+    @Test func aDamagedFileIsAnErrorAndNotACrash() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(repeating: 0x5A, count: 8_192)
+            .write(to: directory.appendingPathComponent("notebooks.sqlite"))
+        #expect(throws: (any Error).self) { try makeDatabase() }
+    }
+
     @Test func fullTextSearchFindsInflectedForms() throws {
         let database = try makeDatabase()
         let notebook = Notebook(title: "Тест")

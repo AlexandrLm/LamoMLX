@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// One vector space. Vectors of different spaces are never compared.
 nonisolated struct EmbeddingSpace: Hashable, Sendable {
@@ -27,6 +28,13 @@ actor NotebookEmbedder {
         provider: .gemma, modelID: TextEmbeddingModel.repositoryID,
         dimension: gemmaDimension, recipe: TextEmbeddingRecipe.version)
 
+    /// False only in the eval, to measure the system embeddings.
+    private let usesGemma: Bool
+
+    init(usesGemma: Bool = true) {
+        self.usesGemma = usesGemma
+    }
+
     /// Gemma failed to load in this process (memory); do not retry on every
     /// batch.
     private var gemmaUnavailable = false
@@ -49,7 +57,7 @@ actor NotebookEmbedder {
     /// Loads Gemma if it is downloaded. Returns false when it is missing or
     /// does not fit; callers fall back without failing.
     func gemmaReady() async -> Bool {
-        guard !gemmaUnavailable, TextEmbeddingService.isDownloaded() else { return false }
+        guard usesGemma, !gemmaUnavailable, TextEmbeddingService.isDownloaded() else { return false }
         do {
             try await TextEmbeddingService.shared.loadIfNeeded()
             return true
@@ -58,6 +66,9 @@ actor NotebookEmbedder {
                 // Memory can free up later (model unloaded); allow a retry.
                 return false
             }
+            // The app went to the background; the model itself is fine.
+            if error is GPUWorkInterrupted || error is CancellationError { return false }
+            AppLog.notebook.error("Text encoder did not load: \(error, privacy: .public)")
             gemmaUnavailable = true
             return false
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Цитата из ответа: точный фрагмент источника с выделенной фразой и
-/// переход к месту в документе.
+/// A citation from an answer: the exact passage of the source with the phrase
+/// highlighted, and a way to its place in the document.
 struct NotebookCitationSheet: View {
     let notebooks: NotebookController
     let citation: NotebookCitation
@@ -89,7 +89,7 @@ struct NotebookCitationSheet: View {
 
 // MARK: - Source detail
 
-/// Карточка источника: конспект, темы, оглавление и сам документ.
+/// The card of a source: summary, topics, contents and the document itself.
 struct NotebookSourceDetailView: View {
     let notebooks: NotebookController
     let sourceID: UUID

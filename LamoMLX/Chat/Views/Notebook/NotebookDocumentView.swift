@@ -1,8 +1,8 @@
 import PDFKit
 import SwiftUI
 
-/// Где открыть документ: на цитате (с подсветкой её областей) или в начале
-/// раздела оглавления.
+/// Where to open the document: at a citation (its areas highlighted) or at the
+/// beginning of a section from the contents.
 struct NotebookDocumentFocus: Hashable {
     var page: Int?
     var boxes: [PageBox] = []
@@ -21,8 +21,8 @@ struct NotebookDocumentFocus: Hashable {
     }
 }
 
-/// PDF открывается в PDFKit с подсветкой цитаты, остальные источники —
-/// как текст по фрагментам с выделенным местом.
+/// A PDF opens in PDFKit with the citation highlighted; other sources open as
+/// text, passage by passage, with the place marked.
 struct NotebookDocumentView: View {
     let notebooks: NotebookController
     let source: NotebookSource

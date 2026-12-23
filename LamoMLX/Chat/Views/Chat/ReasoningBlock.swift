@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Тихая раскрывающаяся карточка с «размышлениями» модели.
+/// A quiet expandable card with the model's reasoning.
 ///
-/// Свёрнута по умолчанию, чтобы длинные мысли не выталкивали ответ с экрана.
-/// В развёрнутом виде текст ограничен по высоте и прокручивается внутри карточки,
-/// а во время стриминга сам следует за новым текстом. Пока модель думает,
-/// карточка обведена мягко пульсирующей зелёной рамкой.
+/// Collapsed by default, so long thoughts do not push the answer off the
+/// screen. When expanded, the text has a limited height, scrolls inside the
+/// card and follows new text during streaming. While the model is thinking,
+/// the card has a softly pulsing green border.
 struct ReasoningBlock: View {
     let text: String
     let isStreaming: Bool
@@ -21,7 +21,7 @@ struct ReasoningBlock: View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
     }
 
-    /// Модель ещё думает: идёт стриминг, а ответ пока не начался.
+    /// The model is still thinking: streaming is on and the answer has not begun.
     private var isThinking: Bool { isStreaming && isWaitingForAnswer }
 
     // MARK: - Body
@@ -58,7 +58,7 @@ struct ReasoningBlock: View {
         .sensoryFeedback(.selection, trigger: isExpanded)
     }
 
-    /// Зелёная обводка; во время мысли мягко «дышит».
+    /// The green border; it breathes softly during a thought.
     @ViewBuilder
     private var thinkingBorder: some View {
         let ring = shape.strokeBorder(LAMColor.accent, lineWidth: 1)
@@ -146,8 +146,8 @@ struct ReasoningBlock: View {
             ScrollView(.vertical, showsIndicators: false) {
                 FormattedText(text: text, compact: true, isStreaming: isStreaming)
                     .foregroundStyle(LAMColor.textSecondary)
-                    // Markdown-блоки сами задают цвет текста, поэтому внешний
-                    // foregroundStyle до них не доходит; приглушаем прозрачностью.
+                    // Markdown blocks set the text colour themselves, so an outer
+                    // `foregroundStyle` does not reach them; opacity mutes them instead.
                     .opacity(0.62)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 8)
@@ -161,7 +161,7 @@ struct ReasoningBlock: View {
         .padding(.vertical, 6)
     }
 
-    /// Мягкое затухание текста у верхнего и нижнего края окна прокрутки.
+    /// A soft fade at the top and bottom edges of the scrolling text.
     private var edgeFade: some View {
         VStack(spacing: 0) {
             LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)

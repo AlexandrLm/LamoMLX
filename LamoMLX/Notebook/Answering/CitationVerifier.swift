@@ -88,7 +88,7 @@ nonisolated enum CitationVerifier {
         let trimmed = AnswerCleanup.leadingNotFound(
             AnswerCleanup.strippingCopiedLabels(
                 AnswerCleanup.strippingBoundaryLines(answer),
-                titles: Set(passages.map(\.sourceTitle)))
+                titles: Set(passages.map(\.sourceTitle)), labels: Set(passages.map(\.label)))
         ).trimmingCharacters(in: .whitespacesAndNewlines)
         let byNumber = Dictionary(passages.map { ($0.number, $0) }, uniquingKeysWith: { a, _ in a })
         let notFound = saysNotFound(trimmed)
@@ -360,12 +360,19 @@ nonisolated enum CitationVerifier {
     static func saysNotFound(_ text: String) -> Bool {
         let lower = text.lowercased()
         let phrases = [
-            "нет информации", "нет сведений", "не содержат информации", "не содержится",
+            "нет информации", "нет сведений", "нет упоминани", "не содержат информации", "не содержится",
             "не указано", "не указан", "не указаны", "не упоминается", "в источниках нет",
             "в отрывках нет", "отсутствует в", "отсутствуют в", "не приводится",
             "не могу найти", "не нашёл", "не нашел", "не найдено", "ответа нет",
+            "не содержит информации", "не содержат сведений", "не содержит сведений",
+            "не содержат указани", "не содержит указани", "не содержат данных",
+            "не содержит данных", "не сказано", "не говорится", "не упоминают",
             "do not contain", "does not contain", "no information", "not mentioned",
             "not specified", "cannot find", "can't find", "isn't mentioned", "is not mentioned",
+            "not stated", "not provided", "no mention of", "do not state", "does not state", "don't state",
+            "doesn't state", "do not specify", "does not specify", "do not mention",
+            "does not mention", "don't mention", "doesn't mention", "do not say",
+            "does not say", "don't say", "doesn't say", "do not provide", "does not provide",
         ]
         return lower.count < 400 && phrases.contains(where: lower.contains)
     }
@@ -402,9 +409,6 @@ nonisolated enum AnswerCleanup {
         return (reasoning, answer)
     }
 
-    /// Small models sometimes start a line by copying the passage header
-    /// ("Отчёт · Глава › Раздел — …"). The header is removed up to its
-    /// separator; the statement after it stays.
     /// MiniCPM5-1B sometimes echoes the data boundary ("[END EXTERNAL DATA
     /// #…]") at the end of its answer.
     static func strippingBoundaryLines(_ text: String) -> String {
@@ -428,16 +432,44 @@ nonisolated enum AnswerCleanup {
         return first
     }
 
-    static func strippingCopiedLabels(_ text: String, titles: Set<String>) -> String {
+    /// Small models sometimes start a line by copying the passage header
+    /// ("Отчёт · Глава › Раздел — …"). The header is removed up to its
+    /// separator; the statement after it stays.
+    static func strippingCopiedLabels(
+        _ text: String, titles: Set<String>, labels: Set<String> = []
+    ) -> String {
         guard !titles.isEmpty else { return text }
+        let separators = [" — ", " – ", ": "]
+        var text = text
+        // An exact copy is a header wherever it stands.
+        for label in labels where !titles.contains(label) {
+            for separator in separators {
+                text = text.replacingOccurrences(of: label + separator, with: "")
+            }
+        }
         var lines = text.components(separatedBy: "\n")
+        // The header alone on a line, with the statement below it.
+        if lines.count > 1 {
+            lines.removeAll { line in
+                let body = CitationParser.strippingMarkers(line)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: " -*:"))
+                return labels.contains(body) && !titles.contains(body)
+            }
+        }
         for index in lines.indices {
             let line = lines[index]
             let body = line.drop { $0 == " " || $0 == "-" || $0 == "*" }
             let head = body.prefix(240)
-            let separators = [" — ", " – ", ": "]
+            // A title may contain a separator itself ("Дневник: лето 2025"),
+            // so the search begins after the title and the heading path.
+            let titleEnd = titles.filter { head.hasPrefix($0) }.max { $0.count < $1.count }
+                .map { head.index(head.startIndex, offsetBy: $0.count) }
+            let pathEnd = head.range(of: "›", options: .backwards)?.upperBound
+            let from = max(titleEnd ?? head.startIndex, pathEnd ?? head.startIndex)
             guard
-                let cut = separators.compactMap({ head.range(of: $0) })
+                let cut = separators.compactMap({
+                    head.range(of: $0, range: from..<head.endIndex)
+                })
                     .min(by: { $0.lowerBound < $1.lowerBound })
             else { continue }
             // A header is "Title · section › subsection" or a bare heading

@@ -1,269 +1,311 @@
 import Foundation
+import GRDB
 import os
 
-/// One message as written to disk. Streaming-only flags are not persisted.
-nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
-    let role: String
-    let text: String
-    let reasoning: String
-    /// JPEG images attached to the message, base64-encoded by `JSONEncoder`.
-    /// Optional so conversations written before image support still decode.
-    var images: [Data]? = nil
-    /// Tool calls shown under the answer. Optional for backward compatibility.
-    var toolActivities: [ToolActivity]? = nil
-    /// A turn that ended without an answer or hit the token budget keeps its
-    /// notice after reopening the chat.
-    var endedWithoutAnswer: Bool? = nil
-    var stopReason: String? = nil
-    var generatedTokens: Int? = nil
-    /// Stable id used by memory provenance. Optional so conversations written
-    /// before memory support still decode.
-    var id: UUID? = nil
-    /// Text/code, photo and PDF attachments with everything needed to replay
-    /// them. Kept after `id` so older memberwise call sites keep compiling.
-    var attachments: [ChatAttachment]? = nil
-}
-
-/// One saved chat. Everything needed to reopen it lives in this value, so the
-/// store stays a plain JSON file instead of needing a database.
-nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendable {
-    let id: UUID
-    var title: String
-    var createdAt: Date
-    var updatedAt: Date
-    var messages: [StoredChatMessage]
-    /// Virtual mini-app folder for this chat. Optional so conversations saved
-    /// before mini-app projects still decode.
-    var miniApp: MiniAppProject? = nil
-    /// Sticky chat/code choice. Optional so old JSON decodes as `.chat`.
-    var agentMode: String? = nil
-    /// Optional so files written before versioning still decode.
-    var schemaVersion: Int? = 2
-    /// Summary of the turns that no longer fit the model's window.
-    var contextSummary: String? = nil
-    /// First message the model reads verbatim; see `ChatModel.contextStartID`.
-    var contextStartID: UUID? = nil
-    /// The title was made from the first line of the prompt and may still be
-    /// replaced by one the model writes. Nil in older files: keep their title.
-    var titleIsProvisional: Bool? = nil
-
-    init(
-        id: UUID = UUID(),
-        title: String,
-        createdAt: Date = Date(),
-        updatedAt: Date = Date(),
-        messages: [StoredChatMessage] = [],
-        miniApp: MiniAppProject? = nil,
-        agentMode: String? = nil,
-        schemaVersion: Int? = 2,
-        contextSummary: String? = nil,
-        contextStartID: UUID? = nil,
-        titleIsProvisional: Bool? = nil
-    ) {
-        self.id = id
-        self.title = title
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
-        self.messages = messages
-        self.miniApp = miniApp
-        self.agentMode = agentMode
-        self.schemaVersion = schemaVersion
-        self.contextSummary = contextSummary
-        self.contextStartID = contextStartID
-        self.titleIsProvisional = titleIsProvisional
-    }
-
-    /// ChatGPT-style title: the first line of the first prompt, shortened.
-    static func makeTitle(from text: String) -> String {
-        let firstLine =
-            text.split(whereSeparator: { $0.isNewline }).first.map(String.init) ?? text
-        let trimmed = firstLine.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return String(localized: "Новый чат") }
-
-        let limit = 48
-        guard trimmed.count > limit else { return trimmed }
-        let shortened = String(trimmed.prefix(limit))
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return shortened + "…"
-    }
-}
-
-nonisolated struct TextOnlyChatMessage: Decodable, Sendable {
-    let id: UUID?
-    let role: String
-    let text: String
-}
-
-private nonisolated struct TextOnlyConversation: Decodable {
-    let id: UUID
-    let messages: [TextOnlyChatMessage]
-}
-
-/// JSON-backed history of all conversations. Older builds kept a single
-/// `conversation.json`; that file is imported once and removed.
-nonisolated struct ChatHistoryStore: Sendable {
-    /// Serializes reads and writes across actors, threads and store copies.
-    /// `save` moves the live file aside before writing the new one; a reader
-    /// that slipped into that window used to see the backup as the latest
-    /// history and could even write the stale snapshot back. The lock is
-    /// recursive because a first load can save a migrated legacy chat.
-    private static let ioLock = NSRecursiveLock()
+/// SQLite history: one row per chat, images as files beside the database.
+///
+/// A turn rewrites only its own chat, and an image is written once. Images
+/// are memory-mapped on load, so photos of old chats take no memory next to
+/// the model until they are shown.
+nonisolated final class ChatHistoryStore: Sendable {
+    static let fileName = "chats.sqlite"
+    /// Composer content of a chat that has not been saved yet.
+    static let newChatDraftKey = "new"
+    /// The JSON file of older builds is kept this long after its import.
+    static let importedArchiveLifetime: TimeInterval = 30 * 24 * 3_600
 
     /// Shared directory for app data (`Application Support/LamoMLX` or a test
     /// temporary directory).
     let directory: URL
-    private let fileURL: URL
-    private let legacyURL: URL
+    /// Set when chats cannot be kept: the store then works in memory only.
+    let storageError: String?
+    private let database: DatabaseQueue
+    private let media: ChatMediaStore
 
-    init(fileManager: FileManager = .default) {
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? fileManager.temporaryDirectory
-        self.init(
-            directory: base.appendingPathComponent("LamoMLX", isDirectory: true)
-        )
+    convenience init() {
+        let manager = FileManager.default
+        let base =
+            manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? manager.temporaryDirectory
+        self.init(directory: base.appendingPathComponent("LamoMLX", isDirectory: true))
     }
 
     init(directory: URL) {
         self.directory = directory
-        self.fileURL = directory.appendingPathComponent("conversations.json")
-        self.legacyURL = directory.appendingPathComponent("conversation.json")
+        media = ChatMediaStore(
+            directory: directory.appendingPathComponent("ChatMedia", isDirectory: true))
+        let opened = Self.open(in: directory)
+        database = opened.database
+        storageError = opened.error
+        importJSONArchive()
     }
 
+    // MARK: - Chats
+
+    /// Every chat, newest first. A row that cannot be read is skipped and
+    /// left in the database: nothing but an explicit delete removes a chat.
     func load() -> [StoredConversation] {
-        Self.ioLock.lock()
-        defer { Self.ioLock.unlock() }
-
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            if let backup = readBackup() {
-                try? backup.data.write(to: fileURL, options: .atomic)
-                return backup.conversations
+        let rows: [(id: String, payload: Data)]
+        do {
+            rows = try database.read { db in
+                try Row.fetchAll(
+                    db, sql: "SELECT id, payload FROM conversations ORDER BY updated_at DESC"
+                ).map { ($0["id"], $0["payload"]) }
             }
-            return migrateLegacyConversation()
-        }
-
-        do {
-            let data = try Data(contentsOf: fileURL)
-            let stored = try JSONDecoder().decode([StoredConversation].self, from: data)
-            return stored.sorted { $0.updatedAt > $1.updatedAt }
         } catch {
-            // An unreadable file must never be treated as "no history": the
-            // next save would overwrite the only copy of every chat. Keep the
-            // bytes under a dated name and fall back to the previous good
-            // copy, which is one save behind.
-            quarantineCorruptFile()
-            return recoverBackup()
+            AppLog.history.error("Loading chats failed: \(error, privacy: .public)")
+            return []
+        }
+        let decoder = media.decoder()
+        return rows.compactMap { row in
+            do {
+                return try decoder.decode(StoredConversation.self, from: row.payload)
+            } catch {
+                AppLog.history.error(
+                    "Chat \(row.id, privacy: .public) is unreadable: \(error, privacy: .public)")
+                return nil
+            }
         }
     }
 
-    /// Reads only message IDs, roles and text for one conversation without
-    /// allocating attachment or base64 image buffers across the whole archive.
-    func loadTextMessages(conversationID: UUID) -> [TextOnlyChatMessage]? {
-        Self.ioLock.lock()
-        defer { Self.ioLock.unlock() }
-
-        let targetURL =
-            FileManager.default.fileExists(atPath: fileURL.path) ? fileURL : backupURL
-        guard let data = try? Data(contentsOf: targetURL),
-            let stored = try? JSONDecoder().decode([TextOnlyConversation].self, from: data)
-        else { return nil }
-        return stored.first(where: { $0.id == conversationID })?.messages
+    func upsert(_ conversations: [StoredConversation]) throws {
+        try apply(conversations.map { .upsert($0) })
     }
 
-    /// Restores the `.bak` file written before the last save. A crash during a
-    /// write used to leave the app with an empty history even though a readable
-    /// copy existed next to the damaged file.
-    private func recoverBackup() -> [StoredConversation] {
-        guard let backup = readBackup() else { return [] }
-        try? backup.data.write(to: fileURL, options: .atomic)
-        return backup.conversations
+    func delete(_ ids: [UUID]) throws {
+        try apply(ids.map { .delete($0) })
     }
 
-    private func readBackup() -> (conversations: [StoredConversation], data: Data)? {
-        guard let data = try? Data(contentsOf: backupURL),
-            let stored = try? JSONDecoder().decode([StoredConversation].self, from: data)
-        else { return nil }
-        return (stored.sorted { $0.updatedAt > $1.updatedAt }, data)
+    nonisolated enum Change: Sendable {
+        case upsert(StoredConversation)
+        case delete(UUID)
+        /// `nil` or an empty draft removes the row.
+        case draft(key: String, ChatDraft?)
     }
 
-    func save(_ conversations: [StoredConversation]) {
-        Self.ioLock.lock()
-        defer { Self.ioLock.unlock() }
-
-        let fileManager = FileManager.default
-
-        guard !conversations.isEmpty else {
-            // An explicit empty save is different from a lost main file: do
-            // not let `.bak` resurrect chats the user just deleted.
-            try? fileManager.removeItem(at: backupURL)
-            try? fileManager.removeItem(at: fileURL)
-            return
+    /// Writes all changes in one transaction, then removes image files that
+    /// nothing refers to any more.
+    func apply(_ changes: [Change]) throws {
+        guard !changes.isEmpty else { return }
+        let candidates = try database.write { db in
+            var released = Set<String>()
+            for change in changes {
+                switch change {
+                case .upsert(let conversation):
+                    let (payload, files) = try media.encode(conversation)
+                    try db.execute(
+                        sql: """
+                            INSERT INTO conversations (id, title, updated_at, payload)
+                            VALUES (?, ?, ?, ?)
+                            ON CONFLICT(id) DO UPDATE SET
+                                title = excluded.title, updated_at = excluded.updated_at,
+                                payload = excluded.payload
+                            """,
+                        arguments: [
+                            conversation.id.uuidString, conversation.title,
+                            conversation.updatedAt.timeIntervalSince1970, payload,
+                        ])
+                    released.formUnion(
+                        try Self.replaceFiles(files, of: conversation.id.uuidString, in: db))
+                case .delete(let id):
+                    let key = id.uuidString
+                    try db.execute(sql: "DELETE FROM conversations WHERE id = ?", arguments: [key])
+                    try db.execute(sql: "DELETE FROM drafts WHERE key = ?", arguments: [key])
+                    released.formUnion(try Self.replaceFiles([], of: key, in: db))
+                    released.formUnion(
+                        try Self.replaceFiles([], of: Self.draftOwner(key), in: db))
+                case .draft(let key, let draft):
+                    var files = Set<String>()
+                    if let draft, !draft.isEmpty {
+                        let encoded = try media.encode(draft)
+                        files = encoded.files
+                        try db.execute(
+                            sql: "INSERT OR REPLACE INTO drafts (key, payload) VALUES (?, ?)",
+                            arguments: [key, encoded.payload])
+                    } else {
+                        try db.execute(sql: "DELETE FROM drafts WHERE key = ?", arguments: [key])
+                    }
+                    released.formUnion(
+                        try Self.replaceFiles(files, of: Self.draftOwner(key), in: db))
+                }
+            }
+            return released
         }
+        removeUnreferenced(candidates)
+    }
 
+    // MARK: - Drafts
+
+    func loadDrafts() -> [String: ChatDraft] {
         do {
-            try fileManager.createDirectory(
-                at: fileURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            let data = try JSONEncoder().encode(conversations)
-            backupCurrentFile()
-            try data.write(to: fileURL, options: .atomic)
+            let rows = try database.read { db in
+                try Row.fetchAll(db, sql: "SELECT key, payload FROM drafts").map {
+                    ($0["key"] as String, $0["payload"] as Data)
+                }
+            }
+            let decoder = media.decoder()
+            return rows.reduce(into: [:]) { drafts, row in
+                drafts[row.0] = try? decoder.decode(ChatDraft.self, from: row.1)
+            }
         } catch {
-            AppLog.history.error(
-                "Failed to save conversations: \(error, privacy: .public)")
+            AppLog.history.error("Loading drafts failed: \(error, privacy: .public)")
+            return [:]
         }
     }
 
-    private var backupURL: URL {
-        fileURL.appendingPathExtension("bak")
+    // MARK: - Image files
+
+    private static func draftOwner(_ key: String) -> String { "draft:" + key }
+
+    /// Records the files `owner` uses now and returns those it stopped using.
+    private static func replaceFiles(
+        _ files: Set<String>, of owner: String, in db: Database
+    ) throws -> Set<String> {
+        let previous = try Set(
+            String.fetchAll(
+                db, sql: "SELECT file FROM media_refs WHERE owner = ?", arguments: [owner]))
+        guard previous != files else { return [] }
+        try db.execute(sql: "DELETE FROM media_refs WHERE owner = ?", arguments: [owner])
+        for file in files {
+            try db.execute(
+                sql: "INSERT INTO media_refs (owner, file) VALUES (?, ?)", arguments: [owner, file])
+        }
+        return previous.subtracting(files)
     }
 
-    /// Moves the last good file aside before replacing or removing it. A move
-    /// avoids duplicating the potentially large history; if the new write
-    /// fails, `load()` finds the backup when the main file is absent.
-    private func backupCurrentFile() {
-        let fileManager = FileManager.default
-        guard fileManager.fileExists(atPath: fileURL.path) else { return }
-        try? fileManager.removeItem(at: backupURL)
-        try? fileManager.moveItem(at: fileURL, to: backupURL)
+    /// The same photo can be in several chats, so a file goes only when its
+    /// last reference does. Runs inside the write queue: no other write can
+    /// start using a file between the check and the removal.
+    private func removeUnreferenced(_ files: Set<String>) {
+        guard !files.isEmpty else { return }
+        do {
+            try database.write { db in
+                for file in files {
+                    let isUsed = try Bool.fetchOne(
+                        db, sql: "SELECT EXISTS(SELECT 1 FROM media_refs WHERE file = ?)",
+                        arguments: [file])
+                    if isUsed == false { media.remove(file) }
+                }
+            }
+        } catch {
+            AppLog.history.error("Removing old images failed: \(error, privacy: .public)")
+        }
     }
 
-    /// Moves an undecodable file out of the way instead of deleting it, so the
-    /// app can start a fresh history without destroying recoverable data.
-    private func quarantineCorruptFile() {
-        let fileManager = FileManager.default
+    // MARK: - Opening
+
+    private static func open(in directory: URL) -> (database: DatabaseQueue, error: String?) {
+        let url = directory.appendingPathComponent(fileName)
+        do {
+            return (try openDatabase(at: url), nil)
+        } catch let error as DatabaseError
+            where [.SQLITE_CORRUPT, .SQLITE_NOTADB].contains(error.resultCode)
+        {
+            // Never overwrite a damaged file: it may still be recoverable.
+            AppLog.history.fault("Chat database is damaged: \(error, privacy: .public)")
+            quarantine(url)
+            if let database = try? openDatabase(at: url) { return (database, nil) }
+            return (inMemoryDatabase(), error.localizedDescription)
+        } catch {
+            AppLog.history.fault("Chat database did not open: \(error, privacy: .public)")
+            return (inMemoryDatabase(), error.localizedDescription)
+        }
+    }
+
+    private static func openDatabase(at url: URL) throws -> DatabaseQueue {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var configuration = Configuration()
+        configuration.journalMode = .wal
+        configuration.busyMode = .timeout(5)
+        let database = try DatabaseQueue(path: url.path, configuration: configuration)
+        try migrator.migrate(database)
+        return database
+    }
+
+    private static func inMemoryDatabase() -> DatabaseQueue {
+        do {
+            let database = try DatabaseQueue()
+            try migrator.migrate(database)
+            return database
+        } catch {
+            preconditionFailure("SQLite cannot create an in-memory database: \(error)")
+        }
+    }
+
+    private static func quarantine(_ url: URL) {
         let stamp = ISO8601DateFormatter().string(from: Date())
             .replacingOccurrences(of: ":", with: "-")
-        let suffix = UUID().uuidString.prefix(8)
-        let destination = fileURL.deletingLastPathComponent()
-            .appendingPathComponent("conversations.corrupt-\(stamp)-\(suffix).json")
-        try? fileManager.moveItem(at: fileURL, to: destination)
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.moveItem(
+                atPath: url.path + suffix,
+                toPath: url.deletingLastPathComponent()
+                    .appendingPathComponent("chats.corrupt-\(stamp).sqlite\(suffix)").path)
+        }
     }
 
-    /// The previous single-chat format becomes one entry in the new history.
-    private func migrateLegacyConversation() -> [StoredConversation] {
-        guard let data = try? Data(contentsOf: legacyURL),
-            let messages = try? JSONDecoder().decode([StoredChatMessage].self, from: data),
-            !messages.isEmpty
-        else { return [] }
-
-        let modified =
-            (try? FileManager.default.attributesOfItem(atPath: legacyURL.path))?[
-                .modificationDate
-            ] as? Date
-        let date = modified ?? Date()
-        let prompt = messages.first(where: { $0.role == "user" })?.text ?? ""
-
-        let conversation = StoredConversation(
-            title: StoredConversation.makeTitle(from: prompt),
-            createdAt: date,
-            updatedAt: date,
-            messages: messages
-        )
-
-        save([conversation])
-        try? FileManager.default.removeItem(at: legacyURL)
-        return [conversation]
+    private static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("v1") { db in
+            try db.execute(
+                sql: """
+                    CREATE TABLE conversations (
+                        id TEXT PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        updated_at DOUBLE NOT NULL,
+                        payload BLOB NOT NULL
+                    );
+                    CREATE INDEX conversations_updated ON conversations(updated_at);
+                    CREATE TABLE drafts (
+                        key TEXT PRIMARY KEY,
+                        payload BLOB NOT NULL
+                    );
+                    CREATE TABLE media_refs (
+                        owner TEXT NOT NULL,
+                        file TEXT NOT NULL,
+                        PRIMARY KEY (owner, file)
+                    ) WITHOUT ROWID;
+                    CREATE INDEX media_refs_file ON media_refs(file);
+                    """)
+        }
+        return migrator
     }
+
+    // MARK: - Import from JSON
+
+    /// Moves chats of older builds into the database. A chat is replaced only
+    /// by a newer copy, so running an old build in between loses nothing.
+    private func importJSONArchive() {
+        guard storageError == nil else { return }
+        let archive = ChatHistoryJSONArchive(directory: directory)
+        archive.removeImported(olderThan: Self.importedArchiveLifetime)
+        let chats = archive.load()
+        guard !chats.isEmpty else { return }
+        do {
+            let known = try database.read { db in
+                try Row.fetchAll(db, sql: "SELECT id, updated_at FROM conversations")
+                    .reduce(into: [String: Double]()) { $0[$1["id"]] = $1["updated_at"] }
+            }
+            let fresh = chats.filter { chat in
+                guard let saved = known[chat.id.uuidString] else { return true }
+                return chat.updatedAt.timeIntervalSince1970 > saved
+            }
+            try upsert(fresh.map(\.withImagesAsAttachments))
+            // The archive leaves its place only after the transaction and a
+            // read-back of every chat it held.
+            let stored = Set(load().map(\.id))
+            guard chats.allSatisfy({ stored.contains($0.id) }) else {
+                AppLog.history.error("Some imported chats did not read back; keeping the JSON file")
+                return
+            }
+            archive.markImported()
+            AppLog.history.notice("Imported \(fresh.count, privacy: .public) chats from JSON")
+        } catch {
+            AppLog.history.error("Importing chats failed: \(error, privacy: .public)")
+        }
+    }
+
+    // MARK: - Legacy memory archive
 
     /// Earlier builds kept a passive memory archive in `memory.sqlite` next
     /// to the history: excerpts of past chats and facts extracted from them.
@@ -289,47 +331,18 @@ nonisolated struct ChatHistoryStore: Sendable {
         name.hasPrefix("memory.sqlite") || name.hasPrefix("memory.corrupt-")
     }
 }
-import Foundation
 
-/// Serializes history writes away from the main actor. Snapshots are cheap
-/// value copies; JSON encoding, the backup copy and the atomic write happen
-/// here. Saves inside the debounce window collapse into the latest snapshot.
-actor ChatHistoryWriter {
-    private let store: ChatHistoryStore
-    private let delay: Duration
-    private var pending: [StoredConversation]?
-    private var writeTask: Task<Void, Never>?
-
-    init(store: ChatHistoryStore, delay: Duration = .milliseconds(500)) {
-        self.store = store
-        self.delay = delay
-    }
-
-    func schedule(_ conversations: [StoredConversation]) {
-        pending = conversations
-        guard writeTask == nil else { return }
-
-        writeTask = Task {
-            do {
-                try await Task.sleep(for: delay)
-            } catch {
-                return
+extension StoredConversation {
+    /// Builds before attachments stored bare image data in `images`.
+    nonisolated fileprivate var withImagesAsAttachments: StoredConversation {
+        var copy = self
+        for index in copy.messages.indices {
+            guard let images = copy.messages[index].images else { continue }
+            if copy.messages[index].attachments == nil {
+                copy.messages[index].attachments = images.map { .image(ChatImage(data: $0)) }
             }
-            writePending()
+            copy.messages[index].images = nil
         }
-    }
-
-    /// Writes the latest snapshot immediately. Cancelling the delayed task
-    /// avoids a second write of the same or an older snapshot.
-    func flush() {
-        writeTask?.cancel()
-        writeTask = nil
-        writePending()
-    }
-
-    private func writePending() {
-        guard let snapshot = pending else { return }
-        pending = nil
-        store.save(snapshot)
+        return copy
     }
 }

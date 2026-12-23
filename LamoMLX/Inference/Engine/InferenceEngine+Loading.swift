@@ -4,11 +4,37 @@ import MLX
 import MLXLLM
 import MLXLMCommon
 import MLXVLM
+import os
 
 extension InferenceEngine {
     // MARK: - Loading
 
+    /// A load that the background cut short is repeated on return: the files
+    /// are already here, only reading them onto the GPU failed.
     func load(
+        model: ModelVariant,
+        settings: GenerationSettings,
+        history: [ConversationTurn],
+        toolsEnabled: Bool,
+        progress: @Sendable @escaping (Double) -> Void
+    ) async throws {
+        while true {
+            let suspensions = GPUWorkGate.shared.suspensionCount
+            do {
+                return try await loadOnce(
+                    model: model, settings: settings, history: history,
+                    toolsEnabled: toolsEnabled, progress: progress)
+            } catch let error as MLXError
+                where GPUWorkGate.shared.suspensionCount != suspensions
+            {
+                AppLog.model.notice("Load crossed the background: \(error, privacy: .public)")
+                await GPUWorkGate.shared.waitUntilResumed()
+                try Task.checkCancellation()
+            }
+        }
+    }
+
+    private func loadOnce(
         model: ModelVariant,
         settings: GenerationSettings,
         history: [ConversationTurn],
@@ -72,14 +98,14 @@ extension InferenceEngine {
         let container: ModelContainer
         if model.supportsImages {
             container = try await VLMModelFactory.shared.loadContainer(
-                from: HubDownloader(),
+                from: ForegroundDownloader(),
                 using: HuggingFaceTokenizerLoader(),
                 configuration: configuration,
                 progress: .download(reportProgress)
             )
         } else {
             container = try await loadModelContainer(
-                from: HubDownloader(),
+                from: ForegroundDownloader(),
                 using: HuggingFaceTokenizerLoader(),
                 configuration: configuration,
                 progress: .download(reportProgress)

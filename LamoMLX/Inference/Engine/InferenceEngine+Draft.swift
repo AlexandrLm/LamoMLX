@@ -63,7 +63,9 @@ extension InferenceEngine {
             if let loaded {
                 box = loaded
             } else {
-                box = try await Self.readDrafter(model, from: directory)
+                box = try await GPUWorkGate.shared.perform { _ in
+                    try await Self.readDrafter(model, from: directory)
+                }
             }
             // Rebuilt every time: it remembers the penalty of one session.
             let (target, checkpoint) = try await Self.draftTarget(

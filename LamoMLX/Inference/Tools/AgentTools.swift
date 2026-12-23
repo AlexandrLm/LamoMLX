@@ -105,7 +105,8 @@ nonisolated enum AgentTools {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             return ToolExecutionResult(
                 text: report.text,
-                sources: [],
+                // The data is CC BY 4.0: the credit has to stand next to it.
+                sources: [ToolSource(title: "Open-Meteo", url: "https://open-meteo.com/")],
                 detailSuffix: requested.isEmpty ? report.place : nil,
                 trust: .externalData
             )

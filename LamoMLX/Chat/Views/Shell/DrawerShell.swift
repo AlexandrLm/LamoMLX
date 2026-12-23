@@ -1,47 +1,45 @@
 #if os(iOS)
     import SwiftUI
 
-    /// Выдвижная боковая панель для iOS.
+    /// The sliding side panel for iOS.
     ///
-    /// - Следует за пальцем и при отпускании продолжает его движение: пружина
-    ///   получает скорость жеста, поэтому быстрый бросок закрывает или
-    ///   открывает панель быстрее, а медленное протягивание — спокойнее.
-    /// - Решение «открыть или закрыть» принимается по положению с учётом
-    ///   скорости, а не по фиксированному порогу в точках.
-    /// - Открывается свайпом от левого края, закрывается свайпом по панели или
-    ///   по затемнению, тапом по затемнению, жестом VoiceOver «escape».
-    /// - Если жест прервала система (звонок, жест уведомлений), панель не
-    ///   застревает на полпути.
-    /// - При открытой панели VoiceOver видит только её (`isModal`), а чат
-    ///   скрыт. При «Уменьшении движения» чат не сдвигается, пружина
-    ///   заменена коротким плавным переходом.
+    /// - It follows the finger and continues its movement on release: the spring
+    ///   gets the speed of the gesture, so a quick flick opens or closes the
+    ///   panel faster and a slow drag more calmly.
+    /// - Whether to open or close is decided by position and speed together, not
+    ///   by a fixed threshold in points.
+    /// - It opens with a swipe from the left edge and closes with a swipe over the
+    ///   panel or the dimming, a tap on the dimming, or the VoiceOver "escape".
+    /// - When the system interrupts the gesture (a call, the notification swipe),
+    ///   the panel does not get stuck halfway.
+    /// - While it is open, VoiceOver sees only the panel (`isModal`). With Reduce
+    ///   Motion the chat does not move and a short fade replaces the spring.
     struct DrawerShell<Content: View, Sidebar: View>: View {
         @Binding var isOpen: Bool
         let width: CGFloat
-        /// Радиус внешних углов панели; нужен, чтобы тень повторяла её форму.
+        /// Radius of the panel's outer corners, so that the shadow repeats its shape.
         let edgeCornerRadius: CGFloat
-        /// Закрывать ли свайпом по самому содержимому панели. Если в списке
-        /// внутри есть `swipeActions` (удаление свайпом влево), оба жеста могут
-        /// сработать вместе; тогда выключи параметр: закрытие останется на
-        /// затемнении.
+        /// Whether a swipe over the panel's own content closes it. If the list inside
+        /// has `swipeActions` (delete by swiping left), both gestures can fire
+        /// together; turn this off then, and closing stays on the dimming.
         let swipesAnywhereToClose: Bool
         let onWillOpen: () -> Void
         private let content: Content
         private let sidebar: Sidebar
 
-        /// Сдвиг пальца, пока он тянет панель.
+        /// How far the finger has pulled the panel.
         @State private var drag: CGFloat = 0
-        /// `onWillOpen` вызывается один раз за жест, а не на каждый кадр.
+        /// `onWillOpen` is called once per gesture, not on every frame.
         @State private var announcedOpening = false
-        /// Идёт ли жест. Нужен только для того, чтобы заметить отмену: при
-        /// отмене `onEnded` не вызывается, а этот флаг всё равно сбрасывается.
+        /// Whether a gesture is in progress. Only needed to notice a cancellation:
+        /// `onEnded` is not called then, but this flag is still reset.
         @GestureState private var isDragging = false
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-        /// Ширина зоны у левого края, с которой начинается открытие.
+        /// Width of the zone at the left edge where opening begins.
         private let edgeWidth: CGFloat = 28
-        /// `DragGesture` срабатывает после этого смещения; его вычитаем, чтобы
-        /// панель не «прыгала» на десять точек в начале жеста.
+        /// `DragGesture` starts after this distance; it is subtracted, so the panel
+        /// does not jump by ten points when the gesture begins.
         private let slop: CGFloat = 10
 
         init(
@@ -62,7 +60,7 @@
             self.sidebar = sidebar()
         }
 
-        /// 0 — панель закрыта, 1 — открыта полностью.
+        /// 0 is closed, 1 is fully open.
         private var progress: CGFloat {
             let travel = max(width, 1)
             let base: CGFloat = isOpen ? 0 : -travel
@@ -74,9 +72,9 @@
                 content
                     .offset(x: reduceMotion ? 0 : progress * 20)
                     .accessibilityHidden(isOpen)
-                    // Жест на всём чате, но реагирует только то, что началось
-                    // у левого края. Прозрачная полоска поверх чата перехватывала
-                    // бы обычные тапы в этой зоне, в том числе по кнопке меню.
+                    // The gesture covers the whole chat but reacts only to what began at the left
+                    // edge. A transparent strip over the chat would catch ordinary taps there,
+                    // including the ones on the menu button.
                     .simultaneousGesture(
                         dragGesture(opening: true),
                         including: isOpen ? .none : .all
@@ -101,7 +99,7 @@
                     .zIndex(2)
             }
             .onChange(of: isDragging) { _, dragging in
-                // Жест закончился, а сдвиг остался: его прервали.
+                // The gesture is over but the offset is not: it was interrupted.
                 guard !dragging else { return }
                 announcedOpening = false
                 if drag != 0 {
@@ -114,7 +112,7 @@
 
         // MARK: - Parts
 
-        /// Затемнение: тап закрывает, свайп влево тоже.
+        /// The dimming: a tap closes, and so does a swipe to the left.
         private var scrim: some View {
             Color.black
                 .opacity(Double(progress) * 0.34)
@@ -130,9 +128,9 @@
                 .accessibilityAddTraits(.isButton)
         }
 
-        /// Тень отбрасывает простая форма под панелью, а не вся панель с
-        /// вложенным списком: размытие целого дерева на каждом кадре жеста
-        /// заметно нагружает GPU.
+        /// A plain shape under the panel casts the shadow, not the panel with its
+        /// list: blurring the whole tree on every frame of the gesture is a visible
+        /// load on the GPU.
         private var shadowCaster: some View {
             UnevenRoundedRectangle(
                 bottomTrailingRadius: edgeCornerRadius,
@@ -159,10 +157,10 @@
             }
         }
 
-        /// Один жест на оба направления: `opening == true` тянет закрытую
-        /// панель от края, `false` закрывает открытую. Координаты глобальные:
-        /// панель движется вместе с пальцем, и в собственных координатах
-        /// смещение измерялось бы относительно уезжающего вида.
+        /// One gesture for both directions: `opening == true` pulls the closed panel
+        /// from the edge, `false` closes the open one. The coordinates are global:
+        /// the panel moves with the finger, and in its own coordinates the offset
+        /// would be measured against a moving view.
         private func dragGesture(opening: Bool) -> some Gesture {
             DragGesture(minimumDistance: slop, coordinateSpace: .global)
                 .onChanged { value in
@@ -190,7 +188,7 @@
                     let t = value.translation
                     let velocity = value.velocity.width
 
-                    // Вертикальный жест не должен менять состояние.
+                    // A vertical gesture must not change the state.
                     guard abs(t.width) > abs(t.height) else {
                         settle(toOpen: isOpen, velocity: 0)
                         return
@@ -210,8 +208,8 @@
                 }
         }
 
-        /// Доводит панель до открытого или закрытого положения, передавая
-        /// пружине скорость пальца.
+        /// Brings the panel to the open or closed position and gives the spring the
+        /// speed of the finger.
         private func settle(toOpen: Bool, velocity: CGFloat) {
             let target: CGFloat = toOpen ? 1 : 0
             let remaining = abs(target - progress)
@@ -223,12 +221,12 @@
         }
 
         /// - Parameters:
-        ///   - velocity: скорость в точках в секунду, положительная — в сторону цели.
-        ///   - remaining: оставшаяся доля пути, от 0 до 1.
+        ///   - velocity: points per second, positive towards the target.
+        ///   - remaining: the share of the way that is left, from 0 to 1.
         private func settleAnimation(velocity: CGFloat, remaining: CGFloat) -> Animation {
             guard !reduceMotion else { return .easeOut(duration: 0.18) }
 
-            // Нормированная скорость: сколько полных путей в секунду.
+            // Normalized speed: how many full ways per second.
             let distance = max(width * remaining, 1)
             let normalized = max(0, velocity) / distance
 
@@ -241,17 +239,17 @@
         }
     }
 
-    /// Решение «открыть или закрыть» вынесено в чистую функцию, чтобы его
-    /// можно было проверить тестами без интерфейса.
+    /// The decision to open or close is a pure function, so tests can check it
+    /// without the interface.
     enum DrawerPhysics {
-        /// Положение через короткое время инерции: панель открыта, если к тому
-        /// моменту она прошла больше половины пути.
+        /// The position after a short time of inertia: the panel is open if it would
+        /// have passed more than half of the way by then.
         ///
         /// - Parameters:
-        ///   - progress: текущее положение, 0 закрыта, 1 открыта.
-        ///   - velocity: скорость пальца по горизонтали, точек в секунду
-        ///     (вправо положительная).
-        ///   - width: полная ширина панели.
+        ///   - progress: current position, 0 closed, 1 open.
+        ///   - velocity: horizontal speed of the finger in points per second
+        ///     (positive to the right).
+        ///   - width: full width of the panel.
         static func shouldBeOpen(
             progress: CGFloat,
             velocity: CGFloat,

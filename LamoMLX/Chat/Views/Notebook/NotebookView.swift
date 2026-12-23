@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Экран блокнота: источники слева (на iPhone — в листе) и чат по ним.
-/// Модель, её загрузка и переключение остаются у `ChatModel`; блокнот
-/// только берёт загруженные веса для своих ответов.
+/// The notebook screen: sources on the left (in a sheet on iPhone) and the
+/// chat about them. `ChatModel` keeps the model, its loading and switching;
+/// the notebook only borrows the loaded weights for its answers.
 struct NotebookView: View {
     @Bindable var notebooks: NotebookController
     let columnWidth: CGFloat
@@ -17,7 +17,7 @@ struct NotebookView: View {
         @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
-    /// Панель источников видна рядом с чатом на Mac и на широком iPad.
+    /// The sources panel is next to the chat on a Mac and on a wide iPad.
     private var showsSidePanel: Bool {
         #if os(macOS)
             true
@@ -51,6 +51,7 @@ struct NotebookView: View {
         .toolbar { toolbar }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
+                .downloadConsent()
         }
         .alert("Название блокнота", isPresented: $showsRename) {
             TextField("Название", text: $renameText)
@@ -84,7 +85,8 @@ struct NotebookView: View {
             columnWidth: columnWidth,
             isInputFocused: $isInputFocused,
             onCitation: { citation in sheet = .citation(citation) },
-            onShowSources: showsSidePanel ? nil : { sheet = .sources }
+            onShowSources: showsSidePanel ? nil : { sheet = .sources },
+            onShowAudio: { sheet = .audio }
         )
     }
 
@@ -95,6 +97,7 @@ struct NotebookView: View {
                 if !showsSidePanel {
                     Button("Источники", systemImage: "books.vertical") { sheet = .sources }
                 }
+                Button("Аудиообзор", systemImage: "waveform") { sheet = .audio }
                 Button("Заметки", systemImage: "note.text") { sheet = .notes }
                 Button("Переименовать", systemImage: "pencil") {
                     renameText = notebooks.current?.title ?? ""
@@ -139,6 +142,9 @@ struct NotebookView: View {
         case .notes:
             NotebookNotesView(notebooks: notebooks)
                 .largeSheetChrome()
+        case .audio:
+            NotebookAudioView(notebooks: notebooks)
+                .largeSheetChrome()
         case .settings:
             NotebookSettingsView(notebooks: notebooks)
                 .largeSheetChrome()
@@ -158,6 +164,7 @@ struct NotebookView: View {
 enum NotebookSheet: Identifiable, Equatable {
     case sources
     case notes
+    case audio
     case settings
     case citation(NotebookCitation)
     case source(UUID)
@@ -166,6 +173,7 @@ enum NotebookSheet: Identifiable, Equatable {
         switch self {
         case .sources: "sources"
         case .notes: "notes"
+        case .audio: "audio"
         case .settings: "settings"
         case .citation(let citation): "citation-\(citation.chunkID)-\(citation.number)"
         case .source(let id): "source-\(id)"
@@ -173,7 +181,7 @@ enum NotebookSheet: Identifiable, Equatable {
     }
 }
 
-/// Короткое уведомление над лентой: импорт не удался, заметка сохранена.
+/// A short notice above the transcript: an import failed, a note was saved.
 struct NotebookNoticeBanner: View {
     let text: String
     let onDismiss: () -> Void

@@ -36,7 +36,7 @@ struct VoiceModelCard: View {
 
             if let statusNote {
                 Text(statusNote)
-                    .font(.system(size: 10.5))
+                    .font(LAMFont.label(11))
                     .foregroundStyle(isPartial ? LAMColor.warning : LAMColor.textTertiary)
                     .lineLimit(1)
             }

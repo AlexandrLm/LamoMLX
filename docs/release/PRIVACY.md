@@ -1,0 +1,129 @@
+# Политика конфиденциальности lam
+
+Дата: 23 декабря 2026 г. · [English version](#lam-privacy-policy)
+
+lam запускает языковые модели на вашем устройстве. У приложения нет сервера,
+учётных записей, рекламы и аналитики. Разработчик не получает и не хранит ваши
+данные.
+
+## Что остаётся на устройстве
+
+Чаты, черновики, фото, файлы, блокноты, их индекс, заметки и аудиообзоры,
+голос и ответы модели. Речь распознаётся и озвучивается на устройстве, звук звонка не
+сохраняется.
+
+## Что уходит в сеть и когда
+
+| Когда | Куда | Что передаётся |
+| :-- | :-- | :-- |
+| Вы скачиваете модель или открываете её страницу | Hugging Face | Имя файла; адрес сети виден сервису, как при любом запросе |
+| Модель ищет в интернете, инструменты включены | DuckDuckGo или ваш сервер SearXNG | Поисковый запрос, который составила модель |
+| Модель читает ссылку или вы добавляете страницу в блокнот | Сайт из ссылки | Обычный запрос страницы, без cookies |
+| Вы спрашиваете о погоде | Open‑Meteo | Город или координаты |
+| Погода по геопозиции | Apple (MapKit) | Координаты, чтобы узнать название места |
+
+Сетевые инструменты выключаются в разделе «Настройки → Сеть». Без них
+приложение обращается к сети, только когда вы скачиваете модель, открываете её
+страницу или добавляете ссылку в блокнот.
+
+Эти сервисы работают по своим правилам:
+[Hugging Face](https://huggingface.co/privacy),
+[DuckDuckGo](https://duckduckgo.com/privacy),
+[Open‑Meteo](https://open-meteo.com/en/terms),
+[Apple](https://www.apple.com/legal/privacy/).
+
+## Разрешения
+
+- **Микрофон** — для голосового звонка.
+- **Камера и фото** — чтобы прикрепить снимок к сообщению.
+- **Геопозиция** — для погоды без названия города. Координаты не попадают в
+  историю чата.
+
+Любое разрешение можно не давать.
+
+## Отчёты о сбоях
+
+Система сохраняет технический отчёт о сбое на устройстве. Он уходит
+разработчику, только если вы сами им поделитесь. Кроме того, Apple передаёт
+разработчику обезличенные отчёты от пользователей, которые разрешили это в
+настройках устройства.
+
+## Удаление
+
+Удалите чат, блокнот или модель в приложении. Удаление приложения стирает все
+его данные с устройства. Данные приложения могут входить в резервную копию
+устройства; скачанные модели и блокноты в неё не входят.
+
+## Дети
+
+Приложение не собирает данные ни о ком, в том числе о детях.
+
+## Изменения и вопросы
+
+Новая редакция появится на этой странице с новой датой. Вопросы:
+<https://github.com/AlexandrLm/LamoMLX/issues>.
+
+---
+
+# lam Privacy Policy
+
+Date: December 23, 2026
+
+lam runs language models on your device. The app has no server, accounts, ads
+or analytics. The developer doesn't receive or store your data.
+
+## What stays on the device
+
+Chats, drafts, photos, files, notebooks with their index, notes and audio
+overviews, voice and the model's answers. Speech is recognized and synthesized on the device, and call
+audio isn't saved.
+
+## What goes over the network, and when
+
+| When | Where | What is sent |
+| :-- | :-- | :-- |
+| You download a model or open its page | Hugging Face | The file name; the service sees your IP address, as with any request |
+| The model searches the web and tools are on | DuckDuckGo or your SearXNG server | The search query written by the model |
+| The model reads a link, or you add a page to a notebook | The site in the link | An ordinary page request, without cookies |
+| You ask about the weather | Open‑Meteo | A city or coordinates |
+| Weather by location | Apple (MapKit) | Coordinates, to get the name of the place |
+
+You can turn the network tools off in Settings → Network. Without them, the app
+uses the network only when you download a model, open its page or add a link to
+a notebook.
+
+These services have their own policies:
+[Hugging Face](https://huggingface.co/privacy),
+[DuckDuckGo](https://duckduckgo.com/privacy),
+[Open‑Meteo](https://open-meteo.com/en/terms),
+[Apple](https://www.apple.com/legal/privacy/).
+
+## Permissions
+
+- **Microphone** — for voice calls.
+- **Camera and photos** — to attach a picture to a message.
+- **Location** — for the weather when you don't name a city. Coordinates never
+  reach the chat history.
+
+You can decline any of them.
+
+## Crash reports
+
+The system keeps a technical crash report on the device. It reaches the
+developer only if you share it. Apple also gives the developer anonymous
+reports from people who allowed this in their device settings.
+
+## Deleting your data
+
+Delete a chat, a notebook or a model in the app. Deleting the app erases all of
+its data from the device. Chats may be part of your device backup; downloaded
+models and notebooks are not.
+
+## Children
+
+The app doesn't collect data about anyone, including children.
+
+## Changes and questions
+
+A new version appears on this page with a new date. Questions:
+<https://github.com/AlexandrLm/LamoMLX/issues>.

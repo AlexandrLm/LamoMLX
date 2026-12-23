@@ -2,15 +2,14 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Плавающий композер сообщений в стиле Liquid Glass (iOS 26+ / iOS 27).
+/// Floating message composer in the Liquid Glass style (iOS 26+ / iOS 27).
 ///
-/// Два стеклянных элемента в одном `GlassEffectContainer`: поле ввода
-/// (с кнопкой вложений и лентой вложений внутри) и кнопка действия. Когда они
-/// сближаются или появляются/исчезают, стекло перетекает между ними
-/// (morphing).
+/// Two glass elements share one `GlassEffectContainer`: the input field (with
+/// the attachment button and strip inside) and the action button. When they
+/// come together, appear or disappear, the glass flows between them.
 ///
-/// Черновик, вложения и действия живут в `ChatModel`; здесь остаётся только
-/// локальное состояние системных пикеров и анимаций.
+/// The draft, attachments and actions live in `ChatModel`; only the local
+/// state of system pickers and animations stays here.
 struct ChatInputBar: View {
     @Bindable var model: ChatModel
     @FocusState.Binding var isFocused: Bool
@@ -59,9 +58,9 @@ struct ChatInputBar: View {
                 field
                     .glassEffectID("field", in: glassNamespace)
 
-                // Кнопки нет, пока нечего отправлять. Когда появляется текст,
-                // она отделяется от строки ввода каплей, а когда текст
-                // исчезает, втягивается обратно.
+                // There is no button while there is nothing to send. It separates from the
+                // input like a drop when text appears and is drawn back in when the text
+                // is gone.
                 if isActive {
                     actionButton
                         .glassMorph("action", in: glassNamespace)

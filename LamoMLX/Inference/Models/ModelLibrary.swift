@@ -44,9 +44,35 @@ final class ModelLibrary {
                 draft.title
             }
         }
+
+        /// Survives a relaunch in the saved queue.
+        var storageKey: String {
+            switch self {
+            case .variant(let id): "variant:\(id)"
+            case .companion(let companion): "companion:\(companion.rawValue)"
+            case .draft(let draft): "draft:\(draft.id)"
+            }
+        }
+
+        init?(storageKey: String) {
+            let parts = storageKey.split(separator: ":", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { return nil }
+            switch parts[0] {
+            case "variant" where ModelCatalog.variants.contains { $0.id == parts[1] }:
+                self = .variant(parts[1])
+            case "companion":
+                guard let companion = CompanionModel(rawValue: parts[1]) else { return nil }
+                self = .companion(companion)
+            case "draft":
+                guard let draft = DraftModel.withID(parts[1]) else { return nil }
+                self = .draft(draft)
+            default:
+                return nil
+            }
+        }
     }
 
-    nonisolated private static let baseRequiredFiles = [
+    nonisolated private static let baseRequiredFiles: [String] = [
         "config.json",
         "tokenizer.json",
         "tokenizer_config.json",
@@ -96,9 +122,13 @@ final class ModelLibrary {
     private(set) var draftStates: [DraftModel: ModelState] = [:]
     private(set) var voiceStates: [VoiceModel: ModelState] = [:]
     /// What is downloading now, if anything.
-    private(set) var activeDownload: DownloadTarget?
+    private(set) var activeDownload: DownloadTarget? {
+        didSet { if activeDownload != oldValue { saveQueue() } }
+    }
     /// Waiting downloads, first in first out.
-    private(set) var queue: [DownloadTarget] = []
+    private(set) var queue: [DownloadTarget] = [] {
+        didSet { if queue != oldValue { saveQueue() } }
+    }
     /// Bytes each repository takes on disk, measured from the cache.
     private(set) var diskUsage: [String: Int] = [:]
     /// Bytes each voice model takes in Application Support.
@@ -119,8 +149,15 @@ final class ModelLibrary {
         return nil
     }
 
+    static let queueKey = "downloadQueue.v1"
+
     private let models: [ModelVariant]
-    private let client = HubClient()
+    private let consent: DownloadConsent
+    private let defaults: UserDefaults
+    /// Off until the saved queue was read, and in tests.
+    private var persistsQueue = false
+    /// Downloads that must not use a metered connection.
+    private var wiFiOnly: Set<DownloadTarget> = []
     private let cache = HubCache.default
     private var downloadTask: Task<Void, Never>?
     private var diskUsageTask: Task<Void, Never>?
@@ -132,8 +169,10 @@ final class ModelLibrary {
         private var isPreviewStub = false
     #endif
 
-    init() {
+    init(consent: DownloadConsent? = nil, defaults: UserDefaults = .standard) {
         models = ModelCatalog.variants
+        self.consent = consent ?? .shared
+        self.defaults = defaults
         refresh()
     }
 
@@ -341,10 +380,58 @@ final class ModelLibrary {
 
     private func enqueue(_ target: DownloadTarget) {
         guard activeDownload != target, !queue.contains(target) else { return }
+        guard consent.needsAnswer else {
+            append(target, decision: .now)
+            return
+        }
+        Task {
+            let decision = await consent.ask(
+                title: target.title, bytes: expectedBytes(for: target))
+            guard decision != .cancel else { return }
+            append(target, decision: decision)
+        }
+    }
+
+    private func append(_ target: DownloadTarget, decision: DownloadConsent.Decision) {
+        guard activeDownload != target, !queue.contains(target) else { return }
         errorMessage = nil
+        consent.apply(decision, to: target.repositoryID)
+        if decision == .onWiFi { wiFiOnly.insert(target) } else { wiFiOnly.remove(target) }
         queue.append(target)
         setState(.queued, for: target)
         startNextDownload()
+    }
+
+    /// The download is running but the current connection is metered.
+    func isWaitingForWiFi(_ target: DownloadTarget) -> Bool {
+        activeDownload == target && wiFiOnly.contains(target) && consent.needsAnswer
+    }
+
+    /// Lets a download that waits for Wi-Fi use the current connection.
+    func downloadNow(_ target: DownloadTarget) {
+        wiFiOnly.remove(target)
+        consent.apply(.now, to: target.repositoryID)
+    }
+
+    // MARK: - Unfinished downloads
+
+    /// Continues the downloads the previous launch did not finish. The
+    /// system may have completed some of them meanwhile.
+    func resumeUnfinishedDownloads() {
+        let saved = defaults.stringArray(forKey: Self.queueKey) ?? []
+        for target in saved.compactMap(DownloadTarget.init(storageKey:))
+        where cachedState(for: target) != .downloaded {
+            // Asked when it was started; Wi-Fi is the safe assumption now.
+            append(target, decision: .onWiFi)
+        }
+        persistsQueue = true
+        saveQueue()
+    }
+
+    private func saveQueue() {
+        guard persistsQueue else { return }
+        let targets = [activeDownload].compactMap { $0 } + queue
+        defaults.set(targets.map(\.storageKey), forKey: Self.queueKey)
     }
 
     private func startNextDownload() {
@@ -411,15 +498,11 @@ final class ModelLibrary {
         }
         switch target {
         case .variant(let id):
-            guard let model = models.first(where: { $0.id == id }),
-                let repoID = Repo.ID(rawValue: id)
-            else { return }
-            _ = try await client.downloadSnapshot(
-                of: repoID,
-                revision: model.revision ?? "main",
-                matching: Self.downloadPatterns,
-                progressHandler: { progress in report(progress.fractionCompleted) }
-            )
+            guard let model = models.first(where: { $0.id == id }) else { return }
+            _ = try await HubDownloader().download(
+                id: id, revision: model.revision, matching: Self.downloadPatterns,
+                useLatest: false,
+                progressHandler: { progress in report(progress.fractionCompleted) })
         case .companion(let companion):
             try await companion.download(progress: report)
         case .draft(let draft):

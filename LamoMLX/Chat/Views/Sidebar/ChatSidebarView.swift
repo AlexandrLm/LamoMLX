@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Боковая панель: точечная идентичность, мягкое сияние цвета `signal` позади
-/// логотипа и несколько стеклянных элементов (Liquid Glass на iOS/macOS 26,
-/// материал на старых системах). Акцент остаётся один — открытый чат.
+/// The sidebar: the dotted identity, a soft `signal` glow behind the logo and
+/// a few glass elements (Liquid Glass on iOS/macOS 26, a material on older
+/// systems). There is a single accent, the open chat.
 struct ChatSidebarView: View {
     let model: ChatModel
     let notebooks: NotebookController
@@ -14,8 +14,8 @@ struct ChatSidebarView: View {
     let onClose: () -> Void
 
     @State private var query = ""
-    /// Запрос, по которому реально строится список: поиск идёт и по тексту
-    /// сообщений, поэтому на каждый символ его запускать незачем.
+    /// The query the list is built from: search also reads message text, so it is
+    /// not worth running on every keystroke.
     @State private var activeQuery = ""
     @State private var pendingDeletion: StoredConversation?
     @State private var pendingNotebookDeletion: Notebook?
@@ -24,7 +24,7 @@ struct ChatSidebarView: View {
     @State private var pendingRename: StoredConversation?
     @State private var renameText = ""
     @FocusState private var isSearchFocused: Bool
-    /// Плавающий поиск раскрыт в строку ввода; свёрнутый — круглая кнопка.
+    /// The floating search is expanded into a field; collapsed, it is a button.
     @State private var isSearching = false
 
     var body: some View {
@@ -112,7 +112,7 @@ struct ChatSidebarView: View {
         }
     }
 
-    /// Ровный фон панели без градиента.
+    /// A plain panel background without a gradient.
     private var backdrop: some View {
         LAMColor.sidebar
     }
@@ -178,7 +178,7 @@ struct ChatSidebarView: View {
 
     // MARK: - Top controls
 
-    /// Слева настройки, справа зелёная кнопка нового чата.
+    /// Settings on the left, the green new-chat button on the right.
     private var actions: some View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
@@ -200,9 +200,6 @@ struct ChatSidebarView: View {
         }
         .buttonStyle(.plain)
         .floatingGlass(in: Circle(), interactive: true)
-        #if os(macOS)
-            .keyboardShortcut(",", modifiers: .command)
-        #endif
         .accessibilityLabel(String(localized: "Настройки"))
     }
 
@@ -214,8 +211,11 @@ struct ChatSidebarView: View {
 
                 Text("Новый чат")
                     .font(LAMFont.label(14))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
             .foregroundStyle(LAMColor.onSignal)
+            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
             .frame(height: 46)
             .contentShape(Capsule())
@@ -241,8 +241,8 @@ struct ChatSidebarView: View {
             } else {
                 ForEach(groups) { group in
                     Section {
-                        // Заголовок группы — обычная строка, а не прилипающий
-                        // header: так под ним не нужен сплошной фон.
+                        // The group title is an ordinary row, not a sticky header: this way it needs
+                        // no solid background.
                         groupTitleRow(group.title)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -267,8 +267,8 @@ struct ChatSidebarView: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        // Прокрутка не выходит за рамки списка: без этого строки уезжали под
-        // home-индикатор и в скруглённый угол панели.
+        // Scrolling stays inside the list: otherwise rows slid under the home
+        // indicator and into the rounded corner of the panel.
         .clipped()
         .lamAnimation(.snappy(duration: 0.25), value: model.conversations.count)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -395,6 +395,8 @@ struct ChatSidebarView: View {
         }
         .disabled(model.isBusy)
         .contextMenu {
+            pinButton(conversation)
+
             Button {
                 renameText = conversation.title
                 pendingRename = conversation
@@ -425,8 +427,25 @@ struct ChatSidebarView: View {
                     Label("Удалить", systemImage: "trash")
                 }
             }
+            .swipeActions(edge: .leading) {
+                pinButton(conversation)
+                    .tint(LAMColor.signal)
+            }
         #endif
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+
+    private func pinButton(_ conversation: StoredConversation) -> some View {
+        let isPinned = conversation.isPinned == true
+        return Button {
+            model.setPinned(conversation.id, !isPinned)
+        } label: {
+            if isPinned {
+                Label("Открепить", systemImage: "pin.slash")
+            } else {
+                Label("Закрепить", systemImage: "pin")
+            }
+        }
     }
 
     // MARK: - Data
@@ -446,7 +465,13 @@ struct ChatSidebarView: View {
         var order: [String] = []
         var buckets: [String: [StoredConversation]] = [:]
 
-        for conversation in matches {
+        let pinned = matches.filter { $0.isPinned == true }
+        if !pinned.isEmpty {
+            let title = String(localized: "Закреплённые")
+            order.append(title)
+            buckets[title] = pinned
+        }
+        for conversation in matches where conversation.isPinned != true {
             let title = groupTitle(for: conversation.updatedAt)
             if buckets[title] == nil {
                 order.append(title)

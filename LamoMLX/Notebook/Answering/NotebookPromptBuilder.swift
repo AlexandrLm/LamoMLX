@@ -108,6 +108,9 @@ nonisolated enum NotebookPromptBuilder {
         case .navigation:
             parts.append("Describe what these passages contain.")
         case .lookup:
+            // Repeating "say so if it is not there" here was measured: Qwen3.5-2B
+            // refused 3 more unanswerable questions of 25 and lost 7 correct
+            // answers of 112 (Benchmarks/notebook/README.md).
             break
         }
         parts.append("Cite passages as [n].")

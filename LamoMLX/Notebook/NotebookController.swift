@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 #if os(iOS)
     import UIKit
@@ -37,6 +38,8 @@ final class NotebookController {
     var enrichingSourceIDs: Set<UUID> = []
 
     let chat: ChatModel
+    /// The spoken overview of the open notebook.
+    let audio: AudioOverviewController
     @ObservationIgnored let database: NotebookDatabase?
     @ObservationIgnored private let vectorIndex: NotebookVectorIndex?
     @ObservationIgnored private let ingestor: NotebookIngestor?
@@ -77,15 +80,17 @@ final class NotebookController {
             } catch {
                 resolved = nil
                 storageError = error.localizedDescription
+                AppLog.notebook.error("Notebooks did not open: \(error, privacy: .public)")
             }
         }
         self.database = resolved
+        audio = AudioOverviewController(chat: chat, database: resolved)
         if let resolved {
             let index = NotebookVectorIndex(database: resolved)
             vectorIndex = index
             ingestor = NotebookIngestor(database: resolved, vectorIndex: index)
             enricher = NotebookEnricher(database: resolved)
-            notebooks = (try? resolved.fetchNotebooks()) ?? []
+            notebooks = resolved.attempt { try $0.fetchNotebooks() } ?? []
             Task { await self.startBackgroundWork() }
             library.observeCompanions { [weak self] companion, downloaded in
                 self?.companionChanged(companion, downloaded: downloaded)
@@ -137,7 +142,7 @@ final class NotebookController {
 
     /// Every chunk of a source in document order, for the text viewer.
     func chunks(of sourceID: UUID) -> [RetrievedChunk] {
-        (try? database?.fetchChunks(sourceID: sourceID)) ?? []
+        database?.attempt { try $0.fetchChunks(sourceID: sourceID) } ?? []
     }
 
     /// Questions from the source guides, for the empty chat.
@@ -172,9 +177,10 @@ final class NotebookController {
         guard let database, currentID != id || sources.isEmpty else { return }
         stop()
         currentID = id
-        sources = (try? database.fetchSources(notebookID: id)) ?? []
-        messages = (try? database.fetchMessages(notebookID: id)) ?? []
-        notes = (try? database.fetchNotes(notebookID: id)) ?? []
+        sources = database.attempt { try $0.fetchSources(notebookID: id) } ?? []
+        messages = database.attempt { try $0.fetchMessages(notebookID: id) } ?? []
+        notes = database.attempt { try $0.fetchNotes(notebookID: id) } ?? []
+        audio.open(current)
         draft = ""
         status = nil
         Task {
@@ -191,6 +197,7 @@ final class NotebookController {
         sources = []
         messages = []
         notes = []
+        audio.open(nil)
         Task { await chat.engine.resetGroundedSession() }
     }
 
@@ -201,32 +208,76 @@ final class NotebookController {
         }
         notebooks[index].title = trimmed
         notebooks[index].updatedAt = Date()
-        try? database?.update(notebooks[index])
+        save { try $0.update(notebooks[index]) }
     }
 
     func setAllowsGeneralKnowledge(_ value: Bool) {
         guard let index = notebooks.firstIndex(where: { $0.id == currentID }) else { return }
         notebooks[index].allowsGeneralKnowledge = value
-        try? database?.update(notebooks[index])
+        save { try $0.update(notebooks[index]) }
     }
 
     func deleteNotebook(_ id: UUID) {
         guard let database else { return }
         if currentID == id { close() }
+        audio.forget(id)
         Task {
-            if let sources = try? database.fetchSources(notebookID: id) {
+            if let sources = database.attempt({ try $0.fetchSources(notebookID: id) }) {
                 for source in sources {
                     await ingestor?.cancel(source.id)
                     await enricher?.cancel(source.id)
                     await vectorIndex?.invalidate(sourceID: source.id)
                 }
             }
-            try? database.deleteNotebook(id)
+            save { try $0.deleteNotebook(id) }
         }
         notebooks.removeAll { $0.id == id }
     }
 
     // MARK: - Sources
+
+    /// Adds things that came from outside the window (Shortcuts, the share
+    /// sheet) to any notebook, open or not. What is already there is skipped.
+    /// Returns how many sources were added; throws when none could be.
+    @discardableResult
+    func add(_ items: [SharedItem], to notebookID: UUID) throws -> Int {
+        guard let database, notebooks.contains(where: { $0.id == notebookID }) else {
+            throw NotebookSharingError.missingNotebook
+        }
+        var added = 0
+        var failure: (any Error)?
+        for item in items {
+            do {
+                let source: NotebookSource
+                switch item {
+                case .file(let url):
+                    source = try SourceImporter.importFile(
+                        url, notebookID: notebookID, database: database)
+                case .link(let link):
+                    source = try SourceImporter.importLink(
+                        link, notebookID: notebookID, database: database)
+                case .text(let text):
+                    source = try SourceImporter.importText(
+                        text, title: SharedItem.title(for: text), notebookID: notebookID,
+                        database: database)
+                }
+                added += 1
+                if notebookID == currentID { sources.append(source) }
+                Task { await ingestor?.enqueue(source.id) }
+            } catch {
+                failure = error
+            }
+        }
+        if let failure {
+            guard added > 0 else { throw failure }
+            showNotice(failure.localizedDescription)
+        }
+        if let index = notebooks.firstIndex(where: { $0.id == notebookID }) {
+            notebooks[index].updatedAt = Date()
+            save { try $0.update(notebooks[index]) }
+        }
+        return added
+    }
 
     func addFiles(_ urls: [URL]) {
         guard let database, let notebookID = currentID else { return }
@@ -278,7 +329,7 @@ final class NotebookController {
             await ingestor?.cancel(source.id)
             await enricher?.cancel(source.id)
             await vectorIndex?.invalidate(sourceID: source.id)
-            try? database.deleteSource(source)
+            save { try $0.deleteSource(source) }
             await chat.engine.resetGroundedSession()
         }
     }
@@ -287,24 +338,24 @@ final class NotebookController {
         guard let index = sources.firstIndex(where: { $0.id == source.id }) else { return }
         sources[index].status = .queued
         sources[index].error = nil
-        try? database?.updateStatus(source.id, status: .queued)
+        save { try $0.updateStatus(source.id, status: .queued) }
         Task { await ingestor?.enqueue(source.id) }
     }
 
     func toggleSource(_ id: UUID) {
         guard let index = sources.firstIndex(where: { $0.id == id }) else { return }
         sources[index].isSelected.toggle()
-        try? database?.setSelected(id, sources[index].isSelected)
+        save { try $0.setSelected(id, sources[index].isSelected) }
     }
 
     func selectAllSources(_ selected: Bool) {
         guard let notebookID = currentID else { return }
         for index in sources.indices { sources[index].isSelected = selected }
-        try? database?.setAllSelected(notebookID: notebookID, selected)
+        save { try $0.setAllSelected(notebookID: notebookID, selected) }
     }
 
     func sections(of source: NotebookSource) -> [SourceSection] {
-        (try? database?.fetchSections(sourceID: source.id)) ?? []
+        database?.attempt { try $0.fetchSections(sourceID: source.id) } ?? []
     }
 
     func fileURL(for source: NotebookSource) -> URL? {
@@ -355,7 +406,7 @@ final class NotebookController {
             notebookID: notebook.id, role: .assistant, text: "", modelID: chat.variant.id)
         messages.append(user)
         messages.append(assistant)
-        try? database?.upsert(user)
+        save { try $0.upsert(user) }
         touch()
         start(question: question, notebook: notebook, history: history, assistantID: assistant.id)
     }
@@ -369,7 +420,7 @@ final class NotebookController {
         else { return }
         let question = messages[userIndex].text
         let history = Array(messages[..<userIndex])
-        try? database?.deleteMessage(messageID)
+        save { try $0.deleteMessage(messageID) }
         messages[index] = NotebookMessage(
             id: messageID, notebookID: notebook.id, role: .assistant, text: "",
             modelID: chat.variant.id, createdAt: messages[index].createdAt)
@@ -384,7 +435,7 @@ final class NotebookController {
 
     func clearConversation() {
         guard let notebookID = currentID, !isAnswering else { return }
-        try? database?.deleteMessages(notebookID: notebookID)
+        save { try $0.deleteMessages(notebookID: notebookID) }
         messages = []
         Task { await chat.engine.resetGroundedSession() }
     }
@@ -600,7 +651,7 @@ final class NotebookController {
             last.errorMessage == nil, last.fallbackPassages.isEmpty
         {
             messages.removeLast()
-            try? database?.deleteMessage(last.id)
+            save { try $0.deleteMessage(last.id) }
         }
         isAnswering = false
         isStopping = false
@@ -622,13 +673,13 @@ final class NotebookController {
 
     private func persist(_ id: UUID) {
         guard let message = messages.last(where: { $0.id == id }) else { return }
-        try? database?.upsert(message)
+        save { try $0.upsert(message) }
     }
 
     private func touch() {
         guard let index = notebooks.firstIndex(where: { $0.id == currentID }) else { return }
         notebooks[index].updatedAt = Date()
-        try? database?.touchNotebook(notebooks[index].id)
+        save { try $0.touchNotebook(notebooks[index].id) }
         let notebook = notebooks.remove(at: index)
         notebooks.insert(notebook, at: 0)
     }
@@ -653,24 +704,24 @@ final class NotebookController {
                 ?? String(localized: "Заметка"),
             body: message.text, citations: message.citations)
         notes.insert(note, at: 0)
-        try? database?.upsert(note)
+        save { try $0.upsert(note) }
         showNotice(String(localized: "Сохранено в заметки."))
     }
 
     func addNote(_ note: NotebookNote) {
         notes.insert(note, at: 0)
-        try? database?.upsert(note)
+        save { try $0.upsert(note) }
     }
 
     func updateNote(_ note: NotebookNote) {
         guard let index = notes.firstIndex(where: { $0.id == note.id }) else { return }
         notes[index] = note
-        try? database?.upsert(note)
+        save { try $0.upsert(note) }
     }
 
     func deleteNote(_ id: UUID) {
         notes.removeAll { $0.id == id }
-        try? database?.deleteNote(id)
+        save { try $0.deleteNote(id) }
     }
 
     /// A note becomes a regular source: it is indexed and can be cited.
@@ -747,7 +798,7 @@ final class NotebookController {
 
     private func enrichmentFinished(_ sourceID: UUID) {
         enrichingSourceIDs.remove(sourceID)
-        guard let database, let fresh = try? database.fetchSource(sourceID),
+        guard let database, let fresh = database.attempt({ try $0.fetchSource(sourceID) }),
             let index = sources.firstIndex(where: { $0.id == sourceID })
         else { return }
         var updated = fresh
@@ -782,6 +833,28 @@ final class NotebookController {
         if let index = sources.firstIndex(where: { $0.id == source.id }) {
             sources[index].status = .queued
         }
+    }
+
+    // MARK: - Storage
+
+    /// Every change goes through here: when it does not reach the database,
+    /// the screen shows something that will be gone after a restart, and the
+    /// user has to know.
+    private func save(_ change: (NotebookDatabase) throws -> Void) {
+        guard let database else { return }
+        do {
+            try change(database)
+        } catch {
+            AppLog.notebook.error("Notebook change was not saved: \(error, privacy: .public)")
+            showNotice(
+                String(localized: "Изменения в блокноте не сохранились: \(error.localizedDescription)"))
+        }
+    }
+
+    /// The app is quitting: the answer keeps what it has.
+    func stopForQuit() async {
+        answerTask?.cancel()
+        await answerTask?.value
     }
 
     // MARK: - Notices

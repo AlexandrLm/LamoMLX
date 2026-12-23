@@ -177,6 +177,41 @@ struct NotebookServicesTests {
         #expect(AnswerCleanup.strippingCopiedLabels(prose, titles: ["Отчёт"]) == prose)
     }
 
+    @Test func labelsOfTitlesWithAColonAreRemoved() {
+        let title = "Дневник: лето 2025"
+        #expect(
+            AnswerCleanup.strippingCopiedLabels(
+                "\(title) · \(title) › Состав — Нас пятеро.", titles: [title]) == "Нас пятеро.")
+        #expect(
+            AnswerCleanup.strippingCopiedLabels(
+                "\(title) · Состав — Нас пятеро.", titles: [title]) == "Нас пятеро.")
+        // The title in a sentence of the answer stays.
+        let prose = "\(title) рассказывает об экспедиции: их было пятеро."
+        #expect(AnswerCleanup.strippingCopiedLabels(prose, titles: [title]) == prose)
+    }
+
+    @Test func exactLabelsAreRemovedAnywhere() {
+        let labels: Set<String> = ["Договор · 5. Права сторон"]
+        #expect(
+            AnswerCleanup.strippingCopiedLabels(
+                "Договор · 5. Права сторон\nЛампы меняет арендатор.", titles: ["Договор"],
+                labels: labels) == "Лампы меняет арендатор.")
+        #expect(
+            AnswerCleanup.strippingCopiedLabels(
+                "Да [1]. Договор · 5. Права сторон — Лампы меняет арендатор.",
+                titles: ["Договор"], labels: labels) == "Да [1]. Лампы меняет арендатор.")
+    }
+
+    @Test func theLabelDoesNotRepeatTheTitle() {
+        let chunk = SourceChunk(
+            ordinal: 0, sectionOrdinal: 0, kind: .text, text: "т", headingPath: "Отчёт › Итоги",
+            pageFrom: nil, pageTo: nil, blockFrom: 0, blockTo: 1, tokens: 1, boxes: [])
+        let retrieved = RetrievedChunk(
+            id: 1, sourceID: UUID(), sourceTitle: "Отчёт", sourceKind: .markdown,
+            chunk: chunk, score: 1, coverage: 1)
+        #expect(retrieved.label == "Отчёт · Итоги")
+    }
+
     @Test func summarySentencesCiteSeveralPassages() {
         let claim: Set<String> = ["a", "b", "c", "d", "e", "f", "g", "h"]
         let passages: [Int: Set<String>] = [
@@ -190,6 +225,7 @@ struct NotebookServicesTests {
     }
 
     @Test func notSpecifiedCountsAsNotFound() {
+        #expect(CitationVerifier.saysNotFound("Нет упоминания о зарплате инженеров в отчётах."))
         #expect(CitationVerifier.saysNotFound("Цвет логотипа в тексте не указан."))
         #expect(!CitationVerifier.saysNotFound("Выручка выросла на 19 %."))
     }

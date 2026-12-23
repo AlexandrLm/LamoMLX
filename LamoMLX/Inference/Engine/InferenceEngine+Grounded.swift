@@ -11,13 +11,8 @@ extension InferenceEngine {
     nonisolated func stream(
         grounded request: GroundedRequest
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task {
-                await self.generateGrounded(request, into: continuation)
-            }
-            continuation.onTermination = { @Sendable _ in
-                task.cancel()
-            }
+        Self.gatedStream { work, continuation in
+            try await self.generateGrounded(request, work: work, into: continuation)
         }
     }
 
@@ -30,29 +25,24 @@ extension InferenceEngine {
     /// the library decides when that is possible and re-prefills otherwise.
     private func generateGrounded(
         _ request: GroundedRequest,
+        work: GPUWorkGate.Work,
         into continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
-    ) async {
+    ) async throws {
         interruptUtilityCompletion()
         await waitUntilIdle()
-        guard !Task.isCancelled else {
-            continuation.finish()
-            return
-        }
-        guard let container else {
-            continuation.finish(throwing: InferenceError.notLoaded)
-            return
-        }
+        guard !Task.isCancelled else { return }
+        guard let container else { throw InferenceError.notLoaded }
 
         #if os(iOS)
             if let available = GenerationMemoryBudget.availableBytes,
                 available < GenerationMemoryBudget.minimumSendBytes
             {
-                continuation.finish(throwing: InferenceError.insufficientMemory)
-                return
+                throw InferenceError.insufficientMemory
             }
         #endif
 
         isGenerating = true
+        defer { finishGeneration() }
 
         // Only one conversation keeps a realized KV cache at a time. The chat
         // session falls back to its transcript and re-prefills on its next
@@ -89,33 +79,26 @@ extension InferenceEngine {
         turnSession.toolDispatch = nil
 
         let images = PromptComposition.images(from: request.images)
-        do {
-            for try await generation in turnSession.streamDetails(
-                to: request.prompt, images: images
-            ) {
-                if Task.isCancelled { break }
-                switch generation {
-                case .reasoning(let chunk):
-                    continuation.yield(.reasoning(chunk))
-                case .chunk(let chunk):
-                    continuation.yield(.text(chunk))
-                case .info(let info):
-                    continuation.yield(.info(Self.inferenceInfo(from: info)))
-                default:
-                    break
-                }
+        try await turnSession.streamUntilSettled(
+            to: request.prompt, images: images
+        ) { generation in
+            try work.check()
+            switch generation {
+            case .reasoning(let chunk):
+                continuation.yield(.reasoning(chunk))
+            case .chunk(let chunk):
+                continuation.yield(.text(chunk))
+            case .info(let info):
+                continuation.yield(.info(Self.inferenceInfo(from: info)))
+            default:
+                break
             }
-            // A cancelled turn left a half-written answer in this session.
-            // Keep the old base: its cache still matches the next prompt prefix.
-            if !Task.isCancelled {
-                groundedSession = turnSession
-                groundedSessionKey = key
-            }
-            finishGeneration()
-            continuation.finish()
-        } catch {
-            finishGeneration()
-            continuation.finish(throwing: error)
+        }
+        // A cancelled turn left a half-written answer in this session.
+        // Keep the old base: its cache still matches the next prompt prefix.
+        if !Task.isCancelled {
+            groundedSession = turnSession
+            groundedSessionKey = key
         }
     }
 
@@ -133,6 +116,14 @@ extension InferenceEngine {
     /// A throwaway session with reasoning disabled. Used for section summaries
     /// and source guides; an interactive turn preempts it.
     func complete(_ request: UtilityRequest) async throws -> String {
+        try await GPUWorkGate.shared.perform { work in
+            try await self.runCompletion(request, work: work)
+        }
+    }
+
+    private func runCompletion(
+        _ request: UtilityRequest, work: GPUWorkGate.Work
+    ) async throws -> String {
         utilityGeneration &+= 1
         let ticket = utilityGeneration
         activeUtilityCount += 1
@@ -167,14 +158,14 @@ extension InferenceEngine {
             tools: [])
 
         var output = ""
-        for try await event in utility.streamDetails(to: request.prompt, images: []) {
-            if Task.isCancelled || ticket <= interruptedBeforeUtilityGeneration {
-                throw CancellationError()
-            }
+        try await utility.streamUntilSettled(to: request.prompt) { event in
+            guard ticket > interruptedBeforeUtilityGeneration else { throw CancellationError() }
+            try work.check()
             if case .chunk(let chunk) = event {
                 output += chunk
             }
         }
+        try Task.checkCancellation()
         return Self.strippingReasoning(output)
     }
 

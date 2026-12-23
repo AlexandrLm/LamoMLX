@@ -9,6 +9,7 @@ enum VoiceCallError: LocalizedError {
     case modelBusy
     case modelFailed(String)
     case modelMissing
+    case downloadDeclined
 
     var errorDescription: String? {
         switch self {
@@ -24,6 +25,8 @@ enum VoiceCallError: LocalizedError {
             String(localized: "Не удалось загрузить модель: \(message)")
         case .modelMissing:
             String(localized: "Модель не загружена. Скачайте её в настройках.")
+        case .downloadDeclined:
+            String(localized: "Для звонка нужны голосовые модели. Позвоните ещё раз, когда будет Wi‑Fi.")
         }
     }
 }
@@ -66,6 +69,9 @@ final class VoiceCallController {
     private(set) var voiceNotice: String?
 
     var isActive: Bool { phase != .idle }
+
+    /// Lets go of whatever else uses the model and the speaker.
+    @ObservationIgnored var onStart: () -> Void = {}
 
     var modelFamilyTitle: String {
         ModelCatalog.family(for: chat.variant)?.title ?? chat.variant.title
@@ -131,6 +137,7 @@ final class VoiceCallController {
     func start() {
         guard !isCallActive else { return }
         isCallActive = true
+        onStart()
         turns = []
         partialUserText = ""
         preparationDetail = nil
@@ -228,6 +235,16 @@ final class VoiceCallController {
             let granted = await AVAudioApplication.requestRecordPermission()
             guard callToken == token, isCallActive else { return }
             guard granted else { throw VoiceCallError.microphoneDenied }
+
+            // The voice package downloads by itself and cannot wait for Wi-Fi.
+            let missing = VoiceModel.allCases.filter { !$0.isDownloaded }
+            if !missing.isEmpty {
+                let decision = await DownloadConsent.shared.ask(
+                    title: missing.map(\.title).joined(separator: ", "),
+                    bytes: missing.reduce(0) { $0 + $1.approximateBytes }, canWait: false)
+                guard callToken == token, isCallActive else { return }
+                guard decision == .now else { throw VoiceCallError.downloadDeclined }
+            }
 
             try await ensureModelReady(token: token)
             guard callToken == token, isCallActive else { return }
@@ -448,6 +465,7 @@ final class VoiceCallController {
             toolsEnabled: toolsEnabled)
 
         var raw = ""
+        var speech = SpokenAnswer()
         do {
             for try await event in chat.engine.stream(voice: request) {
                 guard isCallActive, callToken == token, !Task.isCancelled else {
@@ -456,9 +474,11 @@ final class VoiceCallController {
                 if case .text(let chunk) = event {
                     raw += chunk
                     if let index = turns.firstIndex(where: { $0.id == turnID }) {
-                        turns[index].assistant = raw.trimmingCharacters(
-                            in: .whitespacesAndNewlines)
+                        turns[index].assistant = AnswerCleanup.splitReasoning(raw).answer
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
                     }
+                    if speech.add(chunk, answerSoFar: raw) { speaker.stop() }
+                    say(speech.takeSentences())
                 }
             }
         } catch is CancellationError {
@@ -475,28 +495,38 @@ final class VoiceCallController {
 
         let split = AnswerCleanup.splitReasoning(raw)
         let plain = split.answer.isEmpty ? split.reasoning : split.answer
-        let spoken = VoiceSpeechText.clean(plain)
-        guard !spoken.isEmpty else {
+        let text = VoiceSpeechText.clean(plain)
+        guard !text.isEmpty else {
             // Nothing to say: drop the empty exchange and keep listening.
             turns.remove(at: index)
             beginListening()
             return
         }
-
-        // Without echo-cancelled playback, a hot microphone during speech
-        // would hear the model itself. The interrupt button still works and
-        // normal listening resumes when playback ends.
-        if !audio.echoCancellationEnabled || speaker.notice != nil {
-            listenTask?.cancel()
-            listenTask = nil
-            recognizer.cancel()
-            isCaptureActive = false
-        }
-        turns[index].assistant = spoken
-        phase = .speaking
-        speaker.speak(spoken, language: languageTag) { [weak self] in
+        turns[index].assistant = text
+        speech.finish()
+        // The whole answer sat before a stray `</think>`.
+        say(phase == .speaking ? speech.takeSentences() : speech.takeSentences(or: text))
+        speaker.finish { [weak self] in
             self?.speechDidFinish(token: token)
         }
+    }
+
+    /// Speaks finished sentences while the model writes the next ones.
+    private func say(_ sentences: [String]) {
+        guard !sentences.isEmpty else { return }
+        if phase != .speaking {
+            // Without echo-cancelled playback, a hot microphone during speech
+            // would hear the model itself. The interrupt button still works
+            // and normal listening resumes when playback ends.
+            if !audio.echoCancellationEnabled || speaker.notice != nil {
+                listenTask?.cancel()
+                listenTask = nil
+                recognizer.cancel()
+                isCaptureActive = false
+            }
+            phase = .speaking
+        }
+        for sentence in sentences { speaker.enqueue(sentence, language: languageTag) }
     }
 
     private func speechDidFinish(token: UUID) {

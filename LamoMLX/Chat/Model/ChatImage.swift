@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// A JPEG attachment stored with a chat message. Images are downscaled and
 /// orientation-normalized on the way in, so both the transcript and the
 /// vision encoder see the same pixels after a relaunch.
-nonisolated struct ChatImage: Identifiable, Equatable, Sendable, Codable {
+nonisolated struct ChatImage: Identifiable, Equatable, Sendable {
     let id: UUID
     let data: Data
     /// Pixel dimensions of the encoded image. Optional so conversations saved
@@ -24,6 +24,13 @@ nonisolated struct ChatImage: Identifiable, Equatable, Sendable, Codable {
         self.data = data
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
+    }
+
+    /// The bytes behind an id never change, so comparing them would only read
+    /// the files of a whole chat back from disk on every save.
+    static func == (lhs: ChatImage, rhs: ChatImage) -> Bool {
+        lhs.id == rhs.id && lhs.data.count == rhs.data.count
+            && lhs.pixelWidth == rhs.pixelWidth && lhs.pixelHeight == rhs.pixelHeight
     }
 
     var aspectRatio: CGFloat? {

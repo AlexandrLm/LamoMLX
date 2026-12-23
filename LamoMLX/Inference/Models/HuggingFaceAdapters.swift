@@ -3,13 +3,29 @@ import HuggingFace
 import MLXLMCommon
 import Tokenizers
 
-/// Bridges `swift-huggingface` into the downloader protocol used by mlx-swift-lm.
+/// Bridges `ModelDownloader` into the downloader protocol of mlx-swift-lm.
 struct HubDownloader: MLXLMCommon.Downloader {
-    private let client: HubClient
-
-    init(client: HubClient = HubClient()) {
-        self.client = client
+    nonisolated func download(
+        id: String,
+        revision: String?,
+        matching patterns: [String],
+        useLatest: Bool,
+        progressHandler: @Sendable @escaping (Progress) -> Void
+    ) async throws -> URL {
+        try await ModelDownloader.shared.snapshot(
+            of: id, revision: revision ?? "main", matching: patterns
+        ) { received, total in
+            let progress = Progress(totalUnitCount: total)
+            progress.completedUnitCount = received
+            progressHandler(progress)
+        }
     }
+}
+
+/// Downloads like `HubDownloader`, then holds the caller until the app is in
+/// the foreground: what follows a download is loading weights onto the GPU.
+struct ForegroundDownloader: MLXLMCommon.Downloader {
+    private let base = HubDownloader()
 
     nonisolated func download(
         id: String,
@@ -18,18 +34,12 @@ struct HubDownloader: MLXLMCommon.Downloader {
         useLatest: Bool,
         progressHandler: @Sendable @escaping (Progress) -> Void
     ) async throws -> URL {
-        guard let repoID = Repo.ID(rawValue: id) else {
-            throw DownloaderError.invalidRepositoryID(id)
-        }
-
-        return try await client.downloadSnapshot(
-            of: repoID,
-            revision: revision ?? "main",
-            matching: patterns,
-            progressHandler: { progress in
-                progressHandler(progress)
-            }
-        )
+        let directory = try await base.download(
+            id: id, revision: revision, matching: patterns, useLatest: useLatest,
+            progressHandler: progressHandler)
+        await GPUWorkGate.shared.waitUntilResumed()
+        try Task.checkCancellation()
+        return directory
     }
 }
 

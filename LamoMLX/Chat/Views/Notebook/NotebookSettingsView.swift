@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Настройки блокнота и дополнительные модели: эмбеддинги, переранжировщик
-/// и OCR. Всё скачивается только по нажатию. Оформление — как у остальных
-/// экранов настроек: герой, карточки и строки из общего набора.
+/// Notebook settings and the optional models: embeddings, reranker and OCR.
+/// Everything downloads only on request. The look follows the other settings
+/// screens: hero, cards and rows from the shared set.
 struct NotebookSettingsView: View {
     @Bindable var notebooks: NotebookController
 

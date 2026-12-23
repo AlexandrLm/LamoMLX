@@ -148,6 +148,10 @@ extension ChatModel {
                     maxTokens: ChatContextPlanner.summaryMaxTokens,
                     contextTokens: 4_096))
             summary = ChatContextPlanner.cleanedSummary(raw)
+        } catch is GPUWorkInterrupted {
+            // The answer itself will be interrupted too; dropping turns
+            // without a summary here would lose them for nothing.
+            return false
         } catch {
             // Without a summary the turns are still dropped: an overflowing
             // window would evict the system prompt, which is worse.
@@ -221,7 +225,7 @@ extension ChatModel {
                 self.conversationSearchIndex[id] = Self.searchText(
                     title: title, messages: self.conversations[index].messages)
             }
-            self.scheduleHistoryWrite()
+            self.scheduleHistoryWrite(id)
         }
     }
 
@@ -235,6 +239,6 @@ extension ChatModel {
         conversations[index].titleIsProvisional = false
         conversationSearchIndex[id] = Self.searchText(
             title: conversations[index].title, messages: conversations[index].messages)
-        scheduleHistoryWrite()
+        scheduleHistoryWrite(id)
     }
 }

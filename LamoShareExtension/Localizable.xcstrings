@@ -1,0 +1,96 @@
+{
+  "sourceLanguage" : "ru",
+  "strings" : {
+    "Блокнот" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notebook"
+          }
+        }
+      }
+    },
+    "Добавить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "Добавить в lam" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to lam"
+          }
+        }
+      }
+    },
+    "Здесь нет файла, ссылки или текста, которые можно добавить." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no file, link, or text here that can be added."
+          }
+        }
+      }
+    },
+    "Источник обработается, когда вы откроете lam. Он останется на этом устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The source is processed when you open lam. It stays on this device."
+          }
+        }
+      }
+    },
+    "Куда добавить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add To"
+          }
+        }
+      }
+    },
+    "Не удалось открыть общее хранилище. Откройте lam и попробуйте ещё раз." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared storage couldn’t be opened. Open lam and try again."
+          }
+        }
+      }
+    },
+    "Новый блокнот" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Notebook"
+          }
+        }
+      }
+    },
+    "Отмена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

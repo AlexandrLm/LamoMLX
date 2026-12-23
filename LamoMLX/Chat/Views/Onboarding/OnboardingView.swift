@@ -17,8 +17,9 @@ struct OnboardingView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var step: Step = .welcome
-    @State private var selectedID = ModelCatalog.defaultVariant.id
+    @State private var selectedID = ModelCatalog.suggestedVariant().id
 
     private enum Step: Int, CaseIterable {
         case welcome
@@ -84,11 +85,14 @@ struct OnboardingView: View {
 
     private var topBar: some View {
         ZStack {
-            Text(stepLabel)
-                .font(LAMFont.mono(10.5))
-                .tracking(0.8)
-                .foregroundStyle(LAMColor.textTertiary)
-                .monospacedDigit()
+            // At the largest text sizes there is no room between the buttons.
+            if !typeSize.isAccessibilitySize {
+                Text(stepLabel)
+                    .font(LAMFont.mono(10.5))
+                    .tracking(0.8)
+                    .foregroundStyle(LAMColor.textTertiary)
+                    .monospacedDigit()
+            }
 
             HStack {
                 if step == .model {
@@ -158,7 +162,7 @@ struct OnboardingView: View {
                 .padding(.top, 20)
 
             Text(String(localized: "Ваш ИИ работает прямо на устройстве"))
-                .font(LAMFont.display(28))
+                .font(LAMFont.display(typeSize.isAccessibilitySize ? 21 : 28))
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -248,7 +252,7 @@ struct OnboardingView: View {
     private var choices: [Choice] {
         [
             Choice(
-                variant: .fourBit,
+                variant: ModelCatalog.suggestedVariant(),
                 title: String(localized: "Универсальная"),
                 detail: String(
                     localized: "Чат, инструменты и работа с текстом. Подходит большинству устройств.")
@@ -267,7 +271,7 @@ struct OnboardingView: View {
     }
 
     private var selectedVariant: ModelVariant {
-        choices.first { $0.id == selectedID }?.variant ?? ModelCatalog.defaultVariant
+        choices.first { $0.id == selectedID }?.variant ?? ModelCatalog.suggestedVariant()
     }
 
     private var modelPage: some View {
@@ -280,7 +284,7 @@ struct OnboardingView: View {
 
         return VStack(spacing: 0) {
             Text(String(localized: "Выберите модель для старта"))
-                .font(LAMFont.display(26))
+                .font(LAMFont.display(typeSize.isAccessibilitySize ? 21 : 26))
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -385,7 +389,7 @@ struct OnboardingView: View {
                             .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(1)
 
-                        if variant.id == ModelCatalog.defaultVariant.id {
+                        if variant.id == ModelCatalog.suggestedVariant().id {
                             LAMBadge(
                                 text: String(localized: "Рекомендуем"),
                                 tint: LAMColor.accent,

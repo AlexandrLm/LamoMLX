@@ -104,7 +104,7 @@ import Combine
             .background(LAMColor.surface)
         }
 
-        /// Название страницы и адрес; для обычного http рядом предупреждение.
+        /// The page title and address; plain http gets a warning next to it.
         private var titleBlock: some View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(browser.title.isEmpty ? host : browser.title)
@@ -152,7 +152,7 @@ import Combine
             }
         }
 
-        /// Тонкая линия загрузки поверх разделителя.
+        /// A thin loading line over the divider.
         private var progressLine: some View {
             ZStack(alignment: .leading) {
                 LAMDivider()
@@ -211,7 +211,7 @@ import Combine
 
     // MARK: - Model
 
-    /// Владеет `WKWebView` и пересказывает его состояние интерфейсу.
+    /// Owns the `WKWebView` and reports its state to the interface.
     @MainActor
     final class MacBrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
         let webView: WKWebView

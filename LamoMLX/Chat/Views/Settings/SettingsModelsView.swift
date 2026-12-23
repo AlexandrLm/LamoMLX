@@ -7,6 +7,7 @@ struct SettingsModelsView: View {
     let model: ChatModel
     let library: ModelLibrary
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var searchQuery = ""
     @State private var filter: FamilyFilter = .all
 
@@ -93,22 +94,30 @@ struct SettingsModelsView: View {
             isGenerating: model.isGenerating
         )
 
-        return HStack(spacing: 8) {
-            Text(storageLabel)
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+        // The largest text sizes need a line for each part.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 8))
 
-            SettingsInfoButton(
-                help: SettingsHelp(
-                    title: String(localized: "Библиотека моделей"),
-                    text: modelsFooter
-                ),
-                side: 16
-            )
+        return layout {
+            HStack(spacing: 8) {
+                Text(storageLabel)
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.8)
 
-            Spacer(minLength: 8)
+                SettingsInfoButton(
+                    help: SettingsHelp(
+                        title: String(localized: "Библиотека моделей"),
+                        text: modelsFooter
+                    ),
+                    side: 16
+                )
+            }
+
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
 
             NavigationLink {
                 SettingsStorageView(model: model, library: library)

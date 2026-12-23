@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import os
 
 /// SQLite storage for notebooks: sources, their structure, retrievable chunks
 /// with an FTS5 index, embedding vectors, the grounded conversation and notes.
@@ -35,7 +36,11 @@ nonisolated final class NotebookDatabase: Sendable {
             at: directory, withIntermediateDirectories: true)
         var configuration = Configuration()
         configuration.foreignKeysEnabled = true
+        configuration.busyMode = .timeout(5)
         configuration.prepareDatabase { db in
+            // Registering a tokenizer ends the process when the file cannot
+            // be read. This read fails first, with an error to show.
+            _ = try Int.fetchOne(db, sql: "SELECT count(*) FROM sqlite_master")
             db.add(tokenizer: LamoTokenizer.self)
         }
         let path = directory.appendingPathComponent(Self.fileName).path
@@ -46,6 +51,22 @@ nonisolated final class NotebookDatabase: Sendable {
                 ofItemAtPath: path)
         #endif
         try Self.migrator.migrate(pool)
+    }
+
+    /// For callers that can go on without the result: a failure is logged
+    /// with its place instead of disappearing in `try?`.
+    @discardableResult
+    func attempt<Value>(
+        _ body: (NotebookDatabase) throws -> Value?,
+        function: StaticString = #function, line: UInt = #line
+    ) -> Value? {
+        do {
+            return try body(self)
+        } catch {
+            AppLog.notebook.error(
+                "\(function, privacy: .public):\(line) \(error, privacy: .public)")
+            return nil
+        }
     }
 
     /// Folder with the original files of one notebook.

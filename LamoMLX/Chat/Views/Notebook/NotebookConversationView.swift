@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// Лента вопросов и ответов блокнота с композером. Номера цитат в ответе —
-/// ссылки `lamocite://<сообщение>/<номер>`: нажатие открывает лист цитаты.
+/// The notebook's questions and answers with the composer. Citation numbers
+/// are `lamocite://<message>/<number>` links that open the citation sheet.
 struct NotebookConversationView: View {
     @Bindable var notebooks: NotebookController
     let columnWidth: CGFloat
     @FocusState.Binding var isInputFocused: Bool
     let onCitation: (NotebookCitation) -> Void
     let onShowSources: (() -> Void)?
+    let onShowAudio: () -> Void
 
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var expandedReasoning: Set<UUID> = []
@@ -19,6 +20,7 @@ struct NotebookConversationView: View {
                     NotebookGuideView(
                         notebooks: notebooks,
                         onShowSources: onShowSources,
+                        onShowAudio: onShowAudio,
                         onAsk: { question in
                             notebooks.draft = question
                             notebooks.send()
@@ -79,7 +81,7 @@ struct NotebookConversationView: View {
     }
 }
 
-/// Превращает маркеры `[n]` в ссылки, которые рендерит обычный Markdown.
+/// Turns `[n]` markers into links that the regular Markdown renderer shows.
 enum NotebookCitationLinks {
     static let scheme = "lamocite"
 

@@ -99,7 +99,7 @@ struct ChatImageView: View {
 
 // MARK: - Placeholders
 
-/// Тихая заглушка с медленным бликом, пока изображение декодируется.
+/// A quiet placeholder with a slow highlight while the image is decoded.
 private struct LoadingPlaceholder: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -127,7 +127,7 @@ private struct LoadingPlaceholder: View {
     }
 }
 
-/// Данные не удалось прочитать как изображение.
+/// The data could not be read as an image.
 private struct FailedPlaceholder: View {
     var body: some View {
         ZStack {
@@ -142,8 +142,8 @@ private struct FailedPlaceholder: View {
 
 // MARK: - Cache
 
-/// Декодированные изображения по ID вложения. `NSCache` сам освобождает
-/// память при нехватке, поэтому лимиты нужны только как разумный потолок.
+/// Decoded images by attachment ID. `NSCache` frees memory on its own when
+/// it runs low, so the limits are only a sensible ceiling.
 private enum ImageDecodeCache {
     private static let cache: NSCache<NSUUID, PlatformImage> = {
         let cache = NSCache<NSUUID, PlatformImage>()
@@ -160,7 +160,7 @@ private enum ImageDecodeCache {
         cache.setObject(image, forKey: id as NSUUID, cost: cost(of: image))
     }
 
-    /// Размер в памяти после декодирования: пиксели × 4 байта.
+    /// Size in memory after decoding: pixels × 4 bytes.
     private static func cost(of image: PlatformImage) -> Int {
         #if os(iOS)
             let width = image.size.width * image.scale
@@ -173,8 +173,8 @@ private enum ImageDecodeCache {
     }
 }
 
-/// `UIImage`/`NSImage` неизменяемы после создания; коробка нужна только затем,
-/// чтобы вернуть декодированную картинку из фоновой задачи.
+/// `UIImage`/`NSImage` do not change after creation; the box only brings the
+/// decoded picture back from a background task.
 private nonisolated struct UncheckedBox<Value>: @unchecked Sendable {
     let value: Value
 

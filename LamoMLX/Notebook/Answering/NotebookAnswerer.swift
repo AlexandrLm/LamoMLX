@@ -181,7 +181,7 @@ nonisolated struct NotebookAnswerer: Sendable {
     private func fullPassages(_ sources: [NotebookSource]) -> [NotebookPassage] {
         var passages: [NotebookPassage] = []
         for source in sources {
-            guard let chunks = try? database.fetchChunks(sourceID: source.id) else { continue }
+            guard let chunks = database.attempt({ try $0.fetchChunks(sourceID: source.id) }) else { continue }
             for chunk in chunks {
                 passages.append(
                     NotebookPassage(number: passages.count + 1, chunks: [chunk], score: 1))
@@ -198,13 +198,13 @@ nonisolated struct NotebookAnswerer: Sendable {
         var chunks: [RetrievedChunk] = []
         if let page {
             for source in sources where source.pageCount > page {
-                if let found = try? database.fetchChunks(sourceID: source.id, pages: page...page) {
+                if let found = database.attempt({ try $0.fetchChunks(sourceID: source.id, pages: page...page) }) {
                     chunks.append(contentsOf: found)
                 }
             }
         } else if let section {
             for source in sources {
-                guard let sections = try? database.fetchSections(sourceID: source.id),
+                guard let sections = database.attempt({ try $0.fetchSections(sourceID: source.id) }),
                     let match = sections.first(where: { Self.title($0.title, matches: section) })
                 else { continue }
                 // The section and its subsections.
@@ -216,7 +216,7 @@ nonisolated struct NotebookAnswerer: Sendable {
                     }
                     included.insert(candidate.ordinal)
                 }
-                if let all = try? database.fetchChunks(sourceID: source.id) {
+                if let all = database.attempt({ try $0.fetchChunks(sourceID: source.id) }) {
                     chunks.append(
                         contentsOf: all.filter { included.contains($0.chunk.sectionOrdinal) })
                 }
@@ -256,8 +256,8 @@ nonisolated struct NotebookAnswerer: Sendable {
         var covered = 0
         var total = 0
         for (sourceIndex, source) in sources.enumerated() {
-            guard let sections = try? database.fetchSections(sourceID: source.id),
-                let chunks = try? database.fetchChunks(sourceID: source.id)
+            guard let sections = database.attempt({ try $0.fetchSections(sourceID: source.id) }),
+                let chunks = database.attempt({ try $0.fetchChunks(sourceID: source.id) })
             else { continue }
             let firstChunk = Dictionary(
                 chunks.map { ($0.chunk.sectionOrdinal, $0) }, uniquingKeysWith: { a, _ in a })
@@ -314,7 +314,7 @@ nonisolated struct NotebookAnswerer: Sendable {
         var groups: [[RetrievedChunk]] = []
         let groupTokens = 2_400
         for source in sources {
-            guard let chunks = try? database.fetchChunks(sourceID: source.id) else { continue }
+            guard let chunks = database.attempt({ try $0.fetchChunks(sourceID: source.id) }) else { continue }
             var current: [RetrievedChunk] = []
             var used = 0
             for chunk in chunks {
@@ -367,7 +367,7 @@ nonisolated struct NotebookAnswerer: Sendable {
     private func skimPassages(_ sources: [NotebookSource], budget: Int) -> [NotebookPassage] {
         var firsts: [RetrievedChunk] = []
         for source in sources {
-            guard let chunks = try? database.fetchChunks(sourceID: source.id) else { continue }
+            guard let chunks = database.attempt({ try $0.fetchChunks(sourceID: source.id) }) else { continue }
             var seen = Set<Int>()
             for chunk in chunks where seen.insert(chunk.chunk.sectionOrdinal).inserted {
                 firsts.append(chunk)
@@ -406,7 +406,7 @@ nonisolated struct NotebookAnswerer: Sendable {
             else { continue }
             let key = "\(source.id)#\(page)"
             guard !seen.contains(key) else { continue }
-            let pages = (try? database.fetchPages(sourceID: source.id)) ?? []
+            let pages = database.attempt { try $0.fetchPages(sourceID: source.id) } ?? []
             let info = pages.first { $0.index == page }
             let wantsImage =
                 passage.hasTable || info?.hasVisualContent == true

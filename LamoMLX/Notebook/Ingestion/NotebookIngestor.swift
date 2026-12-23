@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 
 /// Status changes the UI listens to.
 nonisolated enum IngestionEvent: Sendable {
@@ -47,7 +48,7 @@ actor NotebookIngestor {
     /// Re-reads a scanned source with the OCR model. The choice is stored on
     /// the source, so later reprocessing keeps it.
     func enqueueAccurateOCR(_ sourceID: UUID) {
-        guard var source = try? database.fetchSource(sourceID) else { return }
+        guard var source = database.attempt({ try $0.fetchSource(sourceID) }) else { return }
         source.ocrMode = .model
         source.status = .queued
         source.progress = 0
@@ -65,7 +66,7 @@ actor NotebookIngestor {
     /// Picks up sources interrupted by a relaunch and sources indexed by an
     /// older pipeline.
     func resumeUnfinished() {
-        guard let sources = try? database.fetchUnfinishedSources() else { return }
+        guard let sources = database.attempt({ try $0.fetchUnfinishedSources() }) else { return }
         for source in sources { enqueue(source.id) }
     }
 
@@ -78,20 +79,20 @@ actor NotebookIngestor {
     /// available now: Gemma once it is downloaded, the system embeddings for
     /// its language after Gemma was removed.
     func refreshVectors(notebookID: UUID) async {
-        guard let sources = try? database.fetchSources(notebookID: notebookID) else { return }
+        guard let sources = database.attempt({ try $0.fetchSources(notebookID: notebookID) }) else { return }
         let gemma = await embedder.gemmaReady()
         for source in sources where source.status == .ready {
             let space: EmbeddingSpace?
             if gemma {
                 space = NotebookEmbedder.gemmaSpace
             } else {
-                let sample = ((try? database.fetchChunks(sourceID: source.id)) ?? [])
+                let sample = (database.attempt { try $0.fetchChunks(sourceID: source.id) } ?? [])
                     .prefix(6).map(\.chunk.text).joined(separator: "\n")
                 space = await embedder.naturalLanguageSpace(for: sample)
             }
             guard let space, let spaceID = try? spaceID(for: space) else { continue }
-            let count = (try? database.vectorCount(
-                sourceID: source.id, spaceID: spaceID, ownerKind: "chunk")) ?? 0
+            let count = (database.attempt { try $0.vectorCount(
+                sourceID: source.id, spaceID: spaceID, ownerKind: "chunk") }) ?? 0
             if count == 0 { enqueueEmbedding(source.id) }
         }
     }
@@ -131,7 +132,7 @@ actor NotebookIngestor {
     // MARK: - Pipeline
 
     private func process(_ id: UUID) async {
-        guard var source = try? database.fetchSource(id) else { return }
+        guard var source = database.attempt({ try $0.fetchSource(id) }) else { return }
         do {
             source.status = .extracting
             source.progress = 0
@@ -181,6 +182,7 @@ actor NotebookIngestor {
             return
         } catch {
             guard !cancelled.contains(id) else { return }
+            AppLog.notebook.error("Source failed: \(error, privacy: .public)")
             source.status = .failed
             source.error = error.localizedDescription
             save(source)
@@ -189,7 +191,7 @@ actor NotebookIngestor {
     }
 
     private func embedOnly(_ id: UUID) async {
-        guard var source = try? database.fetchSource(id), source.status == .ready else { return }
+        guard var source = database.attempt({ try $0.fetchSource(id) }), source.status == .ready else { return }
         source.status = .indexing
         source.progress = 0
         save(source)
@@ -243,7 +245,7 @@ actor NotebookIngestor {
                 updated.status = progress.isRecognizing ? .recognizing : .extracting
                 updated.progress =
                     Double(progress.page) / Double(max(1, progress.pageCount))
-                try? database.updateStatus(id, status: updated.status, progress: updated.progress)
+                database.attempt { try $0.updateStatus(id, status: updated.status, progress: updated.progress) }
                 handler?(.updated(updated))
             }
         }
@@ -255,6 +257,10 @@ actor NotebookIngestor {
         let chunks = try database.fetchChunks(sourceID: source.id)
         guard !chunks.isEmpty else { return }
         let sample = chunks.prefix(6).map(\.chunk.text).joined(separator: "\n")
+        // In the background Gemma looks unavailable, and the source would get
+        // the weaker system vectors for good.
+        await GPUWorkGate.shared.waitUntilResumed()
+        try checkCancelled(source.id)
         guard let space = await embedder.preferredSpace(sampleText: sample) else { return }
         let spaceID = try spaceID(for: space)
 
@@ -270,9 +276,15 @@ actor NotebookIngestor {
             let texts = batch.map { Self.embeddingText(for: $0.chunk) }
             let vectors: [[Float]?]
             do {
-                vectors = try await embedder.embedDocuments(texts, titles: titles, in: space)
+                let embedder = embedder
+                vectors = try await GPUWorkGate.shared.performWhenActive {
+                    try await embedder.embedDocuments(texts, titles: titles, in: space)
+                }
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
                 // Out of memory mid-way: keep what is stored; FTS still works.
+                AppLog.notebook.error("Embedding stopped: \(error, privacy: .public)")
                 break
             }
             let items = zip(batch, vectors).compactMap { chunk, vector in
@@ -317,7 +329,7 @@ actor NotebookIngestor {
 
     private func save(_ source: NotebookSource) {
         guard !cancelled.contains(source.id) else { return }
-        try? database.update(source)
+        database.attempt { try $0.update(source) }
         handler?(.updated(source))
     }
 }

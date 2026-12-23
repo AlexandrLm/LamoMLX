@@ -2,13 +2,13 @@ import SwiftUI
 
 // MARK: - Row
 
-/// Строка чата в боковой панели. Открытый чат выделен «приподнятой»
-/// поверхностью с тонкой рамкой и вертикальным индикатором; остальные
-/// строки тихие и оживают при наведении и нажатии.
+/// A chat row in the sidebar. The open chat has a raised surface with a thin
+/// border and a vertical indicator; the other rows are quiet and react to
+/// hovering and pressing.
 struct ConversationRow: View {
     let title: String
     let isCurrent: Bool
-    /// SF Symbol before the title; блокноты отличаются от чатов значком.
+    /// SF Symbol before the title; notebooks differ from chats by it.
     var icon: String? = nil
     let action: () -> Void
 
@@ -57,7 +57,7 @@ struct ConversationRow: View {
                 scale: 0.985
             )
         )
-        // Наведение работает и на macOS, и на iPad с указателем.
+        // Hovering works on macOS and on an iPad with a pointer.
         .onHover { isHovering = $0 }
         .opacity(isEnabled ? 1 : 0.5)
         .lamAnimation(.easeOut(duration: 0.14), value: isHovering)
@@ -65,8 +65,8 @@ struct ConversationRow: View {
         .lamAnimation(.easeOut(duration: 0.2), value: isEnabled)
     }
 
-    /// Индикатор растёт из точки, когда чат становится открытым. `accent`
-    /// сохраняет брендовый зелёный читаемым и на светлом фоне.
+    /// The indicator grows out of a dot when the chat opens. `accent` keeps the
+    /// brand green readable on a light background too.
     private var indicator: some View {
         Capsule()
             .fill(LAMColor.accent)
@@ -75,9 +75,9 @@ struct ConversationRow: View {
             .opacity(isCurrent ? 1 : 0)
     }
 
-    /// Открытый чат — поверхность; наведение — лёгкая подсветка. Подсветка
-    /// строится от цвета текста, чтобы быть заметной и в светлой, и в тёмной
-    /// теме (`surfaceMuted` в тёмной теме совпадает с фоном панели).
+    /// The open chat is a surface, hovering is a light highlight. The highlight
+    /// derives from the text colour to be visible in both appearances
+    /// (`surfaceMuted` equals the panel background in the dark one).
     private var fill: Color {
         if isCurrent { return LAMColor.surface }
         if isHovering { return LAMColor.textPrimary.opacity(0.05) }

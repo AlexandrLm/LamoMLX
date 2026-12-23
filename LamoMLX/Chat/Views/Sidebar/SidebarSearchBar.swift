@@ -47,7 +47,7 @@ struct SidebarSearchBar: View {
             if searching { isSearchFocused = true }
         }
         .onChange(of: isSearchFocused) { _, focused in
-            // Фокус ушёл, а запроса нет: сворачиваем обратно в кнопку.
+            // Focus is gone and there is no query: collapse back into the button.
             if !focused, query.isEmpty, isSearching {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
                     isSearching = false

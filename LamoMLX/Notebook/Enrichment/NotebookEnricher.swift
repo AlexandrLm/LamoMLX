@@ -77,9 +77,9 @@ actor NotebookEnricher {
     private func enrich(
         _ id: UUID, engine: any InferenceEngineProtocol, modelID: String
     ) async -> Bool {
-        guard let source = try? database.fetchSource(id), source.status == .ready,
-            let sections = try? database.fetchSections(sourceID: id),
-            let blocks = try? database.fetchBlocks(sourceID: id)
+        guard let source = database.attempt({ try $0.fetchSource(id) }), source.status == .ready,
+            let sections = database.attempt({ try $0.fetchSections(sourceID: id) }),
+            let blocks = database.attempt({ try $0.fetchBlocks(sourceID: id) })
         else { return true }
 
         var summaries: [(title: String, summary: String)] = []
@@ -110,8 +110,8 @@ actor NotebookEnricher {
             }
             let cleaned = Self.clean(summary)
             guard !cleaned.isEmpty else { continue }
-            try? database.updateSectionSummary(
-                sourceID: id, ordinal: section.ordinal, summary: cleaned, modelID: modelID)
+            database.attempt { try $0.updateSectionSummary(
+                sourceID: id, ordinal: section.ordinal, summary: cleaned, modelID: modelID) }
             summaries.append((section.title, cleaned))
         }
 
@@ -124,9 +124,9 @@ actor NotebookEnricher {
             let output = try await engine.complete(
                 UtilityRequest(prompt: prompt, maxTokens: 400, contextTokens: 6_144))
             let guide = Self.parseGuide(output)
-            try? database.updateSourceGuide(
+            database.attempt { try $0.updateSourceGuide(
                 sourceID: id, summary: guide.summary.isEmpty ? summaries[0].summary : guide.summary,
-                topics: guide.topics, questions: guide.questions, modelID: modelID)
+                topics: guide.topics, questions: guide.questions, modelID: modelID) }
         } catch {
             return false
         }

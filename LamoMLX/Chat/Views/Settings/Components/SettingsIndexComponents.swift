@@ -140,6 +140,7 @@ private struct SettingsModeTile<Label: View>: View {
 /// first line, a live detail (text, values or a meter) under it. The value
 /// lives on the index so most screens never need to be opened just to check.
 struct SettingsIndexRow<Trailing: View, Detail: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     private let trailing: Trailing
     private let detail: Detail
@@ -160,19 +161,20 @@ struct SettingsIndexRow<Trailing: View, Detail: View>: View {
                 Text(title)
                     .font(.system(.body, weight: .medium))
                     .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
 
                 Spacer(minLength: 8)
 
-                trailing
-                    .font(LAMFont.mono(11))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
+                // At the largest text sizes the value would leave the title
+                // three letters, so it goes to its own line.
+                if !typeSize.isAccessibilitySize { styledTrailing }
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(LAMColor.textTertiary)
             }
+
+            if typeSize.isAccessibilitySize { styledTrailing }
 
             detail
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -180,6 +182,13 @@ struct SettingsIndexRow<Trailing: View, Detail: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .contentShape(Rectangle())
+    }
+
+    private var styledTrailing: some View {
+        trailing
+            .font(LAMFont.mono(11))
+            .foregroundStyle(LAMColor.textTertiary)
+            .lineLimit(1)
     }
 }
 

@@ -110,6 +110,8 @@ nonisolated struct InferenceInfo: Equatable, Sendable {
         case stop
         case length
         case cancelled
+        /// The app left the foreground and iOS stopped the GPU work.
+        case interrupted
     }
 
     let tokensPerSecond: Double

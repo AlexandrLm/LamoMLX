@@ -94,10 +94,12 @@ actor TextEmbeddingService {
         }
         var configuration = ModelConfiguration(directory: directory)
         configuration.excludedComponents = [.vision, .audio]
-        let loaded = try await EmbedderModelFactory.shared.loadContainer(
-            from: HubDownloader(),
-            using: HuggingFaceTokenizerLoader(),
-            configuration: configuration)
+        let loaded = try await GPUWorkGate.shared.perform { [configuration] _ in
+            try await EmbedderModelFactory.shared.loadContainer(
+                from: HubDownloader(),
+                using: HuggingFaceTokenizerLoader(),
+                configuration: configuration)
+        }
         try Task.checkCancellation()
         container = loaded
     }
@@ -131,7 +133,27 @@ actor TextEmbeddingService {
         for start in stride(from: 0, to: texts.count, by: TextEmbeddingRecipe.maxBatchSize) {
             let end = min(start + TextEmbeddingRecipe.maxBatchSize, texts.count)
             let batch = Array(texts[start..<end])
-            let vectors = await container.perform { context -> [[Float]] in
+            let vectors = try await Self.vectors(for: batch, in: container)
+            for vector in vectors {
+                let trimmed =
+                    vector.count > cappedDimension
+                    ? Array(vector.prefix(cappedDimension)) : vector
+                guard let normalized = VectorCodec.normalized(trimmed) else {
+                    throw RetrievalError.invalidEmbedding(
+                        String(localized: "нечисловое значение"))
+                }
+                results.append(normalized)
+            }
+        }
+        return results
+    }
+
+    /// One padded batch through the encoder.
+    private static func vectors(
+        for batch: [String], in container: EmbedderModelContainer
+    ) async throws -> [[Float]] {
+        try await GPUWorkGate.shared.perform { _ in
+            await container.perform { context -> [[Float]] in
                 // Passages are ~400 tokens; 1K keeps a stray huge input from
                 // allocating a quadratic attention matrix.
                 let encodings = batch.map { text in
@@ -168,18 +190,7 @@ actor TextEmbeddingService {
                 Memory.clearCache()
                 return vectors
             }
-            for vector in vectors {
-                let trimmed =
-                    vector.count > cappedDimension
-                    ? Array(vector.prefix(cappedDimension)) : vector
-                guard let normalized = VectorCodec.normalized(trimmed) else {
-                    throw RetrievalError.invalidEmbedding(
-                        String(localized: "нечисловое значение"))
-                }
-                results.append(normalized)
-            }
         }
-        return results
     }
 
     func unload() async {

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Вопрос или ответ блокнота. Ответ показывает ход мысли, текст с
-/// кликабельными номерами цитат, список источников и найденные фрагменты,
-/// если модель не смогла опереться на источники.
+/// A question or an answer. An answer shows the reasoning, the text with
+/// tappable citation numbers, the list of sources, and the passages that were
+/// found when the model could not rely on the sources.
 struct NotebookMessageView: View {
     let message: NotebookMessage
     let isStreaming: Bool
@@ -236,7 +236,8 @@ struct NotebookMessageView: View {
         var parts: [String] = []
         if includeTitle { parts.append(citation.sourceTitle) }
         if let page = citation.page { parts.append(String(localized: "стр. \(page + 1)")) }
-        if !citation.headingPath.isEmpty { parts.append(citation.headingPath) }
+        let path = citation.headingPath.droppingTitle(citation.sourceTitle)
+        if !path.isEmpty { parts.append(path) }
         return parts.joined(separator: " · ")
     }
 }

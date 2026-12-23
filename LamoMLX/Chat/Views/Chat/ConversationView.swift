@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Лента сообщений с композером и всей логикой прокрутки.
+/// The transcript with the composer and all of the scrolling logic.
 ///
-/// Положение ленты ведёт `ScrollPosition`. Пока включено следование, рост
-/// содержимого удерживает нижний край. Ответ, который стримится, показывается
-/// с первой строки: якорь `answerAnchorID` держит его верх в окне, пока читатель
-/// сам не прокрутит. Любой жест пользователя снимает и следование, и якорь.
+/// `ScrollPosition` drives the position. While following is on, growing
+/// content keeps the bottom edge in place. A streaming answer is shown from
+/// its first line: `answerAnchorID` holds its top until the reader scrolls.
+/// Any gesture of the user releases both.
 struct ConversationView: View {
     @Bindable var model: ChatModel
     var isInputFocused: FocusState<Bool>.Binding
@@ -59,73 +59,79 @@ struct ConversationView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if showsEmptyState {
-                    ConversationEmptyView(willLoadModel: !model.isReady)
-                        .transition(.opacity)
-                }
-
-                ForEach(Array(model.messages.enumerated()), id: \.element.id) { index, message in
-                    if message.id == model.contextStartID, index > 0 {
-                        ContextBoundaryRow(
-                            summary: model.contextSummary,
-                            hiddenCount: index
-                        )
-                        .padding(.top, Self.turnGap)
+                // Every row spans the whole width and centers its own column.
+                // Scrolling to the bottom aligns the view with the leading edge
+                // of the rows: with the margins outside of them the transcript
+                // slid to the left, on iPad by half of the empty space.
+                Group {
+                    if showsEmptyState {
+                        ConversationEmptyView(willLoadModel: !model.isReady)
+                            .transition(.opacity)
                     }
 
-                    MessageRow(
-                        message: message,
-                        isReasoningExpanded: model.isReasoningExpanded(message.id),
-                        onToggleReasoning: { model.toggleReasoning(message.id) },
-                        onRetry: retryAction(for: message),
-                        onContinue: continueAction(for: message),
-                        onEdit: editAction(for: message),
-                        isBeingEdited: model.editingMessageID == message.id,
-                        isCompactingContext: message.isStreaming && model.isCompactingContext,
-                        availableWidth: transcriptWidth,
-                        suppressesMiniApp: hasRunnableMiniApp
-                    )
-                    .equatable()
-                    // The answer sits closer to its question than to the next
-                    // turn: the transcript reads as pairs, not an even column.
-                    .padding(.top, turnSpacing(before: index, message: message))
-                    .id(message.id)
-                }
+                    ForEach(Array(model.messages.enumerated()), id: \.element.id) { index, message in
+                        if message.id == model.contextStartID, index > 0 {
+                            ContextBoundaryRow(
+                                summary: model.contextSummary,
+                                hiddenCount: index
+                            )
+                            .padding(.top, Self.turnGap)
+                        }
 
-                // The first prompt is kept out of the transcript until the
-                // checkpoint is ready. Showing it here makes sending feel
-                // instant instead of swapping in a loading screen.
-                if let pendingPrompt = model.pendingPrompt {
-                    MessageRow(
-                        message: ChatMessage(
-                            role: .user,
-                            text: pendingPrompt,
-                            attachments: model.pendingPromptAttachments
-                        ),
-                        isReasoningExpanded: false,
-                        availableWidth: transcriptWidth
-                    )
-                    .padding(.top, model.messages.isEmpty ? 0 : Self.turnGap)
-                    .transition(.opacity)
+                        MessageRow(
+                            message: message,
+                            isReasoningExpanded: model.isReasoningExpanded(message.id),
+                            onToggleReasoning: { model.toggleReasoning(message.id) },
+                            onRetry: retryAction(for: message),
+                            onContinue: continueAction(for: message),
+                            onEdit: editAction(for: message),
+                            isBeingEdited: model.editingMessageID == message.id,
+                            isCompactingContext: message.isStreaming && model.isCompactingContext,
+                            availableWidth: transcriptWidth,
+                            suppressesMiniApp: hasRunnableMiniApp
+                        )
+                        .equatable()
+                        // The answer sits closer to its question than to the next
+                        // turn: the transcript reads as pairs, not an even column.
+                        .padding(.top, turnSpacing(before: index, message: message))
+                        .id(message.id)
+                    }
 
-                    ModelPreparingRow()
-                        .padding(.top, Self.pairGap)
+                    // The first prompt is kept out of the transcript until the
+                    // checkpoint is ready. Showing it here makes sending feel
+                    // instant instead of swapping in a loading screen.
+                    if let pendingPrompt = model.pendingPrompt {
+                        MessageRow(
+                            message: ChatMessage(
+                                role: .user,
+                                text: pendingPrompt,
+                                attachments: model.pendingPromptAttachments
+                            ),
+                            isReasoningExpanded: false,
+                            availableWidth: transcriptWidth
+                        )
+                        .padding(.top, model.messages.isEmpty ? 0 : Self.turnGap)
                         .transition(.opacity)
+
+                        ModelPreparingRow()
+                            .padding(.top, Self.pairGap)
+                            .transition(.opacity)
+                    }
                 }
+                .frame(maxWidth: columnWidth)
+                .padding(.horizontal, Self.margin)
+                .frame(maxWidth: .infinity)
             }
             .lamAnimation(.easeOut(duration: 0.25), value: showsEmptyState)
             .lamAnimation(.easeOut(duration: 0.2), value: model.pendingPrompt != nil)
             .scrollTargetLayout()
-            .frame(maxWidth: columnWidth)
             .onGeometryChange(for: CGFloat.self) { geometry in
                 geometry.size.width
             } action: { width in
-                transcriptWidth = width
+                transcriptWidth = min(columnWidth, width - 2 * Self.margin)
             }
-            .padding(.horizontal, 20)
             .padding(.top, 24)
             .padding(.bottom, 12)
-            .frame(maxWidth: .infinity)
         }
         .scrollPosition($scrollPosition)
         .scrollDismissesKeyboard(.interactively)
@@ -264,6 +270,7 @@ struct ConversationView: View {
     // MARK: - Spacing
 
     /// Distance between turns and inside a "question — answer" pair.
+    private static let margin: CGFloat = 20
     private static let turnGap: CGFloat = 30
     private static let pairGap: CGFloat = 14
 
@@ -315,8 +322,8 @@ struct ConversationView: View {
 
     // MARK: - Jump button
 
-    /// Стеклянная кнопка «вниз». Пока идёт генерация, на ней горит точка:
-    /// ответ продолжает приходить ниже экрана.
+    /// The glass "down" button. A dot glows on it during generation: the answer
+    /// keeps arriving below the screen.
     private var jumpButton: some View {
         Button {
             followOutput()

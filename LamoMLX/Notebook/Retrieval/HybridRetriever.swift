@@ -2,7 +2,7 @@ import Foundation
 
 /// Scores query–passage pairs. Implemented by the cross-encoder service; the
 /// retriever works without one.
-protocol PassageReranking: Sendable {
+nonisolated protocol PassageReranking: Sendable {
     /// Relevance in 0...1, one per passage, in input order.
     func scores(query: String, passages: [String]) async throws -> [Double]
 }
@@ -16,6 +16,16 @@ nonisolated struct RetrievalResult: Sendable {
     var isAnswerable: Bool
     var usedVectors: Bool
     var usedReranker: Bool
+    /// What the gate looked at, for the eval.
+    var signals = RelevanceSignals()
+    /// How the reranker changed the order, for the eval.
+    var scores: [Int64: PassageScore] = [:]
+}
+
+nonisolated struct PassageScore: Sendable, Equatable {
+    /// Fusion, coverage and cosine.
+    var search: Double
+    var rerank: Double?
 }
 
 /// BM25 and vector search, fused with RRF, reranked when a cross-encoder is
@@ -25,21 +35,19 @@ nonisolated struct HybridRetriever: Sendable {
     let vectorIndex: NotebookVectorIndex
     let embedder: NotebookEmbedder
     let reranker: (any PassageReranking)?
+    var gate = RelevanceGate.standard
+    /// Off only in the eval, to measure full-text search alone.
+    var usesVectors = true
 
     static let ftsLimit = 40
     static let vectorLimit = 40
     static let fusedLimit = 30
-
-    /// Gemma cosine for a passage that likely answers the question. Below
-    /// it, a passage needs lexical coverage or a reranker vote. Tuned on the
-    /// notebook eval set.
-    static let gemmaRelevantCosine: Float = 0.42
-    static let systemRelevantCosine: Float = 0.75
-    static let rerankerRelevant = 0.12
-    static let coverageRelevant = 0.5
+    /// `--notebook-eval`: 0.4–0.6 puts the evidence in the top three for
+    /// 108–109 questions of 112, 0.75 for 105, the reranker alone for 92.
+    static let rerankWeight = 0.5
 
     func retrieve(
-        _ query: NotebookQuery, sourceIDs: [UUID], rerankLimit: Int = fusedLimit
+        _ query: NotebookQuery, sourceIDs: [UUID], rerankLimit: Int = RerankerService.maxCandidates
     ) async -> RetrievalResult {
         guard !sourceIDs.isEmpty else {
             return RetrievalResult(
@@ -51,15 +59,15 @@ nonisolated struct HybridRetriever: Sendable {
 
         let expression = query.ftsExpression
         if !expression.isEmpty,
-            let hits = try? database.searchFullText(
-                match: expression, sourceIDs: sourceIDs, limit: Self.ftsLimit),
+            let hits = database.attempt({ try $0.searchFullText(
+                match: expression, sourceIDs: sourceIDs, limit: Self.ftsLimit) }),
             !hits.isEmpty
         {
             rankings.append(hits.map(\.id))
         }
 
         var usedVectors = false
-        if let spaces = try? database.spaces(sourceIDs: sourceIDs, ownerKind: "chunk") {
+        if usesVectors, let spaces = database.attempt({ try $0.spaces(sourceIDs: sourceIDs, ownerKind: "chunk") }) {
             for entry in spaces {
                 guard
                     let vector = try? await embedder.embedQuery(
@@ -86,7 +94,7 @@ nonisolated struct HybridRetriever: Sendable {
 
         let fused = RankFusion.fuse(rankings)
         let ordered = fused.sorted { $0.value > $1.value }.prefix(Self.fusedLimit).map(\.key)
-        guard let fetched = try? database.fetchChunks(ids: Array(ordered)), !fetched.isEmpty else {
+        guard let fetched = database.attempt({ try $0.fetchChunks(ids: Array(ordered)) }), !fetched.isEmpty else {
             return RetrievalResult(
                 candidates: [], isAnswerable: false, usedVectors: usedVectors,
                 usedReranker: false)
@@ -104,6 +112,9 @@ nonisolated struct HybridRetriever: Sendable {
             return chunk
         }
 
+        var scores = Dictionary(
+            candidates.map { ($0.id, PassageScore(search: $0.score)) },
+            uniquingKeysWith: { first, _ in first })
         var usedReranker = false
         var rerankScores: [Int64: Double] = [:]
         if let reranker, !candidates.isEmpty {
@@ -112,17 +123,22 @@ nonisolated struct HybridRetriever: Sendable {
                 (chunk.chunk.headingPath.isEmpty ? "" : chunk.chunk.headingPath + "\n")
                     + chunk.chunk.text
             }
-            if let scores = try? await reranker.scores(query: query.text, passages: passages),
-                scores.count == slice.count
+            // A follow-up ("А где её офис?") means nothing without the
+            // question before it, and every passage would score near zero.
+            if let relevance = try? await reranker.scores(
+                query: query.searchText, passages: passages),
+                relevance.count == slice.count
             {
                 usedReranker = true
-                for (chunk, score) in zip(slice, scores) {
+                for (chunk, score) in zip(slice, relevance) {
                     rerankScores[chunk.id] = score
+                    scores[chunk.id]?.rerank = score
                 }
                 candidates = candidates.map { chunk in
                     var copy = chunk
                     if let score = rerankScores[chunk.id] {
-                        copy.score = 0.75 * score + 0.25 * copy.score
+                        copy.score =
+                            Self.rerankWeight * score + (1 - Self.rerankWeight) * copy.score
                     } else {
                         copy.score *= 0.5
                     }
@@ -132,35 +148,16 @@ nonisolated struct HybridRetriever: Sendable {
         }
         candidates.sort { $0.score > $1.score }
 
-        let answerable = Self.isAnswerable(
-            candidates: candidates, cosines: cosines, rerankScores: rerankScores,
-            hasStems: !query.stems.isEmpty)
+        func best(_ provider: EmbeddingSpace.Provider) -> Double? {
+            cosines.values.filter { $0.provider == provider }.map { Double($0.value) }.max()
+        }
+        let signals = RelevanceSignals(
+            gemmaCosine: best(.gemma), systemCosine: best(.naturalLanguage),
+            coverage: candidates.map(\.coverage).max() ?? 0, rerank: rerankScores.values.max(),
+            hasStems: !query.stems.isEmpty, hasCandidates: !candidates.isEmpty)
         return RetrievalResult(
-            candidates: candidates, isAnswerable: answerable, usedVectors: usedVectors,
-            usedReranker: usedReranker)
-    }
-
-    static func isAnswerable(
-        candidates: [RetrievedChunk],
-        cosines: [Int64: (value: Float, provider: EmbeddingSpace.Provider)],
-        rerankScores: [Int64: Double],
-        hasStems: Bool
-    ) -> Bool {
-        guard !candidates.isEmpty else { return false }
-        if !rerankScores.isEmpty {
-            return (rerankScores.values.max() ?? 0) >= rerankerRelevant
-        }
-        let bestCoverage = candidates.map(\.coverage).max() ?? 0
-        if bestCoverage >= coverageRelevant { return true }
-        for (_, entry) in cosines {
-            let threshold =
-                entry.provider == .gemma ? gemmaRelevantCosine : systemRelevantCosine
-            if entry.value >= threshold { return true }
-        }
-        // No vectors and no usable stems: there is nothing to gate on, so
-        // let the model decide from the best passages.
-        if cosines.isEmpty, !hasStems { return true }
-        return false
+            candidates: candidates, isAnswerable: gate.passes(signals), usedVectors: usedVectors,
+            usedReranker: usedReranker, signals: signals, scores: scores)
     }
 }
 
@@ -226,8 +223,8 @@ nonisolated enum ContextAssembler {
         // Expand the best passage with its section neighbours when the budget
         // allows: an answer often continues in the next paragraph.
         if let database, let top = picked.first, used < tokenBudget * 6 / 10 {
-            if let siblings = try? database.fetchChunks(
-                sourceID: top.sourceID, sectionOrdinal: top.chunk.sectionOrdinal)
+            if let siblings = database.attempt({ try $0.fetchChunks(
+                sourceID: top.sourceID, sectionOrdinal: top.chunk.sectionOrdinal) })
             {
                 let pickedIDs = Set(picked.map(\.id))
                 for sibling in siblings

@@ -1,6 +1,42 @@
 import Foundation
 
 extension ChatModel {
+    /// Everything that belongs to one open chat. Starting, opening and
+    /// deleting a chat all go through `show(_:)`, so a new per-chat property
+    /// has one place to be reset.
+    struct OpenChat {
+        var id: UUID?
+        var messages: [ChatMessage] = []
+        var miniApp: MiniAppProject?
+        var agentMode: AgentMode = .chat
+        var contextSummary: String?
+        var contextStartID: UUID?
+    }
+
+    /// Puts another chat on screen and brings back its draft.
+    private func show(_ chat: OpenChat) {
+        // An edit in progress belongs to the chat being left: give the
+        // composer its own text back before it is put away.
+        cancelEditing()
+        stashDraft()
+        dismissAttachmentNotice()
+
+        currentConversationID = chat.id
+        messages = chat.messages
+        miniAppProject = chat.miniApp
+        agentMode = chat.agentMode
+        agentRunNotice = nil
+        agentLastChanges = []
+        agentLiveProject = nil
+        agentUndo = nil
+        expandedReasoningIDs.removeAll()
+        lastTurnEnergy = nil
+        resetContextState(summary: chat.contextSummary, startID: chat.contextStartID)
+        sessionDirty = false
+
+        restoreDraft()
+    }
+
     /// Starts an empty chat. The current transcript is already persisted after
     /// every turn; this also handles the case where generation is still running.
     func startNewChat() async {
@@ -15,26 +51,13 @@ extension ChatModel {
         }
 
         persistConversation()
-        await flushHistory()
 
         // A prompt queued for a checkpoint that never loaded must survive the
         // reset: put it and its attachments back into the composer instead of
         // silently dropping what the user typed.
         restorePendingPromptToDraft(supportsImages: variant.supportsImages)
-        dismissAttachmentNotice()
-
-        currentConversationID = nil
-        messages.removeAll()
-        miniAppProject = nil
-        agentMode = .chat
-        agentRunNotice = nil
-        agentLastChanges = []
-        agentLiveProject = nil
-        agentUndo = nil
-        expandedReasoningIDs.removeAll()
-        lastTurnEnergy = nil
-        resetContextState()
-        cancelEditing()
+        show(OpenChat())
+        await flushHistory()
 
         // A fresh chat must not inherit the previous download failure screen.
         if case .failed = phase {
@@ -43,7 +66,6 @@ extension ChatModel {
         }
 
         await engine.clear()
-        sessionDirty = false
     }
 
     /// Replaces the visible transcript with a saved one and rebuilds the live
@@ -97,31 +119,17 @@ extension ChatModel {
         }
 
         persistConversation()
-        await flushHistory()
-
-        currentConversationID = id
-        messages = restored
-        miniAppProject = stored.miniApp
-        agentMode = stored.agentMode.flatMap(AgentMode.init(rawValue:)) ?? .chat
-        agentRunNotice = nil
-        agentLastChanges = []
-        agentLiveProject = nil
-        agentUndo = nil
-        sessionDirty = false
-        expandedReasoningIDs.removeAll()
-        lastTurnEnergy = nil
-        editingMessageID = nil
-        draftBeforeEditing = nil
+        restorePendingPromptToDraft(supportsImages: variant.supportsImages)
         let boundary = stored.contextStartID.flatMap { id in
             restored.contains { $0.id == id } ? id : nil
         }
-        resetContextState(
-            summary: boundary == nil ? nil : stored.contextSummary, startID: boundary)
-        pendingPrompt = nil
-        pendingPromptAttachments = []
-        pendingAttachments = []
-        dismissAttachmentNotice()
-        draft = ""
+        show(
+            OpenChat(
+                id: id, messages: restored, miniApp: stored.miniApp,
+                agentMode: stored.agentMode.flatMap(AgentMode.init(rawValue:)) ?? .chat,
+                contextSummary: boundary == nil ? nil : stored.contextSummary,
+                contextStartID: boundary))
+        await flushHistory()
     }
 
     /// Changes the sticky runtime mode from the mini-app bar. Only an idle
@@ -159,30 +167,16 @@ extension ChatModel {
                 await generationTask?.value
             }
 
-            currentConversationID = nil
-            messages.removeAll()
-            miniAppProject = nil
-            agentMode = .chat
-            agentRunNotice = nil
-            agentLastChanges = []
-            agentLiveProject = nil
-            agentUndo = nil
-            expandedReasoningIDs.removeAll()
-            lastTurnEnergy = nil
-            resetContextState()
-            editingMessageID = nil
-            draftBeforeEditing = nil
             pendingPrompt = nil
             pendingPromptAttachments = []
-            pendingAttachments = []
-            dismissAttachmentNotice()
-            draft = ""
+            show(OpenChat())
             await engine.clear()
         }
 
         conversations.removeAll { $0.id == id }
         conversationSearchIndex[id] = nil
-        scheduleHistoryWrite()
+        forgetDraft(id.uuidString)
+        scheduleHistoryWrite(id)
         await flushHistory()
     }
 
@@ -201,6 +195,7 @@ extension ChatModel {
             let attachments = message.attachments
             let hasContent = !message.text.isEmpty || !attachments.isEmpty
                 || !message.reasoning.isEmpty || !message.toolActivities.isEmpty
+                || message.stopReason == .interrupted
             guard hasContent else { return nil }
             return StoredChatMessage(
                 role: message.role == .user ? "user" : "assistant",
@@ -217,6 +212,7 @@ extension ChatModel {
         guard !stored.isEmpty else { return }
 
         let now = Date()
+        let savedID: UUID
 
         if let id = currentConversationID,
             let index = conversations.firstIndex(where: { $0.id == id })
@@ -236,11 +232,14 @@ extension ChatModel {
             conversations[index].contextSummary = contextSummary
             conversations[index].contextStartID = contextStartID
             conversations[index].updatedAt = now
+            savedID = id
             conversationSearchIndex[id] = Self.searchText(
                 title: conversations[index].title, messages: stored)
         } else {
             let id = UUID()
+            savedID = id
             currentConversationID = id
+            adoptNewChatDraft()
             let firstUser = messages.first(where: { $0.role == .user })
             let prompt = firstUser?.text ?? ""
             let titleSource =
@@ -267,7 +266,14 @@ extension ChatModel {
         }
 
         conversations.sort { $0.updatedAt > $1.updatedAt }
-        scheduleHistoryWrite()
+        scheduleHistoryWrite(savedID)
+    }
+
+    /// Keeps a chat above the date groups of the sidebar, or releases it.
+    func setPinned(_ id: UUID, _ isPinned: Bool) {
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[index].isPinned = isPinned ? true : nil
+        scheduleHistoryWrite(id)
     }
 
     /// IDs whose cached title or message text contains `needle`. The index is
@@ -299,24 +305,41 @@ extension ChatModel {
         (title + "\n" + messages.map(\.text).joined(separator: "\n")).lowercased()
     }
 
-    /// Queues the latest snapshot behind any earlier hand-off. The write itself
+    /// Queues the current state of one chat behind any earlier hand-off; a
+    /// chat that is gone from `conversations` is deleted. The write itself
     /// runs in `ChatHistoryWriter`, not on the main actor.
-    func scheduleHistoryWrite() {
-        let snapshot = conversations
+    func scheduleHistoryWrite(_ id: UUID) {
+        let snapshot = conversations.first { $0.id == id }
+        enqueueHistory { writer in await writer.schedule(id, snapshot) }
+    }
+
+    func enqueueHistory(_ change: @escaping @Sendable (ChatHistoryWriter) async -> Void) {
         let previous = historyEnqueueTask
         let writer = historyWriter
         historyEnqueueTask = Task {
             await previous?.value
-            await writer.schedule(snapshot)
+            await change(writer)
         }
     }
 
-    /// Waits for the queued snapshot and writes it now. Generation completion,
+    /// Waits for the queued changes and writes them now. Generation completion,
     /// chat switches and backgrounding use this so no recent turn is lost.
     func flushHistory() async {
+        saveOpenDraftNow()
         if let task = historyEnqueueTask {
             await task.value
         }
         await historyWriter.flush()
+    }
+
+    /// A failed write is worth an alert once, not after every turn.
+    func observeHistoryFailures() {
+        let report: @Sendable (String) -> Void = { [weak self] message in
+            Task { @MainActor [weak self] in
+                guard let self, self.historyErrorMessage == nil else { return }
+                self.historyErrorMessage = message
+            }
+        }
+        enqueueHistory { writer in await writer.setFailureHandler(report) }
     }
 }

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Пустой чат блокнота: что делать дальше, конспекты источников и
-/// вопросы, с которых можно начать.
+/// The empty chat of a notebook: what to do next, summaries of the sources and
+/// questions to begin with.
 struct NotebookGuideView: View {
     @Bindable var notebooks: NotebookController
     let onShowSources: (() -> Void)?
+    let onShowAudio: () -> Void
     let onAsk: (String) -> Void
 
     var body: some View {
@@ -27,6 +28,9 @@ struct NotebookGuideView: View {
                 if !notebooks.chat.isReady {
                     modelHint
                 }
+                if !notebooks.readySelectedSources.isEmpty {
+                    audioOverview
+                }
                 ForEach(guides) { source in
                     sourceGuide(source)
                 }
@@ -48,6 +52,48 @@ struct NotebookGuideView: View {
 
     private var guides: [NotebookSource] {
         notebooks.readySelectedSources.filter { $0.summary != nil }.prefix(4).map { $0 }
+    }
+
+    private var audioOverview: some View {
+        Button(action: onShowAudio) {
+            HStack(spacing: 12) {
+                Image(systemName: "waveform")
+                    .font(.title3)
+                    .foregroundStyle(LAMColor.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Аудиообзор")
+                        .font(LAMFont.label(14))
+                        .foregroundStyle(LAMColor.textPrimary)
+                    Text(audioDetail)
+                        .font(LAMFont.label(12))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(LAMColor.textTertiary)
+            }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+                    .fill(LAMColor.surface))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LAMPressableStyle(shape: .rounded(LAMRadius.card)))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var audioDetail: String {
+        if notebooks.audio.workingNotebookID == notebooks.currentID {
+            return String(localized: "Записывается…")
+        }
+        if let overview = notebooks.audio.overview {
+            let length = Duration.seconds(overview.duration.rounded())
+                .formatted(.time(pattern: .minuteSecond))
+            return String(localized: "Готов, \(length)")
+        }
+        return String(localized: "Два голоса расскажут о главном в источниках")
     }
 
     private var modelHint: some View {

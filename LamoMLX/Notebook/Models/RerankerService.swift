@@ -68,10 +68,12 @@ actor RerankerService: PassageReranking {
         guard !passages.isEmpty else { return [] }
         let model = try await loadIfNeeded()
         let documents = passages.map { String($0.prefix(Self.maxPassageCharacters)) }
-        let response = try await model.scores(
-            query: query, documents: documents,
-            instruction: model.isInstructionAware ? Self.instruction : nil,
-            options: RerankExecutionOptions(maxBatchSize: 4))
+        let response = try await GPUWorkGate.shared.perform { _ in
+            try await model.scores(
+                query: query, documents: documents,
+                instruction: model.isInstructionAware ? Self.instruction : nil,
+                options: RerankExecutionOptions(maxBatchSize: 4))
+        }
         var result = Array(repeating: 0.0, count: passages.count)
         for item in response.results where result.indices.contains(item.index) {
             result[item.index] = Self.normalized(item.score, kind: response.scoreKind)
@@ -102,9 +104,11 @@ actor RerankerService: PassageReranking {
             }
         #endif
         let task = Task {
-            try await RerankerModelFactory.shared.loadContainer(
-                from: directory, using: HuggingFaceTokenizerLoader(),
-                family: .qwen3Reranker)
+            try await GPUWorkGate.shared.perform { _ in
+                try await RerankerModelFactory.shared.loadContainer(
+                    from: directory, using: HuggingFaceTokenizerLoader(),
+                    family: .qwen3Reranker)
+            }
         }
         loadTask = task
         defer { loadTask = nil }

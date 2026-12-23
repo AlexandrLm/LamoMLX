@@ -45,3 +45,6 @@ venv/
 .ipynb_checkpoints/
 .coverage
 htmlcov/
+
+# Built by Benchmarks/notebook/questions.py
+Benchmarks/notebook/bundle.json

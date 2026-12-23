@@ -37,6 +37,7 @@ struct VoiceCallView: View {
             .frame(width: width, height: height)
         }
         .background(Color.screenBackground.ignoresSafeArea())
+        .downloadConsent()
         .task {
             controller.start()
         }

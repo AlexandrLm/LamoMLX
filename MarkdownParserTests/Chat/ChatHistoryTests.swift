@@ -31,7 +31,7 @@ struct ChatHistoryTests {
         )
 
         let store = ChatHistoryStore(directory: directory)
-        store.save([conversation])
+        try store.upsert([conversation])
 
         #expect(store.load() == [conversation])
     }
@@ -55,7 +55,7 @@ struct ChatHistoryTests {
         )
 
         let store = ChatHistoryStore(directory: directory)
-        store.save([conversation])
+        try store.upsert([conversation])
 
         let loaded = store.load()
         #expect(loaded == [conversation])
@@ -70,7 +70,7 @@ struct ChatHistoryTests {
             title: "Код",
             agentMode: AgentMode.code.rawValue)
         let store = ChatHistoryStore(directory: directory)
-        store.save([conversation])
+        try store.upsert([conversation])
 
         #expect(store.load().first?.agentMode == AgentMode.code.rawValue)
         #expect(StoredConversation(title: "Старый").agentMode == nil)
@@ -105,7 +105,7 @@ struct ChatHistoryTests {
 
         #expect(loaded.count == 1)
         #expect(loaded.first?.title == "Старый вопрос")
-        #expect(loaded.first?.messages == messages)
+        #expect(loaded.first?.messages.map(\.text) == messages.map(\.text))
         #expect(FileManager.default.fileExists(atPath: legacyURL.path) == false)
     }
 
@@ -114,16 +114,11 @@ struct ChatHistoryTests {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let store = ChatHistoryStore(directory: directory)
-        store.save([
-            StoredConversation(
-                title: "Чат", createdAt: Date(), updatedAt: Date(),
-                messages: [StoredChatMessage(role: "user", text: "Чат", reasoning: "")])
-        ])
-        let legacy = [
+        try store.upsert([StoredConversation(title: "Чат")])
+        for name in [
             "memory.sqlite", "memory.sqlite-wal", "memory.sqlite-shm", "memory.sqlite.bak",
             "memory.corrupt-2026-01-01T00-00-00Z-abcd1234.sqlite",
-        ]
-        for name in legacy {
+        ] {
             try Data("x".utf8).write(to: directory.appendingPathComponent(name))
         }
 
@@ -131,122 +126,191 @@ struct ChatHistoryTests {
 
         let remaining = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         #expect(remaining.allSatisfy { !ChatHistoryStore.isLegacyMemoryFile($0) })
-        #expect(remaining.contains("conversations.json"))
+        #expect(remaining.contains(ChatHistoryStore.fileName))
         #expect(store.load().count == 1)
     }
 
-    @Test func emptyHistoryIsSavedAsNoFile() throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
+    // MARK: - Database
 
-        let store = ChatHistoryStore(directory: directory)
-        store.save([
-            StoredConversation(
-                title: "Чат",
-                messages: [StoredChatMessage(role: "user", text: "Привет", reasoning: "")]
-            )
-        ])
-        store.save([])
-
-        #expect(store.load().isEmpty)
-    }
-
-    @Test func corruptFileIsQuarantinedInsteadOfOverwritten() throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        let fileURL = directory.appendingPathComponent("conversations.json")
-        try Data("{ not json".utf8).write(to: fileURL)
-
-        let store = ChatHistoryStore(directory: directory)
-        #expect(store.load().isEmpty)
-        #expect(FileManager.default.fileExists(atPath: fileURL.path) == false)
-
-        let quarantined = try FileManager.default
-            .contentsOfDirectory(atPath: directory.path)
-            .filter { $0.hasPrefix("conversations.corrupt-") }
-        #expect(quarantined.count == 1)
-
-        // A later save writes a fresh file and leaves the quarantined copy alone.
-        store.save([StoredConversation(title: "Новый чат")])
-        #expect(FileManager.default.fileExists(atPath: fileURL.path))
-        #expect(
-            try FileManager.default.contentsOfDirectory(atPath: directory.path)
-                .filter { $0.hasPrefix("conversations.corrupt-") }
-                .count == 1
-        )
-    }
-
-    @Test func corruptFileFallsBackToBackup() throws {
+    @Test func onlyTheNamedChatIsDeleted() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let store = ChatHistoryStore(directory: directory)
         let first = StoredConversation(title: "Первый")
-        store.save([first])
-        store.save([StoredConversation(title: "Второй")])
+        let second = StoredConversation(title: "Второй")
+        try store.upsert([first, second])
+        try store.delete([first.id])
 
-        let fileURL = directory.appendingPathComponent("conversations.json")
-        try Data("{ not json".utf8).write(to: fileURL)
-
-        #expect(store.load() == [first])
-        let restored = try JSONDecoder().decode(
-            [StoredConversation].self, from: Data(contentsOf: fileURL))
-        #expect(restored == [first])
+        #expect(store.load() == [second])
+        #expect(ChatHistoryStore(directory: directory).load() == [second])
     }
 
-    @Test func historyWriterCoalescesToLatestSnapshot() async throws {
+    @Test func imagesAreFilesSharedBetweenChats() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let image = ChatImage(data: Data([1, 2, 3, 4]), pixelWidth: 2, pixelHeight: 2)
+        let chats = ["Первый", "Второй"].map { title in
+            StoredConversation(
+                title: title,
+                messages: [
+                    StoredChatMessage(
+                        role: "user", text: title, reasoning: "",
+                        attachments: [.image(image, name: "photo")])
+                ])
+        }
+        try store.upsert(chats)
+        #expect(try mediaFiles(in: directory).count == 1)
+
+        let loaded = try #require(store.load().first?.messages.first?.attachments?.first)
+        #expect(loaded.images.first?.data == image.data)
+        #expect(loaded.images.first?.pixelWidth == 2)
+
+        // The file outlives the first chat and goes with the last one.
+        try store.delete([chats[0].id])
+        #expect(try mediaFiles(in: directory).count == 1)
+        try store.delete([chats[1].id])
+        #expect(try mediaFiles(in: directory).isEmpty)
+    }
+
+    @Test func aChatSurvivesALostImage() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        try store.upsert([
+            StoredConversation(
+                title: "Фото",
+                messages: [
+                    StoredChatMessage(
+                        role: "user", text: "Что тут?", reasoning: "",
+                        attachments: [.image(ChatImage(data: Data([9, 9])))])
+                ])
+        ])
+        for name in try mediaFiles(in: directory) {
+            try FileManager.default.removeItem(
+                at: directory.appendingPathComponent("ChatMedia").appendingPathComponent(name))
+        }
+
+        #expect(store.load().first?.messages.first?.text == "Что тут?")
+    }
+
+    @Test func aDamagedDatabaseIsSetAside() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        try Data(repeating: 0x7A, count: 8_192).write(
+            to: directory.appendingPathComponent(ChatHistoryStore.fileName))
+
+        let store = ChatHistoryStore(directory: directory)
+        #expect(store.storageError == nil)
+        #expect(store.load().isEmpty)
+        try store.upsert([StoredConversation(title: "Новый")])
+        #expect(store.load().count == 1)
+
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(names.contains { $0.hasPrefix("chats.corrupt-") })
+    }
+
+    @Test func draftsRoundTripAndGoWithTheirChat() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ChatHistoryStore(directory: directory)
+        let chat = StoredConversation(title: "Чат")
+        let draft = ChatDraft(
+            text: "Не отправлено", attachments: [.image(ChatImage(data: Data([5, 6])))])
+        try store.apply([.upsert(chat), .draft(key: chat.id.uuidString, draft)])
+        #expect(store.loadDrafts() == [chat.id.uuidString: draft])
+
+        try store.delete([chat.id])
+        #expect(store.loadDrafts().isEmpty)
+        #expect(try mediaFiles(in: directory).isEmpty)
+    }
+
+    @Test func historyWriterCoalescesToTheLatestState() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let store = ChatHistoryStore(directory: directory)
         let writer = ChatHistoryWriter(store: store, delay: .seconds(30))
-        let first = StoredConversation(title: "Первый")
-        let second = StoredConversation(title: "Второй")
+        var chat = StoredConversation(title: "Первый")
+        let removed = StoredConversation(title: "Удалённый")
 
-        await writer.schedule([first])
-        await writer.schedule([second])
+        await writer.schedule(chat.id, chat)
+        await writer.schedule(removed.id, removed)
+        chat.title = "Второй"
+        await writer.schedule(chat.id, chat)
+        await writer.schedule(removed.id, nil)
         #expect(store.load().isEmpty)
 
         await writer.flush()
-        #expect(store.load() == [second])
+        #expect(store.load() == [chat])
     }
 
-    @Test func missingMainFileRestoresBackup() throws {
+    // MARK: - Import from JSON
+
+    @Test func jsonHistoryMovesIntoTheDatabase() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let store = ChatHistoryStore(directory: directory)
-        let first = StoredConversation(title: "Первый")
-        store.save([first])
-        store.save([StoredConversation(title: "Второй")])
+        var old = StoredConversation(
+            title: "Старый",
+            messages: [StoredChatMessage(role: "user", text: "Фото", reasoning: "")])
+        old.messages[0].images = [Data([1, 2, 3])]
+        let fileURL = directory.appendingPathComponent("conversations.json")
+        try JSONEncoder().encode([old]).write(to: fileURL)
+        try JSONEncoder().encode([old]).write(to: fileURL.appendingPathExtension("bak"))
 
-        try FileManager.default.removeItem(
-            at: directory.appendingPathComponent("conversations.json"))
+        let loaded = try #require(ChatHistoryStore(directory: directory).load().first)
+        #expect(loaded.id == old.id)
+        #expect(loaded.messages[0].images == nil)
+        #expect(loaded.messages[0].attachments?.first?.images.first?.data == Data([1, 2, 3]))
 
-        #expect(store.load() == [first])
-        #expect(
-            FileManager.default.fileExists(
-                atPath: directory.appendingPathComponent("conversations.json").path))
+        // The JSON file stays as a safety copy but is not read again.
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
+        #expect(names.contains("conversations.imported.json"))
+        #expect(!names.contains("conversations.json"))
+        #expect(!names.contains("conversations.json.bak"))
+        #expect(ChatHistoryStore(directory: directory).load().count == 1)
     }
 
-    @Test func saveKeepsPreviousFileAsBackup() throws {
+    @Test func importKeepsTheNewerCopy() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let store = ChatHistoryStore(directory: directory)
-        let first = StoredConversation(title: "Первый")
-        let second = StoredConversation(title: "Второй")
-        store.save([first])
-        store.save([second])
+        let old = StoredConversation(
+            title: "Старое имя", updatedAt: Date(timeIntervalSince1970: 1_000))
+        var new = old
+        new.title = "Новое имя"
+        new.updatedAt = Date(timeIntervalSince1970: 2_000)
+        try ChatHistoryStore(directory: directory).upsert([new])
+        try JSONEncoder().encode([old]).write(
+            to: directory.appendingPathComponent("conversations.json"))
 
-        let backupURL = directory.appendingPathComponent("conversations.json.bak")
-        let backup = try JSONDecoder().decode(
-            [StoredConversation].self,
-            from: Data(contentsOf: backupURL)
-        )
-        #expect(backup == [first])
-        #expect(store.load() == [second])
+        #expect(ChatHistoryStore(directory: directory).load() == [new])
+    }
+
+    @Test func anUnreadableJSONFallsBackToItsBackup() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let chat = StoredConversation(title: "Из копии")
+        let fileURL = directory.appendingPathComponent("conversations.json")
+        try Data("{ not json".utf8).write(to: fileURL)
+        try JSONEncoder().encode([chat]).write(to: fileURL.appendingPathExtension("bak"))
+
+        #expect(ChatHistoryStore(directory: directory).load() == [chat])
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(names.contains { $0.hasPrefix("conversations.corrupt-") })
+    }
+
+    private func mediaFiles(in directory: URL) throws -> [String] {
+        let media = directory.appendingPathComponent("ChatMedia")
+        guard FileManager.default.fileExists(atPath: media.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(atPath: media.path)
     }
 
     @Test func toolActivitiesAndStopReasonRoundTrip() throws {
@@ -279,7 +343,7 @@ struct ChatHistoryTests {
         )
 
         let store = ChatHistoryStore(directory: directory)
-        store.save([conversation])
+        try store.upsert([conversation])
 
         let loaded = store.load()
         #expect(loaded == [conversation])

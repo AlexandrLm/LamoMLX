@@ -1,8 +1,5 @@
 import Foundation
-
-#if os(iOS)
-    import UIKit
-#endif
+import os
 
 extension ChatModel {
     /// Applies a new checkpoint. A live session owns one set of weights, so it
@@ -179,6 +176,18 @@ extension ChatModel {
     func cancelModelLoad() {
         loadTask?.cancel()
         loadTask = nil
+        currentLoadID = nil
+        if let running = engineLoadTask {
+            engineLoadTask = nil
+            running.cancel()
+            // The load may have finished just before the cancel: weights that
+            // nobody asked for any more must not stay in memory.
+            loadCleanupTask = Task { [engine, previous = loadCleanupTask] in
+                await previous?.value
+                _ = await running.result
+                await engine.unload()
+            }
+        }
         isPreparingModel = false
         restorePendingPromptToDraft(supportsImages: variant.supportsImages)
         switch phase {
@@ -220,15 +229,26 @@ extension ChatModel {
         offersDownloadResume = false
         settingsNeedApply = false
         downloadCompleted = false
+        let loadID = UUID()
+        currentLoadID = loadID
         phase = .downloading(0)
+
+        if let loadCleanupTask {
+            await loadCleanupTask.value
+            guard currentLoadID == loadID else { return }
+            self.loadCleanupTask = nil
+        }
 
         // A first message downloads the checkpoint; fail early and say why
         // instead of filling the disk halfway. The phase is set first, so a
         // second load cannot slip in during the check.
         let checked = variant
-        let shortfall: Int? = await Task.detached(priority: .userInitiated) {
-            ModelLibrary.isCached(checked) ? nil : ModelLibrary.downloadShortfall(for: checked)
+        let (isCached, shortfall) = await Task.detached(priority: .userInitiated) {
+            () -> (Bool, Int?) in
+            ModelLibrary.isCached(checked)
+                ? (true, nil) : (false, ModelLibrary.downloadShortfall(for: checked))
         }.value
+        guard currentLoadID == loadID else { return }
         if let shortfall {
             phase = .failed(
                 String(
@@ -238,6 +258,17 @@ extension ChatModel {
             return
         }
 
+        if !isCached {
+            let consent = DownloadConsent.shared
+            let decision = await consent.ask(title: checked.title, bytes: checked.weightsBytes)
+            guard currentLoadID == loadID else { return }
+            guard decision != .cancel else {
+                cancelModelLoad()
+                return
+            }
+            consent.apply(decision, to: checked.id)
+        }
+
         #if targetEnvironment(simulator)
             phase = .failed(
                 String(localized: "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac.")
@@ -245,53 +276,70 @@ extension ChatModel {
         #else
             hasStartedDownload = true
 
-            #if os(iOS)
-                // A one-gigabyte download should survive the screen locking.
-                UIApplication.shared.isIdleTimerDisabled = true
-                defer { UIApplication.shared.isIdleTimerDisabled = false }
-            #endif
-
             ModelActivity.isEngineLoading = true
             ModelActivity.engineLoadingID = variant.id
             defer {
-                ModelActivity.isEngineLoading = false
-                ModelActivity.engineLoadingID = nil
+                // A newer load may already own these flags.
+                if currentLoadID == nil || currentLoadID == loadID {
+                    ModelActivity.isEngineLoading = false
+                    ModelActivity.engineLoadingID = nil
+                }
             }
 
             do {
-                await engine.setAutoReadLinksEnabled(autoReadLinksEnabled)
-                await engine.setSearchConfiguration(searchConfiguration)
-                try await engine.load(
-                    model: variant,
-                    settings: sessionSettings(settings),
-                    history: modelTurns(from: messages),
-                    toolsEnabled: networkToolsEnabled,
-                    progress: { [weak self] fraction in
-                        Task { @MainActor [weak self] in
-                            self?.updateDownloadProgress(fraction)
-                        }
-                    }
-                )
-                if Task.isCancelled {
-                    await engine.unload()
-                    phase = .idle
-                    return
-                }
+                try await loadEngine(loadID)
+                guard currentLoadID == loadID else { return }
                 phase = .ready
                 draftState = await engine.draftState()
                 ModelUsageLog.record(variant.id, defaults: defaults)
                 sessionDirty = false
                 applySettingsIfNeeded()
-            } catch is CancellationError {
-                phase = .idle
             } catch {
-                if Task.isCancelled {
+                guard currentLoadID == loadID else { return }
+                currentLoadID = nil
+                if error is CancellationError || Task.isCancelled {
                     phase = .idle
                 } else {
+                    AppLog.model.error("Loading failed: \(error, privacy: .public)")
                     phase = .failed(error.localizedDescription)
                 }
             }
         #endif
+    }
+
+    /// The engine's part of a load, in a task of its own: `cancelModelLoad()`
+    /// can stop it whoever called `load()`, and wait for it to unwind.
+    private func loadEngine(_ loadID: UUID) async throws {
+        let engine = engine
+        let variant = variant
+        let settings = sessionSettings(settings)
+        let history = modelTurns(from: messages)
+        let toolsEnabled = networkToolsEnabled
+        let autoReadLinks = autoReadLinksEnabled
+        let search = searchConfiguration
+        let work = Task {
+            await engine.setAutoReadLinksEnabled(autoReadLinks)
+            await engine.setSearchConfiguration(search)
+            try await engine.load(
+                model: variant, settings: settings, history: history,
+                toolsEnabled: toolsEnabled,
+                progress: { [weak self] fraction in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.currentLoadID == loadID else { return }
+                        self.updateDownloadProgress(fraction)
+                    }
+                })
+            guard Task.isCancelled else { return }
+            await engine.unload()
+            throw CancellationError()
+        }
+        engineLoadTask = work
+        defer { if currentLoadID == loadID { engineLoadTask = nil } }
+        try await withTaskCancellationHandler {
+            try await work.value
+        } onCancel: {
+            work.cancel()
+        }
     }
 
     func retry() {

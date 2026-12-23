@@ -36,6 +36,25 @@ struct ModelBusyBanner: View {
     }
 }
 
+/// Shown under a download that the user left waiting for Wi-Fi.
+struct WiFiWaitingLine: View {
+    let target: ModelLibrary.DownloadTarget
+    let library: ModelLibrary
+
+    var body: some View {
+        if library.isWaitingForWiFi(target) {
+            HStack(spacing: 8) {
+                Label(String(localized: "Ждёт Wi‑Fi"), systemImage: "wifi")
+                    .font(.system(.caption, weight: .medium))
+                    .foregroundStyle(LAMColor.warning)
+                Spacer(minLength: 8)
+                Button(String(localized: "Скачать сейчас")) { library.downloadNow(target) }
+                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            }
+        }
+    }
+}
+
 /// Active download with progress and a cancel action.
 struct ModelDownloadBanner: View {
     let variant: ModelVariant
@@ -73,6 +92,8 @@ struct ModelDownloadBanner: View {
                 if let progress {
                     LAMProgressBar(value: progress)
                 }
+
+                WiFiWaitingLine(target: .variant(variant.id), library: library)
 
                 Text(footnote)
                 .font(LAMFont.mono(9.5))

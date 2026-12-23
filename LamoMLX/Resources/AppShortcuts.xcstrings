@@ -1,0 +1,93 @@
+{
+  "sourceLanguage" : "ru",
+  "strings" : {
+    "Новый чат в ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "New chat in ${applicationName}",
+              "Start a new ${applicationName} chat"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Новый чат в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Открыть блокнот ${target} в ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open the ${target} notebook in ${applicationName}",
+              "Open a notebook in ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Открыть блокнот ${target} в ${applicationName}",
+              "Открыть блокнот в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Позвонить ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Call ${applicationName}",
+              "Talk to ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Позвонить ${applicationName}",
+              "Поговорить с ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Спросить ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ask ${applicationName}",
+              "Ask ${applicationName} a question"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Спросить ${applicationName}",
+              "Задать вопрос ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

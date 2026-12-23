@@ -31,8 +31,8 @@ struct MessageRow: View {
 
     // MARK: - User
 
-    /// Пузырь с чуть меньшим скруглением у нижнего угла со стороны автора:
-    /// сообщение «растёт» из правого края, как в привычных мессенджерах.
+    /// A bubble with a slightly smaller radius at the author's bottom corner: the
+    /// message grows out of the right edge, as in familiar messengers.
     private var bubbleShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
             topLeadingRadius: 20,
@@ -169,7 +169,7 @@ struct MessageRow: View {
         }
     }
 
-    /// Пока ответа нет: волна точек и подпись с бликом.
+    /// No answer yet: a wave of dots and a label with a highlight.
     private var streamingStatus: some View {
         HStack(spacing: 9) {
             LAMActivityDots(active: true)
@@ -201,10 +201,11 @@ struct MessageRow: View {
 
     private var showsTruncationNotice: Bool {
         message.endedWithoutAnswer || message.stopReason == .length
+            || message.stopReason == .interrupted
     }
 
-    /// Кнопка «Повторить» уже есть в уведомлении об ошибке или обрыве; второй
-    /// такой же внизу была бы лишней.
+    /// The error or interruption notice already has "Retry"; a second one below
+    /// would be redundant.
     private var noticeOffersRetry: Bool {
         onRetry != nil
             && (message.errorMessage != nil || (showsTruncationNotice && onContinue == nil))
@@ -214,8 +215,8 @@ struct MessageRow: View {
         !message.isStreaming && !message.text.isEmpty
     }
 
-    /// Тихая строка действий под готовым ответом: копировать, повторить и
-    /// скорость генерации. Раньше действия прятались в долгом нажатии.
+    /// A quiet row under a finished answer: copy, retry and the generation speed.
+    /// These actions used to hide behind a long press.
     private var footer: some View {
         HStack(spacing: 0) {
             CopyAction(text: message.text)
@@ -238,8 +239,8 @@ struct MessageRow: View {
 
             Spacer(minLength: 0)
         }
-        // Иконки имеют внутренние поля, поэтому визуально выравниваем их
-        // по левому краю текста ответа.
+        // The icons have inner padding, so they are aligned optically with the left
+        // edge of the answer.
         .padding(.leading, -8)
         .padding(.top, -2)
     }
@@ -254,7 +255,7 @@ struct MessageRow: View {
 
     // MARK: - Notices
 
-    /// Ошибка: тон `danger` помогает заметить её в длинной ленте.
+    /// An error: the `danger` tone makes it visible in a long transcript.
     private func errorNotice(_ detail: String) -> some View {
         LAMBannerShell(role: .danger, cornerRadius: LAMRadius.control) {
             HStack(alignment: .top, spacing: 11) {
@@ -285,20 +286,35 @@ struct MessageRow: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Обрыв по лимиту или нехватке времени: не ошибка, поэтому тон `warning`
-    /// и компактная строка с кнопкой справа.
+    private var truncationSymbol: String {
+        switch message.stopReason {
+        case .length: "scissors"
+        case .interrupted: "moon.zzz"
+        default: "hourglass"
+        }
+    }
+
+    private var truncationText: String {
+        switch message.stopReason {
+        case .length:
+            String(localized: "Ответ оборван по лимиту токенов")
+        case .interrupted:
+            String(localized: "Ответ прерван: приложение было свёрнуто")
+        default:
+            String(localized: "Модель не успела дописать ответ")
+        }
+    }
+
+    /// Stopped by a limit or lack of time: not an error, hence the `warning` tone
+    /// and a compact row with a button on the right.
     private var truncationNotice: some View {
         LAMBannerShell(role: .warning, cornerRadius: LAMRadius.control) {
             HStack(spacing: 10) {
-                Image(systemName: message.stopReason == .length ? "scissors" : "hourglass")
+                Image(systemName: truncationSymbol)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(LAMColor.warning)
 
-                Text(
-                    message.stopReason == .length
-                        ? String(localized: "Ответ оборван по лимиту токенов")
-                        : String(localized: "Модель не успела дописать ответ")
-                )
+                Text(truncationText)
                 .font(LAMFont.mono(10.5))
                 .foregroundStyle(LAMColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -343,7 +359,7 @@ extension MessageRow: Equatable {
 
 // MARK: - Actions
 
-/// Иконка-действие под ответом: тихая, пока её не нажали.
+/// An icon action under the answer: quiet until it is pressed.
 private struct MessageActionButton: View {
     let systemImage: String
     let label: String
@@ -363,7 +379,7 @@ private struct MessageActionButton: View {
     }
 }
 
-/// Копирование с подтверждением: иконка меняется на галочку и обратно.
+/// Copying with confirmation: the icon turns into a check mark and back.
 private struct CopyAction: View {
     let text: String
 

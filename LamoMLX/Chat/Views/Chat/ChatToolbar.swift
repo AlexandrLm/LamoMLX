@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Панель инструментов чата: меню, переключатель модели и новый чат.
-/// Состояния не хранит: всё приходит параметрами и замыканиями.
+/// The chat toolbar: menu, model switcher and new chat. Keeps no state of its
+/// own: everything comes in as parameters and closures.
 struct ChatToolbar: ToolbarContent {
     let model: ChatModel
     let showsSidebar: Bool
@@ -34,7 +34,9 @@ struct ChatToolbar: ToolbarContent {
                     .foregroundStyle(LAMColor.textPrimary)
             }
             .disabled(model.isBusy)
-            .keyboardShortcut("n", modifiers: .command)
+            #if os(iOS)
+                .keyboardShortcut("n", modifiers: .command)
+            #endif
             .help(String(localized: "Новый чат"))
             .accessibilityLabel(String(localized: "Новый чат"))
         }

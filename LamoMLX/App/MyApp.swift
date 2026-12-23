@@ -1,6 +1,10 @@
 import SwiftUI
 
 @main struct MyApp: App {
+    #if os(macOS)
+        @NSApplicationDelegateAdaptor private var quitting: QuitHandler
+    #endif
+
     init() {
         if CommandLine.arguments.contains("--perf-bench") {
             let path = Self.argument(after: "--perf-bench")
@@ -24,13 +28,76 @@ import SwiftUI
                     inputPath: input, outputPath: output, maxTokens: maxTokens)
             }
         }
+        if CommandLine.arguments.contains("--notebook-eval") {
+            let options = NotebookEval.Options(
+                bundle: Self.argument(after: "--notebook-eval"),
+                output: Self.argument(after: "--out"),
+                configurations: Self.argument(after: "--configs"),
+                generates: CommandLine.arguments.contains("--generate"),
+                shard: Self.argument(after: "--shard"),
+                downloads: CommandLine.arguments.contains("--download"))
+            Task { @MainActor in await NotebookEval.run(options) }
+        }
+        #if DEBUG
+            Self.runSmokeTests()
+        #endif
     }
 
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-                .tint(LAMColor.textPrimary)
+    #if DEBUG
+        /// Not tied to a window: a process started from a terminal may never
+        /// get one.
+        private static func runSmokeTests() {
+            let arguments = Set(CommandLine.arguments)
+            Task { @MainActor in
+                if arguments.contains("--smoke-test") {
+                    await AppServices.shared.model.runSmokeTest()
+                }
+                if arguments.contains("--tools-smoke-test") { await AgentTools.runSmokeTest() }
+                if arguments.contains("--download-smoke-test") { await DownloadSmokeTest.run() }
+                if arguments.contains("--vl-smoke-test") {
+                    await InferenceEngine().runVisionSmokeTest()
+                }
+                if arguments.contains("--notebook-smoke-test") { await NotebookSmokeTest.run() }
+                if arguments.contains("--audio-overview-smoke-test") {
+                    await AudioOverviewSmokeTest.run()
+                }
+                if arguments.contains("--chat-context-smoke-test") {
+                    await ChatContextSmokeTest.run()
+                }
+            }
         }
+    #endif
+
+    @State private var services = AppServices.shared
+
+    var body: some Scene {
+        #if os(macOS)
+            // One window on purpose: there is one model and one open chat.
+            Window("LamoMLX", id: "main") {
+                root
+            }
+            .defaultSize(width: 1_080, height: 760)
+            .commands { AppCommands(services: services) }
+        #else
+            WindowGroup {
+                root
+            }
+            // The system wakes the app when model files have arrived.
+            .backgroundTask(.urlSession(ModelDownloader.Network.unmetered.sessionIdentifier)) {
+                await ModelDownloader.shared.finishBackgroundEvents(
+                    identifier: ModelDownloader.Network.unmetered.sessionIdentifier)
+            }
+            .backgroundTask(.urlSession(ModelDownloader.Network.any.sessionIdentifier)) {
+                await ModelDownloader.shared.finishBackgroundEvents(
+                    identifier: ModelDownloader.Network.any.sessionIdentifier)
+            }
+        #endif
+    }
+
+    private var root: some View {
+        ContentView(services: services)
+            .tint(LAMColor.textPrimary)
+            .onAppear { services.start() }
     }
 
     /// Value after a flag, or nil when the flag is absent or followed by

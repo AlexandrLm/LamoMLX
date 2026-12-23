@@ -61,6 +61,10 @@ extension InferenceEngine {
                             break
                         }
                     }
+                } catch is GPUWorkInterrupted {
+                    // The app is quitting and ends the process itself.
+                    print("SMOKE INTERRUPTED on turn \(turn + 1)")
+                    return
                 } catch {
                     print("SMOKE FAILED on turn \(turn + 1): \(error)")
                     exit(1)
