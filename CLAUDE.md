@@ -140,3 +140,8 @@ cd Benchmarks/eval && uv sync && uv run pytest
 ## Тесты
 
 Тестовая цель `MarkdownParserTests` (папки по слоям: `AgentRuntime`, `Chat`, `Inference`, `Markdown`, `Notebook`, `Retrieval`) использует **Swift Testing** (`import Testing`, `@Test`, `#expect`), а не XCTest, и хостится в приложении. MLX inference, реальная загрузка EmbeddingGemma, reranker и OvisOCR3 и сетевые инструменты юнит-тестами не покрыты — для inference, блокнота и инструментов есть smoke-тесты выше.
+
+- **Тесты идут внутри настоящего приложения**, поэтому `UserDefaults.standard` и `ChatHistoryStore()` — это настройки и чаты пользователя этого Mac. `ChatModel` в тестах создавайте с `historyStore` во временной папке и `defaults: .scratch()` (`Chat/ScratchDefaults.swift`).
+- **Main actor общий.** Цель собрана с изоляцией `MainActor` по умолчанию, и синхронный тест держит остальные. Наборы, которые гоняют MLX, помечайте `nonisolated` и `.serialized`: MLX планирует работу под одной блокировкой, параллельные случаи только мешают друг другу. Веса создавайте в `withRandomState`: общий `MLXRandom.seed` делят все тесты.
+- **Схема задаёт тестам язык `ru`** (строки сравниваются с русскими исходными) и `MLX_MAX_OPS_PER_BUFFER=8`: отладочная сборка MLX после каждой операции проверяет все адреса командного буфера, и с короткими буферами тесты ускорителей вдвое быстрее. На результат это не влияет.
+- Ждите события (`generationTask?.value`, `Gate`), а не опрашивайте состояние через `Task.sleep`.

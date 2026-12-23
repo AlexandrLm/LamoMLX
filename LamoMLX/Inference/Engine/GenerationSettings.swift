@@ -184,8 +184,8 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         return copy
     }
 
-    static func load() -> GenerationSettings {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
+    static func load(defaults: UserDefaults = .standard) -> GenerationSettings {
+        guard let data = defaults.data(forKey: storageKey),
             let decoded = try? JSONDecoder().decode(Self.self, from: data)
         else {
             return .defaults
@@ -193,9 +193,9 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         return decoded.sanitized()
     }
 
-    func save() {
+    func save(defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(self) else { return }
-        UserDefaults.standard.set(data, forKey: Self.storageKey)
+        defaults.set(data, forKey: Self.storageKey)
     }
 
     private static let storageKey = "generationSettings.v1"

@@ -74,7 +74,12 @@ struct ChatImageTests {
     /// prepared image synchronously.
     @MainActor
     @Test func visionVariantKeepsImagePixels() throws {
-        let model = ChatModel(engine: PreviewInferenceEngine())
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LamoMLXImageTests-\(UUID().uuidString)", isDirectory: true)
+        let model = ChatModel(
+            engine: PreviewInferenceEngine(),
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch())
         let png = try makePNG(width: 64, height: 64)
 
         model.variant = .visionOptiQ4Bit

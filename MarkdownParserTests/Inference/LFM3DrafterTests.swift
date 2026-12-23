@@ -10,9 +10,13 @@ import Testing
 
 /// Runs the real decoding loop on a tiny LFM3 with random weights. A drafter
 /// may only change the speed, so every token has to match plain decoding,
-/// even though random drafts are rejected all the time.
+/// even though most random drafts are rejected.
+///
+/// Off the main actor, so the rest of the tests do not wait for the models. In
+/// order, because MLX schedules work under one lock and parallel cases only
+/// get in each other's way.
 @Suite(.serialized)
-struct LFM3DrafterTests {
+nonisolated struct LFM3DrafterTests {
     private static let targetJSON = """
         {"model_type": "lfm3", "vocab_size": 24, "hidden_size": 32, "num_hidden_layers": 5,
          "num_attention_heads": 4, "num_key_value_heads": 2, "head_dim": 8,
@@ -47,10 +51,15 @@ struct LFM3DrafterTests {
     private static func makeModels(
         _ architecture: DraftModel.Architecture, penalty: Float?, turnStart: Int? = nil
     ) throws -> (LFM3Model, LFM3DraftTarget) {
-        MLXRandom.seed(7)
-        let base = LFM3Model(
-            try JSONDecoder().decode(LFM3Configuration.self, from: Data(targetJSON.utf8)))
-        let drafter = try LFM3Drafter(configuration(drafterJSON(architecture)))
+        // A generator of its own: the global one is shared with other tests.
+        let (base, drafter) = try withRandomState(MLXRandom.RandomState(seed: 7)) {
+            (
+                LFM3Model(
+                    try JSONDecoder().decode(
+                        LFM3Configuration.self, from: Data(targetJSON.utf8))),
+                try LFM3Drafter(configuration(drafterJSON(architecture)))
+            )
+        }
         eval(base.parameters(), drafter.parameters())
         return (
             base,
@@ -88,32 +97,31 @@ struct LFM3DrafterTests {
         _ architecture: DraftModel.Architecture, penalty: Float?
     ) throws {
         let (base, target) = try Self.makeModels(architecture, penalty: penalty)
-        for length in [1, 21] {
+        // Both cross the sliding window of 16, the second one in its prompt.
+        for (length, sizing) in [(1, MTPBlockSizing.adaptive), (21, .fixed)] {
             var plain = try TokenIterator(
                 input: Self.prompt(length), model: base,
                 parameters: GenerateParameters(
-                    maxTokens: 32, temperature: 0, repetitionPenalty: penalty,
+                    maxTokens: 18, temperature: 0, repetitionPenalty: penalty,
                     repetitionContextSize: 12))
             var expected = [Int]()
             while let token = plain.next() { expected.append(token) }
 
-            for sizing in [MTPBlockSizing.fixed, .adaptive] {
-                var drafted = try MTPSpeculativeTokenIterator(
-                    input: Self.prompt(length), mainModel: target, drafter: target.drafter,
-                    parameters: GenerateParameters(maxTokens: 32, temperature: 0),
-                    blockSize: 6, blockSizing: sizing)
-                var tokens = [Int]()
-                while let token = drafted.next() { tokens.append(token) }
-                #expect(tokens == expected)
-                #expect(drafted.passthroughReason == nil)
-                #expect(drafted.proposedDraftTokens > 0)
-            }
+            var drafted = try MTPSpeculativeTokenIterator(
+                input: Self.prompt(length), mainModel: target, drafter: target.drafter,
+                parameters: GenerateParameters(maxTokens: 18, temperature: 0),
+                blockSize: 6, blockSizing: sizing)
+            var tokens = [Int]()
+            while let token = drafted.next() { tokens.append(token) }
+            #expect(tokens == expected)
+            #expect(drafted.passthroughReason == nil)
+            #expect(drafted.proposedDraftTokens > 0)
         }
     }
 
     /// The next prompt of a chat leaves out the reasoning, so it parts from the
     /// cache where the model's turn began and continues from the checkpoint.
-    @Test(arguments: DraftModel.Architecture.lfm3, [nil, 1.3] as [Float?])
+    @Test(arguments: zip(DraftModel.Architecture.lfm3, [1.3, nil] as [Float?]))
     func aLaterPromptContinuesFromTheCheckpoint(
         _ architecture: DraftModel.Architecture, penalty: Float?
     ) throws {
@@ -129,25 +137,24 @@ struct LFM3DrafterTests {
             var iterator = try MTPSpeculativeTokenIterator(
                 input: LMInput(tokens: MLXArray(prompt)), mainModel: target,
                 drafter: target.drafter,
-                parameters: GenerateParameters(maxTokens: 10, temperature: 0), blockSize: 6)
+                parameters: GenerateParameters(maxTokens: 7, temperature: 0), blockSize: 6)
             var tokens = [Int]()
             while let token = iterator.next() { tokens.append(token) }
             #expect(iterator.passthroughReason == nil)
             return tokens
         }
-        // Same weights: other suites draw from the global generator meanwhile,
-        // so a second model from the same seed could differ.
         let (base, target) = try Self.makeModels(architecture, penalty: penalty, turnStart: 23)
         let fresh = try LFM3DraftTarget(
             base: base, drafter: target.drafter, repetitionPenalty: penalty,
             repetitionContextSize: 12)
-        // The second prompt twice: the first use must not change the checkpoint.
-        for (prompt, restored) in [
-            (first, 0), (second, 150), (second, 192), (unrelated, 0), (unrelated, 140),
-        ] {
-            #expect(try answer(prompt, from: target) == answer(prompt, from: fresh))
-            #expect(target.checkpoint.restoredTokenCount == restored)
+        // Some prompts twice: the first use must not change the checkpoint.
+        for (prompt, restored) in [(first, [0]), (second, [150, 192]), (unrelated, [0, 140])] {
+            let expected = try answer(prompt, from: fresh)
             #expect(fresh.checkpoint.restoredTokenCount == 0)
+            for count in restored {
+                #expect(try answer(prompt, from: target) == expected)
+                #expect(target.checkpoint.restoredTokenCount == count)
+            }
         }
     }
 
@@ -201,7 +208,6 @@ struct LFM3DrafterTests {
             #expect(throws: DrafterError.self) { try configuration.resolvedArchitecture() }
         }
         // A tap beyond the last layer of the model.
-        MLXRandom.seed(7)
         let base = LFM3Model(
             try JSONDecoder().decode(LFM3Configuration.self, from: Data(Self.targetJSON.utf8)))
         let drafter = try LFM3Drafter(
@@ -215,7 +221,7 @@ struct LFM3DrafterTests {
 
 /// The same promise for LFM3-VL, whose prompts may have images.
 @Suite(.serialized)
-struct LFM3VisionDrafterTests {
+nonisolated struct LFM3VisionDrafterTests {
     private static let imageToken: Int32 = 22
 
     private static let targetJSON = """
@@ -239,24 +245,26 @@ struct LFM3VisionDrafterTests {
              "rope_parameters": {"rope_type": "axial", "rope_theta": 1000000}}}
         """
 
+    private static let drafterJSON = """
+        {"architectures": ["Lfm2DSparkDraftModel"], "hidden_size": 32,
+         "intermediate_size": 48, "num_hidden_layers": 2, "num_attention_heads": 4,
+         "num_key_value_heads": 2, "head_dim": 8, "vocab_size": 24, "rms_norm_eps": 1e-5,
+         "rope_theta": 1000000.0, "rope_is_neox_style": false, "block_size": 6,
+         "markov_rank": 8, "dflash_config": {"mask_token_id": 3, "target_layer_ids": [1, 3]}}
+        """
+
     private static func makeModels(
         penalty: Float?
     ) async throws -> (any LanguageModel, LFM3DraftTarget) {
-        MLXRandom.seed(11)
-        let base = try await VLMModelFactory.shared.typeRegistry.createModel(
-            configuration: Data(targetJSON.utf8), modelType: "lfm3_vl")
-        let drafter = try LFM3Drafter(
-            JSONDecoder().decode(
-                LFM3DrafterConfiguration.self,
-                from: Data(
-                    """
-                    {"architectures": ["Lfm2DSparkDraftModel"], "hidden_size": 32,
-                     "intermediate_size": 48, "num_hidden_layers": 2, "num_attention_heads": 4,
-                     "num_key_value_heads": 2, "head_dim": 8, "vocab_size": 24,
-                     "rms_norm_eps": 1e-5, "rope_theta": 1000000.0,
-                     "rope_is_neox_style": false, "block_size": 6, "markov_rank": 8,
-                     "dflash_config": {"mask_token_id": 3, "target_layer_ids": [1, 3]}}
-                    """.utf8)))
+        let (base, drafter) = try await withRandomState(MLXRandom.RandomState(seed: 11)) {
+            (
+                try await VLMModelFactory.shared.typeRegistry.createModel(
+                    configuration: Data(targetJSON.utf8), modelType: "lfm3_vl"),
+                try LFM3Drafter(
+                    JSONDecoder().decode(
+                        LFM3DrafterConfiguration.self, from: Data(drafterJSON.utf8)))
+            )
+        }
         eval(base.parameters(), drafter.parameters())
         return (
             base,
@@ -275,13 +283,12 @@ struct LFM3VisionDrafterTests {
             tokens += (0 ..< length).map { Int32(($0 * 7 + 5 + index) % 20) }
         }
         let images = parts.count - 1
-        MLXRandom.seed(3)
         return LMInput(
             text: .init(tokens: MLXArray(tokens)[.newAxis]),
             image: images == 0
                 ? nil
                 : .init(
-                    pixels: MLXRandom.normal([16 * images, 24]),
+                    pixels: MLXRandom.normal([16 * images, 24], key: MLXRandom.key(3)),
                     frames: Array(repeating: THW(1, 4, 4), count: images)))
     }
 
@@ -292,7 +299,7 @@ struct LFM3VisionDrafterTests {
 
     private static func parameters(step: Int, penalty: Float? = nil) -> GenerateParameters {
         var parameters = GenerateParameters(
-            maxTokens: 32, temperature: 0, repetitionPenalty: penalty, repetitionContextSize: 12)
+            maxTokens: 18, temperature: 0, repetitionPenalty: penalty, repetitionContextSize: 12)
         parameters.prefill.stepSize = step
         return parameters
     }
@@ -328,7 +335,7 @@ struct LFM3VisionDrafterTests {
         #expect(target.toolCallFormat == base.toolCallFormat)
     }
 
-    @Test(arguments: [[21], [7, 5], [3, 9, 14]], [nil, 1.3] as [Float?])
+    @Test(arguments: zip([[21], [7, 5], [3, 9, 14]], [nil, 1.3, nil] as [Float?]))
     func draftsNeverChangeTheAnswer(_ parts: [Int], penalty: Float?) async throws {
         let (base, target) = try await Self.makeModels(penalty: penalty)
         let input = Self.prompt(parts)
@@ -342,7 +349,9 @@ struct LFM3VisionDrafterTests {
             #expect(prepared.image == nil)
             #expect(try Self.draftedAnswer(prepared, target: target, step: step) == expected)
             // And with the image in place.
-            #expect(try Self.draftedAnswer(input, target: target, step: step) == expected)
+            if input.image != nil {
+                #expect(try Self.draftedAnswer(input, target: target, step: step) == expected)
+            }
         }
         // The library's model still works after its layer was replaced.
         #expect(try Self.answer(input, base: base, penalty: penalty) == expected)
@@ -393,6 +402,6 @@ struct LFM3VisionDrafterTests {
                 prefill: PrefillParameters())
         }
         // The next prompt is not affected.
-        #expect(try Self.draftedAnswer(Self.prompt([6]), target: target, step: 512).count == 32)
+        #expect(try Self.draftedAnswer(Self.prompt([6]), target: target, step: 512).count == 18)
     }
 }

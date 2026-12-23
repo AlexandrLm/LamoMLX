@@ -11,7 +11,8 @@ struct ChatModelTests {
 
         let model = ChatModel(
             engine: FakeChatEngine(),
-            historyStore: ChatHistoryStore(directory: directory)
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch()
         )
         model.phase = .failed("нет сети")
         model.pendingPrompt = "Отложенный вопрос"
@@ -32,7 +33,8 @@ struct ChatModelTests {
         let engine = FakeChatEngine()
         let model = ChatModel(
             engine: engine,
-            historyStore: ChatHistoryStore(directory: directory)
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch()
         )
         let oldID = UUID()
         model.phase = .ready
@@ -71,7 +73,8 @@ struct ChatModelTests {
         let store = ChatHistoryStore(directory: directory)
         let model = ChatModel(
             engine: ProjectAnswerEngine(answer: answer),
-            historyStore: store
+            historyStore: store,
+            defaults: .scratch()
         )
         model.phase = .ready
         model.draft = "Сделай мини-приложение"
@@ -99,7 +102,8 @@ struct ChatModelTests {
 
         let model = ChatModel(
             engine: FakeChatEngine(),
-            historyStore: ChatHistoryStore(directory: directory)
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch()
         )
         let conversation = StoredConversation(
             title: "Погода в Москве",
@@ -147,7 +151,8 @@ struct ChatModelTests {
         let engine = FakeChatEngine()
         let model = ChatModel(
             engine: engine,
-            historyStore: ChatHistoryStore(directory: directory)
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch()
         )
         model.phase = .ready
         let activity = ToolActivity(
@@ -178,7 +183,8 @@ struct ChatModelTests {
 
         let model = ChatModel(
             engine: FakeChatEngine(),
-            historyStore: ChatHistoryStore(directory: directory)
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch()
         )
         model.phase = .downloading(0.45)
         model.pendingPrompt = "Отложенный вопрос"
@@ -199,7 +205,8 @@ struct ChatModelTests {
 
         let model = ChatModel(
             engine: FakeChatEngine(),
-            historyStore: ChatHistoryStore(directory: directory)
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch()
         )
         model.phase = .downloading(0)
 

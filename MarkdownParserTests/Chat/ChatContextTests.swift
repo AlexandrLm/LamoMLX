@@ -12,14 +12,14 @@ struct ChatContextPlannerTests {
         #expect(start == nil)
     }
 
-    @Test func compactionDropsWholeTurnsAndStopsAtAUserMessage() {
+    @Test func compactionDropsWholeTurnsAndStopsAtAUserMessage() throws {
         // 10 turns of 800 tokens: 8 000 plus the new prompt overflow 8K.
         let tokens = Array(repeating: 800, count: 10)
         let isUser = (0..<10).map { $0 % 2 == 0 }
         let start = ChatContextPlanner.compactionStart(
             tokens: tokens, isUser: isUser, start: 0,
             fixedTokens: 300, incomingTokens: 200, reserve: 1_000, window: 8_192)
-        let index = try! #require(start)
+        let index = try #require(start)
         #expect(isUser[index])
         #expect(index > 0)
         // What is left fits the target share.
@@ -286,7 +286,7 @@ struct ChatConversationFlowTests {
             .appendingPathComponent("chat-context-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let engine = ScriptedChatEngine()
-        let model = ChatModel(engine: engine, historyStore: ChatHistoryStore(directory: directory))
+        let model = ChatModel(engine: engine, historyStore: ChatHistoryStore(directory: directory), defaults: .scratch())
         model.phase = .ready
         return (model, engine, directory)
     }

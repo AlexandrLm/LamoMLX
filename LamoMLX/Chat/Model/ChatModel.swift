@@ -208,28 +208,33 @@ final class ChatModel {
     @ObservationIgnored var titleTask: Task<Void, Never>?
     /// Feature flag; enabled by default in stage 4. Injected in tests.
     let agentRuntimeEnabled: Bool
+    /// Where the chat keeps its settings. Injected in tests, which run inside
+    /// the app and must not touch the settings of its user.
+    @ObservationIgnored let defaults: UserDefaults
 
     init(
         engine: (any InferenceEngineProtocol)? = nil,
         historyStore: ChatHistoryStore = ChatHistoryStore(),
+        defaults: UserDefaults = .standard,
         agentRuntimeEnabled: Bool = AgentRuntimeSettings.isEnabled
     ) {
         let resolvedEngine = engine ?? InferenceEngine()
         self.engine = resolvedEngine
         self.historyStore = historyStore
+        self.defaults = defaults
         self.historyWriter = ChatHistoryWriter(store: historyStore)
         self.agentRuntimeEnabled = agentRuntimeEnabled
-        let storedVariant = Self.storedVariant()
+        let storedVariant = Self.storedVariant(defaults: defaults)
         variant = storedVariant
-        settings = storedVariant.adaptedSettings(GenerationSettings.load())
+        settings = storedVariant.adaptedSettings(GenerationSettings.load(defaults: defaults))
         networkToolsEnabled =
-            (UserDefaults.standard.object(forKey: Self.toolsEnabledDefaultsKey) as? Bool)
+            (defaults.object(forKey: Self.toolsEnabledDefaultsKey) as? Bool)
             ?? true
         autoReadLinksEnabled =
-            (UserDefaults.standard.object(forKey: Self.autoReadLinksDefaultsKey) as? Bool)
+            (defaults.object(forKey: Self.autoReadLinksDefaultsKey) as? Bool)
             ?? true
-        searchConfiguration = SearchConfiguration.load()
-        draftSelection = DraftSelection.load()
+        searchConfiguration = SearchConfiguration.load(defaults: defaults)
+        draftSelection = DraftSelection.load(defaults: defaults)
         conversations = historyStore.load()
         historyStore.removeLegacyMemoryArchive()
         rebuildConversationSearchIndex()

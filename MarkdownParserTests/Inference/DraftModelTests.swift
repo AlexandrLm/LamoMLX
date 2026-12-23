@@ -110,17 +110,16 @@ struct DraftModelTests {
     }
 }
 
-/// One at a time: some of them save the choice to the app's own defaults and
-/// put the old value back.
 @MainActor
-@Suite(.serialized)
 struct DraftSelectionChatTests {
     private func makeModel() throws -> (ChatModel, DraftRecordingEngine, URL) {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("LamoMLXDraftTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let engine = DraftRecordingEngine()
-        let model = ChatModel(engine: engine, historyStore: ChatHistoryStore(directory: url))
+        let model = ChatModel(
+            engine: engine, historyStore: ChatHistoryStore(directory: url),
+            defaults: .scratch())
         model.variant = try #require(
             ModelCatalog.variants.first { $0.id == "LiquidAI/LFM3-1.7B-MLX-8bit" })
         model.draftSelection = [:]
@@ -129,8 +128,6 @@ struct DraftSelectionChatTests {
     }
 
     @Test func turningADrafterOnRebuildsTheSessionOnce() async throws {
-        let saved = UserDefaults.standard.dictionary(forKey: DraftSelection.key)
-        defer { UserDefaults.standard.set(saved, forKey: DraftSelection.key) }
         let (model, engine, url) = try makeModel()
         defer { try? FileManager.default.removeItem(at: url) }
         let draft = DraftModel.all[1]
@@ -156,8 +153,6 @@ struct DraftSelectionChatTests {
     /// The 6- and 8-bit builds of earlier versions keep working until a build
     /// the app still offers is downloaded.
     @Test func anOfferedBuildReplacesARetiredOne() async throws {
-        let saved = UserDefaults.standard.dictionary(forKey: DraftSelection.key)
-        defer { UserDefaults.standard.set(saved, forKey: DraftSelection.key) }
         let (model, engine, url) = try makeModel()
         defer { try? FileManager.default.removeItem(at: url) }
         let old = try #require(

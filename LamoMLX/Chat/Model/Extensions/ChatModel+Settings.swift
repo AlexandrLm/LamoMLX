@@ -33,8 +33,8 @@ extension ChatModel {
 
     /// The active settings and the copy remembered for the model's family.
     func persistSettings() {
-        settings.save()
-        FamilySettingsStore.save(settings, familyID: variant.familyID)
+        settings.save(defaults: defaults)
+        FamilySettingsStore.save(settings, familyID: variant.familyID, defaults: defaults)
     }
 
     /// Turns reasoning on or off for the next answers of this model family.
@@ -50,7 +50,7 @@ extension ChatModel {
     func setNetworkToolsEnabled(_ enabled: Bool) {
         guard enabled != networkToolsEnabled else { return }
         networkToolsEnabled = enabled
-        UserDefaults.standard.set(enabled, forKey: Self.toolsEnabledDefaultsKey)
+        defaults.set(enabled, forKey: Self.toolsEnabledDefaultsKey)
         let engine = engine
         enqueueNetworkSettings { await engine.setToolsEnabled(enabled) }
     }
@@ -58,7 +58,7 @@ extension ChatModel {
     func setAutoReadLinksEnabled(_ enabled: Bool) {
         guard enabled != autoReadLinksEnabled else { return }
         autoReadLinksEnabled = enabled
-        UserDefaults.standard.set(enabled, forKey: Self.autoReadLinksDefaultsKey)
+        defaults.set(enabled, forKey: Self.autoReadLinksDefaultsKey)
         let engine = engine
         enqueueNetworkSettings { await engine.setAutoReadLinksEnabled(enabled) }
     }
@@ -67,7 +67,7 @@ extension ChatModel {
         let sanitized = configuration.sanitized
         guard sanitized != searchConfiguration else { return }
         searchConfiguration = sanitized
-        sanitized.save()
+        sanitized.save(defaults: defaults)
         let engine = engine
         enqueueNetworkSettings { await engine.setSearchConfiguration(sanitized) }
     }

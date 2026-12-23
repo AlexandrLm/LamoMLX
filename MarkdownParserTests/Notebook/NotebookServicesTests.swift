@@ -11,6 +11,7 @@ struct NotebookServicesTests {
     @Test func updatingASourceKeepsItsIndex() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("notebook-upsert-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
         let database = try NotebookDatabase(directory: directory)
         let notebook = Notebook(title: "Тест")
         try database.insert(notebook)

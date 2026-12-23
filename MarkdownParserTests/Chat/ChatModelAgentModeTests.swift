@@ -14,6 +14,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: false)
         model.phase = .ready
         model.agentMode = .code
@@ -34,6 +35,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.agentMode = .code
@@ -62,6 +64,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.draft = "Build the app"
@@ -93,6 +96,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.agentMode = .code
@@ -129,6 +133,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.agentMode = .code
@@ -154,6 +159,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.agentMode = .code
@@ -177,6 +183,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: RecordingEngine(answer: "Hello."),
             historyStore: store,
+            defaults: .scratch(),
             agentRuntimeEnabled: false)
         model.phase = .ready
         model.draft = "Hi"
@@ -186,10 +193,8 @@ struct ChatModelAgentModeTests {
         let id = try #require(model.currentConversationID)
         // The switch is ignored while the model is busy, and settings applied
         // after the turn can still be in flight when the task returns.
-        for _ in 0..<50 {
-            if !model.isBusy { break }
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        while let task = model.settingsApplyTask { await task.value }
+        #expect(!model.isBusy)
         model.setAgentMode(.code)
         await model.flushHistory()
         #expect(store.load().first?.agentMode == AgentMode.code.rawValue)
@@ -197,6 +202,7 @@ struct ChatModelAgentModeTests {
         let reopened = ChatModel(
             engine: RecordingEngine(answer: "Hello."),
             historyStore: store,
+            defaults: .scratch(),
             agentRuntimeEnabled: false)
         await reopened.openConversation(id)
         #expect(reopened.agentMode == .code)
@@ -219,6 +225,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.agentMode = .code
@@ -226,11 +233,7 @@ struct ChatModelAgentModeTests {
         model.draft = "Edit the script"
         model.send()
 
-        for _ in 0..<200 {
-            if await gate.hasStarted { break }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        #expect(await gate.hasStarted)
+        await gate.waitUntilStarted()
 
         model.updateMiniAppFile(path: "app.js", content: "manual")
         model.updateMiniAppFile(path: "styles.css", content: "manual styles")
@@ -258,6 +261,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.agentMode = .code
@@ -265,11 +269,7 @@ struct ChatModelAgentModeTests {
         model.draft = "Add a script"
         model.send()
 
-        for _ in 0..<200 {
-            if engine.recorder.didWrite { break }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        #expect(engine.recorder.didWrite)
+        await engine.written.waitUntilStarted()
 
         model.stop()
         await model.generationTask?.value
@@ -288,6 +288,7 @@ struct ChatModelAgentModeTests {
         let model = ChatModel(
             engine: engine,
             historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
         model.draft = "Build a tiny app"
@@ -342,7 +343,6 @@ nonisolated private final class AgentEngineRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var storedTurn: PromptComposition.Turn?
     private var storedRuntime: AgentRuntimeSession?
-    private var wrote = false
 
     func record(
         turn: PromptComposition.Turn,
@@ -366,17 +366,6 @@ nonisolated private final class AgentEngineRecorder: @unchecked Sendable {
         return storedRuntime
     }
 
-    func markWrote() {
-        lock.lock()
-        wrote = true
-        lock.unlock()
-    }
-
-    var didWrite: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return wrote
-    }
 }
 
 private struct RecordingEngine: InferenceEngineProtocol {
@@ -605,6 +594,7 @@ private struct GatedCodeEngine: InferenceEngineProtocol {
 
 private struct CancellingCodeEngine: InferenceEngineProtocol {
     let recorder = AgentEngineRecorder()
+    let written = Gate()
 
     func load(
         model: ModelVariant,
@@ -640,7 +630,7 @@ private struct CancellingCodeEngine: InferenceEngineProtocol {
                 if let runtime {
                     _ = try? runtime.context.write(
                         "app.js", content: "agent")
-                    recorder.markWrote()
+                    await written.markStarted()
                 }
                 continuation.yield(.text("Partial"))
                 try? await Task.sleep(for: .seconds(10))
@@ -660,11 +650,19 @@ private actor Gate {
     private var started = false
     private var opened = false
     private var waiter: CheckedContinuation<Void, Never>?
+    private var startWaiters: [CheckedContinuation<Void, Never>] = []
 
     var hasStarted: Bool { started }
 
     func markStarted() {
         started = true
+        startWaiters.forEach { $0.resume() }
+        startWaiters = []
+    }
+
+    func waitUntilStarted() async {
+        guard !started else { return }
+        await withCheckedContinuation { startWaiters.append($0) }
     }
 
     func wait() async {

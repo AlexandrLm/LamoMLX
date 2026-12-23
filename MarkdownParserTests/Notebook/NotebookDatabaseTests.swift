@@ -3,11 +3,15 @@ import Testing
 
 @testable import LamoMLX
 
-struct NotebookDatabaseTests {
+/// A class, so that the database of every test is deleted after it.
+final class NotebookDatabaseTests {
+    private let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("notebook-tests-\(UUID().uuidString)", isDirectory: true)
+
+    deinit { try? FileManager.default.removeItem(at: directory) }
+
     private func makeDatabase() throws -> NotebookDatabase {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("notebook-tests-\(UUID().uuidString)", isDirectory: true)
-        return try NotebookDatabase(directory: directory)
+        try NotebookDatabase(directory: directory)
     }
 
     private func chunk(_ ordinal: Int, _ text: String, section: Int = 0) -> SourceChunk {

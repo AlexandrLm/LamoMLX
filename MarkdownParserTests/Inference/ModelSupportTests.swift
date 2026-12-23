@@ -274,7 +274,6 @@ struct ModelRuntimeSupportTests {
     }
 
     @Test func sparkForwardAndDecodeProduceLogits() throws {
-        MLXRandom.seed(0)
         let configuration = try JSONDecoder.json5().decode(
             Spark25Configuration.self, from: Data(Self.tinySparkConfig.utf8))
         let model = Spark25Model(configuration)
@@ -427,7 +426,7 @@ struct ModelRuntimeSupportTests {
 
         let mini = ModelVariant.miniCPM5TwoB4Bit.adaptedSettings(.defaults)
         #expect(mini.systemPrompt == ModelCatalog.englishSystemPrompt)
-        #expect(mini.systemPrompt.contains("Russian"))
+        #expect(mini.systemPrompt.contains("the user's language"))
         #expect(mini.systemPrompt != russianDefault)
 
         let qwen = ModelVariant.qwen35TwoB4Bit.adaptedSettings(.defaults)

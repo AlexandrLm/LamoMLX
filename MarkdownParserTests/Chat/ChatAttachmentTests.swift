@@ -325,7 +325,8 @@ struct ChatAttachmentTests {
         let engine = PromptRecordingEngine()
         let model = ChatModel(
             engine: engine,
-            historyStore: ChatHistoryStore(directory: directory))
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch())
         model.phase = .ready
         model.draft = "Что делает этот код?"
         model.pendingAttachments = [

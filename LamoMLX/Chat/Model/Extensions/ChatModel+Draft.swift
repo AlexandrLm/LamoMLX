@@ -12,7 +12,7 @@ extension ChatModel {
     func selectDraft(_ draft: DraftModel?, familyID: String) {
         guard draftSelection[familyID] != draft?.id else { return }
         draftSelection[familyID] = draft?.id
-        DraftSelection.save(draftSelection)
+        DraftSelection.save(draftSelection, defaults: defaults)
         reloadDraft(familyID: familyID)
     }
 

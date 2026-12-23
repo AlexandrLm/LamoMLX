@@ -125,15 +125,16 @@ extension ChatModel {
 
         let previousFamily = variant.familyID
         variant = newVariant
-        UserDefaults.standard.set(newVariant.id, forKey: Self.variantDefaultsKey)
+        defaults.set(newVariant.id, forKey: Self.variantDefaultsKey)
 
         // Each family keeps its own parameters: the one being left is
         // remembered, the one being entered gets its saved values or the
         // model card's recommendation. The system prompt is shared.
         var base = settings
         if newVariant.familyID != previousFamily {
-            FamilySettingsStore.save(settings, familyID: previousFamily)
-            base = Self.familySettings(for: newVariant, keeping: settings)
+            FamilySettingsStore.save(settings, familyID: previousFamily, defaults: defaults)
+            base = Self.familySettings(
+                for: newVariant, keeping: settings, defaults: defaults)
         }
 
         // The context budget follows the checkpoint: MiniCPM5 stops at 131K,
@@ -188,7 +189,7 @@ extension ChatModel {
         }
     }
 
-    static func storedVariant() -> ModelVariant {
+    static func storedVariant(defaults: UserDefaults = .standard) -> ModelVariant {
         #if DEBUG
             if let id = ProcessInfo.processInfo.environment["LAMOMLX_VARIANT_ID"],
                 let variant = ModelCatalog.variants.first(where: { $0.id == id })
@@ -196,7 +197,7 @@ extension ChatModel {
                 return variant
             }
         #endif
-        let id = UserDefaults.standard.string(forKey: variantDefaultsKey)
+        let id = defaults.string(forKey: variantDefaultsKey)
         return ModelCatalog.variants.first { $0.id == id } ?? ModelCatalog.defaultVariant
     }
 
@@ -278,7 +279,7 @@ extension ChatModel {
                 }
                 phase = .ready
                 draftState = await engine.draftState()
-                ModelUsageLog.record(variant.id)
+                ModelUsageLog.record(variant.id, defaults: defaults)
                 sessionDirty = false
                 applySettingsIfNeeded()
             } catch is CancellationError {

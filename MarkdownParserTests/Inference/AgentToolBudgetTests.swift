@@ -52,6 +52,6 @@ struct AgentToolBudgetTests {
     }
 
     @Test func everyDeclaredToolHasANameCase() {
-        #expect(AgentToolPolicy.perTool.count == AgentToolName.allCases.count - 0)
+        #expect(Set(AgentToolPolicy.perTool.keys) == Set(AgentToolName.allCases))
     }
 }
