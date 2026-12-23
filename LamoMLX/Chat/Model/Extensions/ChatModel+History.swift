@@ -85,8 +85,8 @@ extension ChatModel {
         // instead of sending the next prompt into another chat's context.
         if isReady {
             do {
-                try await engine.apply(
-                    settings: Self.sessionSettings(settings, summary: stored.contextSummary),
+                try await rebuildSession(
+                    settings: sessionSettings(settings, summary: stored.contextSummary),
                     history: Self.conversationTurns(
                         from: Self.visibleToModel(restored, from: stored.contextStartID))
                 )

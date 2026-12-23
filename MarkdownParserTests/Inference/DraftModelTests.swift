@@ -137,6 +137,29 @@ struct DraftSelectionChatTests {
         #expect(model.draftState == .off)
     }
 
+    /// Every rebuild has to keep the drafter: opening a chat from history once
+    /// dropped it while the card still said it was on.
+    @Test func openingAStoredChatKeepsTheDrafter() async throws {
+        let (model, engine, url) = try makeModel()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let draft = DraftModel.all[1]
+        model.draftSelection = [ModelFamily.textID: draft.id]
+        for summary in [nil, "Пользователь учит Swift."] {
+            var stored = StoredConversation(
+                title: "Старый чат",
+                messages: [
+                    StoredChatMessage(role: "user", text: "Привет", reasoning: ""),
+                    StoredChatMessage(role: "assistant", text: "Привет!", reasoning: ""),
+                ])
+            stored.contextSummary = summary
+            model.conversations = [stored]
+            await model.openConversation(stored.id)
+            #expect(engine.applied.last == draft.id)
+            #expect(model.draftState == .active(draft.id))
+        }
+        #expect(engine.applied.count == 2)
+    }
+
     @Test func anotherFamilyDoesNotGetTheDrafter() throws {
         let (model, _, url) = try makeModel()
         defer { try? FileManager.default.removeItem(at: url) }

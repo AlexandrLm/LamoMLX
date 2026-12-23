@@ -107,13 +107,12 @@ extension ChatModel {
             }
 
             do {
-                try await engine.apply(
+                try await rebuildSession(
                     settings: sessionSettings(attempted),
                     history: modelTurns(from: messages)
                 )
                 succeeded = true
                 sessionDirty = false
-                draftState = await engine.draftState()
                 if settings == attempted, draftSelection[variant.familyID] == attemptedDraft {
                     settingsNeedApply = false
                 }

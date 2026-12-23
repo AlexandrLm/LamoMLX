@@ -169,7 +169,7 @@ extension ChatModel {
             if let history {
                 let attempted = self.settings
                 do {
-                    try await self.engine.apply(
+                    try await self.rebuildSession(
                         settings: self.sessionSettings(attempted),
                         history: self.modelTurns(from: history)
                     )

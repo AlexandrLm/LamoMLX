@@ -8,22 +8,33 @@ extension ChatModel {
     // MARK: - Session inputs
 
     /// Settings handed to the engine: the user's own, with the summary of the
-    /// dropped part folded into the system message and the family's drafter. The stored settings are
-    /// never changed, so the settings screen still shows the user's prompt.
+    /// dropped part folded into the system message and the family's drafter.
+    /// The stored settings are never changed, so the settings screen still
+    /// shows the user's prompt.
     func sessionSettings(_ base: GenerationSettings) -> GenerationSettings {
-        var settings = Self.sessionSettings(base, summary: contextSummary)
-        settings.draftModelID = draftSelection[variant.familyID]
-        return settings
+        sessionSettings(base, summary: contextSummary)
     }
 
-    static func sessionSettings(
+    /// The same for a chat that is being opened and has its own summary.
+    func sessionSettings(
         _ base: GenerationSettings, summary: String?
     ) -> GenerationSettings {
-        guard let summary, !summary.isEmpty else { return base }
         var copy = base
-        copy.systemPrompt = ChatContextPlanner.instructions(
-            systemPrompt: base.systemPrompt, summary: summary)
+        copy.draftModelID = draftSelection[variant.familyID]
+        if let summary, !summary.isEmpty {
+            copy.systemPrompt = ChatContextPlanner.instructions(
+                systemPrompt: base.systemPrompt, summary: summary)
+        }
         return copy
+    }
+
+    /// The only way to rebuild a live session: the engine may drop the drafter
+    /// on the way, and the settings card has to say so.
+    func rebuildSession(
+        settings: GenerationSettings, history: [ConversationTurn]
+    ) async throws {
+        try await engine.apply(settings: settings, history: history)
+        draftState = await engine.draftState()
     }
 
     /// Turns the model replays from `transcript`, a prefix of the open chat

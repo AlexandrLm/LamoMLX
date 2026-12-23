@@ -4,9 +4,14 @@ import MLX
 import MLXLLM
 import MLXLMCommon
 
+#if os(iOS)
+    import UIKit
+#endif
+
 /// `--draft-bench -`: answers the same prompts with and without a drafter.
 /// Greedy runs also compare the tokens, because a drafter must not change
-/// what the model says. Works in Release; configuration comes from stdin.
+/// what the model says. Works in Release; configuration comes from stdin, or
+/// from `LAMOMLX_DRAFT_CONFIG` on a phone.
 nonisolated struct DraftBenchConfig: Decodable, Sendable {
     nonisolated struct Prompt: Decodable, Sendable {
         let set: String
@@ -187,7 +192,11 @@ enum DraftBench {
                 path == "-"
                     ? FileHandle.standardInput.readDataToEndOfFile()
                     : try? Data(contentsOf: URL(fileURLWithPath: path))
-            } ?? Data()
+            } ?? ProcessInfo.processInfo.environment["LAMOMLX_DRAFT_CONFIG"].map { Data($0.utf8) }
+            ?? Data()
+        #if os(iOS)
+            UIApplication.shared.isIdleTimerDisabled = true
+        #endif
         do {
             try await run(try JSONDecoder().decode(DraftBenchConfig.self, from: data))
             exit(0)
@@ -195,6 +204,20 @@ enum DraftBench {
             print("DRAFT_BENCH ERROR \(error)")
             exit(1)
         }
+    }
+
+    /// A phone slows down when it warms up or saves power.
+    private static func conditions() -> String {
+        let thermal =
+            switch ProcessInfo.processInfo.thermalState {
+            case .nominal: "nominal"
+            case .fair: "fair"
+            case .serious: "serious"
+            case .critical: "critical"
+            @unknown default: "unknown"
+            }
+        return "thermal \(thermal)"
+            + (ProcessInfo.processInfo.isLowPowerModeEnabled ? ", low power mode" : "")
     }
 
     /// The path a user takes: history, detokenizer and tool parser included.
@@ -377,7 +400,7 @@ enum DraftBench {
             }
             print(
                 "\(draft?.title ?? "plain") | " + columns.joined(separator: " | ")
-                    + String(format: " | peak %.2f GB", peak))
+                    + String(format: " | peak %.2f GB", peak) + " | " + Self.conditions())
             var gaps = [Float]()
             for (index, run) in runs.enumerated() {
                 if let reason = run.fallbackReason { print("  \(index): fell back: \(reason)") }
