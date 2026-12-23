@@ -71,7 +71,7 @@ nonisolated struct LFM3DrafterConfiguration: Decodable, Sendable {
     /// The drafter family, or an error for a checkpoint this port cannot run.
     func resolvedArchitecture() throws -> DraftModel.Architecture {
         guard
-            let architecture = DraftModel.Architecture.allCases.first(where: {
+            let architecture = DraftModel.Architecture.lfm3.first(where: {
                 architectures.contains($0.configurationName)
             })
         else {
@@ -99,6 +99,8 @@ nonisolated struct LFM3DrafterConfiguration: Decodable, Sendable {
             else {
                 throw DrafterError.unsupported("missing DFlash2 parameters")
             }
+        case .mtp:
+            throw DrafterError.unsupported("architectures \(architectures)")
         }
         return architecture
     }
@@ -342,6 +344,8 @@ nonisolated final class LFM3Drafter: Module, MTPDrafterModel {
             _selector.wrappedValue = DrafterSelector(
                 hiddenSize: args.hiddenSize, vocabularySize: args.vocabularySize,
                 rank: args.block.selectorRank ?? 0, topK: args.block.selectorTopK ?? 0)
+        case .mtp:
+            throw DrafterError.unsupported("architectures \(args.architectures)")
         }
         super.init()
     }
@@ -451,6 +455,8 @@ nonisolated final class LFM3Drafter: Module, MTPDrafterModel {
             return dflash2Tokens(
                 hidden[0, 1 ..< (count + 1), 0...], anchor: anchor, count: count, target: target,
                 penalty: &penalty)
+        case .mtp:
+            preconditionFailure("LFM3Drafter does not run MTP heads")
         }
     }
 

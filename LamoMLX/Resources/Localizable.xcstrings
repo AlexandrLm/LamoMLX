@@ -4465,12 +4465,12 @@
         }
       }
     },
-    "Не хватает памяти. Уменьшите окно контекста или выберите ускоритель меньше." : {
+    "Не хватает памяти. Уменьшите окно контекста." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not enough memory. Reduce the context window or choose a smaller accelerator."
+            "value" : "Not enough memory. Reduce the context window."
           }
         }
       }
@@ -6342,6 +6342,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suggests up to 6 tokens at a time. Faster in most answers"
+          }
+        }
+      }
+    },
+    "Предлагает по одному токену за раз. В чатах с картинками не работает" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drafts one token at a time. Does not work in chats with images"
           }
         }
       }

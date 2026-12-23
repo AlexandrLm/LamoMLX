@@ -205,7 +205,10 @@ extension InferenceEngine {
                 case .chunk(let chunk):
                     continuation.yield(.text(chunk))
                 case .info(let info):
-                    continuation.yield(.info(Self.inferenceInfo(from: info)))
+                    continuation.yield(
+                        .info(
+                            Self.inferenceInfo(from: info)
+                                .counting(restored: draft?.checkpoint.restoredTokenCount ?? 0)))
                 default:
                     break
                 }

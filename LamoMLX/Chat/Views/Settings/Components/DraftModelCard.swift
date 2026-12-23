@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Optional accelerator of a model family, right under the choice of
 /// precision and built from the same parts: one recommended drafter with one
-/// button. The other five builds stay folded until someone looks for them.
+/// button. The other builds stay folded until someone looks for them.
 struct DraftModelCard: View {
     let family: ModelFamily
     let model: ChatModel
@@ -39,6 +39,7 @@ struct DraftModelCard: View {
                 if showsBuilds { builds }
 
                 buildLine
+                if options.count == 1 { summaryLine }
                 actionRow
 
                 if let warning { warningLine(warning) }
@@ -110,22 +111,26 @@ struct DraftModelCard: View {
 
     private var builds: some View {
         VStack(alignment: .leading, spacing: 8) {
-            segments(
-                DraftModel.Architecture.allCases.map { ($0.title, $0 == draft.architecture) }
-            ) { index in
-                choose(DraftModel.Architecture.allCases[index], bits: draft.bits)
+            segments(architectures.map { ($0.title, $0 == draft.architecture) }) { index in
+                choose(architectures[index], bits: draft.bits)
             }
 
-            segments(bitOptions.map { ("\($0)-bit", $0 == draft.bits) }) { index in
-                choose(draft.architecture, bits: bitOptions[index])
+            if bitOptions.count > 1 {
+                segments(bitOptions.map { ("\($0)-bit", $0 == draft.bits) }) { index in
+                    choose(draft.architecture, bits: bitOptions[index])
+                }
             }
 
-            Text(draft.architecture.summary)
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            summaryLine
         }
         .transition(.opacity)
+    }
+
+    private var summaryLine: some View {
+        Text(draft.architecture.summary)
+            .font(LAMFont.mono(9.5))
+            .foregroundStyle(LAMColor.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func segments(
@@ -189,25 +194,29 @@ struct DraftModelCard: View {
 
             Spacer(minLength: 6)
 
-            Button {
-                showsBuilds.toggle()
-            } label: {
-                HStack(spacing: 4) {
-                    Text(
-                        showsBuilds
-                            ? String(localized: "Свернуть") : String(localized: "Варианты")
-                    )
-                    .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
-                        .rotationEffect(.degrees(showsBuilds ? 180 : 0))
-                }
-                .font(.system(.caption, weight: .medium))
-                .foregroundStyle(LAMColor.textSecondary)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            if options.count > 1 { buildsButton }
         }
+    }
+
+    private var buildsButton: some View {
+        Button {
+            showsBuilds.toggle()
+        } label: {
+            HStack(spacing: 4) {
+                Text(
+                    showsBuilds
+                        ? String(localized: "Свернуть") : String(localized: "Варианты")
+                )
+                .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .rotationEffect(.degrees(showsBuilds ? 180 : 0))
+            }
+            .font(.system(.caption, weight: .medium))
+            .foregroundStyle(LAMColor.textSecondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Action
@@ -335,7 +344,18 @@ struct DraftModelCard: View {
 
     // MARK: - State
 
-    private var options: [DraftModel] { DraftModel.compatible(withFamily: family.id) }
+    /// Builds that can be downloaded, and older ones still on device.
+    private var options: [DraftModel] {
+        DraftModel.compatible(withFamily: family.id).filter {
+            $0.isOffered || library.isDownloaded($0)
+        }
+    }
+
+    private var architectures: [DraftModel.Architecture] {
+        DraftModel.Architecture.allCases.filter { architecture in
+            options.contains { $0.architecture == architecture }
+        }
+    }
 
     private var bitOptions: [Int] {
         options.filter { $0.architecture == draft.architecture }.map(\.bits)
@@ -344,7 +364,7 @@ struct DraftModelCard: View {
     /// The build shown: the one picked here, the one in use, one that is
     /// already on device, or the recommendation.
     private var draft: DraftModel {
-        DraftModel.withID(chosenID) ?? enabled
+        options.first { $0.id == chosenID } ?? options.first { $0 == enabled }
             ?? options.first { library.isDownloaded($0) }
             ?? options.first { $0.isRecommended } ?? options[0]
     }
@@ -377,7 +397,8 @@ struct DraftModelCard: View {
     }
 
     private func choose(_ architecture: DraftModel.Architecture, bits: Int) {
-        chosenID = options.first { $0.architecture == architecture && $0.bits == bits }?.id
+        let builds = options.filter { $0.architecture == architecture }
+        chosenID = (builds.first { $0.bits == bits } ?? builds.first)?.id
     }
 }
 

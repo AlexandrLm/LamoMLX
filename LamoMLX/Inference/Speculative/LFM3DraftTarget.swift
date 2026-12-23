@@ -4,12 +4,13 @@ import MLXLLM
 import MLXLMCommon
 import MLXNN
 
-/// LFM3-1.7B prepared for a drafter: the same loaded weights, run by a
-/// forward pass that can feed the drafter and take rejected tokens back.
+/// LFM3-1.7B, or the language model of LFM3-VL-2B, prepared for a drafter: the
+/// same loaded weights, run by a forward pass that can feed the drafter and
+/// take rejected tokens back.
 ///
-/// `LFM3Model` in `mlx-swift-lm` hides the outputs of its layers and keeps
+/// The models in `mlx-swift-lm` hide the outputs of their layers and keep
 /// convolution states that cannot be rewound, so speculative decoding cannot
-/// start on it. This wrapper borrows its modules, and a chat without a
+/// start on them. This wrapper borrows their modules, and a chat without a
 /// drafter still runs the library's model unchanged.
 ///
 /// The cache holds one entry per LFM3 layer plus one per drafter layer. The
@@ -66,12 +67,17 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         let embedding: Embedding
         let norm: RMSNorm
         let head: Linear?
+        /// Reads the embeddings of a prompt with images; nil without vision.
+        let probe: EmbeddingProbe?
         let firstFull: Int
         let firstSliding: Int?
         let slidingWindow: Int?
     }
 
-    let base: LFM3Model
+    let base: any LanguageModel
+    /// Images of the prompt being prepared; see `DraftMediaProcessor`.
+    let media = DraftMedia()
+    let checkpoint: PromptCheckpoint
     private let parts: Parts
     private let contextSource: ContextSource
 
@@ -98,10 +104,11 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
     private static let maximumRound = 32
 
     init(
-        base: LFM3Model, drafter: LFM3Drafter, repetitionPenalty: Float?,
-        repetitionContextSize: Int
+        base: any LanguageModel, drafter: LFM3Drafter, repetitionPenalty: Float?,
+        repetitionContextSize: Int, checkpoint: PromptCheckpoint = PromptCheckpoint(turnStart: nil)
     ) throws {
         self.base = base
+        self.checkpoint = checkpoint
         self.penalty = repetitionPenalty.flatMap {
             $0 == 1 || $0 <= 0 || repetitionContextSize <= 0 ? nil : $0
         }
@@ -110,7 +117,7 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         self.parts = try Self.parts(of: base)
         super.init()
 
-        guard drafter.configuration.vocabularySize == base.vocabularySize,
+        guard drafter.configuration.vocabularySize == parts.embedding.weight.dim(0),
             drafter.configuration.hiddenSize == parts.norm.weight.dim(0),
             let last = drafter.configuration.block.targetLayerIDs.last, last < parts.layers.count
         else {
@@ -118,7 +125,7 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         }
     }
 
-    private static func parts(of model: LFM3Model) throws -> Parts {
+    private static func parts(of model: any LanguageModel) throws -> Parts {
         let modules = Dictionary(
             model.namedModules(), uniquingKeysWith: { first, _ in first })
         func module<T>(_ path: String, as type: T.Type = T.self) throws -> T {
@@ -127,10 +134,16 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
             }
             return found
         }
+        // LFM3-VL keeps the same language model one level deeper.
+        let hasVision = modules["language_model.model.embed_tokens"] != nil
+        let root = hasVision ? "language_model." : ""
+        guard let kvHeads = (model as? any KVCacheDimensionProvider)?.kvHeads else {
+            throw DrafterError.incompatibleTarget("KV heads")
+        }
         // The layer kinds come from the caches the model asks for.
         let caches = try model.newCache(parameters: nil)
         let layers = try caches.enumerated().map { index, cache in
-            let prefix = "model.layers.\(index)"
+            let prefix = "\(root)model.layers.\(index)"
             let kind: Layer.Operator
             if cache is MambaCache {
                 let conv: Conv1d = try module("\(prefix).conv.conv")
@@ -152,7 +165,7 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
                         q: try module("\(path).q_proj"), k: try module("\(path).k_proj"),
                         v: try module("\(path).v_proj"), output: try module("\(path).o_proj"),
                         gate: gate, qNorm: qNorm, kNorm: try module("\(path).k_norm"),
-                        rope: rope, heads: gate.shape.0, kvHeads: model.kvHeads[index],
+                        rope: rope, heads: gate.shape.0, kvHeads: kvHeads[index],
                         scale: pow(Float(headDim), -0.5)),
                     isSliding: cache.maxSize != nil)
             }
@@ -178,9 +191,11 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         let firstSliding = first(sliding: true)
         return Parts(
             layers: layers,
-            embedding: try module("model.embed_tokens"),
-            norm: try module("model.embedding_norm"),
-            head: modules["lm_head"] as? Linear,
+            embedding: try module("\(root)model.embed_tokens"),
+            norm: try module("\(root)model.embedding_norm"),
+            head: modules["\(root)lm_head"] as? Linear,
+            probe: hasVision
+                ? try EmbeddingProbe.install(in: module("\(root)model.layers.0")) : nil,
             firstFull: firstFull,
             firstSliding: firstSliding,
             slidingWindow: firstSliding.flatMap { caches[$0].maxSize })
@@ -195,14 +210,15 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
     }
 
     /// Final hidden states, and the keys and values of the drafter's context
-    /// when the caches of `newCache(parameters:)` are given.
+    /// when the caches of `newCache(parameters:)` are given. `embeddings`
+    /// replace those of `tokens` where a prompt has images.
     private func run(
-        _ tokens: MLXArray, cache: [KVCache]?
+        _ tokens: MLXArray, embeddings: MLXArray? = nil, cache: [KVCache]?
     ) -> (hidden: MLXArray, context: [(MLXArray, MLXArray)]) {
         let length = tokens.dim(1)
         remember(tokens, cache: cache)
 
-        var hidden = parts.embedding(tokens)
+        var hidden = embeddings ?? parts.embedding(tokens)
         let fullMask = makeAttentionMask(n: length, cache: cache?[parts.firstFull])
         let slidingMask = parts.firstSliding.map {
             makeAttentionMask(n: length, cache: cache?[$0], windowSize: parts.slidingWindow)
@@ -330,11 +346,89 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         } + (0 ..< drafter.contextLayerCount).map { _ in context.copy() }
     }
 
-    var loraLayers: [Module] { base.loraLayers }
+    var loraLayers: [Module] { (base as? any LoRAModel)?.loraLayers ?? [] }
     var toolCallFormat: ToolCallFormat? { base.toolCallFormat }
     var reasoningConfig: ReasoningConfig? { base.reasoningConfig }
 
     func validate(tokenizer: any Tokenizer) throws { try base.validate(tokenizer: tokenizer) }
+
+    // MARK: - Prompt
+
+    /// Runs all of the prompt but its end, which the iterator evaluates to
+    /// get the first token.
+    func prepare(
+        _ input: LMInput, cache: [KVCache], state: LMOutput.State?, prefill: PrefillParameters
+    ) throws -> PrepareResult {
+        // Processors of vision models return a batch of one.
+        var tokens = input.text.tokens.reshaped(-1)
+        // The session either continues its cache or starts with an empty one.
+        var boundary: Int?
+        var ids = [Int32]()
+        checkpoint.reset()
+        if cache[parts.firstFull].offset == 0, input.image == nil, input.video == nil {
+            ids = tokens.asType(.int32).asArray(Int32.self)
+            let restored = checkpoint.restore(for: ids, into: cache)?.tokens.count ?? 0
+            boundary = checkpoint.position(in: ids, after: restored).map { $0 - restored }
+            if restored > 0 {
+                recentTokens = tokens[max(0, restored - keptTokenCount) ..< restored]
+                    .asType(.int32)
+                recentEnd = restored
+                tokens = tokens[restored...]
+            }
+        }
+        let embeddings = try media.take(for: input, tokens: tokens, model: base).map(embeddings)
+        let total = tokens.size
+        let stepSize = prefill.resolvedStepSize()
+        // As the library does for a text model: a short prompt goes whole.
+        guard embeddings != nil || boundary != nil || total > stepSize else {
+            return .tokens(.init(tokens: tokens))
+        }
+
+        func feed(_ range: Range<Int>) {
+            _ = run(
+                tokens[range][.newAxis], embeddings: embeddings?[0..., range, 0...], cache: cache)
+            asyncEval(cache.flatMap { $0.innerState() })
+        }
+        var consumed = 0
+        if let boundary {
+            consumed = try prefill.forEachChunk(total: boundary, reserving: 0, feed)
+            if consumed < boundary { feed(consumed ..< boundary) }
+            consumed = boundary
+            checkpoint.save(ids[..<(ids.count - total + boundary)], cache: cache)
+        }
+        if embeddings != nil || total - consumed > stepSize {
+            let start = consumed
+            consumed += try prefill.forEachChunk(
+                total: total - start, reserving: prefill.chunking == .remainder ? stepSize : 1
+            ) { feed(($0.lowerBound + start) ..< ($0.upperBound + start)) }
+        }
+        if embeddings != nil, consumed < total - 1 {
+            // The iterator sees tokens only, so no image may be left to it.
+            // A prompt ends with the assistant's header.
+            feed(consumed ..< (total - 1))
+            consumed = total - 1
+        }
+        if consumed > 0 { eval(cache.flatMap { $0.innerState() }) }
+        return .tokens(.init(tokens: tokens[consumed...]))
+    }
+
+    /// Embeddings of a prompt with its images in place.
+    ///
+    /// The library merges them inside `prepare` and does not return them, so
+    /// the probe picks them up at the first layer. Nothing past that layer is
+    /// ever evaluated: MLX is lazy, and the output and caches are dropped.
+    private func embeddings(of input: LMInput) throws -> MLXArray {
+        guard let probe = parts.probe else {
+            throw DrafterError.incompatibleTarget("vision")
+        }
+        let merged = try probe.record {
+            _ = try base.prepare(
+                input, cache: try base.newCache(parameters: nil), state: nil,
+                prefill: PrefillParameters(chunking: .unchunked))
+        }
+        eval(merged)
+        return merged
+    }
 
     // MARK: - Repetition penalty
 
@@ -363,11 +457,13 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         let kept = recentTokens(before: start)
         let latest = tokens[0, 0...].asType(.int32)
         let all = kept.map { concatenated([$0, latest]) } ?? latest
-        // A round may be rejected in full, so keep that many tokens more.
-        let limit = penaltyContextSize + Self.maximumRound
-        recentTokens = all.dim(0) > limit ? all[(all.dim(0) - limit)...] : all
+        recentTokens =
+            all.dim(0) > keptTokenCount ? all[(all.dim(0) - keptTokenCount)...] : all
         recentEnd = start + latest.dim(0)
     }
+
+    /// A round may be rejected in full, so that many tokens more are kept.
+    private var keptTokenCount: Int { penaltyContextSize + Self.maximumRound }
 
     /// Remembered tokens at positions below `position`.
     private func recentTokens(before position: Int) -> MLXArray? {
@@ -383,5 +479,12 @@ nonisolated final class LFM3DraftTarget: Module, LLMModel {
         let recent = recentTokens(before: position).map { concatenated([$0, next]) } ?? next
         return DraftRepetitionPenalty(
             penalty: penalty, contextSize: penaltyContextSize, recent: recent)
+    }
+}
+
+extension LFM3DraftTarget: PreparedInputSplitting {
+    func splitPreparedInput(_ input: LMInput, droppingFirst prefixTokenCount: Int) -> LMInput? {
+        (base as? any PreparedInputSplitting)?
+            .splitPreparedInput(input, droppingFirst: prefixTokenCount)
     }
 }

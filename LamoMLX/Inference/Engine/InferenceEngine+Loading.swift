@@ -150,7 +150,7 @@ extension InferenceEngine {
             history: PromptComposition.history(history),
             speculativeDecoding: draft?.speculation,
             generateParameters: makeParameters(
-                settings, variant: variant, drafts: draft != nil),
+                settings, variant: variant, draft: draft?.model),
             // Let the processor's smart resize pick the reference grid. A fixed
             // square would upscale small photos and discard resolution from
             // wide ones; `maxPixels` keeps four attachments inside 8K tokens.
@@ -234,8 +234,14 @@ extension InferenceEngine {
     nonisolated static let repetitionContextSize = 64
 
     func makeParameters(
-        _ settings: GenerationSettings, variant: ModelVariant?, drafts: Bool
+        _ settings: GenerationSettings, variant: ModelVariant?, draft: DraftModel?
     ) -> GenerateParameters {
+        // `LFM3DraftTarget` applies the penalty itself. A penalty of one does
+        // nothing, but would still make the verifier check drafts one by one.
+        let penalizesItself = draft.map { $0.architecture != .mtp } ?? false
+        let repetitionPenalty =
+            penalizesItself || (draft != nil && settings.repetitionPenalty == 1)
+            ? nil : settings.repetitionPenalty
         // Reasoning and the answer share this budget, so leave room for a
         // long thought plus a full reply.
         var parameters: GenerateParameters
@@ -246,7 +252,7 @@ extension InferenceEngine {
                 temperature: settings.temperature,
                 topP: settings.topP,
                 topK: settings.topK,
-                repetitionPenalty: settings.repetitionPenalty,
+                repetitionPenalty: repetitionPenalty,
                 repetitionContextSize: Self.repetitionContextSize
             )
         } else {
@@ -255,12 +261,11 @@ extension InferenceEngine {
                 // A capped cache is a ring that a rejected draft cannot be
                 // cut from in place: every pass would copy the whole window.
                 // `ChatContextPlanner` keeps the chat inside it either way.
-                maxKVSize: drafts ? nil : settings.contextTokens,
+                maxKVSize: draft != nil ? nil : settings.contextTokens,
                 temperature: settings.temperature,
                 topP: settings.topP,
                 topK: settings.topK,
-                // With a drafter `LFM3DraftTarget` applies it.
-                repetitionPenalty: drafts ? nil : settings.repetitionPenalty,
+                repetitionPenalty: repetitionPenalty,
                 repetitionContextSize: Self.repetitionContextSize
             )
         }

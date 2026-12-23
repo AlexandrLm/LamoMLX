@@ -16,7 +16,10 @@ nonisolated struct DraftBenchConfig: Decodable, Sendable {
     nonisolated struct Prompt: Decodable, Sendable {
         let set: String
         /// Token ids with the chat template applied.
-        let tokens: [Int]
+        var tokens: [Int]?
+        /// Instead of `tokens`: a message, with an image file for LFM3-VL.
+        var text: String?
+        var image: String?
     }
 
     nonisolated enum Sampling: String, Decodable, Sendable {
@@ -48,6 +51,8 @@ nonisolated struct DraftBenchConfig: Decodable, Sendable {
     /// Consecutive messages of a real chat session with the app's settings;
     /// used instead of `prompts`.
     var chat: [String]?
+    /// Image files for the messages of `chat`, by position.
+    var chatImages: [String?]?
     var thinking: Bool?
     var prompts: [Prompt]?
 }
@@ -64,7 +69,7 @@ extension InferenceEngine {
     /// Decodes one prompt outside the chat session. `drafts` uses the drafter
     /// loaded by the settings.
     func draftBenchRun(
-        tokens: [Int], maxTokens: Int, settings: GenerationSettings,
+        prompt: DraftBenchConfig.Prompt, maxTokens: Int, settings: GenerationSettings,
         sampling: DraftBenchConfig.Sampling, drafts: Bool, draftTokens: Int?, adaptive: Bool,
         stopTokenIDs: Set<Int>
     ) async throws -> DraftBenchRun {
@@ -73,16 +78,22 @@ extension InferenceEngine {
         if drafts, draft == nil { throw DrafterError.notDownloaded }
         isGenerating = true
         defer { finishGeneration() }
+        // Each prompt is timed as the first one of a chat.
+        draft?.checkpoint.forget()
 
         var parameters = GenerateParameters(maxTokens: maxTokens, temperature: 0)
         if sampling != .greedy {
-            parameters = makeParameters(settings, variant: loadedVariant, drafts: drafts)
+            parameters = makeParameters(
+                settings, variant: loadedVariant, draft: drafts ? draft?.model : nil)
             parameters.maxTokens = maxTokens
         }
         let chosen = parameters
         let draft = drafts ? draft : nil
+        let additionalContext = loadedVariant?.chatTemplateContext(
+            thinking: settings.thinkingEnabled)
         return try await (draft?.target ?? container).perform { context in
-            let input = LMInput(text: .init(tokens: MLXArray(tokens)))
+            let input = try await Self.draftBenchInput(
+                prompt, processor: context.processor, additionalContext: additionalContext)
             let clock = ContinuousClock()
             let start = clock.now
             if let draft {
@@ -109,6 +120,35 @@ extension InferenceEngine {
                 input: input, model: context.model, parameters: chosen)
             return Self.drain(&iterator, clock: clock, start: start, stopTokenIDs: stopTokenIDs)
         }
+    }
+
+    /// The tokens a chat stops at. A checkpoint without
+    /// `generation_config.json`, such as Qwen3.5, names them only in its
+    /// configuration and tokenizer.
+    func draftBenchStopTokenIDs() async throws -> Set<Int> {
+        guard let container else { throw InferenceError.notLoaded }
+        return await container.perform { context in
+            var stops = context.configuration.eosTokenIds
+            if let eos = context.tokenizer.eosTokenId { stops.insert(eos) }
+            return stops
+        }
+    }
+
+    private nonisolated static func draftBenchInput(
+        _ prompt: DraftBenchConfig.Prompt, processor: any UserInputProcessor,
+        additionalContext: [String: any Sendable]?
+    ) async throws -> LMInput {
+        if let tokens = prompt.tokens { return LMInput(text: .init(tokens: MLXArray(tokens))) }
+        let images = try prompt.image.map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
+        return try await processor.prepare(
+            input: UserInput(
+                chat: [
+                    .user(
+                        prompt.text ?? "",
+                        images: PromptComposition.images(from: images.map { [$0] } ?? []))
+                ],
+                processing: UserInput.Processing(maxPixels: PromptComposition.imageMaxPixels),
+                additionalContext: additionalContext))
     }
 
     private nonisolated static func drain<Source: TokenIteratorProtocol>(
@@ -148,6 +188,29 @@ extension InferenceEngine {
         }
     }
 
+    /// The same distance for one token of an answer to a prompt with an image,
+    /// from the library's own handling of images.
+    func draftBenchGap(
+        prompt: DraftBenchConfig.Prompt, answer: [Int], at index: Int, settings: GenerationSettings
+    ) async throws -> Float {
+        guard let container else { throw InferenceError.notLoaded }
+        let additionalContext = loadedVariant?.chatTemplateContext(
+            thinking: settings.thinkingEnabled)
+        return try await container.perform { context in
+            let input = try await Self.draftBenchInput(
+                prompt, processor: context.processor, additionalContext: additionalContext)
+            let begin = MLXArray(answer[..<index].map(Int32.init))[.newAxis]
+            let tokens = concatenated([input.text.tokens.asType(.int32), begin], axis: 1)
+            let result = try context.model.prepare(
+                LMInput(text: .init(tokens: tokens), image: input.image),
+                cache: try context.model.newCache(parameters: nil), state: nil,
+                prefill: PrefillParameters())
+            guard case .logits(let output) = result else { return .infinity }
+            let logits = output.logits[0, -1].asType(.float32)
+            return (logits.max() - logits[answer[index]]).item(Float.self)
+        }
+    }
+
     /// Largest logit difference between the library's LFM3 and the wrapper:
     /// in one pass, and after rejected tokens were taken back. The second part
     /// needs a prompt inside the sliding window of 256 tokens.
@@ -155,9 +218,10 @@ extension InferenceEngine {
         guard let container, let draft else { throw InferenceError.notLoaded }
         let box = draft.box
         return try await container.perform { context in
-            guard let base = context.model as? LFM3Model else { throw InferenceError.notLoaded }
+            let base = context.model
+            guard let drafter = box.drafter as? LFM3Drafter else { return (0, 0) }
             let target = try LFM3DraftTarget(
-                base: base, drafter: box.drafter, repetitionPenalty: nil,
+                base: base, drafter: drafter, repetitionPenalty: nil,
                 repetitionContextSize: 0)
             let ids = MLXArray(tokens)[.newAxis]
             let split = tokens.count - 24
@@ -230,6 +294,11 @@ enum DraftBench {
         var settings = variant.recommendedSettings()
         settings.thinkingEnabled = config.thinking ?? true
         settings.maxTokens = config.maxTokens ?? settings.maxTokens
+        if config.sampling == .greedy {
+            settings.temperature = 0
+            settings.repetitionPenalty = 1
+        }
+        var plainAnswers = [String]()
         let engine = InferenceEngine()
         try await engine.load(
             model: variant, settings: settings, history: [], toolsEnabled: false,
@@ -254,11 +323,15 @@ enum DraftBench {
             var drafted = 0
             var firstTokens = [String]()
             var lastAnswer = ""
-            for message in messages {
+            var answers = [String]()
+            for (index, message) in messages.enumerated() {
+                let path = config.chatImages.flatMap { index < $0.count ? $0[index] : nil }
+                let images = try path.map { [try Data(contentsOf: URL(fileURLWithPath: $0))] } ?? []
                 let start = ContinuousClock.now
                 var first: Duration?
                 lastAnswer = ""
-                for try await event in engine.stream(prompt: message) {
+                var reasoning = ""
+                for try await event in engine.stream(prompt: message, images: images) {
                     switch event {
                     case .info(let info):
                         tokens += info.generatedTokens
@@ -270,14 +343,16 @@ enum DraftBench {
                     case .text(let chunk):
                         if first == nil { first = ContinuousClock.now - start }
                         lastAnswer += chunk
-                    case .reasoning:
+                    case .reasoning(let chunk):
                         if first == nil { first = ContinuousClock.now - start }
+                        reasoning += chunk
                     case .tool:
                         break
                     }
                 }
                 firstTokens.append(
                     String(format: "%.0f", PerfProtocol.seconds(first ?? .zero) * 1000))
+                answers.append(reasoning + lastAnswer)
             }
             print(
                 "\(draft?.title ?? "plain") | chat "
@@ -286,6 +361,16 @@ enum DraftBench {
                         passes > 0 ? Double(drafted) / Double(passes) : 1.0, tokens)
                     + firstTokens.joined(separator: "/") + " ms, stopped after \(chunks) chunks")
             print("  " + lastAnswer.replacingOccurrences(of: "\n", with: " ").prefix(160))
+            if draft == nil {
+                plainAnswers = answers
+            } else if config.sampling == .greedy {
+                // A different token at a near tie changes all that follows,
+                // the next prompts included.
+                let same = zip(answers, plainAnswers).map { answer, plain in
+                    answer == plain ? "same" : "\(answer.commonPrefix(with: plain).count)"
+                }
+                print("  characters like without a drafter: \(same.joined(separator: "/"))")
+            }
         }
         await engine.unload()
     }
@@ -319,6 +404,7 @@ enum DraftBench {
         var settings = variant.recommendedSettings()
         settings.temperature = sampling == .app ? config.temperature ?? settings.temperature : 0
         settings.topK = config.topK ?? settings.topK
+        settings.thinkingEnabled = config.thinking ?? settings.thinkingEnabled
         if sampling == .greedy {
             // The drafter repeats the penalty from the settings, so it has to
             // match the plain argmax the greedy runs verify with.
@@ -328,9 +414,7 @@ enum DraftBench {
         try await engine.load(
             model: variant, settings: settings, history: [], toolsEnabled: false,
             progress: { _ in })
-        let stopTokenIDs = PerfManifest.snapshotDirectory(for: variant)
-            .flatMap { try? Data(contentsOf: $0.appendingPathComponent("generation_config.json")) }
-            .map(PerfStopTokens.parseGenerationConfig) ?? []
+        let stopTokenIDs = try await engine.draftBenchStopTokenIDs()
 
         var sets = [String]()
         for prompt in prompts where !sets.contains(prompt.set) { sets.append(prompt.set) }
@@ -353,10 +437,9 @@ enum DraftBench {
                 continue
             }
             if draft != nil, config.checkLogits == true,
-                let long = prompts.max(by: { $0.tokens.count < $1.tokens.count })
+                let long = prompts.compactMap(\.tokens).max(by: { $0.count < $1.count })
             {
-                let tokens = Array(
-                    Array(repeating: long.tokens, count: 3).flatMap { $0 }.prefix(230))
+                let tokens = Array(Array(repeating: long, count: 3).flatMap { $0 }.prefix(230))
                 let difference = try await engine.draftBenchLogitDifference(tokens: tokens)
                 print(
                     "\(draft!.title): logits differ by \(difference.pass) in a pass of "
@@ -366,7 +449,7 @@ enum DraftBench {
                 -> DraftBenchRun
             {
                 try await engine.draftBenchRun(
-                    tokens: prompt.tokens, maxTokens: limit, settings: settings,
+                    prompt: prompt, maxTokens: limit, settings: settings,
                     sampling: sampling, drafts: draft != nil, draftTokens: config.draftTokens,
                     adaptive: config.adaptive ?? true, stopTokenIDs: stopTokenIDs)
             }
@@ -405,8 +488,21 @@ enum DraftBench {
             for (index, run) in runs.enumerated() {
                 if let reason = run.fallbackReason { print("  \(index): fell back: \(reason)") }
                 guard sampling == .greedy else { continue }
-                gaps += try await engine.draftBenchGaps(
-                    prompt: prompts[index].tokens, answer: run.tokens)
+                if let tokens = prompts[index].tokens {
+                    gaps += try await engine.draftBenchGaps(prompt: tokens, answer: run.tokens)
+                } else if !reference.isEmpty,
+                    let at = zip(run.tokens, reference[index]).enumerated()
+                        .first(where: { $0.element.0 != $0.element.1 })?.offset
+                {
+                    let drafted = try await engine.draftBenchGap(
+                        prompt: prompts[index], answer: run.tokens, at: at, settings: settings)
+                    let plain = try await engine.draftBenchGap(
+                        prompt: prompts[index], answer: reference[index], at: at,
+                        settings: settings)
+                    print(
+                        "  \(index): differs from token \(at), "
+                            + String(format: "logit gap %.3f, without a drafter %.3f", drafted, plain))
+                }
             }
             if !gaps.isEmpty {
                 print(

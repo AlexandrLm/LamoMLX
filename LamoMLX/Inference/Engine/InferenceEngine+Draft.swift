@@ -1,22 +1,23 @@
 import Foundation
 
 import MLX
-import MLXLLM
 import MLXLMCommon
 
-/// A drafter in memory together with the LFM3 container that runs with it.
+/// A drafter in memory together with the container that runs with it.
 nonisolated struct LoadedDraft: Sendable {
     /// Carries the non-Sendable module between the containers. Only code
     /// that holds the engine for a generation or a rebuild touches it.
     nonisolated final class Box: @unchecked Sendable {
-        let drafter: LFM3Drafter
-        init(_ drafter: LFM3Drafter) { self.drafter = drafter }
+        let drafter: any MTPDrafterModel
+        init(_ drafter: any MTPDrafterModel) { self.drafter = drafter }
     }
 
     let model: DraftModel
     let box: Box
-    /// Same weights as the engine's container; see `LFM3DraftTarget`.
+    /// Same weights as the engine's container; see `LFM3DraftTarget` and
+    /// `Qwen35DraftTarget`.
     let target: ModelContainer
+    let checkpoint: PromptCheckpoint
     let speculation: SpeculativeDecodingConfig
 }
 
@@ -54,8 +55,7 @@ extension InferenceEngine {
             releaseDraft(
                 .unavailable(
                     String(
-                        localized:
-                            "Не хватает памяти. Уменьшите окно контекста или выберите ускоритель меньше.")))
+                        localized: "Не хватает памяти. Уменьшите окно контекста.")))
             return
         }
         do {
@@ -63,13 +63,13 @@ extension InferenceEngine {
             if let loaded {
                 box = loaded
             } else {
-                box = try await Self.readDrafter(from: directory)
+                box = try await Self.readDrafter(model, from: directory)
             }
             // Rebuilt every time: it remembers the penalty of one session.
-            let target = try await Self.draftTarget(
+            let (target, checkpoint) = try await Self.draftTarget(
                 container: container, box: box, settings: settings)
             draft = LoadedDraft(
-                model: model, box: box, target: target,
+                model: model, box: box, target: target, checkpoint: checkpoint,
                 speculation: try Self.speculation(model: model, box: box))
             draftRuntimeState = .active(model.id)
         } catch {
@@ -87,8 +87,18 @@ extension InferenceEngine {
     }
 
     @concurrent
-    private nonisolated static func readDrafter(from directory: URL) async throws -> LoadedDraft.Box {
-        LoadedDraft.Box(try LFM3Drafter.load(from: directory))
+    private nonisolated static func readDrafter(
+        _ model: DraftModel, from directory: URL
+    ) async throws -> LoadedDraft.Box {
+        switch model.architecture {
+        case .dspark, .dflash2:
+            return LoadedDraft.Box(try LFM3Drafter.load(from: directory))
+        case .mtp:
+            // Qwen3.5 is loaded as a vision model, and so must be its head.
+            let context = try await MTPDrafterModelFactory.visionLanguage.load(
+                from: directory, using: HuggingFaceTokenizerLoader())
+            return LoadedDraft.Box(try Qwen35Drafter(context.model))
+        }
     }
 
     /// Drafts are shortened, or skipped, while the model keeps rejecting them:
@@ -108,21 +118,28 @@ extension InferenceEngine {
     /// A second container over the loaded weights, for sessions that draft.
     nonisolated static func draftTarget(
         container: ModelContainer, box: LoadedDraft.Box, settings: GenerationSettings
-    ) async throws -> ModelContainer {
+    ) async throws -> (ModelContainer, PromptCheckpoint) {
         try await container.perform { context in
-            guard let base = context.model as? LFM3Model else {
-                throw DrafterError.incompatibleTarget(
-                    String(describing: type(of: context.model)))
+            let checkpoint = PromptCheckpoint(
+                turnStart: context.tokenizer.convertTokenToId("<|im_start|>"))
+            let target: any LanguageModel
+            var processor = context.processor
+            if let drafter = box.drafter as? LFM3Drafter {
+                let wrapper = try LFM3DraftTarget(
+                    base: context.model, drafter: drafter,
+                    repetitionPenalty: settings.repetitionPenalty,
+                    repetitionContextSize: repetitionContextSize, checkpoint: checkpoint)
+                processor = DraftMediaProcessor(base: processor, media: wrapper.media)
+                target = wrapper
+            } else {
+                target = try Qwen35DraftTarget(base: context.model, checkpoint: checkpoint)
+                try box.drafter.validateCompatibility(with: target)
             }
-            return ModelContainer(
+            let session = ModelContainer(
                 context: ModelContext(
-                    configuration: context.configuration,
-                    model: try LFM3DraftTarget(
-                        base: base, drafter: box.drafter,
-                        repetitionPenalty: settings.repetitionPenalty,
-                        repetitionContextSize: repetitionContextSize),
-                    processor: context.processor,
+                    configuration: context.configuration, model: target, processor: processor,
                     tokenizer: context.tokenizer))
+            return (session, checkpoint)
         }
     }
 
@@ -145,5 +162,17 @@ extension InferenceEngine {
         return model.fits(
             beside: variant, contextTokens: contextTokens,
             physicalMemory: Int(ProcessInfo.processInfo.physicalMemory))
+    }
+}
+
+extension InferenceInfo {
+    /// Counts the prompt tokens `PromptCheckpoint` restored as cached: the
+    /// session does not know about them and reports a full prompt.
+    nonisolated func counting(restored count: Int) -> InferenceInfo {
+        var info = self
+        let restored = min(count, promptTokens)
+        info.promptTokens -= restored
+        info.cachedPromptTokens += restored
+        return info
     }
 }

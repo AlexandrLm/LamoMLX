@@ -17,11 +17,12 @@ extension ChatModel {
     }
 
     /// A drafter has just been downloaded. Nobody downloads one to leave it
-    /// off, so it is turned on unless another one already is.
+    /// off, so it is turned on unless another one already is. A build that is
+    /// no longer offered gives way.
     func draftDownloaded(_ draft: DraftModel) {
         if draftSelection[draft.familyID] == draft.id {
             reloadDraft(familyID: draft.familyID)
-        } else if draftSelection[draft.familyID] == nil {
+        } else if selectedDraft(familyID: draft.familyID)?.isOffered != true {
             selectDraft(draft, familyID: draft.familyID)
         }
     }

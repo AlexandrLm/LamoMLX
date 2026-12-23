@@ -142,6 +142,7 @@ extension InferenceEngine {
             for (turn, (prompt, images)) in turns.enumerated() {
                 var reasoning = ""
                 var answer = ""
+                var draft: DraftStatistics?
 
                 do {
                     for try await event in stream(prompt: prompt, images: images) {
@@ -150,7 +151,9 @@ extension InferenceEngine {
                             reasoning += chunk
                         case .text(let chunk):
                             answer += chunk
-                        case .info, .tool:
+                        case .info(let info):
+                            draft = info.draft
+                        case .tool:
                             break
                         }
                     }
@@ -162,6 +165,12 @@ extension InferenceEngine {
                 let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
                 print("VL SMOKE REASONING \(turn + 1): \(reasoning.count) chars")
                 print("VL SMOKE ANSWER \(turn + 1): \(trimmed)")
+                if let draft {
+                    print(
+                        String(
+                            format: "VL SMOKE DRAFTER %d: %.2f tokens per pass", turn + 1,
+                            draft.tokensPerPass))
+                }
                 guard !trimmed.isEmpty else {
                     print("VL SMOKE FAILED on turn \(turn + 1): empty answer")
                     exit(1)

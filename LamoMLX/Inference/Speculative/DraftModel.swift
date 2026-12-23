@@ -11,11 +11,18 @@ nonisolated struct DraftModel: Identifiable, Hashable, Sendable {
     nonisolated enum Architecture: String, CaseIterable, Sendable {
         case dspark
         case dflash2
+        /// The multi-token prediction head Qwen trains together with its
+        /// model; `mlx-swift-lm` runs it.
+        case mtp
+
+        /// Drafters run by `LFM3Drafter`.
+        static let lfm3: [Architecture] = [.dspark, .dflash2]
 
         var title: String {
             switch self {
             case .dspark: "DSpark"
             case .dflash2: "DFlash2"
+            case .mtp: "MTP"
             }
         }
 
@@ -24,17 +31,31 @@ nonisolated struct DraftModel: Identifiable, Hashable, Sendable {
             switch self {
             case .dspark: "Lfm2DSparkDraftModel"
             case .dflash2: "DFlash2DraftModel"
+            case .mtp: "qwen3_5_mtp"
             }
         }
 
         /// Tokens drafted per pass. DSpark can draft 9, but the last three
         /// are rejected too often to pay for their verification: 6 was the
         /// fastest in every prompt set on an M4 Pro. DFlash2 gains from its
-        /// full block.
+        /// full block. With LFM3-VL shorter blocks were not faster either.
         var draftTokens: Int {
             switch self {
             case .dspark: 6
             case .dflash2: 15
+            case .mtp: 1
+            }
+        }
+
+        /// What the drafter adds per context token, in 16 bits. LFM3: keys and
+        /// values of five full-attention layers with four heads of 128, once
+        /// in the cache and once in `PromptCheckpoint`. MTP: those of one
+        /// layer with four heads of 256, and a hidden state of 2560 in the
+        /// checkpoint.
+        var cacheBytesPerToken: Int {
+            switch self {
+            case .dspark, .dflash2: 2 * (5 * 2 * 4 * 128 * 2)
+            case .mtp: 1 * 2 * 4 * 256 * 2 + 2560 * 2
             }
         }
 
@@ -44,39 +65,36 @@ nonisolated struct DraftModel: Identifiable, Hashable, Sendable {
                 String(localized: "Предлагает до 6 токенов за раз. Быстрее в большинстве ответов")
             case .dflash2:
                 String(localized: "Предлагает до 15 токенов за раз. Сильнее в предсказуемом тексте")
+            case .mtp:
+                String(localized: "Предлагает по одному токену за раз. В чатах с картинками не работает")
             }
         }
     }
 
+    /// Family whose hidden states the drafter was trained on.
+    let familyID: String
+    let repositoryID: String
     let architecture: Architecture
     let bits: Int
     /// Pinned commit, so a re-upload cannot change the weights.
     let revision: String
     let weightsBytes: Int
     let isRecommended: Bool
+    /// False for builds that can no longer be downloaded. One that is already
+    /// on device keeps working and can be deleted.
+    var isOffered = true
 
     var id: String { repositoryID }
 
-    var repositoryID: String {
-        "alexLam03/LFM3-1.7B-\(architecture.title)-MLX-\(bits)bit"
-    }
-
     var title: String { "\(architecture.title) · \(bits)-bit" }
-
-    /// Family whose hidden states the drafter was trained on.
-    var familyID: String { ModelFamily.textID }
 
     var hfURL: URL {
         URL(string: "https://huggingface.co/\(repositoryID)") ?? URL(string: "https://huggingface.co")!
     }
 
-    /// KV cache the drafter adds per context token: five full-attention
-    /// layers, four KV heads of 128, keys and values in 16 bits.
-    static let cacheBytesPerToken = 5 * 2 * 4 * 128 * 2
-
     /// Weights plus the drafter's cache for a context window.
     func memoryBytes(contextTokens: Int) -> Int {
-        weightsBytes + Self.cacheBytesPerToken * max(0, contextTokens)
+        weightsBytes + architecture.cacheBytesPerToken * max(0, contextTokens)
     }
 
     /// Whether the chat model, its cache and this drafter fit the share of
@@ -90,31 +108,68 @@ nonisolated struct DraftModel: Identifiable, Hashable, Sendable {
 
     // MARK: - Catalog
 
-    static let all: [DraftModel] = [
+    static let all = offered + retired
+
+    /// Four bits only: heavier builds gain a few percent of speed at most.
+    private static let offered: [DraftModel] = [
         DraftModel(
+            familyID: ModelFamily.textID,
+            repositoryID: "alexLam03/LFM3-1.7B-DSpark-MLX-4bit",
             architecture: .dspark, bits: 4,
             revision: "f27b1f1d15d782332cdd41786ab2c1e95b1dfe0c",
-            weightsBytes: 184_390_525, isRecommended: false),
+            weightsBytes: 184_390_525, isRecommended: true),
         DraftModel(
-            architecture: .dspark, bits: 6,
-            revision: "782ced845c3dbb00154f68fe3207ddef622b0a3d",
-            weightsBytes: 266_310_636, isRecommended: true),
-        DraftModel(
-            architecture: .dspark, bits: 8,
-            revision: "b8ca39e084d506661cfb823995fe88b1f711b57e",
-            weightsBytes: 348_230_658, isRecommended: false),
-        DraftModel(
+            familyID: ModelFamily.textID,
+            repositoryID: "alexLam03/LFM3-1.7B-DFlash2-MLX-4bit",
             architecture: .dflash2, bits: 4,
             revision: "d3849fccbc47b6919cffc921fa65401eb81461d8",
             weightsBytes: 190_747_817, isRecommended: false),
         DraftModel(
+            familyID: ModelFamily.visionID,
+            repositoryID: "alexLam03/LFM3-VL-2B-DSpark-MLX-4bit",
+            architecture: .dspark, bits: 4,
+            revision: "f353c04e4179eced1a09f9047e98e0212e4f0f8f",
+            weightsBytes: 184_390_706, isRecommended: true),
+        DraftModel(
+            familyID: ModelFamily.visionID,
+            repositoryID: "alexLam03/LFM3-VL-2B-DFlash2-MLX-4bit",
+            architecture: .dflash2, bits: 4,
+            revision: "788c9fca106b707b5cccc3cff818b65e37397cde",
+            weightsBytes: 190_747_992, isRecommended: false),
+        DraftModel(
+            familyID: ModelFamily.qwen35FourBID,
+            repositoryID: "mlx-community/Qwen3.5-4B-MTP-4bit",
+            architecture: .mtp, bits: 4,
+            revision: "ab6f59bc6627196c611ab8851638651078170485",
+            weightsBytes: 67_859_512, isRecommended: true),
+    ]
+
+    /// Builds that earlier versions of the app offered.
+    private static let retired: [DraftModel] = [
+        DraftModel(
+            familyID: ModelFamily.textID,
+            repositoryID: "alexLam03/LFM3-1.7B-DSpark-MLX-6bit",
+            architecture: .dspark, bits: 6,
+            revision: "782ced845c3dbb00154f68fe3207ddef622b0a3d",
+            weightsBytes: 266_310_636, isRecommended: false, isOffered: false),
+        DraftModel(
+            familyID: ModelFamily.textID,
+            repositoryID: "alexLam03/LFM3-1.7B-DSpark-MLX-8bit",
+            architecture: .dspark, bits: 8,
+            revision: "b8ca39e084d506661cfb823995fe88b1f711b57e",
+            weightsBytes: 348_230_658, isRecommended: false, isOffered: false),
+        DraftModel(
+            familyID: ModelFamily.textID,
+            repositoryID: "alexLam03/LFM3-1.7B-DFlash2-MLX-6bit",
             architecture: .dflash2, bits: 6,
             revision: "b0111a620c18542790acd639685882ad2f465f47",
-            weightsBytes: 275_420_448, isRecommended: false),
+            weightsBytes: 275_420_448, isRecommended: false, isOffered: false),
         DraftModel(
+            familyID: ModelFamily.textID,
+            repositoryID: "alexLam03/LFM3-1.7B-DFlash2-MLX-8bit",
             architecture: .dflash2, bits: 8,
             revision: "663f7ea7e077a55b65c05a2e224f160c1051a392",
-            weightsBytes: 360_092_990, isRecommended: false),
+            weightsBytes: 360_092_990, isRecommended: false, isOffered: false),
     ]
 
     static func withID(_ id: String?) -> DraftModel? {

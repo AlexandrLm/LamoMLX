@@ -4,16 +4,38 @@ import Testing
 @testable import LamoMLX
 
 struct DraftModelTests {
-    @Test func catalogHasBothDraftersInThreePrecisions() {
-        let builds = DraftModel.all.map { "\($0.architecture.rawValue)-\($0.bits)" }
-        #expect(
-            Set(builds) == [
-                "dspark-4", "dspark-6", "dspark-8", "dflash2-4", "dflash2-6", "dflash2-8",
-            ])
-        #expect(builds.count == 6)
-        #expect(DraftModel.all.filter(\.isRecommended).count == 1)
-        // Weights are pinned to full commit hashes, one per build.
-        #expect(Set(DraftModel.all.map(\.revision)).count == 6)
+    @Test func onlyFourBitBuildsAreOffered() {
+        let offered = DraftModel.all.filter(\.isOffered)
+        #expect(offered.allSatisfy { $0.bits == 4 })
+        for family in ModelCatalog.families {
+            let builds = offered.filter { $0.familyID == family.id }
+            let expected: [DraftModel.Architecture] =
+                switch family.id {
+                case ModelFamily.textID, ModelFamily.visionID: [.dspark, .dflash2]
+                case ModelFamily.qwen35FourBID: [.mtp]
+                default: []
+                }
+            #expect(builds.map(\.architecture) == expected)
+            #expect(builds.filter(\.isRecommended).count == (expected.isEmpty ? 0 : 1))
+            for variant in family.variants {
+                #expect(DraftModel.compatible(with: variant).filter(\.isOffered) == builds)
+            }
+        }
+    }
+
+    @Test func olderBuildsStillWorkButAreNotRecommended() {
+        let retired = DraftModel.all.filter { !$0.isOffered }
+        #expect(retired.count == 4)
+        for draft in retired {
+            #expect(!draft.isRecommended)
+            #expect(DraftModel.withID(draft.id) == draft)
+        }
+    }
+
+    @Test func weightsArePinned() {
+        #expect(Set(DraftModel.all.map(\.id)).count == DraftModel.all.count)
+        // Full commit hashes, one per build.
+        #expect(Set(DraftModel.all.map(\.revision)).count == DraftModel.all.count)
         for draft in DraftModel.all {
             #expect(draft.revision.count == 40)
             #expect(draft.revision.filter(\.isHexDigit).count == 40)
@@ -23,27 +45,18 @@ struct DraftModelTests {
         #expect(DraftModel.withID("someone/else") == nil)
     }
 
-    @Test func draftersBelongToOneFamilyOnly() {
-        for family in ModelCatalog.families {
-            let expected = family.id == ModelFamily.textID ? 6 : 0
-            #expect(DraftModel.compatible(withFamily: family.id).count == expected)
-            for variant in family.variants {
-                #expect(DraftModel.compatible(with: variant).count == expected)
-            }
-        }
-    }
-
     @Test func memoryGrowsWithTheContext() {
         let draft = DraftModel.all[0]
         #expect(draft.memoryBytes(contextTokens: 0) == draft.weightsBytes)
         // 10 KB per token: five layers, four heads of 128, keys and values.
-        #expect(draft.memoryBytes(contextTokens: 1_000) - draft.weightsBytes == 10_240_000)
+        // The checkpoint of the prompt holds them a second time.
+        #expect(draft.memoryBytes(contextTokens: 1_000) - draft.weightsBytes == 20_480_000)
     }
 
     @Test func aSmallDeviceRunsWithoutTheDrafter() throws {
         let variant = try #require(
             ModelCatalog.variants.first { $0.id == "LiquidAI/LFM3-1.7B-MLX-8bit" })
-        let draft = try #require(DraftModel.all.last)
+        let draft = try #require(DraftModel.compatible(with: variant).last)
         #expect(!draft.fits(beside: variant, contextTokens: 4_096, physicalMemory: 3 << 30))
         #expect(draft.fits(beside: variant, contextTokens: 4_096, physicalMemory: 24 << 30))
     }
@@ -97,7 +110,10 @@ struct DraftModelTests {
     }
 }
 
+/// One at a time: some of them save the choice to the app's own defaults and
+/// put the old value back.
 @MainActor
+@Suite(.serialized)
 struct DraftSelectionChatTests {
     private func makeModel() throws -> (ChatModel, DraftRecordingEngine, URL) {
         let url = FileManager.default.temporaryDirectory
@@ -135,6 +151,26 @@ struct DraftSelectionChatTests {
         await model.settingsApplyTask?.value
         #expect(engine.applied == [draft.id, nil])
         #expect(model.draftState == .off)
+    }
+
+    /// The 6- and 8-bit builds of earlier versions keep working until a build
+    /// the app still offers is downloaded.
+    @Test func anOfferedBuildReplacesARetiredOne() async throws {
+        let saved = UserDefaults.standard.dictionary(forKey: DraftSelection.key)
+        defer { UserDefaults.standard.set(saved, forKey: DraftSelection.key) }
+        let (model, engine, url) = try makeModel()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let old = try #require(
+            DraftModel.compatible(withFamily: ModelFamily.textID).first { !$0.isOffered })
+        let new = try #require(
+            DraftModel.compatible(withFamily: ModelFamily.textID).first { $0.isRecommended })
+        model.draftSelection = [ModelFamily.textID: old.id]
+        #expect(model.sessionSettings(model.settings).draftModelID == old.id)
+
+        model.draftDownloaded(new)
+        await model.settingsApplyTask?.value
+        #expect(engine.applied == [new.id])
+        #expect(model.selectedDraft(familyID: ModelFamily.textID) == new)
     }
 
     /// Every rebuild has to keep the drafter: opening a chat from history once
