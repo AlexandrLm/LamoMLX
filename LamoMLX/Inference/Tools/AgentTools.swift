@@ -54,13 +54,12 @@ nonisolated enum AgentTools {
         schemas(network: true)
     }
 
-    static func schemas(network: Bool) -> [ToolSpec] {
+    /// Without a search service the model does not get the search tool: it
+    /// would only spend calls on an error.
+    static func schemas(network: Bool, search: Bool = true) -> [ToolSpec] {
         guard network else { return [] }
-        return [
-            WebSearchTool.definition.schema,
-            LinkReaderTool.definition.schema,
-            WeatherTool.definition.schema,
-        ]
+        let others = [LinkReaderTool.definition.schema, WeatherTool.definition.schema]
+        return search ? [WebSearchTool.definition.schema] + others : others
     }
 
     static func execute(

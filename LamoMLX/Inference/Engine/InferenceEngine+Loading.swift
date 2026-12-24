@@ -150,8 +150,13 @@ extension InferenceEngine {
     /// The next generation re-applies `session.tools` from the flag anyway.
     func setToolsEnabled(_ enabled: Bool) async {
         toolsEnabled = enabled
+        refreshSessionTools()
+    }
+
+    private func refreshSessionTools() {
         guard !isGenerating else { return }
-        session?.tools = PromptComposition.toolSchemas(network: enabled)
+        session?.tools = PromptComposition.toolSchemas(
+            network: toolsEnabled, search: searchConfiguration.isConfigured)
     }
 
     func setAutoReadLinksEnabled(_ enabled: Bool) async {
@@ -160,6 +165,7 @@ extension InferenceEngine {
 
     func setSearchConfiguration(_ configuration: SearchConfiguration) async {
         searchConfiguration = configuration.sanitized
+        refreshSessionTools()
     }
 
     func makeSession(
@@ -183,7 +189,8 @@ extension InferenceEngine {
             processing: UserInput.Processing(
                 maxPixels: PromptComposition.imageMaxPixels),
             additionalContext: additionalContext,
-            tools: PromptComposition.toolSchemas(network: toolsEnabled)
+            tools: PromptComposition.toolSchemas(
+                network: toolsEnabled, search: searchConfiguration.isConfigured)
         )
     }
 

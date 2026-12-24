@@ -61,7 +61,7 @@ struct SettingsToolsView: View {
                 isActive: model.networkToolsEnabled
             )
         ) {
-            LAMTag(text: model.searchConfiguration.provider.title)
+            LAMTag(text: model.searchConfiguration.statusTitle)
                 .fixedSize()
             if model.networkToolsEnabled, model.autoReadLinksEnabled {
                 LAMTag(text: String(localized: "ссылки"))
@@ -129,7 +129,7 @@ struct SettingsToolsView: View {
                 Spacer(minLength: 8)
 
                 Picker(String(localized: "Сервис"), selection: providerBinding) {
-                    ForEach(SearchConfiguration.Provider.allCases, id: \.self) { provider in
+                    ForEach(SearchConfiguration.Provider.available, id: \.self) { provider in
                         Text(provider.title).tag(provider)
                     }
                 }
@@ -261,7 +261,7 @@ struct SettingsToolsView: View {
 
     private var searxngValidation: String? {
         let trimmed = searxngDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return String(localized: "Укажи адрес инстанса.") }
+        guard !trimmed.isEmpty else { return String(localized: "Без адреса сервера модель не сможет искать в интернете.") }
         guard let url = URL(string: trimmed), url.scheme?.lowercased() == "https" else {
             return String(localized: "Нужен адрес вида https://…")
         }

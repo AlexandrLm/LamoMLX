@@ -109,7 +109,8 @@ extension InferenceEngine {
         let isCodeTurn = runtime != nil
         session.tools =
             runtime?.profile.toolSet.schemas
-            ?? PromptComposition.toolSchemas(network: networkToolsEnabled)
+            ?? PromptComposition.toolSchemas(
+                network: networkToolsEnabled, search: searchConfig.isConfigured)
         if let runtime {
             // File tools own their budget and must not be cached by the network
             // loop guard: local reads are cheap and a patch invalidates a read.

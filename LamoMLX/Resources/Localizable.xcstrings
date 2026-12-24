@@ -8510,16 +8510,6 @@
         }
       }
     },
-    "Укажи адрес инстанса." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter the instance address."
-          }
-        }
-      }
-    },
     "Уменьшить" : {
       "localizations" : {
         "en" : {
@@ -10156,6 +10146,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chats work as usual. Restart the app to try again. Error: %@"
+          }
+        }
+      }
+    },
+    "Без поиска" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No search"
+          }
+        }
+      }
+    },
+    "Страницы и погода" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages and weather"
+          }
+        }
+      }
+    },
+    "Без адреса сервера модель не сможет искать в интернете." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a server address the model can't search the web."
+          }
+        }
+      }
+    },
+    "Если они включены, поисковый запрос уходит на выбранный вами сервер SearXNG, ссылки открываются напрямую, а город или координаты для погоды получает Open‑Meteo. Выключите их в настройках, и приложение будет отвечать без сети." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When they’re on, search queries go to the SearXNG server you chose, links are opened directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app answers without the network."
           }
         }
       }

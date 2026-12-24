@@ -57,7 +57,8 @@ extension InferenceEngine {
         #endif
 
         let toolsEnabled = request.toolsEnabled
-        let schemas = toolsEnabled ? PromptComposition.toolSchemas(network: true) : []
+        let schemas = PromptComposition.toolSchemas(
+            network: toolsEnabled, search: searchConfiguration.isConfigured)
         let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
         let searchConfig = searchConfiguration

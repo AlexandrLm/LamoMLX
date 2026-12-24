@@ -7,6 +7,10 @@ nonisolated struct SearchConfiguration: Codable, Equatable, Sendable {
         case duckDuckGo
         case searXNG
 
+        static var available: [Provider] {
+            offersDuckDuckGo ? allCases : [.searXNG]
+        }
+
         var title: String {
             switch self {
             case .duckDuckGo: "DuckDuckGo"
@@ -28,14 +32,27 @@ nonisolated struct SearchConfiguration: Codable, Equatable, Sendable {
 
     static let storageKey = "searchConfiguration.v1"
 
+    /// DuckDuckGo has no API for apps, so the tool reads its results page, and
+    /// App Review (5.2.2) wants the service's permission for that. Release
+    /// builds are compiled with `APP_STORE` and search only through the
+    /// user's own SearXNG.
+    #if APP_STORE
+        static let offersDuckDuckGo = false
+    #else
+        static let offersDuckDuckGo = true
+    #endif
+
     static let defaults = SearchConfiguration(
-        provider: .duckDuckGo,
+        provider: offersDuckDuckGo ? .duckDuckGo : .searXNG,
         searXNGBaseURL: "",
         safeSearch: false
     )
 
-    var sanitized: SearchConfiguration {
+    var sanitized: SearchConfiguration { sanitized(offersDuckDuckGo: Self.offersDuckDuckGo) }
+
+    func sanitized(offersDuckDuckGo: Bool) -> SearchConfiguration {
         var copy = self
+        if !offersDuckDuckGo { copy.provider = .searXNG }
         copy.searXNGBaseURL = searXNGBaseURL.trimmingCharacters(
             in: .whitespacesAndNewlines)
         return copy
@@ -58,6 +75,11 @@ nonisolated struct SearchConfiguration: Codable, Equatable, Sendable {
 
     var isConfigured: Bool {
         provider == .duckDuckGo || searXNGURL != nil
+    }
+
+    /// The service's name, or a note that the model cannot search.
+    var statusTitle: String {
+        isConfigured ? provider.title : String(localized: "Без поиска")
     }
 
     static func load(defaults: UserDefaults = .standard) -> SearchConfiguration {

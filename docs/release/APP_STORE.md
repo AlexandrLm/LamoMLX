@@ -48,7 +48,7 @@ lam запускает языковые модели на вашем устро�
 ПРИВАТНОСТЬ
 • Нет сервера, учётной записи, рекламы и аналитики.
 • Чаты и документы остаются на устройстве.
-• Поиск в интернете, чтение ссылок и погода включаются одним переключателем. Без них приложение отвечает офлайн.
+• Поиск через ваш сервер SearXNG, чтение ссылок и погода включаются одним переключателем. Без них приложение отвечает офлайн.
 
 ВАЖНО
 • Модели скачиваются с Hugging Face и занимают от сотен мегабайт до нескольких гигабайт.
@@ -101,7 +101,7 @@ DOZENS OF MODELS
 PRIVACY
 • No server, account, ads or analytics.
 • Chats and documents stay on the device.
-• Web search, link reading and weather are behind one switch. Without them the app answers offline.
+• Web search through your own SearXNG server, link reading and weather are behind one switch. Without them the app answers offline.
 
 GOOD TO KNOW
 • Models come from Hugging Face and take from hundreds of megabytes to several gigabytes.

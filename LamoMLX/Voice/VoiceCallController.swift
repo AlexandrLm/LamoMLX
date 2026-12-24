@@ -148,7 +148,8 @@ final class VoiceCallController {
         selectedLanguage = VoiceSettingsStore.selectedLanguage
         toolsEnabled = chat.networkToolsEnabled
         instructions = VoicePrompt.instructions(
-            language: selectedLanguage, toolsEnabled: toolsEnabled)
+            language: selectedLanguage, toolsEnabled: toolsEnabled,
+            searchEnabled: chat.searchConfiguration.isConfigured)
         isCaptureActive = false
         beginPreparation()
     }

@@ -150,8 +150,8 @@ nonisolated enum PromptComposition {
     }
 
     /// Tools exposed to the model.
-    static func toolSchemas(network: Bool) -> [ToolSpec] {
-        AgentTools.schemas(network: network)
+    static func toolSchemas(network: Bool, search: Bool = true) -> [ToolSpec] {
+        AgentTools.schemas(network: network, search: search)
     }
 
     /// Backwards-compatible shape: one switch used to control network tools.
@@ -161,8 +161,8 @@ nonisolated enum PromptComposition {
 
     /// Compact JSON of the tool schemas. This is what the chat template
     /// inserts into the session prompt, so its size is the tool overhead.
-    static func toolSchemaText(network: Bool) -> String {
-        schemaText(toolSchemas(network: network))
+    static func toolSchemaText(network: Bool, search: Bool = true) -> String {
+        schemaText(toolSchemas(network: network, search: search))
     }
 
     static func toolSchemaText(enabled: Bool) -> String {

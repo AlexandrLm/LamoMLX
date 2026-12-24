@@ -129,7 +129,7 @@ struct SettingsView: View {
                     SettingsModeToggleStyle(
                         icon: "globe",
                         caption: model.networkToolsEnabled
-                            ? model.searchConfiguration.provider.title
+                            ? model.searchConfiguration.statusTitle
                             : String(localized: "Офлайн")
                     )
                 )
@@ -362,7 +362,7 @@ struct SettingsView: View {
 
     private var toolsSubtitle: String {
         guard model.networkToolsEnabled else { return String(localized: "Работа офлайн") }
-        let search = model.searchConfiguration.provider.title
+        let search = model.searchConfiguration.statusTitle
         return model.autoReadLinksEnabled ? String(localized: "\(search) · ссылки") : search
     }
 

@@ -85,7 +85,7 @@ models read photos and scanned pages through on-device Vision OCR.
 <td valign="top">
 
 **Tools without keys**<br>
-Web search (DuckDuckGo or your own SearXNG), reading links and weather from
+Web search (your own SearXNG; DuckDuckGo in debug builds), reading links and weather from
 Open-Meteo. External text reaches the model as data, never as instructions.
 
 </td>
@@ -219,7 +219,7 @@ reports stay on the device until you share them. The app uses the network to:
 
 | Tool | Source |
 | :-- | :-- |
-| `web_search` | DuckDuckGo HTML results or a public SearXNG instance (JSON API) |
+| `web_search` | A public SearXNG instance (JSON API). Debug builds can also read DuckDuckGo's HTML results; Release builds are compiled with `APP_STORE`, which leaves them out |
 | `open_link` | Readable text of a page from a URL |
 | `get_weather` | [Open-Meteo](https://open-meteo.com/) geocoding and a 3-day forecast. Without a city, it uses your current location. |
 
@@ -405,6 +405,9 @@ versions.
   you chose.
 
 ## Licenses
+
+The source code is published for reading. No license is granted: all rights
+reserved.
 
 Each model's weights are distributed under that model's own license: for
 example, the LFM Open License v1.0 for LFM3. Check the model card linked

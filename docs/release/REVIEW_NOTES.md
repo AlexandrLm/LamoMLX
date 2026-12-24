@@ -29,8 +29,9 @@ models need.
 - *Mini apps.* The model can write a small HTML page at the user's request.
   It runs in a sandboxed WKWebView without access to the app's data or to
   native features, and is not a catalog or a store.
-- *Network tools.* Web search, link reading and weather can be turned off with
-  one switch. The app identifies in the interface which service is used.
+- *Network tools.* Link reading and weather can be turned off with one switch.
+  Web search works only after the user enters the address of a SearXNG server;
+  the app has no built-in search service. The app identifies in the interface which service is used.
 - *Generated content.* Answers come from third-party open models. The user can
   stop, delete or regenerate any answer; the app has no feed, sharing between
   users or public content.

@@ -80,7 +80,8 @@ extension ChatModel {
     var fixedContextTokens: Int {
         let instructions =
             PromptComposition.instructions(sessionSettings(settings)) ?? ""
-        let tools = PromptComposition.toolSchemaText(network: networkToolsEnabled)
+        let tools = PromptComposition.toolSchemaText(
+            network: networkToolsEnabled, search: searchConfiguration.isConfigured)
         return PromptComposition.estimatedTokens(instructions)
             + PromptComposition.estimatedTokens(tools)
     }
