@@ -67,14 +67,7 @@ struct SettingsModelsView: View {
                                     activeVariantID: model.variant.id
                                 )
                             }
-                            .buttonStyle(
-                                LAMPressableStyle(
-                                    shape: .rounded(LAMRadius.card),
-                                    highlight: LAMColor.surfaceMuted.opacity(0.45),
-                                    scale: 0.985,
-                                    pressedOpacity: 0.96
-                                )
-                            )
+                            .buttonStyle(.lamCard)
                             .accessibilityHint(
                                 String(localized: "Открыть описание модели, варианты и файлы для скачивания")
                             )
@@ -89,11 +82,6 @@ struct SettingsModelsView: View {
     // MARK: - Top bar
 
     private var statusBar: some View {
-        let phase = ModelPhaseStyle(
-            phase: model.phase,
-            isGenerating: model.isGenerating
-        )
-
         // The largest text sizes need a line for each part.
         let layout =
             typeSize.isAccessibilitySize
@@ -103,7 +91,7 @@ struct SettingsModelsView: View {
         return layout {
             HStack(spacing: 8) {
                 Text(storageLabel)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
@@ -112,8 +100,7 @@ struct SettingsModelsView: View {
                     help: SettingsHelp(
                         title: String(localized: "Библиотека моделей"),
                         text: modelsFooter
-                    ),
-                    side: 16
+                    )
                 )
             }
 
@@ -123,15 +110,11 @@ struct SettingsModelsView: View {
                 SettingsStorageView(model: model, library: library)
             } label: {
                 Label(String(localized: "Хранилище"), systemImage: "internaldrive")
-                    .font(.system(.caption, weight: .medium))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.link)
             }
             .buttonStyle(.plain)
-
-            ModelPhasePill(style: phase)
-                .layoutPriority(1)
         }
-        .padding(.horizontal, 4)
     }
 
     // MARK: - Search & Filters
@@ -143,7 +126,7 @@ struct SettingsModelsView: View {
             HStack(spacing: 6) {
                 ForEach(FamilyFilter.allCases) { item in
                     Button {
-                        withAnimation(.easeOut(duration: 0.16)) {
+                        withLAMAnimation(LAMMotion.fade) {
                             filter = item
                         }
                     } label: {
@@ -152,7 +135,7 @@ struct SettingsModelsView: View {
                             isSelected: filter == item
                         )
                     }
-                    .buttonStyle(LAMPressableStyle(scale: 0.97))
+                    .buttonStyle(.lamIcon)
                     .accessibilityAddTraits(filter == item ? .isSelected : [])
                 }
             }
@@ -166,20 +149,17 @@ struct SettingsModelsView: View {
 
     private var emptyState: some View {
         CardSurface {
-            VStack(spacing: 12) {
-                EmptyStateCard(
-                    icon: "magnifyingglass",
-                    title: String(localized: "Модели не найдены"),
-                    message: String(localized: "Попробуйте изменить поисковый запрос или сбросить фильтр."),
-                    size: .compact
-                )
-
+            EmptyStateCard(
+                icon: "magnifyingglass",
+                title: String(localized: "Модели не найдены"),
+                message: String(localized: "Попробуйте изменить поисковый запрос или сбросить фильтр."),
+                size: .compact
+            ) {
                 Button(String(localized: "Сбросить фильтры")) {
                     searchQuery = ""
                     filter = .all
                 }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-                .padding(.bottom, 18)
+                .buttonStyle(LAMSecondaryButtonStyle())
             }
         }
     }
@@ -260,7 +240,7 @@ struct SettingsModelsView: View {
 
     private var librarySizeLabel: String {
         guard downloadedBytes > 0 else { return String(localized: "пусто") }
-        return "≈ \(ByteSizeFormatter.label(downloadedBytes))"
+        return ByteSizeFormatter.approximate(downloadedBytes)
     }
 
     private var modelsFooter: String {

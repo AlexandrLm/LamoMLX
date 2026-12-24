@@ -183,7 +183,7 @@ struct ModelPickerView: View {
         phase: ModelPhaseStyle
     ) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 MetricsSummaryCard(
                     phase: phase,
                     stats: stats,
@@ -214,7 +214,7 @@ struct ModelPickerView: View {
 
                 footer(installed: installed)
             }
-            .lamAnimation(.snappy(duration: 0.22), value: canSelect)
+            .lamAnimation(LAMMotion.move, value: canSelect)
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 24)
@@ -235,14 +235,14 @@ struct ModelPickerView: View {
                 HFAvatarBadge(author: family.author, side: 18)
 
                 Text(family.title)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
                 Spacer(minLength: 8)
 
                 Text(verbatim: "\(family.context) · \(family.capability)")
-                    .font(LAMFont.micro(10))
+                    .font(LAMFont.micro)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
             }
@@ -279,11 +279,11 @@ struct ModelPickerView: View {
             // when a keystroke in search leaves this row unchanged.
             ModelPickerRow(variant: variant, isActive: isActive, warning: warning)
         }
-        .buttonStyle(LAMPressableStyle(highlight: LAMColor.textPrimary.opacity(0.06)))
+        .buttonStyle(.lamRow)
         // The active row is not disabled: a tap on it simply closes the sheet.
         .disabled(isDimmed)
-        .opacity(isDimmed ? 0.45 : 1)
-        .lamAnimation(.snappy(duration: 0.22), value: isActive)
+        .opacity(isDimmed ? LAMOpacity.disabled : 1)
+        .lamAnimation(LAMMotion.move, value: isActive)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel(for: variant, isActive: isActive, warning: warning))
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
@@ -292,18 +292,17 @@ struct ModelPickerView: View {
 
     private var searchEmptyState: some View {
         CardSurface {
-            emptyMessage(
+            EmptyStateCard(
                 icon: "magnifyingglass",
                 title: String(localized: "Ничего не найдено"),
-                message: String(localized: "Попробуйте другой запрос.")
+                message: String(localized: "Попробуйте другой запрос."),
+                size: .compact
             ) {
                 Button(String(localized: "Очистить поиск")) {
                     searchQuery = ""
                 }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .buttonStyle(LAMSecondaryButtonStyle())
             }
-            .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -312,7 +311,7 @@ struct ModelPickerView: View {
     private func footer(installed: [ModelVariant]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(storageSummary(installed))
-                .font(LAMFont.mono(10))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -324,25 +323,23 @@ struct ModelPickerView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "square.and.arrow.down")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(LAMFont.icon(.medium))
                             .foregroundStyle(LAMColor.accent)
                             .frame(width: ModelPickerRow.indicatorSize)
 
                         Text(String(localized: "Библиотека моделей"))
-                            .font(LAMFont.label(13))
+                            .font(LAMFont.label)
                             .foregroundStyle(LAMColor.textPrimary)
 
                         Spacer(minLength: 8)
 
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(LAMColor.textTertiary)
+                        LAMDisclosureIndicator()
                     }
                     .padding(.horizontal, ModelPickerRow.horizontalPadding)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(LAMPressableStyle(highlight: LAMColor.textPrimary.opacity(0.06)))
+                .buttonStyle(.lamRow)
             }
         }
         .padding(.top, 4)
@@ -354,7 +351,7 @@ struct ModelPickerView: View {
         )
         let bytes = installed.reduce(0) { $0 + $1.weightsBytes }
         guard bytes > 0 else { return base }
-        return "\(base) · ≈ \(ByteSizeFormatter.label(bytes))"
+        return "\(base) · \(ByteSizeFormatter.approximate(bytes))"
     }
 
     // MARK: - Memory estimate
@@ -400,7 +397,7 @@ struct ModelPickerView: View {
     // MARK: - Empty
 
     private var emptyState: some View {
-        emptyMessage(
+        EmptyStateCard(
             icon: "shippingbox",
             title: String(localized: "Нет скачанных моделей"),
             message: String(
@@ -410,37 +407,7 @@ struct ModelPickerView: View {
             Button(String(localized: "Открыть настройки")) {
                 openLibrary()
             }
-            .buttonStyle(LAMPrimaryButtonStyle(compact: true))
-        }
-        .padding(.horizontal, 32)
-    }
-
-    /// Icon, title, one line and the action right under it. Tighter than
-    /// `EmptyStateCard`, whose compact preset reserves list-height space.
-    private func emptyMessage(
-        icon: String,
-        title: String,
-        message: String,
-        @ViewBuilder action: () -> some View
-    ) -> some View {
-        VStack(spacing: 14) {
-            LAMIconTile(systemName: icon, side: 44)
-
-            VStack(spacing: 5) {
-                Text(title)
-                    .font(LAMFont.label(13))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(message)
-                    .font(LAMFont.mono(10.5))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
-
-            action()
-                .padding(.top, 2)
+            .buttonStyle(LAMPrimaryButtonStyle())
         }
     }
 
@@ -472,7 +439,7 @@ struct ModelPickerView: View {
         // A repeated tap while the switch is in progress does nothing.
         guard canSelect, chosenID == nil else { return }
 
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+        withLAMAnimation(LAMMotion.move) {
             chosenID = variant.id
         }
 
@@ -509,49 +476,37 @@ private struct ModelPickerRow: View {
     let isActive: Bool
     let warning: String?
 
-    static let horizontalPadding: CGFloat = 14
+    static let horizontalPadding = LAMSpace.card
     static let indicatorSize: CGFloat = 18
-    static let spacing: CGFloat = 10
+    static let spacing: CGFloat = 12
     /// Divider inset: under the text, not under the indicator.
     static let textInset = horizontalPadding + indicatorSize + spacing
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         HStack(alignment: .center, spacing: Self.spacing) {
-            indicator
+            LAMRadioMark(isSelected: isActive)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(variant.shortTitle)
-                        .font(LAMFont.label(13.5))
+                        .font(LAMFont.rowTitle)
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
 
                     if variant.isRecommended {
-                        LAMBadge(
-                            text: String(localized: "Рекомендуем"),
-                            tint: LAMColor.accent,
-                            fill: .tinted(LAMColor.accent),
-                            borderTint: .clear,
-                            size: .compact,
-                            tracking: 0.3
-                        )
+                        LAMBadge.active(String(localized: "Рекомендуем"))
                     }
                 }
 
                 Text(verbatim: "\(variant.note) · \(variant.approximateSize)")
-                    .font(LAMFont.micro(10.5))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
                 if let warning {
-                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(LAMFont.micro(10))
-                        .foregroundStyle(LAMColor.warning)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 1)
+                    LAMBanner(role: .warning, message: warning, style: .inline)
+                        .padding(.top, 2)
                 }
             }
 
@@ -562,27 +517,6 @@ private struct ModelPickerRow: View {
         .frame(minHeight: 52)
         .background(isActive ? LAMColor.wash(LAMColor.accent, 0.07) : Color.clear)
         .contentShape(Rectangle())
-    }
-
-    /// Radio-style mark: a leading slot is found faster than a trailing
-    /// checkmark in a wide sheet. Lime `signal` barely shows on a white card,
-    /// so the fill is `accent` and the check contrasts with it.
-    private var indicator: some View {
-        ZStack {
-            if isActive {
-                Circle()
-                    .fill(LAMColor.accent)
-
-                Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .heavy))
-                    .foregroundStyle(colorScheme == .dark ? LAMColor.onSignal : Color.white)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
-            } else {
-                Circle()
-                    .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-            }
-        }
-        .frame(width: Self.indicatorSize, height: Self.indicatorSize)
     }
 }
 

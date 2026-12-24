@@ -23,25 +23,10 @@ struct NotebookMessageView: View {
 
     // MARK: - User
 
-    private var bubbleShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 7,
-            topTrailingRadius: 20, style: .continuous)
-    }
-
     private var userMessage: some View {
-        HStack {
+        HStack(spacing: 0) {
             Spacer(minLength: 52)
-            Text(message.text)
-                .font(LAMFont.body(16))
-                .lineSpacing(3)
-                .foregroundStyle(LAMColor.textPrimary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 11)
-                .background(bubbleShape.fill(LAMColor.surface))
-                .overlay(bubbleShape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+            UserBubble(text: message.text)
         }
     }
 
@@ -52,7 +37,7 @@ struct NotebookMessageView: View {
     }
 
     private var assistantMessage: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             if !message.reasoning.isEmpty {
                 ReasoningBlock(
                     text: message.reasoning,
@@ -69,18 +54,12 @@ struct NotebookMessageView: View {
                     isStreaming: isStreaming,
                     suppressesMiniApp: true)
             } else if isStreaming {
-                HStack(spacing: 9) {
-                    LAMActivityDots(active: true)
-                    Text(status ?? String(localized: "Думает…"))
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.textSecondary)
-                }
-                .accessibilityElement(children: .combine)
+                AnswerStatusLine(text: status ?? String(localized: "Думает…"))
             }
 
             if isStreaming, !message.text.isEmpty, let status {
                 Text(status)
-                    .font(LAMFont.micro(11))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
@@ -93,9 +72,7 @@ struct NotebookMessageView: View {
             }
 
             if let error = message.errorMessage {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .font(LAMFont.label(13))
-                    .foregroundStyle(LAMColor.danger)
+                AnswerErrorNotice(detail: error, onRetry: onRegenerate)
             }
 
             if !isStreaming, !message.text.isEmpty {
@@ -124,33 +101,29 @@ struct NotebookMessageView: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(citation.number)")
-                            .font(LAMFont.data(11))
+                            .font(LAMFont.micro)
                             .foregroundStyle(LAMColor.onSignal)
                             .frame(minWidth: 18, minHeight: 18)
                             .background(Circle().fill(LAMColor.signal))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(citation.sourceTitle)
-                                .font(LAMFont.label(13))
+                                .font(LAMFont.label)
                                 .foregroundStyle(LAMColor.textPrimary)
                                 .lineLimit(1)
                             Text(Self.location(citation))
-                                .font(LAMFont.micro(11))
+                                .font(LAMFont.mono)
                                 .foregroundStyle(LAMColor.textTertiary)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(LAMColor.textTertiary)
+                        LAMDisclosureIndicator()
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                            .fill(LAMColor.surface))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .lamPanel(fill: LAMColor.surface)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(LAMPressableStyle(shape: .rounded(LAMRadius.control)))
+                .buttonStyle(.lamCard)
                 .accessibilityLabel(
                     String(localized: "Источник \(citation.number): \(citation.sourceTitle)"))
             }
@@ -159,66 +132,50 @@ struct NotebookMessageView: View {
 
     private var fallbackSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Что нашлось в источниках")
-                .font(LAMFont.micro(10))
-                .tracking(1)
-                .textCase(.uppercase)
-                .foregroundStyle(LAMColor.textTertiary)
+            CardSectionLabel(title: String(localized: "Что нашлось в источниках"))
             ForEach(message.fallbackPassages) { citation in
                 Button {
                     onCitation(citation)
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Self.location(citation, includeTitle: true))
-                            .font(LAMFont.label(12))
+                            .font(LAMFont.label)
                             .foregroundStyle(LAMColor.textSecondary)
                             .lineLimit(1)
                         Text(citation.quote.isEmpty ? citation.passage : citation.quote)
-                            .font(LAMFont.body(14))
+                            .font(LAMFont.row)
                             .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(4)
                             .multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                            .strokeBorder(LAMColor.border, lineWidth: 0.75))
+                    .lamPanel(fill: LAMColor.surface)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(LAMPressableStyle(shape: .rounded(LAMRadius.control)))
+                .buttonStyle(.lamCard)
             }
         }
     }
 
     private var footer: some View {
-        HStack(spacing: 14) {
-            if let caption = modeCaption {
-                Text(caption)
-                    .font(LAMFont.micro(11))
-                    .foregroundStyle(LAMColor.textTertiary)
-            }
-            Spacer(minLength: 0)
-            Button {
-                Clipboard.copy(CitationParser.strippingMarkers(message.text))
-            } label: {
-                Image(systemName: "doc.on.doc")
-            }
-            .accessibilityLabel(String(localized: "Копировать"))
-            Button(action: onSaveNote) {
-                Image(systemName: "note.text.badge.plus")
-            }
-            .accessibilityLabel(String(localized: "Сохранить в заметки"))
+        AnswerFooter(caption: modeCaption) {
+            CopyAction(text: CitationParser.strippingMarkers(message.text))
+
             if let onRegenerate {
-                Button(action: onRegenerate) {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .accessibilityLabel(String(localized: "Ответить заново"))
+                MessageActionButton(
+                    systemImage: "arrow.clockwise",
+                    label: String(localized: "Ответить заново"),
+                    action: onRegenerate
+                )
             }
+
+            MessageActionButton(
+                systemImage: "note.text.badge.plus",
+                label: String(localized: "Сохранить в заметки"),
+                action: onSaveNote
+            )
         }
-        .buttonStyle(.plain)
-        .font(.system(size: 13))
-        .foregroundStyle(LAMColor.textTertiary)
     }
 
     private var modeCaption: String? {

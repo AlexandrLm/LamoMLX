@@ -118,7 +118,7 @@ private struct DownloadConsentAlert: ViewModifier {
             Text(
                 String(
                     localized:
-                        "\(question.title) займёт ≈ \(ByteSizeFormatter.label(question.bytes)) трафика."))
+                        "\(question.title) займёт ≈ \(ByteSizeFormatter.file(question.bytes)) трафика."))
         }
     }
 }

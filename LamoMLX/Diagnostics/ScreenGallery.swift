@@ -1,0 +1,476 @@
+#if DEBUG
+    import AVFoundation
+    import SwiftUI
+
+    /// One screen filled with sample data: `--screen <name>`. The quickest way
+    /// to compare screens with each other after a change in the design system,
+    /// also in the simulator, where no model can be loaded.
+    struct ScreenGallery: View {
+        let screen: Screen
+        @State private var services = SampleData.services()
+        @State private var draft = ModelVariant.fourBit.recommendedSettings(physicalMemory: 8 << 30)
+        @State private var language = ""
+
+        enum Screen: String, CaseIterable {
+            case chat, answer, empty, error, download, sidebar, picker, attachments
+            case onboarding, metrics, voice
+            case notebook, guide, sources, citation, source, notes, note, text, audio, recording
+            case notebookOptions
+            case settings, models, family, generation, prompt, tools, notebooks, voices, storage
+            case about
+            case workspace, files
+            case components
+        }
+
+        static var requested: Screen? {
+            let arguments = CommandLine.arguments
+            guard let index = arguments.firstIndex(of: "--screen"), index + 1 < arguments.count
+            else { return nil }
+            return Screen(rawValue: arguments[index + 1])
+        }
+
+        private var model: ChatModel { services.model }
+        private var library: ModelLibrary { services.library }
+        private var notebooks: NotebookController { services.notebooks }
+
+        var body: some View {
+            content.background(LAMColor.background)
+        }
+
+        @ViewBuilder
+        private var content: some View {
+            switch screen {
+            case .chat:
+                root { model.messages = SampleData.shortChat }
+            case .answer:
+                root {
+                    model.messages = SampleData.longChat
+                    model.miniAppProject = SampleData.project
+                }
+            case .empty:
+                root {}
+            case .error:
+                root { model.phase = .failed("Не хватило памяти") }
+            case .download:
+                root { model.phase = .downloading(0.42) }
+            case .sidebar:
+                ChatSidebarView(
+                    model: model, notebooks: notebooks, onNewChat: {}, onOpenConversation: { _ in },
+                    onOpenNotebook: { _ in }, onNewNotebook: {}, onOpenSettings: {}, onClose: {})
+            case .picker:
+                ModelPickerView(
+                    model: model, library: library, onOpenSettings: {}, onOpenMetrics: {})
+            case .attachments:
+                AttachmentSheet(
+                    canPickPhoto: true, canPickFile: true, photoSelectionLimit: 4, notice: nil,
+                    networkToolsEnabled: true, canSearch: false, onSetNetworkTools: { _ in },
+                    onAction: { _ in }, onAttachPhotos: { _, _ in })
+            case .onboarding:
+                OnboardingView(model: model, library: library) {}
+            case .metrics:
+                MetricsView(model: model).onAppear { model.messages = SampleData.longChat }
+            case .voice:
+                VoiceCallView(controller: services.voice)
+            case .notebook:
+                root { openNotebook() }
+            case .guide:
+                root {
+                    openNotebook()
+                    notebooks.messages = []
+                }
+            case .sources:
+                NavigationStack {
+                    NotebookSourcesPanel(notebooks: notebooks, isSidePanel: false) { _ in }
+                        .navigationTitle("Источники")
+                        #if os(iOS)
+                            .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                        .sheetCloseToolbar()
+                }
+                    .onAppear { openNotebook() }
+            case .citation:
+                NotebookCitationSheet(notebooks: notebooks, citation: SampleData.citation)
+                    .onAppear { openNotebook() }
+            case .source:
+                opened {
+                    NavigationStack {
+                        NotebookSourceDetailView(
+                            notebooks: notebooks, sourceID: SampleData.sourceID)
+                    }
+                }
+            case .notes:
+                NotebookNotesView(notebooks: notebooks).onAppear { openNotebook() }
+            case .note:
+                NotebookNoteEditor(
+                    note: SampleData.notes(in: SampleData.notebookID)[0], onSave: { _ in },
+                    onAddAsSource: { _ in })
+            case .text:
+                NotebookTextSourceEditor { _, _ in }
+            case .audio:
+                NotebookAudioView(notebooks: notebooks).onAppear {
+                    openNotebook()
+                    if notebooks.audio.overview != nil { notebooks.audio.delete() }
+                }
+            case .recording:
+                NotebookAudioView(notebooks: notebooks).onAppear { openNotebook() }
+            case .notebookOptions:
+                opened { NotebookSettingsView(notebooks: notebooks) }
+            case .settings:
+                SettingsView(model: model, library: library, notebooks: notebooks)
+            case .models:
+                NavigationStack { SettingsModelsView(model: model, library: library) }
+            case .family:
+                NavigationStack {
+                    ModelFamilyDetailView(
+                        family: ModelCatalog.family(for: model.variant) ?? ModelCatalog.families[0],
+                        model: model, library: library)
+                }
+            case .generation:
+                NavigationStack {
+                    SettingsGenerationView(
+                        draft: $draft, variant: .fourBit, physicalMemory: 8 << 30)
+                }
+            case .prompt:
+                NavigationStack { SettingsSystemPromptView(draft: $draft, variant: .fourBit) }
+            case .tools:
+                NavigationStack { SettingsToolsView(model: model) }
+            case .notebooks:
+                NavigationStack {
+                    SettingsNotebooksView(notebooks: notebooks)
+                }
+            case .voices:
+                NavigationStack { SettingsVoiceView(languageCode: $language, library: library) }
+            case .storage:
+                NavigationStack { SettingsStorageView(model: model, library: library) }
+            case .about:
+                NavigationStack { SettingsAboutView() }
+            case .workspace:
+                AgentWorkspaceView(model: model).onAppear {
+                    model.miniAppProject = SampleData.project
+                    model.agentLastChanges = SampleData.changes
+                }
+            case .files:
+                MiniAppProjectFilesView(model: model).onAppear {
+                    model.miniAppProject = SampleData.project
+                }
+            case .components:
+                NavigationStack { ComponentGallery() }
+            }
+        }
+
+        private func root(_ prepare: @escaping () -> Void) -> some View {
+            ContentView(services: services).onAppear(perform: prepare)
+        }
+
+        /// For screens that read the notebook once, when they appear.
+        private func opened(@ViewBuilder _ content: () -> some View) -> some View {
+            ZStack {
+                if notebooks.currentID != nil { content() }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onAppear { openNotebook() }
+        }
+
+        private func openNotebook() { notebooks.open(SampleData.notebookID) }
+    }
+
+    #Preview("Screens", arguments: ScreenGallery.Screen.allCases) { screen in
+        ScreenGallery(screen: screen)
+    }
+
+    /// Every shared part of the interface on one screen.
+    private struct ComponentGallery: View {
+        @State private var isOn = true
+        @State private var choice = 4
+        @State private var text = ""
+
+        var body: some View {
+            SettingsScreen(title: "Components") {
+                VStack(alignment: .leading, spacing: 0) {
+                    SettingsHeaderRow(
+                        title: "SettingsHeaderRow", subtitle: "SettingsScreen", status: "On")
+                    SettingsToggleRow(
+                        title: "SettingsToggleRow", isOn: $isOn,
+                        help: SettingsHelp(title: "Help", text: "Text"), detail: "detail")
+                    SettingsMenuRow(title: "SettingsMenuRow", value: "\(choice)", selection: $choice) {
+                        ForEach([4, 8], id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                    }
+                    SettingsRow {
+                        HStack {
+                            SettingsRowLabel(title: "SettingsValue")
+                            Spacer()
+                            SettingsValue(text: "0,80", isDefault: false) {}
+                        }
+                    }
+
+                    SettingsSectionLabel(title: "Type", showsDivider: false)
+                    type
+
+                    SettingsSectionLabel(title: "Buttons", showsDivider: false)
+                    buttons
+
+                    SettingsSectionLabel(title: "States", showsDivider: false)
+                    states
+
+                    SettingsSectionLabel(title: "Conversation", showsDivider: false)
+                    conversation
+                }
+            }
+        }
+
+        private var type: some View {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "largeTitle 28").font(LAMFont.largeTitle)
+                Text(verbatim: "title 20").font(LAMFont.title)
+                Text(verbatim: "heading 17").font(LAMFont.heading)
+                Text(verbatim: "body 16").font(LAMFont.body)
+                Text(verbatim: "rowTitle 15").font(LAMFont.rowTitle)
+                Text(verbatim: "row 15").font(LAMFont.row)
+                Text(verbatim: "label 13").font(LAMFont.label)
+                Text(verbatim: "note 13").font(LAMFont.note)
+                Text(verbatim: "figure 16").font(LAMFont.figure)
+                Text(verbatim: "data 13").font(LAMFont.data)
+                Text(verbatim: "mono 11").font(LAMFont.mono)
+                Text(verbatim: "lamCaption 11").lamCaption()
+            }
+            .foregroundStyle(LAMColor.textPrimary)
+        }
+
+        private var buttons: some View {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Button(String("Primary")) {}.buttonStyle(LAMPrimaryButtonStyle())
+                    Button(String("Secondary")) {}.buttonStyle(LAMSecondaryButtonStyle())
+                    Button(String("Primary")) {}.buttonStyle(LAMPrimaryButtonStyle()).disabled(true)
+                }
+                HStack(spacing: 8) {
+                    Button(String("Compact")) {}.buttonStyle(LAMPrimaryButtonStyle(compact: true))
+                    Button(String("Compact")) {}.buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    LAMCircleButton(systemName: "trash", label: "Delete") {}
+                    LAMDisclosureIndicator()
+                    LAMDisclosureIndicator(isExpanded: isOn)
+                    LAMRadioMark(isSelected: true)
+                    LAMRadioMark(isSelected: false)
+                }
+                LAMSegments(
+                    items: [4, 6, 8].map { .init(value: $0, title: "\($0)-bit") }, selection: choice
+                ) { choice = $0 }
+                LAMTextEditor(text: $text, prompt: "LAMTextEditor", minHeight: 60).lamField()
+            }
+        }
+
+        private var states: some View {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    LAMBadge.active("Active")
+                    LAMBadge.count("3/4")
+                    LAMBadge(text: "Plain")
+                    LAMTag(text: "Tag")
+                    LAMChoiceChip(title: "Chip", isSelected: true)
+                    LAMChoiceChip(title: "Chip", isSelected: false)
+                }
+                LAMStateCapsule(progress: 0.4, label: "Progress")
+                LAMStateCapsule(progress: nil, label: "")
+                LAMBanner(role: .info, message: "LAMBanner info")
+                LAMBanner(role: .warning, message: "With a title", title: "LAMBanner warning")
+                LAMBanner(role: .danger, message: "LAMBanner danger")
+                LAMBanner(role: .warning, message: "LAMBanner inline", style: .inline)
+                EmptyStateCard(
+                    icon: "tray", title: "EmptyStateCard", message: "compact", size: .compact)
+                    .lamCard(padding: 0)
+            }
+        }
+
+        private var conversation: some View {
+            VStack(alignment: .leading, spacing: 12) {
+                UserBubble(text: "UserBubble").frame(maxWidth: .infinity, alignment: .trailing)
+                AnswerStatusLine(text: "AnswerStatusLine")
+                AnswerErrorNotice(detail: "AnswerErrorNotice") {}
+                AnswerFooter(caption: "AnswerFooter") { CopyAction(text: "") }
+            }
+        }
+    }
+
+    /// Invented chats, documents and files. Nothing here is translated.
+    @MainActor
+    private enum SampleData {
+        static let notebookID = UUID()
+        static let sourceID = UUID()
+
+        static func services() -> AppServices {
+            let directory = FileManager.default.temporaryDirectory
+                .appendingPathComponent("LamoMLX-screens-\(UUID().uuidString)", isDirectory: true)
+            let defaults = UserDefaults(suiteName: directory.lastPathComponent) ?? .standard
+            let model = ChatModel(
+                engine: PreviewInferenceEngine(),
+                historyStore: ChatHistoryStore(directory: directory), defaults: defaults)
+            model.phase = .ready
+            model.conversations = conversations
+            let database = try? NotebookDatabase(
+                directory: directory.appendingPathComponent("Notebooks", isDirectory: true))
+            if let database { try? fill(database) }
+            let services = AppServices(
+                model: model, library: .preview(downloaded: [model.variant.id]),
+                notebookDatabase: database)
+            services.voice.showPreview(
+                phase: .listening,
+                turns: [
+                    .init(
+                        id: UUID(), user: "Сколько варить яйцо всмятку?",
+                        assistant: "Три–четыре минуты после закипания воды.")
+                ])
+            return services
+        }
+
+        static var conversations: [StoredConversation] {
+            let titles: [(String, Double, Bool)] = [
+                ("Маршрут по Байкалу", 0.0, true), ("Почему SwiftUI перерисовывает список", 0, false),
+                ("Письмо арендодателю", 1, false), ("Рецепт буузов", 3, false),
+                ("Разбор договора аренды квартиры на улице Ленина", 40, false),
+            ]
+            return titles.map { title, days, pinned in
+                StoredConversation(
+                    title: title, updatedAt: Date().addingTimeInterval(-days * 86_400),
+                    messages: [StoredChatMessage(role: "user", text: title, reasoning: "")],
+                    isPinned: pinned)
+            }
+        }
+
+        static let shortChat = [
+            ChatMessage(role: .user, text: "Чем отличается actor от класса с блокировкой?"),
+            ChatMessage(
+                role: .assistant,
+                text:
+                    "Actor сам следит, чтобы к его данным обращалась одна задача за раз. С блокировкой это делаете вы.\n\n- **Actor**: компилятор не даст прочитать данные снаружи без `await`.\n- **Блокировка**: про неё легко забыть, и ошибка проявится редко.\n\nПока actor ждёт `await`, к нему может войти другая задача, поэтому проверяйте состояние после каждого ожидания.",
+                reasoning: "Нужно коротко сравнить два подхода.", tokensPerSecond: 42,
+                generatedTokens: 180),
+        ]
+
+        static let longChat = [
+            ChatMessage(role: .user, text: "Какая погода в Улан-Удэ и что надеть?"),
+            ChatMessage(
+                role: .assistant,
+                text:
+                    "Сейчас −18 °C, ветер 3 м/с. Наденьте пуховик, шапку и тёплую обувь.\n\n| Время | Температура |\n| :-- | --: |\n| Утро | −22 °C |\n| День | −15 °C |\n\n```swift\nlet feelsLike = temperature - wind * 0.7\n```",
+                reasoning: "Сначала узнаю погоду, потом посоветую одежду.", tokensPerSecond: 38,
+                generatedTokens: 240,
+                toolActivities: [
+                    ToolActivity(
+                        id: UUID(), name: "get_weather", detail: "Улан-Удэ", state: .finished,
+                        sources: [
+                            ToolSource(title: "Open-Meteo", url: "https://open-meteo.com"),
+                            ToolSource(title: "Прогноз", url: "https://example.com/forecast"),
+                        ]),
+                    ToolActivity(
+                        id: UUID(), name: "read_url", detail: "example.com", state: .failed),
+                ]),
+            ChatMessage(role: .user, text: "Сделай из этого маленькое приложение"),
+            ChatMessage(
+                role: .assistant, text: "Готово: страница показывает погоду и совет.",
+                errorMessage: "Ответ остановлен: не хватило памяти", tokensPerSecond: 35,
+                generatedTokens: 90),
+        ]
+
+        static let project = MiniAppProject(
+            files: [
+                ("index.html", "<h1>Погода</h1>\n<p id=\"now\">−18 °C</p>"),
+                ("styles.css", "body {\n  font-family: system-ui;\n}"),
+                ("app.js", "document.title = 'Погода';"),
+            ].compactMap { MiniAppFile(path: $0.0, content: $0.1) })
+
+        static let changes = [
+            AgentFileChange(path: "index.html", addedLines: 12, removedLines: 3, status: .modified),
+            AgentFileChange(path: "app.js", addedLines: 8, removedLines: 0, status: .added),
+            AgentFileChange(path: "styles.css", addedLines: 2, removedLines: 2, status: .conflict),
+        ]
+
+        static let citation = NotebookCitation(
+            number: 1, chunkID: 1, sourceID: sourceID, sourceTitle: "Договор аренды.pdf", page: 2,
+            headingPath: "Договор аренды.pdf › 3. Оплата",
+            passage:
+                "3.1. Арендатор платит 45 000 рублей в месяц не позднее пятого числа. 3.2. Обеспечительный платёж равен плате за один месяц и возвращается в течение 14 дней после выезда.",
+            quote: "Арендатор платит 45 000 рублей в месяц не позднее пятого числа.", boxes: [],
+            support: 0.9)
+
+        static func notes(in notebookID: UUID) -> [NotebookNote] {
+            [
+                NotebookNote(
+                    notebookID: notebookID, title: "Сроки оплаты",
+                    body: "Платить до пятого числа, 45 000 рублей. Залог возвращают за 14 дней.",
+                    citations: [citation]),
+                NotebookNote(notebookID: notebookID, title: "Спросить", body: "Кто чинит бойлер?"),
+            ]
+        }
+
+        private static func fill(_ database: NotebookDatabase) throws {
+            let notebook = Notebook(id: notebookID, title: "Аренда квартиры")
+            try database.insert(notebook)
+            try database.insert(Notebook(title: "Диплом", updatedAt: .now.addingTimeInterval(-9e4)))
+
+            let text = citation.passage
+            try database.insert(
+                NotebookSource(
+                    id: sourceID, notebookID: notebookID, kind: .pdf, title: "Договор аренды.pdf",
+                    sha256: "1", status: .ready, progress: 1, language: "ru", pageCount: 6,
+                    tokenCount: 5_400,
+                    summary:
+                        "Договор на 11 месяцев: плата 45 000 рублей, залог за один месяц, мелкий ремонт делает арендатор.",
+                    topics: ["Оплата", "Залог", "Ремонт"],
+                    questions: ["Когда платить за квартиру?", "Как вернуть залог?"]))
+            try database.insert(
+                NotebookSource(
+                    notebookID: notebookID, kind: .web, title: "Права арендатора",
+                    url: "https://example.com", sha256: "2", status: .failed,
+                    error: "Сайт не ответил"))
+            try database.insert(
+                NotebookSource(
+                    notebookID: notebookID, kind: .image, title: "Скан акта.jpg", sha256: "3",
+                    status: .ready, progress: 1, pageCount: 1, tokenCount: 300))
+            for question in [
+                NotebookMessage(notebookID: notebookID, role: .user, text: "Когда платить?"),
+                NotebookMessage(
+                    notebookID: notebookID, role: .assistant,
+                    text:
+                        "Плату вносят не позднее пятого числа каждого месяца, 45 000 рублей [1]. Залог вернут в течение 14 дней после выезда [1].",
+                    reasoning: "Ответ есть в пункте 3.1.", citations: [citation], mode: .full,
+                    tokensPerSecond: 40, createdAt: .now.addingTimeInterval(1)),
+                NotebookMessage(
+                    notebookID: notebookID, role: .user, text: "Можно ли завести собаку?",
+                    createdAt: .now.addingTimeInterval(2)),
+                NotebookMessage(
+                    notebookID: notebookID, role: .assistant, text: "В источниках этого нет.",
+                    mode: .notFound, fallbackPassages: [citation],
+                    createdAt: .now.addingTimeInterval(3)),
+            ] { try database.upsert(question) }
+            for note in notes(in: notebookID) { try database.upsert(note) }
+
+            let store = AudioOverviewStore(database: database, notebookID: notebookID)
+            try store.save(
+                AudioOverview(
+                    language: "ru", modelID: "sample", sourceIDs: [sourceID],
+                    lines: [
+                        .init(id: 0, speaker: .host, text: "О чём этот договор?", start: 0, end: 2),
+                        .init(id: 1, speaker: .narrator, text: text, start: 2, end: 9),
+                    ], duration: 10),
+                recording: silence(seconds: 10))
+        }
+
+        private static func silence(seconds: Double) throws -> URL {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(UUID().uuidString).m4a")
+            let file = try AVAudioFile(
+                forWriting: url,
+                settings: [
+                    AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100,
+                    AVNumberOfChannelsKey: 1,
+                ])
+            if let buffer = AVAudioPCMBuffer(
+                pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(seconds * 44_100))
+            {
+                buffer.frameLength = buffer.frameCapacity
+                try file.write(from: buffer)
+            }
+            return url
+        }
+    }
+#endif

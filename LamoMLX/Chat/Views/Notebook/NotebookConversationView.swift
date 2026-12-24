@@ -15,7 +15,7 @@ struct NotebookConversationView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 if notebooks.messages.isEmpty {
                     NotebookGuideView(
                         notebooks: notebooks,
@@ -38,26 +38,34 @@ struct NotebookConversationView: View {
                         onSaveNote: { notebooks.saveNote(from: message) },
                         onRegenerate: notebooks.isAnswering
                             ? nil : { notebooks.regenerate(message.id) })
+                    .padding(.top, spacing(before: message))
                     .id(message.id)
                 }
             }
             .frame(maxWidth: columnWidth)
-            .padding(.horizontal, 18)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
+            .padding(.horizontal, LAMSpace.transcript)
+            .padding(.top, 24)
+            .padding(.bottom, 12)
             .frame(maxWidth: .infinity)
         }
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom)
         .scrollDismissesKeyboard(.interactively)
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             NotebookComposer(
                 notebooks: notebooks, isFocused: $isInputFocused, maxWidth: columnWidth)
         }
         .onChange(of: notebooks.messages.count) { _, _ in
-            withAnimation(.snappy(duration: 0.25)) { position.scrollTo(edge: .bottom) }
+            withLAMAnimation(LAMMotion.move) { position.scrollTo(edge: .bottom) }
         }
         .environment(\.openURL, OpenURLAction { url in open(url) })
+    }
+
+    /// An answer sits closer to its question than to the next one.
+    private func spacing(before message: NotebookMessage) -> CGFloat {
+        guard message.id != notebooks.messages.first?.id else { return 0 }
+        return message.role == .assistant ? LAMSpace.answer : LAMSpace.turn
     }
 
     private func toggleReasoning(_ id: UUID) {
@@ -117,8 +125,10 @@ struct NotebookComposer: View {
     @FocusState.Binding var isFocused: Bool
     let maxWidth: CGFloat
 
+    @Namespace private var glassNamespace
+
     private var fieldShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LAMRadius.composer, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
     }
 
     private var placeholder: String {
@@ -137,34 +147,56 @@ struct NotebookComposer: View {
         VStack(spacing: 6) {
             if let caption = selectionCaption {
                 Text(caption)
-                    .font(LAMFont.micro(11))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
             }
 
-            GlassEffectContainer(spacing: 10) {
-                HStack(alignment: .bottom, spacing: 10) {
-                    TextField(placeholder, text: $notebooks.draft, axis: .vertical)
-                        .font(LAMFont.body(16))
-                        .lineLimit(1...8)
-                        .textFieldStyle(.plain)
-                        .focused($isFocused)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .frame(minHeight: 46)
-                        .floatingGlass(in: fieldShape)
-                        .onSubmit(send)
-                        .submitLabel(.send)
-                        .disabled(notebooks.sources.isEmpty)
+            GlassEffectContainer(spacing: 6) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    TextField(
+                        "",
+                        text: $notebooks.draft,
+                        prompt: Text(placeholder).foregroundStyle(LAMColor.textTertiary),
+                        axis: .vertical
+                    )
+                    .textFieldStyle(.plain)
+                    .font(LAMFont.body)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .tint(LAMColor.accent)
+                    .lineLimit(1...6)
+                    .focused($isFocused)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: ComposerActionButton.side)
+                    .floatingGlass(in: fieldShape)
+                    .glassEffectID("field", in: glassNamespace)
+                    .contentShape(fieldShape)
+                    .onTapGesture { isFocused = true }
+                    .onSubmit(send)
+                    .submitLabel(.send)
+                    .disabled(notebooks.sources.isEmpty)
 
-                    actionButton
+                    // As in the chat: no button while there is nothing to send.
+                    if notebooks.isAnswering || notebooks.canSend {
+                        ComposerActionButton(
+                            isAnswering: notebooks.isAnswering,
+                            isStopping: notebooks.isStopping,
+                            canSend: notebooks.canSend,
+                            onSend: send,
+                            onStop: { notebooks.stop() }
+                        )
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .glassMorph("action", in: glassNamespace)
+                    }
                 }
             }
+            .lamAnimation(LAMMotion.morph, value: notebooks.isAnswering || notebooks.canSend)
         }
         .frame(maxWidth: maxWidth)
-        .padding(.horizontal, 14)
-        .padding(.bottom, 10)
+        .padding(.horizontal, LAMSpace.screen)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
     }
 
@@ -175,39 +207,6 @@ struct NotebookComposer: View {
         return selected == ready.count
             ? String(localized: "Ответ по всем источникам (\(ready.count))")
             : String(localized: "Ответ по \(selected) из \(ready.count) источников")
-    }
-
-    @ViewBuilder
-    private var actionButton: some View {
-        if notebooks.isAnswering {
-            Button {
-                notebooks.stop()
-            } label: {
-                Image(systemName: "stop.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .frame(width: 46, height: 46)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .floatingGlass(in: Circle(), interactive: true)
-            .disabled(notebooks.isStopping)
-            .accessibilityLabel(String(localized: "Остановить"))
-        } else {
-            Button(action: send) {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(notebooks.canSend ? LAMColor.onSignal : LAMColor.textTertiary)
-                    .frame(width: 46, height: 46)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .floatingGlass(
-                in: Circle(), tint: notebooks.canSend ? LAMColor.signal : nil, interactive: true)
-            .disabled(!notebooks.canSend)
-            .keyboardShortcut(.return, modifiers: .command)
-            .accessibilityLabel(String(localized: "Спросить"))
-        }
     }
 
     private func send() {

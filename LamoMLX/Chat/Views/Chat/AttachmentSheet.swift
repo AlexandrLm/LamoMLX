@@ -44,7 +44,7 @@ struct AttachmentSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             #if os(iOS)
                 if showsStrip {
                     RecentPhotosStrip(
@@ -65,7 +65,7 @@ struct AttachmentSheet: View {
 
             if let notice {
                 Text(notice)
-                    .font(LAMFont.label(12))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
@@ -80,7 +80,7 @@ struct AttachmentSheet: View {
         }
         .padding(16)
         #if os(iOS)
-            .lamAnimation(.snappy(duration: 0.25), value: selection.isEmpty)
+            .lamAnimation(LAMMotion.move, value: selection.isEmpty)
             .task { library.refresh() }
             .onChange(of: canPickPhoto) { _, canPick in
                 if !canPick { selection = [] }
@@ -143,7 +143,7 @@ struct AttachmentSheet: View {
             )
         }
         .tint(LAMColor.accent)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .lamSurface(cardShape, fill: LAMColor.surface)
     }
@@ -159,16 +159,14 @@ struct AttachmentSheet: View {
     ) -> some View {
         Button(action: action) {
             rowLabel(title: title, subtitle: subtitle, systemImage: systemImage)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(
-            LAMPressableStyle(highlight: LAMColor.wash(LAMColor.textPrimary, 0.06))
-        )
+        .buttonStyle(.lamRow)
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.4)
+        .opacity(isEnabled ? 1 : LAMOpacity.disabled)
     }
 
     private func rowLabel(
@@ -178,17 +176,17 @@ struct AttachmentSheet: View {
     ) -> some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .regular))
+                .font(LAMFont.icon(.large, .regular))
                 .foregroundStyle(LAMColor.textPrimary)
                 .frame(width: 26)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(LAMFont.body(16))
+                    .font(LAMFont.body)
                     .foregroundStyle(LAMColor.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(LAMFont.label(12))
+                        .font(LAMFont.label)
                         .foregroundStyle(LAMColor.textTertiary)
                 }
             }
@@ -217,9 +215,9 @@ struct AttachmentSheet: View {
             } label: {
                 HStack(spacing: 8) {
                     if isAttaching {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(LAMColor.onSignal)
+                        LAMActivityDots(
+                            dotCount: 3, diameter: 2.5, spacing: 2.5, active: true,
+                            tint: LAMColor.onSignal)
                     }
                     Text(String(localized: "Прикрепить: \(selection.count)"))
                 }

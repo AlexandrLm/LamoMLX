@@ -13,7 +13,7 @@ struct GenerationTokenField: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        GenerationStepper(
+        SettingsStepper(
             canDecrease: value > range.lowerBound,
             canIncrease: value < range.upperBound,
             decrease: { set(value / 2) },
@@ -21,12 +21,12 @@ struct GenerationTokenField: View {
         ) {
             TextField("", text: $text)
                 .textFieldStyle(.plain)
-                .font(.system(.callout, design: .monospaced, weight: .medium))
+                .font(LAMFont.figure)
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .monospacedDigit()
                 .frame(width: 76)
-                .padding(.vertical, 3)
+                .padding(.vertical, 2)
                 .overlay(alignment: .bottom) {
                     // The underline only appears while typing, so the row
                     // stays as quiet as its neighbours at rest.
@@ -44,9 +44,9 @@ struct GenerationTokenField: View {
                     if !focused { commit() }
                 }
                 .onChange(of: value) { _, newValue in
-                    text = newValue.formatted()
+                    text = LAMFormat.decimal(newValue)
                 }
-                .onAppear { text = value.formatted() }
+                .onAppear { text = LAMFormat.decimal(value) }
                 .accessibilityLabel(String(localized: "Максимум ответа, токенов"))
         }
         .sensoryFeedback(.selection, trigger: value)
@@ -55,12 +55,12 @@ struct GenerationTokenField: View {
 
     private func set(_ newValue: Int) {
         value = min(max(newValue, range.lowerBound), range.upperBound)
-        text = value.formatted()
+        text = LAMFormat.decimal(value)
     }
 
     private func commit() {
         guard let parsed = Int(text.filter(\.isNumber)) else {
-            text = value.formatted()
+            text = LAMFormat.decimal(value)
             return
         }
         set(parsed)

@@ -2,6 +2,17 @@
 
 `Views` — экраны по фичам, `Model` — всё UI-состояние (`ChatModel` и тематические расширения), `Markdown` — свой парсер, `MiniApp` — сборка мини-приложений. Новые методы `ChatModel` кладите в расширение, а не в базовый файл.
 
+**Вид интерфейса.** Числа и цвета берутся только из `Views/DesignSystem`: шрифты — `LAMFont` (роли, а не размеры; значки — `LAMFont.icon`), отступы — `LAMSpace`, радиусы — `LAMRadius`, линии — `LAMStroke`, недоступное — `LAMOpacity.disabled`, анимация — `LAMMotion` через `lamAnimation`. Перед новым элементом посмотрите `--screen components`: там все общие части.
+
+- Параметр — строка на фоне страницы (`Settings/Components/SettingsRows.swift`: `SettingsToggleRow`, `SettingsMenuRow`, `SettingsRow`), предмет — карточка (`lamCard()`, для модели `ModelCard`): модель, документ, заметка, цитата.
+- Заголовок раздела в настройках — `SettingsSectionLabel` (точечный), на остальных экранах — `CardSectionLabel`.
+- Кнопки: одна главная на экран (`LAMPrimaryButtonStyle`), остальные `LAMSecondaryButtonStyle`; круглая со значком — `LAMCircleButton`; выбор из 2–6 — `LAMSegments`. Нажатие — один из четырёх стилей: `.lamCard`, `.lamIcon`, `.lamText`, `.lamRow`.
+- Сообщения: `LAMBanner`, пустой экран — `EmptyStateCard`, ход работы — `LAMProgressBar` и `LAMActivityDots`; системные `.borderedProminent`, `ProgressView`, `ContentUnavailableView` и `Form` не используем.
+- Чат и блокнот собраны из одних частей (`Views/Chat/MessageParts.swift`): пузырь вопроса, статус, ошибка, действия под ответом, кнопка отправки.
+- Строка с подписью и значением — `LAMAdaptiveStack`: на крупнейших размерах текста она становится столбцом.
+- Числа — `LAMFormat`, размеры — `ByteSizeFormatter`; оба следуют языку интерфейса (`Locale.interface`), а не региону. Файлы, загрузки и свободное место — `file` (десятичные, как в «Настройках» iOS), память — `label` (двоичные). `.formatted()` без локали в интерфейсе не используем.
+- К пользователю — на «вы»; о модели — в третьем лице («Думает…», «Слушает»). Прервать работу — «Отменить», закрыть диалог — «Отмена».
+
 **История.** SQLite: `Application Support/LamoMLX/chats.sqlite` (`Model/History`, GRDB). Строка на чат, картинки — файлами в `ChatMediaStore`, на загрузке отображаются в память. Пишет `ChatHistoryWriter`: правки копятся 500 мс, каждый ход переписывает только свой чат. При сворачивании и выходе вызывайте `flushHistory()`. Прежний `conversations.json` читается один раз (`ChatHistoryJSONArchive`) и 30 дней лежит как `conversations.imported.json`. Если база не открылась, `storageError` показывает предупреждение, а чаты живут в памяти. Открытый чат реплеится в новую `ChatSession` через `ConversationTurn`; reasoning в контекст не попадает. Название нового чата временное (`titleIsProvisional`): после первого ответа модель пишет короткое через `complete(UtilityRequest)`; прерванная попытка повторяется после следующего ответа, ручное переименование её отменяет.
 
 **Черновики.** У каждого чата свой черновик с вложениями (`ChatModel+Drafts`), ключ нового чата — `ChatHistoryStore.newChatDraftKey`. Смена чата идёт только через `show(_:)`: он один сбрасывает состояние прежнего чата. Закреплённые чаты — `setPinned(_:_:)`.

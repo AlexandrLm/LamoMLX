@@ -75,7 +75,7 @@ struct ConversationView: View {
                                 summary: model.contextSummary,
                                 hiddenCount: index
                             )
-                            .padding(.top, Self.turnGap)
+                            .padding(.top, LAMSpace.turn)
                         }
 
                         MessageRow(
@@ -110,25 +110,25 @@ struct ConversationView: View {
                             isReasoningExpanded: false,
                             availableWidth: transcriptWidth
                         )
-                        .padding(.top, model.messages.isEmpty ? 0 : Self.turnGap)
+                        .padding(.top, model.messages.isEmpty ? 0 : LAMSpace.turn)
                         .transition(.opacity)
 
                         ModelPreparingRow()
-                            .padding(.top, Self.pairGap)
+                            .padding(.top, LAMSpace.answer)
                             .transition(.opacity)
                     }
                 }
                 .frame(maxWidth: columnWidth)
-                .padding(.horizontal, Self.margin)
+                .padding(.horizontal, LAMSpace.transcript)
                 .frame(maxWidth: .infinity)
             }
-            .lamAnimation(.easeOut(duration: 0.25), value: showsEmptyState)
-            .lamAnimation(.easeOut(duration: 0.2), value: model.pendingPrompt != nil)
+            .lamAnimation(LAMMotion.fade, value: showsEmptyState)
+            .lamAnimation(LAMMotion.fade, value: model.pendingPrompt != nil)
             .scrollTargetLayout()
             .onGeometryChange(for: CGFloat.self) { geometry in
                 geometry.size.width
             } action: { width in
-                transcriptWidth = min(columnWidth, width - 2 * Self.margin)
+                transcriptWidth = min(columnWidth, width - 2 * LAMSpace.transcript)
             }
             .padding(.top, 24)
             .padding(.bottom, 12)
@@ -157,7 +157,7 @@ struct ConversationView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.85)))
             }
         }
-        .lamAnimation(.snappy(duration: 0.22), value: showsJumpButton)
+        .lamAnimation(LAMMotion.move, value: showsJumpButton)
         .onChange(of: model.messages.count) { _, _ in
             // A sent turn appends the user message and the empty assistant
             // placeholder together. The assistant streaming into it must not
@@ -270,15 +270,11 @@ struct ConversationView: View {
     // MARK: - Spacing
 
     /// Distance between turns and inside a "question — answer" pair.
-    private static let margin: CGFloat = 20
-    private static let turnGap: CGFloat = 30
-    private static let pairGap: CGFloat = 14
-
     private func turnSpacing(before index: Int, message: ChatMessage) -> CGFloat {
         guard index > 0 else { return 0 }
         let previous = model.messages[index - 1]
         return previous.role == .user && message.role == .assistant
-            ? Self.pairGap : Self.turnGap
+            ? LAMSpace.answer : LAMSpace.turn
     }
 
     private var hasRunnableMiniApp: Bool {
@@ -329,7 +325,7 @@ struct ConversationView: View {
             followOutput()
         } label: {
             Image(systemName: "arrow.down")
-                .font(.system(size: 13, weight: .semibold))
+                .font(LAMFont.icon(.medium, .semibold))
                 .foregroundStyle(LAMColor.textPrimary)
                 .frame(width: 40, height: 40)
                 .contentShape(Circle())
@@ -344,7 +340,7 @@ struct ConversationView: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }
-        .lamAnimation(.snappy(duration: 0.2), value: model.isGenerating)
+        .lamAnimation(LAMMotion.move, value: model.isGenerating)
         .accessibilityLabel(String(localized: "Прокрутить вниз"))
     }
 
@@ -398,7 +394,7 @@ struct ConversationView: View {
         answerAnchorID = nil
 
         if animated, !reduceMotion {
-            withAnimation(.smooth(duration: 0.3)) {
+            withLAMAnimation(LAMMotion.move) {
                 scrollPosition.scrollTo(edge: .bottom)
             }
         } else {

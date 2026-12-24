@@ -18,7 +18,7 @@ struct MarkdownCodeBlockView: View {
     private let lineNumberThreshold = 6
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     private var normalizedLanguage: String? {
@@ -58,7 +58,7 @@ struct MarkdownCodeBlockView: View {
     }
 
     private var codeFont: Font {
-        LAMFont.mono(compact ? 12.5 : 13.5)
+        LAMFont.code
     }
 
     /// An HTML page can be launched as a small app, but only after the fence
@@ -80,11 +80,11 @@ struct MarkdownCodeBlockView: View {
                 .frame(height: 0.5)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
                     if lineCount >= lineNumberThreshold {
                         Text(lineNumbers)
                             .font(codeFont)
-                            .lineSpacing(3.5)
+                            .lineSpacing(3)
                             .multilineTextAlignment(.trailing)
                             .foregroundStyle(LAMColor.textTertiary)
                             .textSelection(.disabled)
@@ -98,46 +98,44 @@ struct MarkdownCodeBlockView: View {
                                 code, language: normalizedLanguage)
                     )
                     .font(codeFont)
-                    .lineSpacing(3.5)
+                    .lineSpacing(3)
                     .foregroundStyle(LAMColor.textPrimary)
                     .selectableText(isSelectable)
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(LAMColor.codeSurface)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline))
         .miniAppPreview(
             isPresented: $showsMiniApp,
             page: isMiniApp ? MiniAppDocument.page(from: code) : "")
     }
 
     private var header: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
+                .font(LAMFont.icon(.small, .semibold))
 
             if let filePath, !filePath.isEmpty {
                 Text(verbatim: filePath)
-                    .font(LAMFont.mono(9.5))
+                    .font(LAMFont.mono)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .layoutPriority(1)
 
                 if let displayLanguage {
-                    Text(verbatim: displayLanguage.uppercased())
-                        .font(LAMFont.micro(8))
-                        .tracking(0.6)
+                    Text(verbatim: displayLanguage)
+                        .lamCaption()
                         .foregroundStyle(LAMColor.textTertiary)
                 }
             } else {
-                Text((displayLanguage ?? "CODE").uppercased())
-                    .font(LAMFont.micro(9.5))
-                    .tracking(0.9)
+                Text(verbatim: displayLanguage ?? "CODE")
+                    .lamCaption()
             }
 
             Spacer(minLength: 8)
@@ -155,33 +153,22 @@ struct MarkdownCodeBlockView: View {
             }
         }
         .foregroundStyle(LAMColor.textSecondary)
-        .padding(.leading, 14)
+        .padding(.leading, 16)
         .padding(.trailing, 8)
-        .padding(.vertical, 5)
+        .padding(.vertical, 6)
         .frame(minHeight: 32)
         .background(LAMColor.surfaceMuted.opacity(0.5))
-        .animation(.easeOut(duration: 0.2), value: isSelectable)
-        .animation(.easeOut(duration: 0.2), value: isMiniApp)
+        .lamAnimation(LAMMotion.fade, value: isSelectable)
+        .lamAnimation(LAMMotion.fade, value: isMiniApp)
     }
 
     private var runButton: some View {
         Button {
             showsMiniApp = true
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 8, weight: .bold))
-
-                Text(String(localized: "Запустить"))
-                    .font(LAMFont.micro(9.5))
-            }
-            .foregroundStyle(LAMColor.onSignal)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(LAMColor.signal))
-            .contentShape(Capsule())
+            Label(String(localized: "Запустить"), systemImage: "play.fill")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LAMPrimaryButtonStyle(compact: true))
         .help(String(localized: "Запустить мини-приложение"))
         .accessibilityLabel(String(localized: "Запустить мини-приложение"))
     }
@@ -215,14 +202,13 @@ private struct CopyButton: View {
         Button {
             copy()
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(LAMFont.icon(.small, .semibold))
                     .contentTransition(.symbolEffect(.replace))
 
                 Text(copied ? String(localized: "Скопировано") : String(localized: "Копировать"))
-                    .font(LAMFont.micro(9.5))
-                    .tracking(0.4)
+                    .font(LAMFont.label)
                     .contentTransition(.opacity)
             }
             .foregroundStyle(copied ? LAMColor.accent : LAMColor.textSecondary)
@@ -231,7 +217,7 @@ private struct CopyButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.snappy(duration: 0.2), value: copied)
+        .lamAnimation(LAMMotion.move, value: copied)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         .accessibilityLabel(copied ? String(localized: "Код скопирован") : String(localized: "Копировать код"))
     }

@@ -58,7 +58,7 @@ struct LAMDotMeter: View {
             }
         }
         .frame(height: dotDiameter + 4)
-        .lamAnimation(.easeOut(duration: 0.3), value: segments)
+        .lamAnimation(LAMMotion.fade, value: segments)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label ?? String(localized: "Заполнение")))
         .accessibilityValue(

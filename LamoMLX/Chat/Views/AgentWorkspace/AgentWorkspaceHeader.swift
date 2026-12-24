@@ -9,18 +9,14 @@ struct AgentWorkspaceHeader: View {
     let onDone: () -> Void
 
     var body: some View {
-        HStack(spacing: 9) {
-            headerMark
+        HStack(spacing: 10) {
+            LAMIconTile(systemName: "sparkles", tint: LAMColor.accent)
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(String(localized: "Мини-приложение"))
-                        .font(LAMFont.label(12.5))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-
-                    LAMTag(text: String(localized: "Агент"))
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Мини-приложение"))
+                    .font(LAMFont.rowTitle)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .lineLimit(1)
 
                 LAMStatusCaption(
                     text: statusText,
@@ -38,26 +34,12 @@ struct AgentWorkspaceHeader: View {
             }
 
             previewControl
-            doneButton
+            LAMCircleButton(
+                systemName: "xmark", label: String(localized: "Закрыть"), action: onDone)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(LAMColor.surface)
-    }
-
-    private var headerMark: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                .fill(LAMColor.signal.opacity(0.16))
-
-            RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-                .strokeBorder(LAMColor.accent.opacity(0.28), lineWidth: 0.75)
-
-            Image(systemName: "sparkles")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(LAMColor.accent)
-        }
-        .frame(width: 30, height: 30)
+        .background(LAMColor.background)
     }
 
     private var statusText: String {
@@ -78,21 +60,14 @@ struct AgentWorkspaceHeader: View {
     }
 
     private var undoButton: some View {
-        LAMIconButton(
-            label: String(localized: "Отменить правки агента"),
-            isEnabled: !workspace.isDirty
+        LAMCircleButton(
+            systemName: "arrow.uturn.backward",
+            label: String(localized: "Отменить правки агента")
         ) {
             workspace.undoAgentChanges()
             onOpenChanges()
-        } icon: {
-            Image(systemName: "arrow.uturn.backward")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 30, height: 30)
-                .contentShape(Capsule())
-                .floatingGlass(in: Capsule(), interactive: true)
         }
-        .opacity(workspace.isDirty ? 0.4 : 1)
+        .disabled(workspace.isDirty)
     }
 
     private var changesButton: some View {
@@ -101,64 +76,40 @@ struct AgentWorkspaceHeader: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: showsConflicts ? "exclamationmark.triangle" : "plus.forwardslash.minus")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(LAMFont.icon(.small))
 
                 if !workspace.changes.isEmpty {
                     Text(verbatim: "\(workspace.changes.count)")
-                        .font(LAMFont.micro(9))
+                        .font(LAMFont.micro)
                         .monospacedDigit()
                 }
             }
             .foregroundStyle(showsConflicts ? LAMColor.warning : LAMColor.textSecondary)
-            .frame(height: 30)
-            .padding(.horizontal, 8)
+            .frame(minWidth: 16)
+            .frame(height: 36)
+            .padding(.horizontal, 10)
+            .lamSurface(Capsule(), fill: LAMColor.surfaceMuted)
             .contentShape(Capsule())
-            .floatingGlass(in: Capsule(), interactive: true)
-            .iconHitTarget()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.lamIcon)
         .help(String(localized: "Изменения"))
         .accessibilityLabel(String(localized: "Изменения"))
     }
 
     private var previewControl: some View {
         ViewThatFits(in: .horizontal) {
-            Button {
-                workspace.showPreview()
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 8, weight: .bold))
-
-                    Text(String(localized: "Запустить"))
-                        .font(LAMFont.micro(9.5))
-                }
-                .foregroundStyle(LAMColor.onSignal)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .contentShape(Capsule())
-                .floatingGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
+            Button { workspace.showPreview() } label: {
+                Label(String(localized: "Запустить"), systemImage: "play.fill")
+                    .fixedSize()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Запустить мини-приложение"))
 
-            LAMIconButton(label: String(localized: "Запустить мини-приложение")) {
-                workspace.showPreview()
-            } icon: {
+            Button { workspace.showPreview() } label: {
                 Image(systemName: "play.fill")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(LAMColor.onSignal)
-                    .frame(width: 30, height: 30)
-                    .contentShape(Circle())
-                    .floatingGlass(in: Circle(), tint: LAMColor.signal, interactive: true)
             }
         }
+        .buttonStyle(LAMPrimaryButtonStyle(compact: true))
         .disabled(workspace.project?.isRunnable != true)
-        .opacity(workspace.project?.isRunnable == true ? 1 : 0.4)
-    }
-
-    private var doneButton: some View {
-        Button(String(localized: "Готово"), action: onDone)
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+        .help(String(localized: "Запустить мини-приложение"))
+        .accessibilityLabel(String(localized: "Запустить мини-приложение"))
     }
 }

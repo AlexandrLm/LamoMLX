@@ -114,7 +114,7 @@ struct MetricsSystemCard: View {
             // text — never a truncated "Приложен…".
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { legends(split) }
-                VStack(alignment: .leading, spacing: 3) { legends(split) }
+                VStack(alignment: .leading, spacing: 2) { legends(split) }
             }
             .accessibilityElement(children: .combine)
         }
@@ -134,11 +134,11 @@ struct MetricsSystemCard: View {
                 .frame(width: 5, height: 5)
 
             Text(title)
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
 
             Text(MetricsFormatter.bytes(bytes))
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
         }

@@ -28,7 +28,7 @@ struct ModelSwitcher: View {
                 .layoutPriority(1)
 
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 7.5, weight: .bold))
+                    .font(LAMFont.icon(.tiny, .bold))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 12, height: 12)
             }
@@ -36,14 +36,8 @@ struct ModelSwitcher: View {
             .padding(.vertical, 6)
             .contentShape(Capsule())
         }
-        .buttonStyle(
-            LAMPressableStyle(
-                shape: .capsule,
-                highlight: LAMColor.surfaceMuted,
-                animation: .easeOut(duration: 0.16)
-            )
-        )
-        .lamAnimation(.smooth(duration: 0.28), value: model.variant.id)
+        .buttonStyle(.lamRow(in: .capsule))
+        .lamAnimation(LAMMotion.move, value: model.variant.id)
         #if os(macOS)
             .keyboardShortcut("k", modifiers: .command)
         #endif
@@ -75,7 +69,7 @@ struct ModelSwitcher: View {
                     )
                     .rotationEffect(.degrees(-90))
             }
-            .animation(.easeOut(duration: 0.2), value: progress)
+            .lamAnimation(LAMMotion.fade, value: progress)
             .accessibilityHidden(true)
         case .loading:
             LAMSignalDot(color: LAMColor.accent, diameter: 6, pulses: true)

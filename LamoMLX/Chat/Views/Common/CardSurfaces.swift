@@ -23,9 +23,7 @@ struct CardEyebrow<Leading: View, Trailing: View>: View {
                 leading
 
                 Text(label)
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
+                    .lamCaption()
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
             }
@@ -37,8 +35,6 @@ struct CardEyebrow<Leading: View, Trailing: View>: View {
         }
     }
 }
-import SwiftUI
-
 /// One visual language for the settings and metrics sheets: flat panels with
 /// a hairline border. No shadows, gradients or glass.
 struct CardSurface<Content: View>: View {
@@ -59,13 +55,12 @@ struct CardSurface<Content: View>: View {
             }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
+                    .strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
             }
     }
 }
 
-/// The one card header. `InfoCard`, `SettingsCard` and the hero card build on
-/// it, so icon size, title face and the trailing caption cannot drift apart.
+/// The one card header: icon, title and a caption on the trailing edge.
 struct CardHeader: View {
     let title: String
     let icon: String?
@@ -85,28 +80,27 @@ struct CardHeader: View {
     }
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(LAMFont.icon(.regular))
                     .foregroundStyle(LAMColor.textSecondary)
-                    .frame(width: 15)
+                    .frame(width: 16)
             }
 
             Text(title)
-                .font(.system(.subheadline, weight: .medium))
+                .font(LAMFont.rowTitle)
                 .foregroundStyle(LAMColor.textPrimary)
 
             if let info {
-                SettingsInfoButton(help: info, side: 16)
+                SettingsInfoButton(help: info)
             }
 
             Spacer(minLength: 8)
 
             if let subtitle {
                 Text(subtitle)
-                    .font(.system(.caption2, design: .monospaced))
-                    .tracking(0.4)
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -121,9 +115,7 @@ struct CardSectionLabel: View {
 
     var body: some View {
         Text(title)
-            .font(.system(.caption2, design: .monospaced, weight: .medium))
-            .tracking(1.3)
-            .textCase(.uppercase)
+            .lamCaption()
             .foregroundStyle(LAMColor.textTertiary)
     }
 }
@@ -154,7 +146,7 @@ struct CardSectionHeader<Trailing: View>: View {
             CardSectionLabel(title: title)
 
             if let help {
-                SettingsInfoButton(help: help, side: 16)
+                SettingsInfoButton(help: help)
             }
 
             Spacer(minLength: spacing)
@@ -174,8 +166,6 @@ extension Color {
     /// Page background behind cards.
     static var screenBackground: Color { LAMColor.background }
 }
-import SwiftUI
-
 /// Card shell with a header and an optional footnote. Screens share it; only
 /// padding and inner spacing vary.
 struct InfoCard<Content: View>: View {
@@ -193,8 +183,8 @@ struct InfoCard<Content: View>: View {
         icon: String? = nil,
         subtitle: String? = nil,
         footer: String? = nil,
-        padding: CGFloat = 16,
-        headerSpacing: CGFloat = 14,
+        padding: CGFloat = LAMSpace.card,
+        headerSpacing: CGFloat = 12,
         contentSpacing: CGFloat? = 12,
         @ViewBuilder content: () -> Content
     ) {
@@ -226,7 +216,7 @@ struct InfoCard<Content: View>: View {
                         LAMDivider()
 
                         Text(footer)
-                            .font(LAMFont.mono(9.5))
+                            .font(LAMFont.mono)
                             .foregroundStyle(LAMColor.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -236,15 +226,13 @@ struct InfoCard<Content: View>: View {
         }
     }
 }
-import SwiftUI
-
 /// Fill plus hairline border in any shape. The fill sits behind the content,
 /// the border on top of it, so a clipped child cannot cover the edge.
 struct LAMSurfaceModifier<SurfaceShape: InsettableShape, Fill: ShapeStyle>: ViewModifier {
     let shape: SurfaceShape
     let fill: Fill
     var border: Color? = LAMColor.border
-    var borderWidth: CGFloat = 0.75
+    var borderWidth: CGFloat = LAMStroke.hairline
 
     func body(content: Content) -> some View {
         content
@@ -263,7 +251,7 @@ extension View {
         _ shape: S,
         fill: F,
         border: Color? = LAMColor.border,
-        borderWidth: CGFloat = 0.75
+        borderWidth: CGFloat = LAMStroke.hairline
     ) -> some View {
         modifier(
             LAMSurfaceModifier(
@@ -275,12 +263,23 @@ extension View {
         )
     }
 
+    /// A card around one object: a document, a file, an overview.
+    func lamCard(padding: CGFloat = LAMSpace.card) -> some View {
+        self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lamSurface(
+                RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous),
+                fill: LAMColor.surface)
+            .contentShape(RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous))
+    }
+
     /// Muted rounded panel used inside cards for secondary information.
     func lamPanel(
-        cornerRadius: CGFloat = 10,
+        cornerRadius: CGFloat = LAMRadius.control,
         fill: Color = LAMColor.surfaceMuted,
         border: Color? = LAMColor.border,
-        borderWidth: CGFloat = 0.75
+        borderWidth: CGFloat = LAMStroke.hairline
     ) -> some View {
         lamSurface(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),

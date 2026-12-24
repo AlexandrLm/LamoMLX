@@ -25,13 +25,15 @@ struct AgentFileTreeView: View {
                 .padding(.bottom, 6)
 
             if files.isEmpty {
-                AgentEmptyPane(
+                EmptyStateCard(
                     icon: "folder",
-                    title: String(localized: "Проект пуст"))
+                    title: String(localized: "Проект пуст"),
+                    message: String(localized: "Попросите агента создать мини-приложение."),
+                    size: .compact)
                     .frame(maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 1) {
+                    LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(roots) { node in
                             AgentTreeRow(
                                 node: node,
@@ -201,27 +203,23 @@ private struct AgentTreeRow: View {
     private var row: some View {
         HStack(spacing: 6) {
             if node.isDirectory {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .rotationEffect(
-                        .degrees(collapsed.contains(node.id) ? 0 : 90))
+                LAMDisclosureIndicator(isExpanded: !collapsed.contains(node.id))
                     .frame(width: 8)
 
                 Image(systemName: collapsed.contains(node.id) ? "folder" : "folder.fill")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(LAMFont.icon(.small))
                     .foregroundStyle(LAMColor.textSecondary)
                     .frame(width: 10)
             } else {
                 Image(systemName: fileSymbol)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(LAMFont.icon(.small))
                     .foregroundStyle(
                         isSelected ? LAMColor.accent : LAMColor.textSecondary)
                     .frame(width: 10)
             }
 
             Text(node.name)
-                .font(LAMFont.mono(10.5))
+                .font(LAMFont.mono)
                 .foregroundStyle(
                     isSelected ? LAMColor.textPrimary : LAMColor.textSecondary)
                 .lineLimit(1)
@@ -241,7 +239,7 @@ private struct AgentTreeRow: View {
             }
         }
         .padding(.leading, CGFloat(depth) * 14 + 7)
-        .padding(.trailing, 7)
+        .padding(.trailing, 8)
         .padding(.vertical, 6)
         .background(
             shape
@@ -249,7 +247,7 @@ private struct AgentTreeRow: View {
                 .overlay(
                     shape.strokeBorder(
                         isSelected ? LAMColor.borderStrong : Color.clear,
-                        lineWidth: 0.75)
+                        lineWidth: LAMStroke.hairline)
                 )
         )
         .contentShape(shape)
@@ -259,7 +257,7 @@ private struct AgentTreeRow: View {
     /// the signal dot instead of a folder-style glyph.
     private var entryBadge: some View {
         Image(systemName: "play.fill")
-            .font(.system(size: 5.5, weight: .bold))
+            .font(LAMFont.icon(.tiny, .bold))
             .foregroundStyle(LAMColor.onSignal)
             .frame(width: 13, height: 13)
             .background(Circle().fill(LAMColor.signal))

@@ -110,21 +110,17 @@ struct AgentWorkspaceView: View {
 
     private var sectionPicker: some View {
         HStack(spacing: 8) {
-            Picker(
-                "",
-                selection: Binding(
-                    get: { workspace.section },
-                    set: { section in
-                        workspace.section = section
-                        compactPath = nil
-                    })
-            ) {
-                Text(String(localized: "Файлы")).tag(AgentWorkspaceModel.Section.files)
-                Text(String(localized: "Изменения")).tag(AgentWorkspaceModel.Section.changes)
-                Text(String(localized: "Выполнение")).tag(AgentWorkspaceModel.Section.run)
+            LAMSegments(
+                items: [
+                    .init(value: .files, title: String(localized: "Файлы")),
+                    .init(value: .changes, title: String(localized: "Изменения")),
+                    .init(value: .run, title: String(localized: "Выполнение")),
+                ],
+                selection: workspace.section
+            ) { section in
+                workspace.section = section
+                compactPath = nil
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
 
             if workspace.isGenerating {
                 LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5)
@@ -132,9 +128,9 @@ struct AgentWorkspaceView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(LAMColor.surface)
-        .animation(.easeInOut(duration: 0.2), value: workspace.isGenerating)
+        .padding(.vertical, 10)
+        .background(LAMColor.background)
+        .lamAnimation(LAMMotion.fade, value: workspace.isGenerating)
     }
 
     @ViewBuilder
@@ -202,19 +198,13 @@ struct AgentWorkspaceView: View {
     private var inspector: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Picker(
-                    "",
-                    selection: Binding(
-                        get: { detailSection },
-                        set: { detailSection = $0 })
-                ) {
-                    Text(String(localized: "Изменения"))
-                        .tag(AgentWorkspaceModel.Section.changes)
-                    Text(String(localized: "Выполнение"))
-                        .tag(AgentWorkspaceModel.Section.run)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                LAMSegments(
+                    items: [
+                        .init(value: .changes, title: String(localized: "Изменения")),
+                        .init(value: .run, title: String(localized: "Выполнение")),
+                    ],
+                    selection: detailSection
+                ) { detailSection = $0 }
 
                 if workspace.isGenerating {
                     LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5)
@@ -222,9 +212,9 @@ struct AgentWorkspaceView: View {
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            .background(LAMColor.surface)
-            .animation(.easeInOut(duration: 0.2), value: workspace.isGenerating)
+            .padding(.vertical, 10)
+            .background(LAMColor.background)
+            .lamAnimation(LAMMotion.fade, value: workspace.isGenerating)
 
             LAMDivider()
 

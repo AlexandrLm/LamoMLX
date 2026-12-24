@@ -158,7 +158,7 @@
             .frame(height: Self.side)
             .scrollBounceBehavior(.basedOnSize)
             .disabled(!isEnabled)
-            .opacity(isEnabled ? 1 : 0.4)
+            .opacity(isEnabled ? 1 : LAMOpacity.disabled)
             .sensoryFeedback(.selection, trigger: selection)
         }
 
@@ -182,9 +182,9 @@
             Button(action: action) {
                 VStack(spacing: 6) {
                     Image(systemName: systemImage)
-                        .font(.system(size: 20, weight: .regular))
+                        .font(LAMFont.icon(.hero, .regular))
                     Text(title)
-                        .font(LAMFont.label(11))
+                        .font(LAMFont.label)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                 }
@@ -198,7 +198,7 @@
                 .contentShape(
                     RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous))
             }
-            .buttonStyle(LAMPressableStyle(scale: 0.95, pressedOpacity: 0.85))
+            .buttonStyle(.lamIcon)
             .accessibilityLabel(title)
         }
     }
@@ -239,13 +239,13 @@
                 .overlay(alignment: .topTrailing) { badge.padding(6) }
                 .contentShape(shape)
             }
-            .buttonStyle(LAMPressableStyle(scale: 0.95))
-            .lamAnimation(.snappy(duration: 0.18), value: order)
+            .buttonStyle(.lamIcon)
+            .lamAnimation(LAMMotion.move, value: order)
             .task(id: asset.localIdentifier) {
                 let loaded = await RecentPhotoLibrary.thumbnail(
                     for: asset,
                     pixelSide: RecentPhotosStrip.side * displayScale)
-                withAnimation(.easeOut(duration: 0.15)) { image = loaded }
+                withLAMAnimation(LAMMotion.fade) { image = loaded }
             }
             .accessibilityLabel(accessibilityLabel)
             .accessibilityAddTraits(order == nil ? [] : .isSelected)
@@ -255,7 +255,7 @@
         private var badge: some View {
             if let order {
                 Text("\(order)")
-                    .font(LAMFont.label(12).weight(.semibold))
+                    .font(LAMFont.label.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(LAMColor.onSignal)
                     .frame(width: 22, height: 22)

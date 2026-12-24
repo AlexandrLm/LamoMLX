@@ -16,10 +16,11 @@ struct SettingsToolsView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Сеть")) {
-            VStack(spacing: 10) {
-                hero
-                toolsCard
-                searchCard
+            VStack(spacing: 0) {
+                header
+                toolRows
+                searchRows
+                privacyNote
             }
         }
         .onChange(of: searxngDraft) { _, value in
@@ -43,184 +44,116 @@ struct SettingsToolsView: View {
         model.updateSearchConfiguration(configuration)
     }
 
-    // MARK: - Hero
-
-    private var hero: some View {
-        SettingsHeroCard(
-            icon: "network",
+    private var header: some View {
+        SettingsHeaderRow(
             title: String(localized: "Сетевые инструменты"),
-            summary: String(
+            subtitle: String(
                 localized: "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн."
             ),
-            status: SettingsHeroStatus(
-                label: model.networkToolsEnabled
-                    ? String(localized: "Включены")
-                    : String(localized: "Выключены"),
-                tint: model.networkToolsEnabled
-                    ? LAMColor.textPrimary : LAMColor.textTertiary,
-                isActive: model.networkToolsEnabled
-            )
-        ) {
-            LAMTag(text: model.searchConfiguration.statusTitle)
-                .fixedSize()
-            if model.networkToolsEnabled, model.autoReadLinksEnabled {
-                LAMTag(text: String(localized: "ссылки"))
-                    .fixedSize()
-            }
-        }
+            status: model.networkToolsEnabled
+                ? String(localized: "Включены") : String(localized: "Выключены"),
+            isActive: model.networkToolsEnabled
+        )
     }
 
     // MARK: - Tools
 
-    private var toolsCard: some View {
-        SettingsCard(
-            title: String(localized: "Инструменты"),
-            icon: "switch.2",
-            spacing: 10,
-            verticalPadding: 12
-        ) {
-            SettingsToggleRow(
-                title: String(localized: "Разрешить сетевые инструменты"),
-                isOn: toolsBinding,
-                help: SettingsHelp(
-                    title: String(localized: "Сетевые инструменты"),
-                    text: String(
-                        localized: "Поиск, чтение ссылок и погода. Без этого приложение работает полностью офлайн."
-                    )
+    @ViewBuilder
+    private var toolRows: some View {
+        SettingsToggleRow(
+            title: String(localized: "Разрешить сетевые инструменты"),
+            isOn: toolsBinding
+        )
+
+        SettingsToggleRow(
+            title: String(localized: "Автоматически читать ссылки"),
+            isOn: autoReadBinding,
+            help: SettingsHelp(
+                title: String(localized: "Автоматическое чтение ссылок"),
+                text: String(
+                    localized: "Первая ссылка из сообщения открывается до ответа. Если выключено, модель может открыть её сама."
                 )
-            )
-
-            LAMDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Автоматически читать ссылки"),
-                isOn: autoReadBinding,
-                help: SettingsHelp(
-                    title: String(localized: "Автоматическое чтение ссылок"),
-                    text: String(
-                        localized: "Первая ссылка из сообщения открывается до ответа. Если выключено, модель может открыть её сама."
-                    )
-                ),
-                isEnabled: model.networkToolsEnabled
-            )
-        }
+            ),
+            isEnabled: model.networkToolsEnabled
+        )
     }
 
-    private var searchCard: some View {
-        SettingsCard(
-            title: String(localized: "Поиск"),
-            icon: "magnifyingglass",
-            spacing: 10,
-            verticalPadding: 12
-        ) {
-            HStack(spacing: 6) {
-                Text(String(localized: "Сервис"))
-                    .font(LAMFont.body(14))
-                    .foregroundStyle(LAMColor.textPrimary)
+    // MARK: - Search
 
-                SettingsInfoButton(
+    @ViewBuilder
+    private var searchRows: some View {
+        SettingsSectionLabel(title: String(localized: "Поиск"))
+
+        SettingsMenuRow(
+            title: String(localized: "Сервис"),
+            help: SettingsHelp(
+                title: model.searchConfiguration.provider.title,
+                text: model.searchConfiguration.provider.note
+            ),
+            value: model.searchConfiguration.provider.title,
+            isEnabled: model.networkToolsEnabled,
+            selection: providerBinding
+        ) {
+            ForEach(SearchConfiguration.Provider.available, id: \.self) { provider in
+                Text(provider.title).tag(provider)
+            }
+        }
+
+        if model.searchConfiguration.provider == .searXNG {
+            serverRow
+        }
+
+        SettingsToggleRow(
+            title: String(localized: "Строгая фильтрация выдачи"),
+            isOn: safeSearchBinding,
+            help: SettingsHelp(
+                title: String(localized: "Строгая фильтрация выдачи"),
+                text: String(localized: "Скрывает взрослые результаты в выдаче поисковика.")
+            ),
+            isEnabled: model.networkToolsEnabled
+        )
+    }
+
+    private var serverRow: some View {
+        SettingsRow {
+            VStack(alignment: .leading, spacing: 10) {
+                SettingsRowLabel(
+                    title: String(localized: "Адрес инстанса"),
                     help: SettingsHelp(
-                        title: model.searchConfiguration.provider.title,
-                        text: model.searchConfiguration.provider.note
-                    ),
-                    side: 16
+                        title: String(localized: "Адрес инстанса"),
+                        text: String(
+                            localized: "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети."
+                        )
+                    )
                 )
 
-                Spacer(minLength: 8)
+                TextField("https://searx.example.org", text: $searxngDraft)
+                    .textFieldStyle(.plain)
+                    .font(LAMFont.code)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                    #endif
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .lamField()
+                    .accessibilityLabel(String(localized: "Адрес инстанса"))
 
-                Picker(String(localized: "Сервис"), selection: providerBinding) {
-                    ForEach(SearchConfiguration.Provider.available, id: \.self) { provider in
-                        Text(provider.title).tag(provider)
-                    }
+                if let searxngValidation {
+                    LAMBanner(role: .warning, message: searxngValidation, style: .inline)
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                // A menu picker wraps its label to fit; "Duck-DuckGo" split
-                // over two lines reads as a typo.
-                .fixedSize()
             }
-            .opacity(model.networkToolsEnabled ? 1 : 0.45)
+            .opacity(model.networkToolsEnabled ? 1 : LAMOpacity.disabled)
             .disabled(!model.networkToolsEnabled)
-
-            if model.searchConfiguration.provider == .searXNG {
-                LAMDivider()
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "link")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(LAMColor.textTertiary)
-
-                        TextField(
-                            "https://searx.example.org",
-                            text: $searxngDraft
-                        )
-                        .textFieldStyle(.plain)
-                        .font(LAMFont.body(13))
-                        .autocorrectionDisabled()
-                        #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                            .keyboardType(.URL)
-                        #endif
-
-                        SettingsInfoButton(
-                            help: SettingsHelp(
-                                title: String(localized: "Адрес инстанса"),
-                                text: String(
-                                    localized: "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети."
-                                )
-                            ),
-                            side: 16
-                        )
-                    }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
-                    .lamPanel(cornerRadius: 10)
-
-                    if let searxngValidation {
-                        Label(searxngValidation, systemImage: "exclamationmark")
-                            .font(LAMFont.mono(9.5))
-                            .foregroundStyle(LAMColor.warning)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .opacity(model.networkToolsEnabled ? 1 : 0.45)
-                .disabled(!model.networkToolsEnabled)
-            }
-
-            LAMDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Строгая фильтрация выдачи"),
-                isOn: safeSearchBinding,
-                help: SettingsHelp(
-                    title: String(localized: "Строгая фильтрация выдачи"),
-                    text: String(localized: "Скрывает взрослые результаты в выдаче поисковика.")
-                ),
-                isEnabled: model.networkToolsEnabled
-            )
-
-            privacyNote
         }
     }
 
     private var privacyNote: some View {
-        LAMBannerShell {
-            HStack(alignment: .top, spacing: 7) {
-                Image(systemName: "lock")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .padding(.top, 2)
-
-                Text(
-                    String(localized: "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. ")
-                        + String(localized: "Модель, история и изображения остаются на устройстве.")
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        SettingsFootnote(
+            text: String(localized: "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. ")
+                + String(localized: "Модель, история и изображения остаются на устройстве.")
+        )
     }
 
     private var toolsBinding: Binding<Bool> {

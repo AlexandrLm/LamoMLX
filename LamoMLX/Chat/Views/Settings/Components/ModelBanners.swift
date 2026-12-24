@@ -6,11 +6,11 @@ struct ModelBusyBanner: View {
 
     var body: some View {
         LAMBannerShell {
-            HStack(spacing: 9) {
+            HStack(spacing: 10) {
                 LAMActivityDots(active: true)
 
                 Text(label)
-                    .font(LAMFont.mono(10.5))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textSecondary)
             }
         }
@@ -45,7 +45,7 @@ struct WiFiWaitingLine: View {
         if library.isWaitingForWiFi(target) {
             HStack(spacing: 8) {
                 Label(String(localized: "Ждёт Wi‑Fi"), systemImage: "wifi")
-                    .font(.system(.caption, weight: .medium))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.warning)
                 Spacer(minLength: 8)
                 Button(String(localized: "Скачать сейчас")) { library.downloadNow(target) }
@@ -63,11 +63,11 @@ struct ModelDownloadBanner: View {
     var body: some View {
         LAMBannerShell {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 9) {
+                HStack(spacing: 10) {
                     LAMActivityDots(active: true)
 
                     Text(String(localized: "Скачивается \(variant.title)"))
-                        .font(LAMFont.label(11.5))
+                        .font(LAMFont.label)
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -78,7 +78,7 @@ struct ModelDownloadBanner: View {
                         Text(
                             progress,
                             format: .percent.precision(.fractionLength(0)))
-                            .font(LAMFont.data(11))
+                            .font(LAMFont.micro)
                             .foregroundStyle(LAMColor.textSecondary)
                             .monospacedDigit()
                     }
@@ -96,7 +96,7 @@ struct ModelDownloadBanner: View {
                 WiFiWaitingLine(target: .variant(variant.id), library: library)
 
                 Text(footnote)
-                .font(LAMFont.mono(9.5))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             }

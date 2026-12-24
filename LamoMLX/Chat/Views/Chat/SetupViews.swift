@@ -15,7 +15,7 @@ struct ModelDownloadView: View {
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text("%")
-                    .font(LAMFont.mono(16))
+                    .font(LAMFont.figure)
                     .foregroundStyle(LAMColor.textTertiary)
             }
             .padding(.top, 38)
@@ -26,18 +26,18 @@ struct ModelDownloadView: View {
 
             VStack(spacing: 6) {
                 Text(String(localized: "Скачивание модели"))
-                    .font(LAMFont.label(14))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(String(localized: "Один раз · \(approximateSize)"))
-                    .font(LAMFont.mono(10.5))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
             }
-            .padding(.top, 22)
+            .padding(.top, 24)
 
             if let onCancel {
-                Button(String(localized: "Отмена"), action: onCancel)
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                Button(String(localized: "Отменить"), action: onCancel)
+                    .buttonStyle(LAMSecondaryButtonStyle())
                     .padding(.top, 24)
             }
         }
@@ -52,15 +52,8 @@ struct ModelDownloadView: View {
 /// invisible to the user.
 struct ModelPreparingRow: View {
     var body: some View {
-        HStack(spacing: 9) {
-            LAMActivityDots(active: true)
-
-            Text(String(localized: "Загружаю модель…"))
-                .font(LAMFont.mono(11))
-                .foregroundStyle(LAMColor.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 3)
+        AnswerStatusLine(text: String(localized: "Загружаю модель…"))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -70,28 +63,17 @@ struct ModelErrorView: View {
     let onRetry: () -> Void
 
     var body: some View {
-        VStack(spacing: 22) {
-            LAMIconTile(systemName: "exclamationmark", side: 46)
-
-            VStack(spacing: 9) {
-                Text(String(localized: "Не удалось загрузить модель"))
-                    .font(LAMFont.display(21))
-                    .foregroundStyle(LAMColor.textPrimary)
-
-                Text(message)
-                    .font(LAMFont.body(14))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: 420)
-            }
-
+        EmptyStateCard(
+            icon: "exclamationmark.triangle",
+            title: String(localized: "Не удалось загрузить модель"),
+            message: message
+        ) {
             Button(canResume ? String(localized: "Продолжить") : String(localized: "Повторить")) {
                 onRetry()
             }
             .buttonStyle(LAMPrimaryButtonStyle())
         }
-        .padding(32)
+        .textSelection(.enabled)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LAMColor.background)
     }

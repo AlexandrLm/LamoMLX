@@ -57,9 +57,12 @@ final class AppServices {
                 directory: directory.appendingPathComponent("Notebooks", isDirectory: true)))
     }
 
-    init(model: ChatModel? = nil, notebookDatabase: NotebookDatabase? = nil) {
+    init(
+        model: ChatModel? = nil, library: ModelLibrary? = nil,
+        notebookDatabase: NotebookDatabase? = nil
+    ) {
         let model = model ?? ChatModel()
-        let library = ModelLibrary()
+        let library = library ?? ModelLibrary()
         let voice = VoiceCallController(chat: model)
         library.onVoiceModelUnload = { [weak voice] voiceModel in
             voice?.unloadVoiceModel(voiceModel)

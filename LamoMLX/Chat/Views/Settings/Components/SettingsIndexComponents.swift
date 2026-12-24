@@ -1,26 +1,5 @@
 import SwiftUI
 
-// MARK: - Section label
-
-/// Section heading of the settings index, set in the dot-matrix face. It is
-/// the one place on the screen where the brand type speaks, so it stays small
-/// and quiet: tertiary dots, no rule, no trailing content.
-struct SettingsDotLabel: View {
-    let title: String
-
-    var body: some View {
-        DotMatrixText(
-            text: title,
-            dotSize: 1.6,
-            spacing: 0.75,
-            color: LAMColor.textSecondary
-        )
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
 // MARK: - Quick modes
 
 /// One-tap mode switch for the settings index: a tile with an icon, the mode
@@ -42,7 +21,7 @@ struct SettingsModeToggleStyle: ToggleStyle {
                 label: configuration.label
             )
         }
-        .buttonStyle(LAMPressableStyle(scale: 0.97, pressedOpacity: 0.9))
+        .buttonStyle(.lamCard)
         .sensoryFeedback(.selection, trigger: configuration.isOn)
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(
@@ -62,35 +41,31 @@ private struct SettingsModeTile<Label: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 11) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(isOn ? LAMColor.accent : LAMColor.textSecondary)
-                .frame(width: 22)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: icon)
+                    .font(LAMFont.icon(.large))
+                    .foregroundStyle(isOn ? LAMColor.accent : LAMColor.textSecondary)
+
+                Spacer(minLength: 8)
+
+                SettingsLight(isOn: isOn)
+            }
+            .frame(height: 20)
 
             VStack(alignment: .leading, spacing: 2) {
                 label
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
 
                 Text(caption)
-                    .font(LAMFont.micro(10))
-                    .tracking(0.6)
-                    .textCase(.uppercase)
+                    .lamCaption()
                     .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
             }
-
-            Spacer(minLength: 4)
-
-            light
+            .lineLimit(1)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
-        .frame(maxWidth: .infinity)
+        .padding(LAMSpace.card)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
                 shape.fill(isOn ? LAMColor.wash(LAMColor.accent, 0.06) : LAMColor.surface)
@@ -113,32 +88,20 @@ private struct SettingsModeTile<Label: View>: View {
         .overlay {
             shape.strokeBorder(
                 isOn ? LAMColor.accent.opacity(0.85) : LAMColor.border,
-                lineWidth: isOn ? 1 : 0.75
+                lineWidth: isOn ? LAMStroke.selected : LAMStroke.hairline
             )
         }
         .contentShape(shape)
-        .lamAnimation(.easeOut(duration: 0.2), value: isOn)
-    }
-
-    /// Filled signal when on, an empty ring when off: the same light the
-    /// wordmark and the phase line use.
-    @ViewBuilder
-    private var light: some View {
-        if isOn {
-            LAMSignalDot(diameter: 8)
-        } else {
-            Circle()
-                .strokeBorder(LAMColor.textTertiary, lineWidth: 1)
-                .frame(width: 8, height: 8)
-        }
+        .lamAnimation(LAMMotion.fade, value: isOn)
     }
 }
 
 // MARK: - Rows
 
-/// Row of the settings index: title with a trailing value and chevron on the
-/// first line, a live detail (text, values or a meter) under it. The value
-/// lives on the index so most screens never need to be opened just to check.
+/// A row that opens another screen: title with a trailing value and an arrow,
+/// a live detail (text, values or a meter) under it. The value lives on the
+/// index so most screens never need to be opened just to check. Goes into a
+/// `NavigationLink` or `Link` with `.settingsLink()`.
 struct SettingsIndexRow<Trailing: View, Detail: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
@@ -159,7 +122,7 @@ struct SettingsIndexRow<Trailing: View, Detail: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 8) {
                 Text(title)
-                    .font(.system(.body, weight: .medium))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
 
@@ -169,9 +132,7 @@ struct SettingsIndexRow<Trailing: View, Detail: View>: View {
                 // three letters, so it goes to its own line.
                 if !typeSize.isAccessibilitySize { styledTrailing }
 
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(LAMColor.textTertiary)
+                LAMDisclosureIndicator()
             }
 
             if typeSize.isAccessibilitySize { styledTrailing }
@@ -179,14 +140,12 @@ struct SettingsIndexRow<Trailing: View, Detail: View>: View {
             detail
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-        .contentShape(Rectangle())
+        .settingsLinkLabel()
     }
 
     private var styledTrailing: some View {
         trailing
-            .font(LAMFont.mono(11))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
     }
@@ -198,14 +157,40 @@ extension SettingsIndexRow where Trailing == EmptyView {
     }
 }
 
+extension SettingsIndexRow where Trailing == EmptyView, Detail == EmptyView {
+    init(title: String) {
+        self.init(title: title, trailing: { EmptyView() }, detail: { EmptyView() })
+    }
+}
+
+extension View {
+    /// Insets of a tappable row. The highlight reaches past the text on both
+    /// sides, so the text itself stays on the line of the other rows.
+    func settingsLinkLabel() -> some View {
+        frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+    }
+
+    /// Press feedback and the hairline under a tappable row.
+    func settingsLink(showsDivider: Bool = true) -> some View {
+        VStack(spacing: 0) {
+            buttonStyle(.lamRow(in: .rounded(LAMRadius.control)))
+                .padding(.horizontal, -8)
+
+            if showsDivider { LAMDivider() }
+        }
+    }
+}
+
 /// Secondary line of an index row: one line of quiet text.
 struct SettingsIndexCaption: View {
     let text: String
-    var monospaced = false
 
     var body: some View {
         Text(text)
-            .font(monospaced ? LAMFont.mono(11) : .system(.footnote))
+            .font(LAMFont.note)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -227,12 +212,12 @@ struct SettingsValueLine: View {
             line(items)
             line(Array(items.dropLast()))
         }
-        .font(LAMFont.data(12))
+        .font(LAMFont.data)
         .monospacedDigit()
     }
 
     private func line(_ items: [Item]) -> some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             ForEach(Array(items.enumerated()), id: \.element) { index, item in
                 if index > 0 {
                     Circle()
@@ -261,12 +246,10 @@ struct SettingsSignalLabel: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Circle()
-                .fill(LAMColor.accent)
-                .frame(width: 5, height: 5)
+            SettingsLight(isOn: true)
 
             Text(text)
-                .font(.system(.footnote, weight: .medium))
+                .font(LAMFont.label)
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(1)
         }

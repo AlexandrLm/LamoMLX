@@ -8,17 +8,17 @@ struct NotebookCitationSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+            SettingsScreen(title: String(localized: "Источник \(citation.number)")) {
+                VStack(alignment: .leading, spacing: LAMSpace.cards) {
                     header
                     passage
                     if citation.support < 0.5, citation.support > 0 {
-                        Label(
-                            "Совпадение с ответом неполное: проверьте формулировку в источнике.",
-                            systemImage: "exclamationmark.circle"
-                        )
-                        .font(LAMFont.label(12))
-                        .foregroundStyle(LAMColor.warning)
+                        LAMBanner(
+                            role: .warning,
+                            message: String(
+                                localized:
+                                    "Совпадение с ответом неполное: проверьте формулировку в источнике."
+                            ))
                     }
                     if let source = notebooks.source(citation.sourceID) {
                         NavigationLink {
@@ -26,24 +26,16 @@ struct NotebookCitationSheet: View {
                                 notebooks: notebooks, source: source,
                                 focus: .init(citation: citation))
                         } label: {
-                            Label("Открыть в документе", systemImage: "doc.text.magnifyingglass")
+                            Text("Открыть в документе")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(LAMColor.accent)
+                        .buttonStyle(LAMPrimaryButtonStyle())
                     } else {
-                        Text("Источник удалён из блокнота.")
-                            .font(LAMFont.label(13))
-                            .foregroundStyle(LAMColor.textTertiary)
+                        LAMBanner(
+                            role: .info, message: String(localized: "Источник удалён из блокнота."))
                     }
                 }
-                .padding(20)
             }
-            .background(LAMColor.background)
-            .navigationTitle(String(localized: "Источник \(citation.number)"))
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-            #endif
             .sheetCloseToolbar()
         }
     }
@@ -51,12 +43,12 @@ struct NotebookCitationSheet: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(citation.sourceTitle)
-                .font(LAMFont.label(16))
+                .font(LAMFont.heading)
                 .foregroundStyle(LAMColor.textPrimary)
             let location = NotebookMessageView.location(citation)
             if !location.isEmpty {
                 Text(location)
-                    .font(LAMFont.micro(12))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
             }
         }
@@ -64,15 +56,11 @@ struct NotebookCitationSheet: View {
 
     private var passage: some View {
         Text(Self.highlighted(citation.passage, quote: citation.quote))
-            .font(LAMFont.body(16))
+            .font(LAMFont.body)
             .lineSpacing(4)
             .foregroundStyle(LAMColor.textPrimary)
             .textSelection(.enabled)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
-                    .fill(LAMColor.surface))
+            .lamCard()
     }
 
     /// The quote is a sentence of the passage; it is tinted so the eye lands
@@ -82,7 +70,7 @@ struct NotebookCitationSheet: View {
         let needle = quote.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty, let range = attributed.range(of: needle) else { return attributed }
         attributed[range].backgroundColor = LAMColor.wash(LAMColor.signal, 0.35)
-        attributed[range].font = LAMFont.label(16)
+        attributed[range].font = LAMFont.body.weight(.semibold)
         return attributed
     }
 }
@@ -98,104 +86,128 @@ struct NotebookSourceDetailView: View {
         if let source = notebooks.source(sourceID) {
             content(source)
         } else {
-            ContentUnavailableView("Источник удалён", systemImage: "doc.questionmark")
+            EmptyStateCard(
+                icon: "doc.questionmark",
+                title: String(localized: "Источник удалён"),
+                message: String(localized: "Его больше нет в этом блокноте.")
+            )
+            .frame(maxHeight: .infinity)
+            .background(LAMColor.background)
         }
     }
 
     private func content(_ source: NotebookSource) -> some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(source.title, systemImage: source.kind.symbolName)
-                        .font(LAMFont.label(16))
+        SettingsScreen(title: String(localized: "Источник")) {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                identity(source)
+
+                if source.summary != nil || source.status == .ready {
+                    SettingsSectionLabel(
+                        title: String(localized: "Конспект"), showsDivider: false)
+                    guide(source)
+                }
+
+                let sections = notebooks.sections(of: source).filter { !$0.title.isEmpty }
+                if sections.count > 1 {
+                    SettingsSectionLabel(title: String(localized: "Оглавление"))
+                    ForEach(sections, id: \.ordinal) { sectionRow($0, of: source) }
+                }
+            }
+        }
+    }
+
+    private func identity(_ source: NotebookSource) -> some View {
+        VStack(alignment: .leading, spacing: LAMSpace.cards) {
+            HStack(alignment: .top, spacing: 12) {
+                LAMIconTile(systemName: source.kind.symbolName, side: 44)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(source.title)
+                        .font(LAMFont.heading)
+                        .foregroundStyle(LAMColor.textPrimary)
+                    Text(details(source))
+                        .font(LAMFont.mono)
+                        .foregroundStyle(LAMColor.textTertiary)
                     if let url = source.url, let link = URL(string: url) {
                         Link(url, destination: link)
-                            .font(LAMFont.micro(12))
+                            .font(LAMFont.note)
+                            .foregroundStyle(LAMColor.link)
                             .lineLimit(1)
                     }
-                    Text(details(source))
-                        .font(LAMFont.micro(12))
-                        .foregroundStyle(LAMColor.textTertiary)
                 }
             }
 
             if source.status == .ready {
-                Section {
-                    NavigationLink {
-                        NotebookDocumentView(notebooks: notebooks, source: source, focus: nil)
-                    } label: {
-                        Label("Открыть документ", systemImage: "doc.text.magnifyingglass")
-                    }
+                NavigationLink {
+                    NotebookDocumentView(notebooks: notebooks, source: source, focus: nil)
+                } label: {
+                    Text("Открыть документ")
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(LAMPrimaryButtonStyle())
             } else if let error = source.error {
-                Section {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(LAMColor.danger)
-                    Button("Повторить") { notebooks.retrySource(source) }
+                LAMBanner(role: .danger, message: error)
+                Button("Повторить") { notebooks.retrySource(source) }
+                    .buttonStyle(LAMSecondaryButtonStyle())
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func guide(_ source: NotebookSource) -> some View {
+        if let summary = source.summary {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(summary)
+                    .font(LAMFont.row)
+                    .lineSpacing(3)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .textSelection(.enabled)
+                if !source.topics.isEmpty {
+                    Text(source.topics.joined(separator: " · "))
+                        .font(LAMFont.note)
+                        .foregroundStyle(LAMColor.textSecondary)
+                }
+                if let model = source.summaryModelID {
+                    Text("Составлен моделью \(Self.modelName(model))")
+                        .font(LAMFont.mono)
+                        .foregroundStyle(LAMColor.textTertiary)
                 }
             }
+            .lamCard()
+        } else if notebooks.enrichingSourceIDs.contains(source.id) {
+            AnswerStatusLine(text: String(localized: "Модель составляет конспект…"))
+        } else {
+            Button("Составить конспект") { notebooks.writeGuide(for: source) }
+                .buttonStyle(LAMSecondaryButtonStyle())
+        }
+    }
 
-            if let summary = source.summary {
-                Section("Конспект") {
-                    Text(summary)
-                        .font(LAMFont.body(15))
-                        .textSelection(.enabled)
-                    if !source.topics.isEmpty {
-                        Text(source.topics.joined(separator: " · "))
-                            .font(LAMFont.label(13))
-                            .foregroundStyle(LAMColor.textSecondary)
-                    }
-                    if let model = source.summaryModelID {
-                        Text("Составлен моделью \(Self.modelName(model))")
-                            .font(LAMFont.micro(11))
+    private func sectionRow(_ section: SourceSection, of source: NotebookSource) -> some View {
+        NavigationLink {
+            NotebookDocumentView(
+                notebooks: notebooks, source: source, focus: .init(section: section))
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(section.title)
+                        .font(LAMFont.row)
+                        .foregroundStyle(LAMColor.textPrimary)
+                    if let summary = section.summary {
+                        Text(summary)
+                            .font(LAMFont.note)
                             .foregroundStyle(LAMColor.textTertiary)
                     }
                 }
-            } else if source.status == .ready {
-                Section("Конспект") {
-                    if notebooks.enrichingSourceIDs.contains(source.id) {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Модель составляет конспект…")
-                        }
-                    } else {
-                        Button("Составить конспект", systemImage: "text.append") {
-                            notebooks.writeGuide(for: source)
-                        }
-                    }
-                }
-            }
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .padding(.leading, CGFloat(max(0, section.level - 1)) * 12)
 
-            let sections = notebooks.sections(of: source).filter { !$0.title.isEmpty }
-            if sections.count > 1 {
-                Section("Оглавление") {
-                    ForEach(sections, id: \.ordinal) { section in
-                        NavigationLink {
-                            NotebookDocumentView(
-                                notebooks: notebooks, source: source,
-                                focus: .init(section: section))
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(section.title)
-                                    .font(LAMFont.body(14))
-                                    .lineLimit(2)
-                                if let summary = section.summary {
-                                    Text(summary)
-                                        .font(LAMFont.micro(11))
-                                        .foregroundStyle(LAMColor.textTertiary)
-                                        .lineLimit(2)
-                                }
-                            }
-                            .padding(.leading, CGFloat(max(0, section.level - 1)) * 12)
-                        }
-                    }
-                }
+                Spacer(minLength: 8)
+                LAMDisclosureIndicator()
             }
+            .settingsLinkLabel()
         }
-        .navigationTitle(source.title)
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .settingsLink()
     }
 
     private func details(_ source: NotebookSource) -> String {
@@ -203,7 +215,7 @@ struct NotebookSourceDetailView: View {
         if source.pageCount > 0 { parts.append(String(localized: "\(source.pageCount) стр.")) }
         parts.append(String(localized: "\(LAMFormat.decimal(source.tokenCount)) токенов"))
         if let language = source.language {
-            parts.append(Locale.current.localizedString(forLanguageCode: language) ?? language)
+            parts.append(Locale.interface.localizedString(forLanguageCode: language) ?? language)
         }
         if source.ocrMode == .model { parts.append(String(localized: "распознано OvisOCR3")) }
         return parts.joined(separator: " · ")

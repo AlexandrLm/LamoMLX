@@ -44,8 +44,8 @@ struct ChatImageView: View {
         }
         .clipped()
         .contentShape(Rectangle())
-        .animation(.easeOut(duration: 0.22), value: loaded != nil)
-        .animation(.easeOut(duration: 0.22), value: failed)
+        .lamAnimation(LAMMotion.fade, value: loaded != nil)
+        .lamAnimation(LAMMotion.fade, value: failed)
         .task(id: image.id) { await load() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Изображение"))
@@ -121,7 +121,7 @@ private struct LoadingPlaceholder: View {
             }
 
             Image(systemName: "photo")
-                .font(.system(size: 17, weight: .regular))
+                .font(LAMFont.icon(.large, .regular))
                 .foregroundStyle(LAMColor.textTertiary)
         }
     }
@@ -134,7 +134,7 @@ private struct FailedPlaceholder: View {
             LAMColor.surfaceMuted
 
             Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 16, weight: .regular))
+                .font(LAMFont.icon(.large, .regular))
                 .foregroundStyle(LAMColor.textTertiary)
         }
     }

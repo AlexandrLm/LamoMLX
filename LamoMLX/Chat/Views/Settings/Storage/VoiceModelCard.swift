@@ -28,17 +28,17 @@ struct VoiceModelCard: View {
     // MARK: - Subviews
 
     private var subtitle: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(voice.role)
-                .font(LAMFont.body(11.5))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
+                .lineLimit(2)
 
             if let statusNote {
                 Text(statusNote)
-                    .font(LAMFont.label(11))
+                    .font(LAMFont.label)
                     .foregroundStyle(isPartial ? LAMColor.warning : LAMColor.textTertiary)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
         }
     }
@@ -55,7 +55,7 @@ struct VoiceModelCard: View {
                 menuButton(
                     confirmsDeletion: confirmsDeletion,
                     systemName: "checkmark",
-                    foreground: Color.white,
+                    foreground: LAMColor.onAccent,
                     fill: LAMColor.accent,
                     border: .clear,
                     accessibilityLabel: String(localized: "\(voice.title) скачана. Действия")
@@ -79,8 +79,7 @@ struct VoiceModelCard: View {
             ModelCardActionLabel(
                 systemName: "clock",
                 foreground: LAMColor.textTertiary,
-                border: LAMColor.border,
-                borderWidth: 0.75
+                border: LAMColor.border
             )
             .accessibilityHidden(true)
         }
@@ -105,8 +104,7 @@ struct VoiceModelCard: View {
                 systemName: systemName,
                 foreground: foreground,
                 fill: fill,
-                border: border,
-                weight: .bold
+                border: border
             )
         }
         .buttonStyle(.plain)
@@ -146,15 +144,15 @@ struct VoiceModelCard: View {
         switch state {
         case .downloaded, .partial:
             let measured = library.diskBytes(for: voice)
-            return ByteSizeFormatter.label(measured > 0 ? measured : voice.approximateBytes)
+            return ByteSizeFormatter.file(measured > 0 ? measured : voice.approximateBytes)
         default:
-            return "≈ " + ByteSizeFormatter.label(voice.approximateBytes)
+            return ByteSizeFormatter.approximate(voice.approximateBytes)
         }
     }
 
     private var deletionMessage: String {
         let measured = library.diskBytes(for: voice)
-        let size = ByteSizeFormatter.label(measured > 0 ? measured : voice.approximateBytes)
+        let size = ByteSizeFormatter.file(measured > 0 ? measured : voice.approximateBytes)
         return String(
             localized:
                 "Освободится \(size). Модель скачается заново при следующем звонке."
@@ -177,11 +175,7 @@ struct VoiceModelCard: View {
 #if DEBUG
     #Preview("Голосовые модели") {
         ScrollView {
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
-                alignment: .leading,
-                spacing: 8
-            ) {
+            ModelCardGrid {
                 ForEach(VoiceModel.allCases) { voice in
                     VoiceModelCard(voice: voice, library: .preview(downloaded: []))
                 }

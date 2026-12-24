@@ -13,7 +13,7 @@ private struct KeyboardDoneToolbar: ViewModifier {
                     Button(String(localized: "Готово")) {
                         dismiss()
                     }
-                    .font(.system(.footnote, weight: .medium))
+                    .font(LAMFont.label)
                 }
             }
         #else

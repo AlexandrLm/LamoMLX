@@ -14,14 +14,13 @@ struct ModelFamilyTile: View {
                 header
 
                 Text(family.tagline)
-                    .font(LAMFont.body(12.5))
+                    .font(LAMFont.note)
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
 
                 bottomRow
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(LAMSpace.card)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background(isActive ? LAMColor.accent.opacity(0.05) : Color.clear)
         }
@@ -32,7 +31,7 @@ struct ModelFamilyTile: View {
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
                 .strokeBorder(
                     isActive ? LAMColor.accent.opacity(0.55) : Color.clear,
-                    lineWidth: 1.25
+                    lineWidth: LAMStroke.selected
                 )
         )
         .accessibilityElement(children: .combine)
@@ -41,21 +40,19 @@ struct ModelFamilyTile: View {
     // MARK: - Blocks
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 12) {
             // The publisher's avatar is the family's identity: it tells at a
             // glance who made the model and needs no per-model artwork.
-            HFAvatarBadge(author: family.author, side: 34)
+            HFAvatarBadge(author: family.author, side: 32)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(family.title)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
                 Text(family.author)
-                    .font(LAMFont.micro(9))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
+                    .lamCaption()
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
             }
@@ -64,32 +61,16 @@ struct ModelFamilyTile: View {
 
             trailingBadge
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(LAMColor.textTertiary)
-                .frame(width: 22, height: 22)
-                .background(LAMColor.surfaceMuted, in: Circle())
+            LAMDisclosureIndicator()
         }
     }
 
     @ViewBuilder
     private var trailingBadge: some View {
         if let activeVariant {
-            LAMBadge(
-                text: activeVariant.shortTitle,
-                tint: LAMColor.textPrimary,
-                fill: .tinted(LAMColor.accent),
-                borderTint: LAMColor.accent.opacity(0.35),
-                leading: .dot(LAMColor.accent),
-                size: .compact
-            )
+            LAMBadge.active(activeVariant.shortTitle)
         } else if downloadedCount > 0 {
-            LAMBadge(
-                text: "\(downloadedCount)/\(family.variants.count)",
-                tint: LAMColor.textSecondary,
-                fill: .solid(LAMColor.surfaceMuted),
-                size: .compact
-            )
+            LAMBadge.count("\(downloadedCount)/\(family.variants.count)")
         }
     }
 
@@ -103,7 +84,7 @@ struct ModelFamilyTile: View {
                     progress,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(LAMFont.data(10))
+                .font(LAMFont.micro)
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
             }
@@ -111,7 +92,7 @@ struct ModelFamilyTile: View {
         } else {
             HStack(spacing: 8) {
                 Text("\(family.parameters) · \(family.context) · \(family.capability)")
-                    .font(LAMFont.mono(10))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
 
@@ -150,7 +131,7 @@ struct ModelFamilyTile: View {
             .overlay(
                 Circle().strokeBorder(
                     current ? Color.clear : LAMColor.borderStrong,
-                    lineWidth: 0.75
+                    lineWidth: LAMStroke.hairline
                 )
             )
             .frame(width: 5, height: 5)

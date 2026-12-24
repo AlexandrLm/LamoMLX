@@ -39,10 +39,11 @@ struct AgentChangesView: View {
                     }
 
                     if changes.isEmpty {
-                        AgentEmptyPane(
+                        EmptyStateCard(
                             icon: "checkmark.circle",
-                            title: String(localized: "Изменений нет"))
-                            .padding(.top, 12)
+                            title: String(localized: "Изменений нет"),
+                            message: String(localized: "Агент ещё не менял файлы проекта."),
+                            size: .compact)
                     } else {
                         ForEach(changes) { change in
                             row(change)
@@ -67,7 +68,7 @@ struct AgentChangesView: View {
             Text(verbatim: "−\(removedLines)")
                 .foregroundStyle(LAMColor.danger)
         }
-        .font(LAMFont.data(9.5))
+        .font(LAMFont.micro)
         .monospacedDigit()
         .accessibilityHidden(true)
     }
@@ -97,79 +98,48 @@ struct AgentChangesView: View {
 
     private func rowContent(_ change: AgentFileChange) -> some View {
         HStack(spacing: 10) {
-            iconTile(change)
+            LAMIconTile(systemName: symbol(change.status), side: 28, tint: tileColor(change.status))
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: change.path)
-                    .font(LAMFont.mono(10.5))
+                    .font(LAMFont.data)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                if change.status == .conflict {
-                    Text(String(localized: "Файл изменён вручную"))
-                        .font(LAMFont.micro(8.5))
-                        .foregroundStyle(LAMColor.warning)
-                        .lineLimit(1)
-                }
+                Text(label(change.status))
+                    .font(LAMFont.note)
+                    .foregroundStyle(tileColor(change.status))
+                    .lineLimit(2)
             }
 
             Spacer(minLength: 6)
 
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 Text(verbatim: "+\(change.addedLines)")
                     .foregroundStyle(LAMColor.accent)
 
                 Text(verbatim: "−\(change.removedLines)")
                     .foregroundStyle(LAMColor.danger)
             }
-            .font(LAMFont.data(9.5))
+            .font(LAMFont.micro)
             .monospacedDigit()
-
-            statusBadge(change.status)
+            .fixedSize()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .background(shape.fill(LAMColor.surface))
-        .overlay(
-            shape.strokeBorder(
-                change.status == .conflict
-                    ? LAMColor.warning.opacity(0.35)
-                    : LAMColor.border,
-                lineWidth: 0.75)
-        )
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .lamSurface(
+            shape, fill: LAMColor.surface,
+            border: change.status == .conflict
+                ? LAMColor.wash(LAMColor.warning, 0.3) : LAMColor.border)
         .contentShape(shape)
-    }
-
-    private func iconTile(_ change: AgentFileChange) -> some View {
-        RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-            .fill(tileColor(change.status).opacity(0.12))
-            .frame(width: 30, height: 30)
-            .overlay {
-                Image(systemName: symbol(change.status))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(tileColor(change.status))
-            }
-    }
-
-    private func statusBadge(_ status: AgentFileChange.Status) -> some View {
-        let tint = tileColor(status)
-
-        return LAMBadge(
-            text: label(status),
-            tint: tint,
-            fill: .tinted(tint),
-            borderTint: tint.opacity(0.30),
-            size: .compact,
-            tracking: 0.4
-        )
     }
 
     private func label(_ status: AgentFileChange.Status) -> String {
         switch status {
         case .added: return String(localized: "Новый файл")
         case .modified: return String(localized: "Изменён")
-        case .conflict: return String(localized: "Конфликт")
+        case .conflict: return String(localized: "Файл изменён вручную")
         }
     }
 

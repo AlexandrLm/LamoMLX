@@ -17,12 +17,16 @@ struct NotebookView: View {
         @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
-    /// The sources panel is next to the chat on a Mac and on a wide iPad.
+    @State private var width: CGFloat?
+
+    /// The sources panel is next to the chat where both fit: a Mac window and
+    /// an iPad window can be made as narrow as a phone.
     private var showsSidePanel: Bool {
+        if let width, width < 700 { return false }
         #if os(macOS)
-            true
+            return true
         #else
-            sizeClass == .regular
+            return sizeClass == .regular
         #endif
     }
 
@@ -37,7 +41,7 @@ struct NotebookView: View {
 
                     Rectangle()
                         .fill(LAMColor.border)
-                        .frame(width: 0.75)
+                        .frame(width: LAMStroke.hairline)
                         .ignoresSafeArea()
 
                     conversation
@@ -46,6 +50,8 @@ struct NotebookView: View {
                 conversation
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(LAMColor.background)
         .navigationTitle(notebooks.current?.title ?? String(localized: "Блокнот"))
         .toolbar { toolbar }
@@ -53,9 +59,9 @@ struct NotebookView: View {
             sheetContent(sheet)
                 .downloadConsent()
         }
-        .alert("Название блокнота", isPresented: $showsRename) {
+        .alert("Переименовать блокнот", isPresented: $showsRename) {
             TextField("Название", text: $renameText)
-            Button("Готово") {
+            Button("Сохранить") {
                 if let id = notebooks.currentID { notebooks.rename(id, to: renameText) }
             }
             Button("Отмена", role: .cancel) {}
@@ -76,7 +82,7 @@ struct NotebookView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .lamAnimation(.snappy(duration: 0.25), value: notebooks.notice)
+        .lamAnimation(LAMMotion.move, value: notebooks.notice)
     }
 
     private var conversation: some View {
@@ -125,7 +131,7 @@ struct NotebookView: View {
         switch sheet {
         case .sources:
             NavigationStack {
-                NotebookSourcesPanel(notebooks: notebooks) { source in
+                NotebookSourcesPanel(notebooks: notebooks, isSidePanel: false) { source in
                     self.sheet = nil
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(350))
@@ -189,7 +195,7 @@ struct NotebookNoticeBanner: View {
     var body: some View {
         Button(action: onDismiss) {
             Text(text)
-                .font(LAMFont.label(13))
+                .font(LAMFont.label)
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)

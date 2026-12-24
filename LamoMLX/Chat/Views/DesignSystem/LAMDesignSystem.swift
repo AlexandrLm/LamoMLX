@@ -47,8 +47,13 @@ enum LAMColor {
     /// as small text on a light background.
     static let onSignal = Color(hex: 0x000000)
 
+    /// Marks on a dot or a circle filled with `accent`.
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x000000)
+
     static let warning = Color(light: 0x9A5C00, dark: 0xFFB340)
     static let danger = Color(light: 0xB00020, dark: 0xFF5C6C)
+    /// A solid red button under a white icon, 4.8:1 in both appearances.
+    static let dangerFill = Color(hex: 0xD92D20)
 
     /// Links use the signal only on black; on paper they stay black and rely
     /// on the underline for affordance.
@@ -124,58 +129,116 @@ extension Color {
 
 // MARK: - Typography
 
+/// The only text faces in the app, one per role. Do not use system text styles
+/// or point sizes in a view: on the Mac the system styles are 2–5 pt smaller
+/// than on the iPhone, and two scales side by side look like a mistake.
+///
+/// Sizes are those of the iOS text styles, so Dynamic Type works on its own.
+/// 11 pt is the smallest readable size and the floor of the scale.
 enum LAMFont {
-    static func display(_ size: CGFloat = 34) -> Font {
-        scaled(size, weight: .semibold)
+    /// 28 pt: the headline of a whole screen, as in the onboarding.
+    static let largeTitle = face(.title, 28, .semibold)
+    /// 20 pt: the headline of a full-screen state.
+    static let title = face(.title3, 20, .semibold)
+    /// 17 pt: the subject of a sheet or of the first card.
+    static let heading = face(.headline, 17, .semibold)
+    /// 16 pt: messages, documents and the composer.
+    static let body = face(.callout, 16)
+    /// 15 pt medium: the name of a card or an object in a list.
+    static let rowTitle = face(.subheadline, 15, .medium)
+    /// 15 pt: the name of a parameter, text in cards.
+    static let row = face(.subheadline, 15)
+    /// 13 pt medium: buttons and short states.
+    static let label = face(.footnote, 13, .medium)
+    /// 13 pt: explanations.
+    static let note = face(.footnote, 13)
+
+    /// 16 pt monospaced: the value of a parameter, the figure of a tile.
+    static let figure = face(.callout, 16, .semibold, .monospaced)
+    /// 13 pt monospaced: values inside text and progress.
+    static let data = face(.footnote, 13, .medium, .monospaced)
+    /// 13 pt monospaced: code.
+    static let code = face(.footnote, 13, .regular, .monospaced)
+    /// 11 pt monospaced: technical details under a title.
+    static let mono = face(.caption2, 11, .regular, .monospaced)
+    /// 11 pt monospaced medium: badges and uppercase captions.
+    static let micro = face(.caption2, 11, .medium, .monospaced)
+
+    /// Symbols keep their size when the text grows: they sit in fixed frames.
+    static func icon(_ size: LAMIconSize, _ weight: Font.Weight = .medium) -> Font {
+        .system(size: size.rawValue, weight: weight)
     }
 
-    static func body(_ size: CGFloat = 16) -> Font {
-        scaled(size)
-    }
-
-    static func label(_ size: CGFloat = 13) -> Font {
-        scaled(size, weight: .medium)
-    }
-
-    static func mono(_ size: CGFloat = 11) -> Font {
-        scaled(size, design: .monospaced)
-    }
-
-    static func data(_ size: CGFloat = 13) -> Font {
-        scaled(size, weight: .medium, design: .monospaced)
-    }
-
-    static func micro(_ size: CGFloat = 10) -> Font {
-        scaled(size, weight: .medium, design: .monospaced)
-    }
-
-    /// Explicit point sizes ignore Dynamic Type on their own, so every face is
-    /// scaled through the body text style. Nothing drops below the 11 pt floor,
-    /// the HIG minimum for legible copy: micro labels that ask for less are
-    /// lifted to it instead of shrinking the interface.
-    private static func scaled(
+    private static func face(
+        _ style: Font.TextStyle,
         _ size: CGFloat,
-        weight: Font.Weight = .regular,
-        design: Font.Design = .default
+        _ weight: Font.Weight = .regular,
+        _ design: Font.Design = .default
     ) -> Font {
-        let clamped = max(size, 11)
-
-        #if os(iOS)
-            let scaledSize = UIFontMetrics.default.scaledValue(for: clamped)
-            return .system(size: scaledSize, weight: weight, design: design)
+        #if os(macOS)
+            .system(size: size, weight: weight, design: design)
         #else
-            return .system(size: clamped, weight: weight, design: design)
+            .system(style, design: design, weight: weight)
         #endif
     }
+}
+
+/// Symbol sizes. A new size is almost always a mistake.
+enum LAMIconSize: CGFloat {
+    /// Inside badges and 16 pt circles.
+    case tiny = 8
+    /// Chevrons and marks next to 11 pt text.
+    case small = 10
+    /// Next to labels and row titles.
+    case regular = 12
+    /// Icon buttons in rows and toolbars.
+    case medium = 14
+    /// Composer and sheet buttons.
+    case large = 17
+    /// The one symbol of an empty state or a call.
+    case hero = 22
 }
 
 // MARK: - Metrics
 
 enum LAMRadius {
+    /// Chips, small plates, cells.
     static let chip: CGFloat = 8
+    /// Fields, panels inside cards, code, notices, list rows.
     static let control: CGFloat = 12
+    /// Cards.
     static let card: CGFloat = 16
-    static let composer: CGFloat = 20
+    /// Message bubbles and floating glass panels.
+    static let bubble: CGFloat = 20
+}
+
+/// Distances that every screen shares. Everything else sits on the even grid:
+/// 2, 4, 6, 8, 10, 12, 16, 20, 24, 32.
+enum LAMSpace {
+    /// From the edge of the screen to its content.
+    static let screen: CGFloat = 16
+    /// From the edge of a card to its content.
+    static let card: CGFloat = 16
+    /// Between cards.
+    static let cards: CGFloat = 12
+    /// Between sections of a screen.
+    static let section: CGFloat = 24
+    /// From the edge of the screen to the text of a conversation.
+    static let transcript: CGFloat = 20
+    /// Between a question and its answer.
+    static let answer: CGFloat = 14
+    /// Between an answer and the next question.
+    static let turn: CGFloat = 30
+}
+
+enum LAMStroke {
+    static let hairline: CGFloat = 0.75
+    /// The border of a chosen or focused object.
+    static let selected: CGFloat = 1.25
+}
+
+enum LAMOpacity {
+    static let disabled: Double = 0.45
 }
 
 /// A 0.75 pt hairline that matches the brand's quiet separators.
@@ -183,7 +246,7 @@ struct LAMDivider: View {
     var body: some View {
         Rectangle()
             .fill(LAMColor.border)
-            .frame(height: 0.75)
+            .frame(height: LAMStroke.hairline)
             .accessibilityHidden(true)
     }
 }

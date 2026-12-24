@@ -30,7 +30,7 @@ struct MetricsConversationCard: View {
 
             MetricRow(
                 label: String(localized: "Максимум ответа, токенов"),
-                value: maxOutputTokens.formatted()
+                value: LAMFormat.decimal(maxOutputTokens)
             )
 
             if let perPass = stats.lastDraftTokensPerPass {
@@ -54,7 +54,7 @@ struct MetricsConversationCard: View {
                     String(localized: "Ответ оборван по лимиту токенов"),
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.warning)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -71,13 +71,13 @@ struct MetricsConversationCard: View {
     private func cell(_ label: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
 
-            Text(value.map { $0.formatted() } ?? "—")
-                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
+            Text(value.map { LAMFormat.decimal($0) } ?? "—")
+                .font(LAMFont.figure)
                 .foregroundStyle(LAMColor.textPrimary)
                 .monospacedDigit()
                 .contentTransition(.numericText())

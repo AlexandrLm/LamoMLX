@@ -126,7 +126,7 @@ struct ContentView: View {
                 .zIndex(1)
             }
         }
-        .lamAnimation(.easeInOut(duration: 0.26), value: showsOnboarding)
+        .lamAnimation(LAMMotion.fade, value: showsOnboarding)
         .sensoryFeedback(.impact(weight: .light), trigger: showsSidebar)
         .sensoryFeedback(.selection, trigger: model.variant.id)
         .sheet(item: $sheet, onDismiss: presentQueuedSheet) { sheet in
@@ -328,7 +328,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LAMColor.background)
-            .animation(.easeInOut(duration: 0.22), value: containerScreen)
+            .lamAnimation(LAMMotion.fade, value: containerScreen)
             .navigationTitle(notebooks.current?.title ?? "LamoMLX")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -415,7 +415,7 @@ struct ContentView: View {
             isInputFocused = false
         }
 
-        withAnimation(.snappy(duration: 0.26)) {
+        withLAMAnimation(LAMMotion.move) {
             showsSidebar = isVisible
         }
     }

@@ -36,7 +36,7 @@ struct MetricsHeaderCard: View {
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(variantTitle)
-                .font(.system(.headline, weight: .semibold))
+                .font(LAMFont.heading)
                 .foregroundStyle(LAMColor.textPrimary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
@@ -45,10 +45,10 @@ struct MetricsHeaderCard: View {
             Text(
                 String(
                     localized:
-                        "\(MetricsFormatter.layers(layers)) · \(bits) бит · \(MetricsFormatter.bytes(weightsBytes)) весов"
+                        "\(MetricsFormatter.layers(layers)) · \(bits) бит · \(ByteSizeFormatter.file(weightsBytes)) весов"
                 )
             )
-            .font(.system(.caption2, design: .monospaced))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -87,14 +87,12 @@ struct MetricsHeaderCard: View {
     private var contextBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     Image(systemName: "text.alignleft")
-                        .font(.system(.caption2, weight: .medium))
+                        .font(LAMFont.label)
 
                     Text(String(localized: "Контекст"))
-                        .font(.system(.caption2, design: .monospaced, weight: .medium))
-                        .tracking(0.6)
-                        .textCase(.uppercase)
+                        .lamCaption()
                 }
                 .foregroundStyle(LAMColor.textSecondary)
 
@@ -102,7 +100,7 @@ struct MetricsHeaderCard: View {
 
                 if stats.pressure == .critical {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(.caption2, weight: .semibold))
+                        .font(LAMFont.label)
                         .foregroundStyle(LAMColor.danger)
                         .accessibilityLabel(String(localized: "Почти заполнен"))
                 }
@@ -110,9 +108,9 @@ struct MetricsHeaderCard: View {
                 contextPercent
 
                 Text(
-                    "\(stats.estimatedContextTokens.formatted()) / \(stats.contextLimit.formatted())"
+                    "\(LAMFormat.decimal(stats.estimatedContextTokens)) / \(LAMFormat.decimal(stats.contextLimit))"
                 )
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -200,12 +198,12 @@ struct MetricsHeaderCard: View {
                 .frame(width: 5, height: 5)
 
             Text(title)
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
 
-            Text(tokens.formatted())
-                .font(.system(.caption2, design: .monospaced))
+            Text(LAMFormat.decimal(tokens))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -222,8 +220,8 @@ struct MetricsHeaderCard: View {
             text: title,
             tint: tint,
             leading: .icon(icon),
-            uppercase: false,
-            tracking: 0
+            size: .regular,
+            uppercase: false
         )
     }
 }

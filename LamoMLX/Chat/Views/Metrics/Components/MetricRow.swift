@@ -10,7 +10,7 @@ struct MetricRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(label)
-                .font(.system(.caption))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -18,7 +18,7 @@ struct MetricRow: View {
             Spacer(minLength: 0)
 
             Text(value)
-                .font(.system(.caption, design: .monospaced, weight: .medium))
+                .font(LAMFont.data)
                 .foregroundStyle(valueTint)
                 .monospacedDigit()
                 .lineLimit(1)

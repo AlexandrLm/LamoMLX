@@ -17,7 +17,7 @@ struct ModelReadmeCard: View {
 
     var body: some View {
         CardSurface {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 10) {
                 header
 
                 switch state {
@@ -31,7 +31,7 @@ struct ModelReadmeCard: View {
                     failedRow
                 }
             }
-            .padding(14)
+            .padding(16)
         }
         .task(id: family.hfURL) {
             await load(refresh: false)
@@ -45,23 +45,23 @@ struct ModelReadmeCard: View {
                 )
             }
         }
-        .animation(.easeOut(duration: 0.18), value: state)
+        .lamAnimation(LAMMotion.fade, value: state)
     }
 
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
             Image(systemName: "doc.richtext")
-                .font(.system(size: 12, weight: .medium))
+                .font(LAMFont.icon(.regular))
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(width: 16)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "README модели"))
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(String(localized: "С карточки Hugging Face"))
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
@@ -71,11 +71,7 @@ struct ModelReadmeCard: View {
                 Button {
                     showsReader = true
                 } label: {
-                    HStack(spacing: 4) {
-                        Text(String(localized: "Читать"))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 8, weight: .bold))
-                    }
+                    Text(String(localized: "Читать"))
                 }
                 .buttonStyle(LAMSecondaryButtonStyle(compact: true))
                 .accessibilityHint(String(localized: "Открыть README модели"))
@@ -88,7 +84,7 @@ struct ModelReadmeCard: View {
             LAMActivityDots(dotCount: 4, diameter: 3.2, spacing: 2.5, active: true)
 
             Text(String(localized: "Загружаю README…"))
-                .font(.system(.caption))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textTertiary)
 
             Spacer(minLength: 0)
@@ -102,7 +98,7 @@ struct ModelReadmeCard: View {
             message(String(localized: "У модели нет README на Hugging Face."))
         } else {
             Text(document.preview)
-                .font(LAMFont.body(12.5))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineSpacing(2)
                 .lineLimit(4)
@@ -129,7 +125,7 @@ struct ModelReadmeCard: View {
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(.system(.caption))
+            .font(LAMFont.note)
             .foregroundStyle(LAMColor.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,7 +158,7 @@ private struct ModelReadmeSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     FormattedText(
                         text: document.markdown,
                         compact: true,
@@ -170,25 +166,20 @@ private struct ModelReadmeSheet: View {
                     )
 
                     if document.isTruncated {
-                        LAMBannerShell(role: .warning, cornerRadius: 10) {
-                            Text(
-                                String(
-                                    localized:
-                                        "README показан не полностью — продолжение на Hugging Face."
-                                )
-                            )
-                            .font(.system(.caption))
-                            .foregroundStyle(LAMColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
+                        LAMBanner(
+                            role: .info,
+                            message: String(
+                                localized:
+                                    "README показан не полностью — продолжение на Hugging Face."
+                            ))
                     }
 
                     Link(destination: hfURL) {
                         HStack(spacing: 6) {
                             Text(String(localized: "Открыть на Hugging Face"))
-                                .font(.system(.footnote, weight: .medium))
+                                .font(LAMFont.label)
                             Image(systemName: "arrow.up.right")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(LAMFont.icon(.small, .bold))
                         }
                         .foregroundStyle(LAMColor.link)
                     }
@@ -196,8 +187,8 @@ private struct ModelReadmeSheet: View {
                 }
                 .frame(maxWidth: 720, alignment: .leading)
                 .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 28)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)

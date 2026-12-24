@@ -37,31 +37,20 @@ struct AgentCodeEditorView: View {
             Button {
                 onBack?()
             } label: {
-                HStack(spacing: 3) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 9, weight: .semibold))
-
-                    Text(String(localized: "Файлы"))
-                        .font(LAMFont.label(11))
-                }
-                .foregroundStyle(LAMColor.accent)
-                .padding(.horizontal, 9)
-                .frame(height: 28)
-                .background(Capsule().fill(LAMColor.accent.opacity(0.10)))
-                .contentShape(Capsule())
+                Label(String(localized: "Файлы"), systemImage: "chevron.left")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
 
             Spacer()
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .background(LAMColor.surface)
+        .padding(.vertical, 6)
+        .background(LAMColor.background)
     }
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 3) {
+            HStack(spacing: 2) {
                 ForEach(workspace.openPaths, id: \.self) { path in
                     tab(path)
                 }
@@ -69,7 +58,7 @@ struct AgentCodeEditorView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         }
-        .background(LAMColor.surface)
+        .background(LAMColor.background)
     }
 
     private func tab(_ path: String) -> some View {
@@ -84,13 +73,13 @@ struct AgentCodeEditorView: View {
                 HStack(spacing: 4) {
                     if let kind = workspace.project?.file(named: path)?.kind {
                         Image(systemName: symbol(for: kind))
-                            .font(.system(size: 8.5, weight: .medium))
+                            .font(LAMFont.icon(.tiny))
                             .foregroundStyle(
                                 isSelected ? LAMColor.accent : LAMColor.textTertiary)
                     }
 
                     Text((path as NSString).lastPathComponent)
-                        .font(LAMFont.mono(10))
+                        .font(LAMFont.mono)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -112,7 +101,7 @@ struct AgentCodeEditorView: View {
                 onClose(path)
             } icon: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 7, weight: .bold))
+                    .font(LAMFont.icon(.tiny, .bold))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 18, height: 24)
                     .contentShape(Rectangle())
@@ -122,7 +111,7 @@ struct AgentCodeEditorView: View {
         .overlay(
             shape.strokeBorder(
                 isSelected ? LAMColor.borderStrong : Color.clear,
-                lineWidth: 0.75)
+                lineWidth: LAMStroke.hairline)
         )
     }
 
@@ -130,30 +119,30 @@ struct AgentCodeEditorView: View {
 
     private func editor(_ file: MiniAppFile) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: symbol(for: file.kind))
-                    .font(.system(size: 10, weight: .medium))
+                    .font(LAMFont.icon(.small))
 
                 Text(verbatim: file.path)
-                    .font(LAMFont.mono(10.5))
+                    .font(LAMFont.mono)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 Spacer(minLength: 8)
 
                 Text(verbatim: "\(workspace.draft.count)")
-                    .font(LAMFont.micro(9))
+                    .font(LAMFont.micro)
                     .monospacedDigit()
                     .foregroundStyle(LAMColor.textTertiary)
 
                 if workspace.isDirty {
-                    HStack(spacing: 3) {
+                    HStack(spacing: 2) {
                         Circle()
                             .fill(LAMColor.accent)
                             .frame(width: 5, height: 5)
 
                         Text(String(localized: "Изменён"))
-                            .font(LAMFont.micro(8))
+                            .font(LAMFont.micro)
                             .foregroundStyle(LAMColor.accent)
                     }
                     .accessibilityLabel(
@@ -161,12 +150,12 @@ struct AgentCodeEditorView: View {
                 }
             }
             .foregroundStyle(LAMColor.textSecondary)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(LAMColor.surface)
+            .background(LAMColor.background)
 
             TextEditor(text: $workspace.draft)
-                .font(LAMFont.mono(13))
+                .font(LAMFont.code)
                 .lineSpacing(2)
                 .foregroundStyle(LAMColor.textPrimary)
                 .scrollContentBackground(.hidden)
@@ -207,7 +196,7 @@ struct AgentCodeEditorView: View {
                 action: onPreview
             ) {
                 Image(systemName: "play.fill")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(LAMFont.icon(.tiny, .bold))
                     .foregroundStyle(LAMColor.onSignal)
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(LAMColor.signal))
@@ -216,14 +205,15 @@ struct AgentCodeEditorView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(LAMColor.surface)
+        .background(LAMColor.background)
     }
 
     private var emptyState: some View {
-        AgentEmptyPane(
+        EmptyStateCard(
             icon: "curlybraces",
             title: String(localized: "Открыть файл"),
-            subtitle: String(localized: "Выберите файл в дереве проекта"))
+            message: String(localized: "Выберите файл в дереве проекта"),
+            size: .compact)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

@@ -32,8 +32,6 @@ struct LAMIconButton<Icon: View>: View {
     var help: String?
     var role: ButtonRole?
     var isEnabled: Bool
-    var pressScale: CGFloat
-    var pressOpacity: Double
     let action: () -> Void
     private let icon: Icon
 
@@ -42,8 +40,6 @@ struct LAMIconButton<Icon: View>: View {
         help: String? = nil,
         role: ButtonRole? = nil,
         isEnabled: Bool = true,
-        pressScale: CGFloat = 1,
-        pressOpacity: Double = 1,
         action: @escaping () -> Void,
         @ViewBuilder icon: () -> Icon
     ) {
@@ -51,8 +47,6 @@ struct LAMIconButton<Icon: View>: View {
         self.help = help
         self.role = role
         self.isEnabled = isEnabled
-        self.pressScale = pressScale
-        self.pressOpacity = pressOpacity
         self.action = action
         self.icon = icon()
     }
@@ -61,9 +55,7 @@ struct LAMIconButton<Icon: View>: View {
         Button(role: role, action: action) {
             icon.iconHitTarget()
         }
-        .buttonStyle(
-            LAMPressableStyle(scale: pressScale, pressedOpacity: pressOpacity)
-        )
+        .buttonStyle(.lamIcon)
         .disabled(!isEnabled)
         .help(help ?? label)
         .accessibilityLabel(label)

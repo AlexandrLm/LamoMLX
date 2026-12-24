@@ -77,31 +77,25 @@ struct NotebookAudioView: View {
 
     private var invitation: some View {
         ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: LAMSpace.cards) {
                 EmptyStateCard(
                     icon: "waveform",
                     title: String(localized: "Послушайте источники"),
                     message: String(
                         localized:
                             "Два голоса расскажут о главном в отмеченных источниках за несколько минут. Текст пишет выбранная модель, запись остаётся на устройстве."
-                    ))
-                if let failure {
-                    Text(failure)
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.danger)
-                        .multilineTextAlignment(.center)
+                    )
+                ) {
+                    Button("Записать обзор") { make() }
+                        .buttonStyle(LAMPrimaryButtonStyle())
+                        .disabled(notebooks.readySelectedSources.isEmpty || audio.isWorking)
                 }
-                Button("Записать обзор", systemImage: "waveform") { make() }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(LAMColor.accent)
-                    .disabled(notebooks.readySelectedSources.isEmpty || audio.isWorking)
-                Text(note)
-                    .font(LAMFont.label(12))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .multilineTextAlignment(.center)
+                if let failure {
+                    LAMBanner(role: .danger, message: failure)
+                }
+                SettingsFootnote(text: note)
             }
-            .padding(20)
+            .padding(LAMSpace.screen)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
         }
@@ -115,7 +109,7 @@ struct NotebookAudioView: View {
             return String(localized: "Сейчас записывается обзор другого блокнота.")
         }
         if !VoiceTTSAssets.hasAssets {
-            let size = VoiceModel.synthesis.approximateBytes.formatted(.byteCount(style: .file))
+            let size = ByteSizeFormatter.approximate(VoiceModel.synthesis.approximateBytes)
             return String(
                 localized: "Один раз скачается голос Supertonic 3, \(size). Не сворачивайте приложение, пока идёт запись.")
         }
@@ -128,21 +122,22 @@ private struct AudioOverviewProgress: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             LAMActivityDots(active: true)
             Text(title)
-                .font(.headline)
+                .font(LAMFont.heading)
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
-            ProgressView(value: fraction)
-                .tint(LAMColor.accent)
-                .frame(maxWidth: 280)
+            if let fraction {
+                LAMProgressBar(value: fraction, label: title)
+                    .frame(maxWidth: 280)
+            }
             Text("Не сворачивайте приложение, пока идёт запись.")
-                .font(LAMFont.label(12))
-                .foregroundStyle(LAMColor.textTertiary)
+                .font(LAMFont.note)
+                .foregroundStyle(LAMColor.textSecondary)
                 .multilineTextAlignment(.center)
             Button("Отменить", role: .cancel, action: onCancel)
-                .buttonStyle(.bordered)
+                .buttonStyle(LAMSecondaryButtonStyle())
         }
         .padding(24)
         .accessibilityElement(children: .contain)
@@ -187,7 +182,7 @@ private struct AudioOverviewTranscript: View {
                         row(line)
                     }
                     Text("Сценарий написала модель. Важное сверяйте с источниками.")
-                        .font(LAMFont.label(12))
+                        .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textTertiary)
                         .padding(.horizontal, 12)
                         .padding(.top, 10)
@@ -198,7 +193,7 @@ private struct AudioOverviewTranscript: View {
             }
             .onChange(of: currentID) { _, id in
                 guard let id, player.isPlaying else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                withLAMAnimation(LAMMotion.fade) {
                     proxy.scrollTo(id, anchor: .center)
                 }
             }
@@ -213,7 +208,7 @@ private struct AudioOverviewTranscript: View {
             player.play()
         } label: {
             Text(line.text)
-                .font(line.speaker == .host ? .body.weight(.semibold) : .body)
+                .font(line.speaker == .host ? LAMFont.body.weight(.semibold) : LAMFont.body)
                 .foregroundStyle(
                     isCurrent || currentID == nil ? LAMColor.textPrimary : LAMColor.textSecondary)
                 .multilineTextAlignment(.leading)
@@ -250,7 +245,7 @@ private struct AudioOverviewTranscript: View {
             HStack {
                 Text(time(scrubbing ?? player.position))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 26) {
+                HStack(spacing: 24) {
                     Button("Назад на 15 секунд", systemImage: "gobackward.15") {
                         player.skip(-AudioOverviewPlayer.skipInterval)
                     }
@@ -258,16 +253,18 @@ private struct AudioOverviewTranscript: View {
                         player.isPlaying ? "Пауза" : "Слушать",
                         systemImage: player.isPlaying ? "pause.fill" : "play.fill"
                     ) { player.toggle() }
-                    .font(.title)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .font(LAMFont.icon(.large, .bold))
+                    .foregroundStyle(LAMColor.onSignal)
+                    .frame(width: 44, height: 44)
+                    .background(LAMColor.signal, in: Circle())
                     .keyboardShortcut(.space, modifiers: [])
                     Button("Вперёд на 15 секунд", systemImage: "goforward.15") {
                         player.skip(AudioOverviewPlayer.skipInterval)
                     }
                 }
                 .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .font(.title2)
+                .buttonStyle(.lamIcon)
+                .font(LAMFont.icon(.hero, .regular))
                 .foregroundStyle(LAMColor.textPrimary)
                 Menu {
                     Picker("Скорость", selection: $player.rate) {
@@ -283,13 +280,14 @@ private struct AudioOverviewTranscript: View {
                 .accessibilityValue(label(player.rate))
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.footnote.monospacedDigit())
+            .font(LAMFont.data)
             .foregroundStyle(LAMColor.textSecondary)
         }
         .padding(16)
         .frame(maxWidth: 680)
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        .background(LAMColor.background)
+        .overlay(alignment: .top) { LAMDivider() }
     }
 
     private func time(_ seconds: Double) -> String {
@@ -297,6 +295,6 @@ private struct AudioOverviewTranscript: View {
     }
 
     private func label(_ rate: Float) -> String {
-        "\(rate.formatted(.number.precision(.fractionLength(0...2))))×"
+        "\(rate.formatted(.number.precision(.fractionLength(0...2)).locale(.interface)))×"
     }
 }

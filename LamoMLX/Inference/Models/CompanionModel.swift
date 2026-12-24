@@ -41,7 +41,7 @@ nonisolated enum CompanionModel: String, CaseIterable, Identifiable, Sendable {
         case .embedding:
             String(localized: "Поиск по смыслу в блокнотах")
         case .reranker:
-            String(localized: "Точнее выбирает фрагменты для ответа")
+            String(localized: "Точнее выбирает фрагменты")
         case .documentOCR:
             String(localized: "Распознаёт сканы, таблицы и формулы")
         }

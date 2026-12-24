@@ -13,35 +13,25 @@ struct SettingsStorageView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Хранилище")) {
-            VStack(alignment: .leading, spacing: 14) {
-                summaryCard
+            VStack(spacing: 0) {
+                summary
+                meteredRow
 
                 if library.activeDownload != nil || !library.queue.isEmpty {
-                    downloadsCard
+                    downloadsSection
                 }
 
-                chatModelsCard
-                if !storedDrafts.isEmpty {
-                    draftsCard
-                }
-                voiceModelsSection
-                companionsCard
-                networkCard
+                chatModelsSection
+                if !storedDrafts.isEmpty { draftsSection }
+                if !library.partialTargets.isEmpty { partialSection }
+                VoiceModelsSection(title: String(localized: "Голос"), library: library)
+                CompanionModelsSection(library: library)
 
-                if !library.partialTargets.isEmpty {
-                    partialCard
-                }
-
-                Text(
-                    String(
+                SettingsFootnote(
+                    text: String(
                         localized:
                             "Файлы моделей внутри приложения. При удалении моделей чаты и блокноты сохраняются."
-                    )
-                )
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
+                    ))
             }
         }
         .task { library.refresh() }
@@ -83,58 +73,44 @@ struct SettingsStorageView: View {
 
     // MARK: - Summary
 
-    private var summaryCard: some View {
+    private var summary: some View {
         let used = library.totalDiskBytes
         let free = library.availableDiskBytes
-        let fraction: Double? = free.map { free in
-            let total = Double(used + free)
-            return total > 0 ? Double(used) / total : 0
-        }
+        let isLow = (free ?? .max) < 2 * 1024 * 1024 * 1024
 
-        return CardSurface {
+        return SettingsRow {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "Модели занимают"))
-                            .font(.system(.caption))
-                            .foregroundStyle(LAMColor.textSecondary)
-                        Text(ByteSizeFormatter.label(used))
-                            .font(.system(.title2, weight: .semibold))
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .monospacedDigit()
-                    }
+                LAMAdaptiveStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(String(localized: "Модели занимают"))
+                        .font(LAMFont.heading)
+                    Spacer(minLength: 8)
+                    Text(ByteSizeFormatter.file(used))
+                        .font(LAMFont.figure)
+                        .monospacedDigit()
+                }
+                .foregroundStyle(LAMColor.textPrimary)
+
+                if let free, used + free > 0 {
+                    LAMDotMeter(
+                        value: used > 0 ? max(Double(used) / Double(used + free), 0.02) : 0,
+                        label: String(localized: "Доля места под модели"))
+                }
+
+                LAMAdaptiveStack(spacing: 8) {
+                    Text(
+                        String(
+                            localized:
+                                "Чат: \(library.downloadedVariants.count) · доп.: \(downloadedCompanionCount) · голос: \(downloadedVoiceCount)"
+                        ))
                     Spacer(minLength: 8)
                     if let free {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(String(localized: "Свободно"))
-                                .font(.system(.caption))
-                                .foregroundStyle(LAMColor.textSecondary)
-                            Text(ByteSizeFormatter.label(free))
-                                .font(.system(.headline))
-                                .foregroundStyle(
-                                    free < 2 * 1024 * 1024 * 1024
-                                        ? LAMColor.warning : LAMColor.textPrimary
-                                )
-                                .monospacedDigit()
-                        }
+                        Text(String(localized: "Свободно \(ByteSizeFormatter.file(free))"))
+                            .foregroundStyle(isLow ? LAMColor.warning : LAMColor.textTertiary)
                     }
                 }
-
-                if let fraction {
-                    LAMProgressBar(value: fraction)
-                        .accessibilityLabel(String(localized: "Доля места под модели"))
-                }
-
-                Text(
-                    String(
-                        localized:
-                            "Чат: \(library.downloadedVariants.count) · доп.: \(downloadedCompanionCount) · голос: \(downloadedVoiceCount)"
-                    )
-                )
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
             }
-            .padding(16)
         }
         .accessibilityElement(children: .combine)
     }
@@ -150,70 +126,56 @@ struct SettingsStorageView: View {
 
     // MARK: - Downloads
 
-    private var networkCard: some View {
-        CardSurface {
-            SettingsToggleRow(
+    private var meteredRow: some View {
+        SettingsToggleRow(
+            title: String(localized: "Скачивать без Wi‑Fi"),
+            isOn: Binding(
+                get: { DownloadConsent.shared.allowsMetered },
+                set: { DownloadConsent.shared.allowsMetered = $0 }),
+            help: SettingsHelp(
                 title: String(localized: "Скачивать без Wi‑Fi"),
-                isOn: Binding(
-                    get: { DownloadConsent.shared.allowsMetered },
-                    set: { DownloadConsent.shared.allowsMetered = $0 }),
-                help: SettingsHelp(
-                    title: String(localized: "Скачивать без Wi‑Fi"),
-                    text: String(
-                        localized:
-                            "Модели занимают от сотен мегабайт до нескольких гигабайт. Если выключено, перед скачиванием по мобильной сети или через режим модема приложение спросит, начать сразу или дождаться Wi‑Fi."
-                    ))
-            )
-            .padding(16)
-        }
+                text: String(
+                    localized:
+                        "Модели занимают от сотен мегабайт до нескольких гигабайт. Если выключено, перед скачиванием по мобильной сети или через режим модема приложение спросит, начать сразу или дождаться Wi‑Fi."
+                ))
+        )
     }
 
-    private var downloadsCard: some View {
-        SettingsCard(
+    @ViewBuilder
+    private var downloadsSection: some View {
+        SettingsSectionLabel(
             title: String(localized: "Загрузки"),
-            icon: "arrow.down.circle"
-        ) {
-            VStack(spacing: 10) {
-                if let active = library.activeDownload {
-                    downloadRow(active, isActive: true)
-                }
-                ForEach(library.queue, id: \.self) { target in
-                    downloadRow(target, isActive: false)
-                }
-                Text(String(localized: "Модели скачиваются по очереди. Закрыть экран можно — загрузка продолжится."))
-                    .font(.system(.caption2))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            help: SettingsHelp(
+                title: String(localized: "Загрузки"),
+                text: String(
+                    localized:
+                        "Модели скачиваются по очереди. Закрыть экран можно — загрузка продолжится."))
+        )
+
+        if let active = library.activeDownload {
+            downloadRow(active, isActive: true)
+        }
+        ForEach(library.queue, id: \.self) { target in
+            downloadRow(target, isActive: false)
         }
     }
 
     private func downloadRow(_ target: ModelLibrary.DownloadTarget, isActive: Bool) -> some View {
-        let progress = progressValue(for: target)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(target.title)
-                    .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                if isActive, let progress {
-                    Text(progress, format: .percent.precision(.fractionLength(0)))
-                        .font(.system(.caption, weight: .medium))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .monospacedDigit()
-                } else if !isActive {
-                    Text(String(localized: "В очереди"))
-                        .font(.system(.caption))
-                        .foregroundStyle(LAMColor.textTertiary)
+        SettingsRow {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    LAMStateCapsule(
+                        progress: isActive ? progressValue(for: target) ?? 0 : nil,
+                        label: String(localized: "Скачивается \(target.title)"))
+                    LAMCircleButton(
+                        systemName: "xmark",
+                        label: String(localized: "Отменить скачивание \(target.title)")
+                    ) { library.cancel(target) }
                 }
-                Button(String(localized: "Отменить")) { library.cancel(target) }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-            }
-            if isActive {
-                LAMProgressBar(value: progress ?? 0)
-                WiFiWaitingLine(target: target, library: library)
+                Text(target.title)
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textSecondary)
+                if isActive { WiFiWaitingLine(target: target, library: library) }
             }
         }
     }
@@ -235,98 +197,50 @@ struct SettingsStorageView: View {
 
     // MARK: - Chat models
 
-    private var chatModelsCard: some View {
+    @ViewBuilder
+    private var chatModelsSection: some View {
         let variants = library.downloadedVariants.sorted {
             library.diskBytes(for: $0) > library.diskBytes(for: $1)
         }
-        return SettingsCard(
-            title: String(localized: "Модели чата"),
-            icon: "cpu",
-            subtitle: variants.isEmpty ? nil : ByteSizeFormatter.label(
-                variants.reduce(0) { $0 + library.diskBytes(for: $1) })
+
+        SettingsSectionLabel(
+            title: String(localized: "Модели чата"), showsDivider: variants.isEmpty
         ) {
-            if variants.isEmpty {
-                NavigationLink {
-                    SettingsModelsView(model: model, library: library)
-                } label: {
-                    HStack(spacing: 10) {
-                        LAMIconTile(systemName: "square.grid.2x2", side: 32)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Ни одна модель не скачана"))
-                                .font(.system(.subheadline, weight: .medium))
-                                .foregroundStyle(LAMColor.textPrimary)
-                            Text(String(localized: "Выбрать модель в каталоге"))
-                                .font(.system(.caption))
-                                .foregroundStyle(LAMColor.textSecondary)
-                        }
-                        Spacer(minLength: 8)
-                        Text(String(localized: "Открыть"))
-                            .font(.system(.footnote, weight: .medium))
-                            .foregroundStyle(LAMColor.link)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(LAMColor.textTertiary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(variants.enumerated()), id: \.element.id) { index, variant in
-                        if index > 0 { LAMDivider() }
-                        chatModelRow(variant)
-                    }
+            if !variants.isEmpty {
+                Text(ByteSizeFormatter.file(variants.reduce(0) { $0 + library.diskBytes(for: $1) }))
+            }
+        }
+
+        ModelCardGrid { ForEach(variants) { chatModelCard($0) } }
+
+        if variants.isEmpty {
+            NavigationLink {
+                SettingsModelsView(model: model, library: library)
+            } label: {
+                SettingsIndexRow(title: String(localized: "Ни одна модель не скачана")) {
+                    SettingsIndexCaption(text: String(localized: "Выбрать модель в каталоге"))
                 }
             }
+            .settingsLink()
         }
     }
 
-    private func chatModelRow(_ variant: ModelVariant) -> some View {
+    private func chatModelCard(_ variant: ModelVariant) -> some View {
         let isActive = variant.id == model.variant.id
-        let stale = !isActive && ModelUsageLog.isStale(variant.id)
 
-        return HStack(spacing: 12) {
+        return StoredModelCard(
+            title: variant.title,
+            size: ByteSizeFormatter.file(library.diskBytes(for: variant)),
+            detail: lastUsedLabel(variant),
+            state: isActive ? String(localized: "Активна") : nil,
+            isStale: !isActive && ModelUsageLog.isStale(variant.id),
+            canDelete: canDelete,
+            onDelete: { pendingDeletion = variant }
+        ) {
             if let family = ModelCatalog.family(for: variant) {
-                HFAvatarBadge(author: family.author, side: 30)
+                HFAvatarBadge(author: family.author, side: 32)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(variant.title)
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                    if isActive {
-                        LAMBadge(
-                            text: String(localized: "Активна"),
-                            tint: LAMColor.accent,
-                            fill: .tinted(LAMColor.accent),
-                            borderTint: .clear,
-                            size: .compact,
-                            tracking: 0.3
-                        )
-                    }
-                }
-                Text(verbatim: "\(ByteSizeFormatter.label(library.diskBytes(for: variant))) · \(lastUsedLabel(variant))")
-                    .font(.system(.caption))
-                    .foregroundStyle(stale ? LAMColor.warning : LAMColor.textSecondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Button(role: .destructive) {
-                pendingDeletion = variant
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 14))
-                    .foregroundStyle(canDelete ? LAMColor.danger : LAMColor.textTertiary)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canDelete)
-            .accessibilityLabel(String(localized: "Удалить \(variant.title)"))
         }
-        .padding(.vertical, 8)
-        .accessibilityElement(children: .combine)
     }
 
     private var canDelete: Bool {
@@ -346,7 +260,7 @@ struct SettingsStorageView: View {
     }
 
     private func deletionMessage(for variant: ModelVariant) -> String {
-        let size = ByteSizeFormatter.label(library.diskBytes(for: variant))
+        let size = ByteSizeFormatter.file(library.diskBytes(for: variant))
         if variant.id == model.variant.id,
             let fallback = ChatModel.fallbackVariant(
                 after: variant, downloaded: library.downloadedVariants)
@@ -378,19 +292,15 @@ struct SettingsStorageView: View {
         DraftModel.all.filter { library.isDownloaded($0) }
     }
 
-    private var draftsCard: some View {
-        SettingsCard(
-            title: String(localized: "Ускорители"),
-            icon: "bolt",
-            subtitle: ByteSizeFormatter.label(
-                storedDrafts.reduce(0) { $0 + library.diskBytes(for: $1) })
-        ) {
-            VStack(spacing: 0) {
-                ForEach(Array(storedDrafts.enumerated()), id: \.element.id) { index, draft in
-                    if index > 0 { LAMDivider() }
-                    draftRow(draft)
-                }
+    private var draftsSection: some View {
+        VStack(spacing: 0) {
+            SettingsSectionLabel(title: String(localized: "Ускорители"), showsDivider: false) {
+                Text(
+                    ByteSizeFormatter.file(
+                        storedDrafts.reduce(0) { $0 + library.diskBytes(for: $1) }))
             }
+
+            ModelCardGrid { ForEach(storedDrafts) { draftCard($0) } }
         }
         .confirmationDialog(
             String(localized: "Удалить \(pendingDraftDeletion?.title ?? "")?"),
@@ -410,144 +320,93 @@ struct SettingsStorageView: View {
         }
     }
 
-    private func draftRow(_ draft: DraftModel) -> some View {
-        let isActive = model.selectedDraft(familyID: draft.familyID) == draft
+    private func draftCard(_ draft: DraftModel) -> some View {
         let family = ModelCatalog.families.first { $0.id == draft.familyID }
 
-        return HStack(spacing: 12) {
-            LAMIconTile(systemName: "bolt", side: 30)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(draft.title)
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                    if isActive {
-                        LAMBadge(
-                            text: String(localized: "Включён"),
-                            tint: LAMColor.accent,
-                            fill: .tinted(LAMColor.accent),
-                            borderTint: .clear,
-                            size: .compact,
-                            tracking: 0.3
-                        )
-                    }
-                }
-                Text(
-                    verbatim: [ByteSizeFormatter.label(library.diskBytes(for: draft)), family?.title]
-                        .compactMap { $0 }.joined(separator: " · ")
-                )
-                .font(.system(.caption))
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Button(role: .destructive) {
-                pendingDraftDeletion = draft
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 14))
-                    .foregroundStyle(canDelete ? LAMColor.danger : LAMColor.textTertiary)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canDelete)
-            .accessibilityLabel(String(localized: "Удалить \(draft.title)"))
-        }
-        .padding(.vertical, 8)
-    }
-
-    // MARK: - Voice models
-
-    private var voiceModelsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            CardSectionHeader(title: String(localized: "Голос")) {
-                SettingsInfoButton(
-                    help: SettingsHelp(
-                        title: String(localized: "Голос"),
-                        text: String(localized: "Скачиваются при первом звонке и работают офлайн")
-                    ),
-                    side: 15
-                )
-            }
-            .padding(.horizontal, 4)
-
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
-                alignment: .leading,
-                spacing: 8
-            ) {
-                ForEach(VoiceModel.allCases) { voice in
-                    VoiceModelCard(voice: voice, library: library)
-                }
-            }
-        }
-    }
-
-    // MARK: - Companions
-
-    private var companionsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            CardSectionHeader(title: String(localized: "Дополнительные модели")) {
-                SettingsInfoButton(
-                    help: SettingsHelp(
-                        title: String(localized: "Дополнительные модели"),
-                        text: String(
-                            localized:
-                                "Помогают блокнотам искать и распознавать документы. Без них всё работает на системном поиске и OCR Apple."
-                        )
-                    ),
-                    side: 15
-                )
-            }
-            .padding(.horizontal, 4)
-
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
-                alignment: .leading,
-                spacing: 8
-            ) {
-                ForEach(CompanionModel.allCases) { companion in
-                    CompanionModelCard(companion: companion, library: library)
-                }
-            }
+        return StoredModelCard(
+            title: draft.title,
+            size: ByteSizeFormatter.file(library.diskBytes(for: draft)),
+            detail: family?.title ?? "",
+            state: model.selectedDraft(familyID: draft.familyID) == draft
+                ? String(localized: "Включён") : nil,
+            canDelete: canDelete,
+            onDelete: { pendingDraftDeletion = draft }
+        ) {
+            LAMIconTile(systemName: "bolt")
         }
     }
 
     // MARK: - Partial
 
-    private var partialCard: some View {
-        let bytes = library.partialTargets.reduce(0) { $0 + (library.diskUsage[$1.repositoryID] ?? 0) }
-        return SettingsCard(
+    @ViewBuilder
+    private var partialSection: some View {
+        SettingsSectionLabel(
             title: String(localized: "Незавершённые загрузки"),
-            icon: "exclamationmark.arrow.circlepath",
-            subtitle: bytes > 0 ? ByteSizeFormatter.label(bytes) : nil
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(library.partialTargets, id: \.self) { target in
-                    HStack {
-                        Text(target.title)
-                            .font(.system(.footnote))
-                            .foregroundStyle(LAMColor.textSecondary)
-                        Spacer(minLength: 8)
-                        if let bytes = library.diskUsage[target.repositoryID] {
-                            Text(ByteSizeFormatter.label(bytes))
-                                .font(.system(.caption, design: .monospaced))
-                                .foregroundStyle(LAMColor.textTertiary)
-                        }
-                    }
-                }
-                HStack {
-                    Text(String(localized: "Можно докачать из библиотеки или удалить."))
-                        .font(.system(.caption2))
-                        .foregroundStyle(LAMColor.textTertiary)
+            help: SettingsHelp(
+                title: String(localized: "Незавершённые загрузки"),
+                text: String(localized: "Можно докачать из библиотеки или удалить."))
+        )
+
+        ForEach(library.partialTargets, id: \.self) { target in
+            SettingsRow {
+                HStack(spacing: 8) {
+                    SettingsRowLabel(title: target.title)
                     Spacer(minLength: 8)
-                    Button(String(localized: "Очистить")) { confirmsPartialCleanup = true }
-                        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    if let bytes = library.diskUsage[target.repositoryID] {
+                        SettingsValue(text: ByteSizeFormatter.file(bytes))
+                    }
                 }
             }
         }
+
+        Button(String(localized: "Очистить")) { confirmsPartialCleanup = true }
+            .buttonStyle(LAMSecondaryButtonStyle())
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 12)
+    }
+}
+
+/// A model on disk, laid out like `ModelCard`: what it is, how much it takes
+/// and the way to delete it.
+private struct StoredModelCard<Icon: View>: View {
+    let title: String
+    let size: String
+    let detail: String
+    /// "Active", "On": the model that is in use now.
+    var state: String?
+    var isStale = false
+    let canDelete: Bool
+    let onDelete: () -> Void
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon
+
+            VStack(alignment: .leading, spacing: 2) {
+                LAMAdaptiveStack(spacing: 6) {
+                    Text(title)
+                        .font(LAMFont.rowTitle)
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .minimumScaleFactor(0.85)
+                    LAMBadge(text: size, uppercase: false)
+                }
+                LAMAdaptiveStack(spacing: 6) {
+                    if let state { LAMStatusCaption(text: state, isActive: true) }
+                    Text(detail)
+                        .font(LAMFont.note)
+                        .foregroundStyle(isStale ? LAMColor.warning : LAMColor.textSecondary)
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            LAMCircleButton(
+                systemName: "trash", label: String(localized: "Удалить \(title)"), action: onDelete
+            )
+            .disabled(!canDelete)
+        }
+        .lamCard()
     }
 }
 

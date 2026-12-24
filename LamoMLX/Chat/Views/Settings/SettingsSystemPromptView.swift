@@ -18,88 +18,56 @@ struct SettingsSystemPromptView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Системный промпт")) {
-            VStack(spacing: 14) {
-                hero
-                editorCard
+            VStack(spacing: 0) {
+                SettingsHeaderRow(
+                    title: String(localized: "Правила для каждого ответа"),
+                    subtitle: String(
+                        localized:
+                            "Модель получает этот текст в начале диалога. Пустое поле отключает системную инструкцию."
+                    ),
+                    status: isActive ? String(localized: "Активен") : String(localized: "Отключён"),
+                    isActive: isActive
+                )
+
+                SettingsSectionLabel(
+                    title: String(localized: "Текст инструкции"), help: writingHelp,
+                    showsDivider: false)
+
+                VStack(spacing: 12) {
+                    editor
+                    editorFooter
+                }
             }
         }
         .keyboardDoneToolbar(isFocused: $isEditorFocused)
     }
 
-    // MARK: - Hero
-
-    private var hero: some View {
-        SettingsHeroCard(
-            icon: "text.bubble",
-            title: String(localized: "Правила для каждого ответа"),
-            summary:
-                String(localized: "Модель получает этот текст в начале диалога. Пустое поле отключает системную инструкцию."),
-            status: SettingsHeroStatus(
-                label: isActive ? String(localized: "Активен") : String(localized: "Отключён"),
-                tint: isActive ? LAMColor.textPrimary : LAMColor.textTertiary,
-                isActive: isActive
-            )
-        )
-    }
-
     // MARK: - Editor
 
-    private var editorCard: some View {
-        SettingsCard(
-            title: String(localized: "Текст инструкции"),
-            icon: "text.cursor",
-            info: SettingsHelp(
-                title: String(localized: "Как писать"),
-                text: variant.prefersEnglishInstructions
-                    ? String(
-                        localized: "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
-                    )
-                    : String(
-                        localized: "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений."
-                    )
-            )
-        ) {
-            editor
-            editorFooter
-        }
+    private var writingHelp: SettingsHelp {
+        SettingsHelp(
+            title: String(localized: "Как писать"),
+            text: variant.prefersEnglishInstructions
+                ? String(
+                    localized:
+                        "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений. Эта модель лучше понимает английскую инструкцию, поэтому стандартный текст на английском."
+                )
+                : String(
+                    localized:
+                        "Роль: скажите, кто отвечает. Язык: зафиксируйте язык ответа. Формат: опишите длину и структуру — списки, таблицы, без вступлений."
+                )
+        )
     }
 
     private var editor: some View {
-        ZStack(alignment: .topLeading) {
-            if prompt.isEmpty {
-                Text(String(localized: "Например: отвечай кратко, дружелюбно и только по-русски."))
-                    .font(LAMFont.body(14))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .padding(.horizontal, 17)
-                    .padding(.vertical, 14)
-                    .allowsHitTesting(false)
-            }
-
-            TextEditor(text: $draft.systemPrompt)
-                .font(LAMFont.body(14))
-                .foregroundStyle(LAMColor.textPrimary)
-                .lineSpacing(3)
-                .scrollContentBackground(.hidden)
-                .focused($isEditorFocused)
-                .frame(minHeight: 220)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-        }
-        .lamSurface(
-            RoundedRectangle(cornerRadius: 12, style: .continuous),
-            fill: LAMColor.surfaceMuted,
-            border: isEditorFocused ? LAMColor.borderStrong : LAMColor.border,
-            borderWidth: isEditorFocused ? 1 : 0.75
+        LAMTextEditor(
+            text: $draft.systemPrompt,
+            prompt: String(localized: "Например: отвечай кратко, дружелюбно и только по-русски."),
+            minHeight: 220
         )
-        .overlay(alignment: .leading) {
-            Capsule()
-                .fill(LAMColor.accent)
-                .frame(width: 2)
-                .padding(.vertical, 12)
-                .padding(.leading, 5)
-                .opacity(isEditorFocused ? 1 : 0)
-        }
-        .lamAnimation(.easeOut(duration: 0.18), value: isEditorFocused)
+        .focused($isEditorFocused)
+        .lamField(isFocused: isEditorFocused)
+        .accessibilityLabel(String(localized: "Текст инструкции"))
     }
 
     private var editorFooter: some View {
@@ -123,7 +91,7 @@ struct SettingsSystemPromptView: View {
     /// keyboard hides everything above, and this is the number people watch.
     private var counter: some View {
         Text(counterText)
-            .font(LAMFont.mono(10))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .monospacedDigit()
             .contentTransition(.numericText())
@@ -134,7 +102,7 @@ struct SettingsSystemPromptView: View {
         guard isActive else { return String(localized: "Отключён") }
         // `count` walks the whole string; read it once per pass.
         let count = characterCount
-        return String(localized: "\(count) симв. · ≈ \(estimatedTokens.formatted()) ток.")
+        return String(localized: "\(count) симв. · ≈ \(LAMFormat.decimal(estimatedTokens)) ток.")
     }
 
     private var actionButtons: some View {

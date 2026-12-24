@@ -18,7 +18,7 @@ struct MetricsSummaryCard: View {
     var body: some View {
         CardSurface {
             Button(action: onTap) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     header
                     LAMDivider()
                     HStack(alignment: .top, spacing: 12) {
@@ -27,14 +27,11 @@ struct MetricsSummaryCard: View {
                         memoryCell
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(LAMSpace.card)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(
-                LAMPressableStyle(highlight: LAMColor.textPrimary.opacity(0.05))
-            )
+            .buttonStyle(.lamRow)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabelText)
@@ -45,14 +42,14 @@ struct MetricsSummaryCard: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             Image(systemName: "gauge.with.dots.needle.67percent")
-                .font(.system(size: 11, weight: .medium))
+                .font(LAMFont.icon(.regular))
                 .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 15)
+                .frame(width: 16)
 
             Text(String(localized: "Показатели"))
-                .font(.system(.subheadline, weight: .medium))
+                .font(LAMFont.rowTitle)
                 .foregroundStyle(LAMColor.textPrimary)
                 .lineLimit(1)
 
@@ -60,16 +57,14 @@ struct MetricsSummaryCard: View {
 
             ModelPhasePill(style: phase)
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(LAMColor.textTertiary)
+            LAMDisclosureIndicator()
         }
     }
 
     // MARK: - Cells
 
     private var contextCell: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             cellLabel(String(localized: "Контекст"))
 
             HStack(spacing: 4) {
@@ -82,7 +77,7 @@ struct MetricsSummaryCard: View {
 
                 if stats.pressure == .critical {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(LAMFont.icon(.small, .semibold))
                         .foregroundStyle(LAMColor.danger)
                 }
             }
@@ -102,19 +97,19 @@ struct MetricsSummaryCard: View {
     private var speedCell: some View {
         let value = speedValue
 
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: 2) {
             cellLabel(String(localized: "Скорость"))
 
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(MetricsFormatter.speed(value))
-                    .font(.system(.subheadline, design: .monospaced, weight: .semibold))
+                    .font(LAMFont.figure)
                     .foregroundStyle(LAMColor.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
 
                 if value != nil {
                     Text(String(localized: "ток/с"))
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                 }
             }
@@ -123,7 +118,7 @@ struct MetricsSummaryCard: View {
             .frame(minHeight: Self.valueHeight, alignment: .leading)
 
             Text(speedDetail)
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -133,11 +128,11 @@ struct MetricsSummaryCard: View {
     }
 
     private var memoryCell: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             cellLabel(String(localized: "Память"))
 
             Text(MetricsFormatter.bytes(sample.footprint))
-                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
+                .font(LAMFont.figure)
                 .foregroundStyle(LAMColor.textPrimary)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -146,7 +141,7 @@ struct MetricsSummaryCard: View {
                 .frame(minHeight: Self.valueHeight, alignment: .leading)
 
             Text(String(localized: "процесс"))
-                .font(.system(.caption2, design: .monospaced))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
                 .frame(minHeight: Self.detailHeight, alignment: .leading)
@@ -156,7 +151,7 @@ struct MetricsSummaryCard: View {
 
     private func cellLabel(_ title: String) -> some View {
         Text(title)
-            .font(.system(.caption2, design: .monospaced))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.75)

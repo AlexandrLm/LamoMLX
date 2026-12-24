@@ -31,12 +31,12 @@ enum LAMBannerRole {
 /// `role` nil keeps the quiet neutral panel used by status banners.
 struct LAMBannerShell<Content: View>: View {
     var role: LAMBannerRole?
-    var cornerRadius: CGFloat = LAMRadius.chip
+    var cornerRadius: CGFloat = LAMRadius.control
     private let content: Content
 
     init(
         role: LAMBannerRole? = nil,
-        cornerRadius: CGFloat = LAMRadius.chip,
+        cornerRadius: CGFloat = LAMRadius.control,
         @ViewBuilder content: () -> Content
     ) {
         self.role = role
@@ -57,7 +57,7 @@ struct LAMBannerShell<Content: View>: View {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         role.map { LAMColor.wash($0.tint, 0.25) } ?? LAMColor.border,
-                        lineWidth: 0.75
+                        lineWidth: LAMStroke.hairline
                     )
             }
     }
@@ -86,29 +86,24 @@ struct LAMBanner: View {
 
     private var panel: some View {
         LAMBannerShell(role: role) {
-            HStack(alignment: .top, spacing: 9) {
+            HStack(alignment: .top, spacing: 10) {
                 Image(systemName: icon ?? role.icon)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(LAMFont.icon(.regular))
                     .foregroundStyle(role.tint)
                     .frame(width: 16)
 
                 VStack(alignment: .leading, spacing: 2) {
                     if let title {
                         Text(title)
-                            .font(LAMFont.label(11.5))
+                            .font(LAMFont.label)
                             .foregroundStyle(LAMColor.textPrimary)
-
-                        Text(message)
-                            .font(LAMFont.micro(10.5))
-                            .foregroundStyle(LAMColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Text(message)
-                            .font(LAMFont.label(11.5))
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
+
+                    Text(message)
+                        .font(LAMFont.note)
+                        .foregroundStyle(title == nil ? LAMColor.textPrimary : LAMColor.textSecondary)
                 }
+                .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
             }
@@ -119,10 +114,11 @@ struct LAMBanner: View {
     private var inline: some View {
         HStack(alignment: .top, spacing: 6) {
             Image(systemName: icon ?? role.icon)
-                .font(.system(size: 9))
+                .font(LAMFont.icon(.small))
+                .padding(.top, 2)
 
             Text(message)
-                .font(LAMFont.micro(10))
+                .font(LAMFont.note)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(role.tint)

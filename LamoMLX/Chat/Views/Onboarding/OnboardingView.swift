@@ -67,7 +67,7 @@ struct OnboardingView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 20)
                     .padding(.top, 24)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 24)
                 }
                 .id(step)
                 .scrollBounceBehavior(.basedOnSize)
@@ -75,7 +75,7 @@ struct OnboardingView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .lamAnimation(.easeOut(duration: 0.2), value: step)
+        .lamAnimation(LAMMotion.fade, value: step)
         .task {
             library.refresh()
         }
@@ -88,8 +88,7 @@ struct OnboardingView: View {
             // At the largest text sizes there is no room between the buttons.
             if !typeSize.isAccessibilitySize {
                 Text(stepLabel)
-                    .font(LAMFont.mono(10.5))
-                    .tracking(0.8)
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .monospacedDigit()
             }
@@ -101,10 +100,10 @@ struct OnboardingView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "chevron.left")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(LAMFont.icon(.regular, .semibold))
 
                             Text(String(localized: "Назад"))
-                                .font(LAMFont.label(12))
+                                .font(LAMFont.label)
                         }
                         .foregroundStyle(LAMColor.textSecondary)
                         .padding(.horizontal, 8)
@@ -121,7 +120,7 @@ struct OnboardingView: View {
                     onComplete()
                 } label: {
                     Text(String(localized: "Пропустить"))
-                        .font(LAMFont.label(12))
+                        .font(LAMFont.label)
                         .foregroundStyle(LAMColor.textSecondary)
                         .padding(.horizontal, 8)
                         .frame(minHeight: 44)
@@ -155,18 +154,16 @@ struct OnboardingView: View {
             .padding(.top, 8)
 
             Text("Intelligence, locally.")
-                .font(LAMFont.micro(9.5))
-                .tracking(2.2)
-                .textCase(.uppercase)
+                .lamCaption()
                 .foregroundStyle(LAMColor.textTertiary)
                 .padding(.top, 20)
 
             Text(String(localized: "Ваш ИИ работает прямо на устройстве"))
-                .font(LAMFont.display(typeSize.isAccessibilitySize ? 21 : 28))
+                .font(typeSize.isAccessibilitySize ? LAMFont.title : LAMFont.largeTitle)
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 26)
+                .padding(.top, 24)
                 .accessibilityAddTraits(.isHeader)
 
             Text(
@@ -175,7 +172,7 @@ struct OnboardingView: View {
                         "Без аккаунта, сервера и облака. Модель скачивается один раз — дальше всё работает офлайн."
                 )
             )
-            .font(LAMFont.body(15))
+            .font(LAMFont.row)
             .foregroundStyle(LAMColor.textSecondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -194,14 +191,14 @@ struct OnboardingView: View {
                     }
                 }
             }
-            .padding(.top, 30)
+            .padding(.top, 32)
 
             Button(String(localized: "Продолжить")) {
                 go(to: .model)
             }
             .buttonStyle(LAMPrimaryButtonStyle())
             .keyboardShortcut(.defaultAction)
-            .padding(.top, 28)
+            .padding(.top, 24)
         }
     }
 
@@ -229,20 +226,20 @@ struct OnboardingView: View {
         HStack(alignment: .top, spacing: 12) {
             LAMIconTile(systemName: feature.icon, side: 36)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(feature.title)
-                    .font(LAMFont.label(14))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(feature.text)
-                    .font(.system(.footnote))
+                    .font(LAMFont.note)
                     .foregroundStyle(LAMColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
     }
@@ -284,7 +281,7 @@ struct OnboardingView: View {
 
         return VStack(spacing: 0) {
             Text(String(localized: "Выберите модель для старта"))
-                .font(LAMFont.display(typeSize.isAccessibilitySize ? 21 : 26))
+                .font(typeSize.isAccessibilitySize ? LAMFont.title : LAMFont.largeTitle)
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -297,7 +294,7 @@ struct OnboardingView: View {
                         "Она скачается один раз с Hugging Face. Потом приложение работает без интернета."
                 )
             )
-            .font(LAMFont.body(14.5))
+            .font(LAMFont.row)
             .foregroundStyle(LAMColor.textSecondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -323,7 +320,7 @@ struct OnboardingView: View {
                     role: .warning,
                     message: String(
                         localized:
-                            "Не хватает места: нужно ещё ≈ \(ByteSizeFormatter.label(shortfall)). Выберите модель поменьше или освободите место на устройстве."
+                            "Не хватает места: нужно ещё ≈ \(ByteSizeFormatter.file(shortfall)). Выберите модель поменьше или освободите место на устройстве."
                     ),
                     style: .inline
                 )
@@ -331,9 +328,9 @@ struct OnboardingView: View {
             } else if !downloaded, let free = library.availableDiskBytes {
                 Text(
                     String(
-                        localized: "Свободно на устройстве: ≈ \(ByteSizeFormatter.label(free))")
+                        localized: "Свободно на устройстве: ≈ \(ByteSizeFormatter.file(free))")
                 )
-                .font(LAMFont.mono(10))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .padding(.top, 12)
             }
@@ -355,7 +352,7 @@ struct OnboardingView: View {
                 onComplete()
             }
             .buttonStyle(.plain)
-            .font(LAMFont.label(12.5))
+            .font(LAMFont.label)
             .foregroundStyle(LAMColor.textSecondary)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
@@ -379,66 +376,51 @@ struct OnboardingView: View {
             selectedID = choice.id
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                selectionMark(isSelected: isSelected)
-                    .padding(.top, 1)
+                LAMRadioMark(isSelected: isSelected)
+                    .padding(.top, 2)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(choice.title)
-                            .font(LAMFont.label(14.5))
+                            .font(LAMFont.rowTitle)
                             .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(1)
 
                         if variant.id == ModelCatalog.suggestedVariant().id {
-                            LAMBadge(
-                                text: String(localized: "Рекомендуем"),
-                                tint: LAMColor.accent,
-                                fill: .tinted(LAMColor.accent),
-                                borderTint: .clear,
-                                size: .compact,
-                                tracking: 0.3
-                            )
+                            LAMBadge.active(String(localized: "Рекомендуем"))
                         }
 
                         if downloaded {
-                            LAMBadge(
-                                text: String(localized: "Скачано"),
-                                tint: LAMColor.textSecondary,
-                                fill: .none,
-                                size: .compact,
-                                tracking: 0.3
-                            )
+                            LAMBadge(text: String(localized: "Скачано"))
                         }
 
                         Spacer(minLength: 0)
                     }
 
                     Text(verbatim: "\(variant.title) · \(variant.approximateSize)")
-                        .font(LAMFont.mono(10.5))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
 
                     Text(choice.detail)
-                        .font(.system(.footnote))
+                        .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textSecondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let fit, fit.isBlocking {
-                        Label(fit.text, systemImage: "exclamationmark.triangle.fill")
-                            .font(.system(.caption2))
-                            .foregroundStyle(LAMColor.warning)
+                        LAMBanner(role: .warning, message: fit.text, style: .inline)
                     }
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(isSelected ? LAMColor.wash(LAMColor.accent, 0.07) : Color.clear)
             .contentShape(Rectangle())
         }
-        .buttonStyle(LAMPressableStyle(highlight: LAMColor.textPrimary.opacity(0.05)))
+        .buttonStyle(.lamRow)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             rowAccessibilityLabel(for: choice, isDownloaded: downloaded, fit: fit)
@@ -446,26 +428,6 @@ struct OnboardingView: View {
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
         .accessibilityHint(
             isSelected ? "" : String(localized: "Выбрать эту модель"))
-    }
-
-    /// Same radio mark as the model picker: a leading slot is found faster
-    /// than a trailing checkmark.
-    private func selectionMark(isSelected: Bool) -> some View {
-        ZStack {
-            if isSelected {
-                Circle()
-                    .fill(LAMColor.accent)
-
-                Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .heavy))
-                    .foregroundStyle(colorScheme == .dark ? LAMColor.onSignal : Color.white)
-            } else {
-                Circle()
-                    .strokeBorder(LAMColor.borderStrong, lineWidth: 1)
-            }
-        }
-        .frame(width: 18, height: 18)
-        .accessibilityHidden(true)
     }
 
     private func rowAccessibilityLabel(
@@ -486,7 +448,7 @@ struct OnboardingView: View {
     // MARK: - Actions
 
     private func go(to next: Step) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+        withLAMAnimation(LAMMotion.fade) {
             step = next
         }
     }

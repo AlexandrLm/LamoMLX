@@ -47,20 +47,20 @@ struct MessageAttachmentGallery: View {
 
     private func singleMedia(attachment: ChatAttachment, image: ChatImage) -> some View {
         let size = mediaSize(for: image)
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
 
         return ZStack(alignment: .bottomLeading) {
             ChatImageView(image: image)
                 .frame(width: size.width, height: size.height)
 
             if attachment.kind == .document {
-                MessagePDFBadge(attachment: attachment)
+                MediaBadge.pdf(pages: attachment.pageCount)
             } else if attachment.isOCRImage {
-                MessageOCRBadge()
+                MediaBadge.ocr
             }
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(attachmentAccessibilityLabel(attachment))
         .accessibilityAddTraits(.isImage)
@@ -97,7 +97,7 @@ private struct MessageMediaGridCell: View {
     let attachment: ChatAttachment
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     var body: some View {
@@ -111,69 +111,17 @@ private struct MessageMediaGridCell: View {
             }
             .overlay(alignment: .bottomLeading) {
                 if attachment.kind == .document {
-                    MessagePDFBadge(attachment: attachment, compact: true)
+                    MediaBadge.pdf(pages: nil)
                 } else if attachment.isOCRImage {
-                    MessageOCRBadge(compact: true)
+                    MediaBadge.ocr
                 }
             }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+            .overlay(shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline))
             .contentShape(shape)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(attachmentAccessibilityLabel(attachment))
             .accessibilityAddTraits(.isImage)
-    }
-}
-
-// MARK: - OCR badge
-
-/// Marks a photo that a text model read through OCR. The image is visible in
-/// the transcript, but the model only received the recognized text.
-private struct MessageOCRBadge: View {
-    var compact = false
-
-    var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "text.viewfinder")
-                .font(.system(size: compact ? 8 : 9, weight: .semibold))
-
-            Text("OCR")
-                .font(LAMFont.micro(compact ? 8 : 9))
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, compact ? 6 : 8)
-        .padding(.vertical, compact ? 3 : 5)
-        .background(.black.opacity(0.58), in: Capsule())
-        .padding(compact ? 6 : 8)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - PDF badge
-
-private struct MessagePDFBadge: View {
-    let attachment: ChatAttachment
-    var compact = false
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "doc.richtext")
-                .font(.system(size: compact ? 8 : 9, weight: .semibold))
-
-            Text("PDF")
-                .font(LAMFont.micro(compact ? 8 : 9))
-
-            if !compact, let pages = attachment.pageCount, pages > 0 {
-                Text(String(localized: "\(pages) стр."))
-                    .font(LAMFont.mono(9))
-            }
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, compact ? 6 : 8)
-        .padding(.vertical, compact ? 3 : 5)
-        .background(.black.opacity(0.58), in: Capsule())
-        .padding(compact ? 6 : 8)
-        .accessibilityHidden(true)
     }
 }
 
@@ -183,27 +131,27 @@ private struct MessageFileAttachmentRow: View {
     let attachment: ChatAttachment
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: iconName)
-                .font(.system(size: 15, weight: .medium))
+                .font(LAMFont.icon(.medium))
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(width: 34, height: 34)
                 .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
                         .fill(LAMColor.surfaceMuted))
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(attachment.name)
-                    .font(LAMFont.label(12))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     Text(attachment.extensionLabel)
                     Text("·")
                     Text(attachment.byteCaption)
@@ -214,7 +162,7 @@ private struct MessageFileAttachmentRow: View {
                             .foregroundStyle(LAMColor.warning)
                     }
                 }
-                .font(LAMFont.mono(9))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
             }
@@ -226,16 +174,16 @@ private struct MessageFileAttachmentRow: View {
                 pages > 0
             {
                 Text(String(localized: "\(pages) стр."))
-                    .font(LAMFont.mono(9))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .layoutPriority(1)
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 9)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(LAMColor.surface))
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(attachmentAccessibilityLabel(attachment))
     }

@@ -230,17 +230,6 @@
       },
       "shouldTranslate" : false
     },
-    "%@, %@, %@, %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@, %3$@, %4$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "%@. %lld из %lld вариантов проходят фильтры." : {
       "localizations" : {
         "en" : {
@@ -506,6 +495,26 @@
         }
       }
     },
+    "1,73B" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1.73B"
+          }
+        }
+      }
+    },
+    "1,92B" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1.92B"
+          }
+        }
+      }
+    },
     "1,92B: 1,73B LM + 164M vision + 25M проектор" : {
       "localizations" : {
         "en" : {
@@ -612,17 +621,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "28 layers: 21 sliding 512 + 7 full"
-          }
-        }
-      }
-    },
-    "31 язык" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "31 languages"
           }
         }
       }
@@ -974,7 +972,7 @@
         }
       }
     },
-    "SearXNG не настроен. Укажи публичный HTTPS-адрес инстанса в настройках." : {
+    "SearXNG не настроен. Укажите публичный HTTPS-адрес инстанса в настройках." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1134,6 +1132,16 @@
         }
       }
     },
+    "Агент ещё не менял файлы проекта." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent has not changed any project files yet."
+          }
+        }
+      }
+    },
     "Агентские сценарии: вызов инструментов в XML, кодинг, работа с документами и длинные многошаговые задачи." : {
       "localizations" : {
         "en" : {
@@ -1234,6 +1242,16 @@
         }
       }
     },
+    "Без адреса сервера модель не сможет искать в интернете." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a server address the model can't search the web."
+          }
+        }
+      }
+    },
     "Без аккаунта, сервера и облака. Модель скачивается один раз — дальше всё работает офлайн." : {
       "localizations" : {
         "en" : {
@@ -1264,26 +1282,6 @@
         }
       }
     },
-    "Без них блокнот работает на системном поиске и распознавании Apple. Модели общие для всех блокнотов; удалить их можно здесь или в «Настройки → Хранилище»." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without them, notebooks use Apple's system search and recognition. The models are shared by all notebooks; delete them here or in “Settings → Storage”."
-          }
-        }
-      }
-    },
-    "Без общих знаний модель отвечает только по источникам и честно говорит, если ответа в них нет. Конспекты в фоне пишет загруженная модель; на iPhone — только при зарядке." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without general knowledge the model answers only from the sources and says so when they have no answer. Background summaries are written by the loaded model; on iPhone only while charging."
-          }
-        }
-      }
-    },
     "Без общих знаний модель отвечает только по источникам и честно говорит, если ответа в них нет. С ними она может добавить знания из обучения и прямо сказать, что эта часть ответа не из документов." : {
       "localizations" : {
         "en" : {
@@ -1294,13 +1292,12 @@
         }
       }
     },
-    "Безопасный максимум контекста на этом устройстве:" : {
-      "extractionState" : "manual",
+    "Без поиска" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safe context maximum on this device:"
+            "value" : "No search"
           }
         }
       }
@@ -1326,16 +1323,6 @@
         }
       }
     },
-    "Блокнот использует модель из чата. Если все отмеченные источники помещаются в окно, модель читает их целиком; иначе — найденные фрагменты. Окно подбирается по памяти устройства и скорости модели." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The notebook uses the chat model. When all selected sources fit in the window, the model reads them in full; otherwise it reads the passages found. The window is chosen from device memory and model speed."
-          }
-        }
-      }
-    },
     "Блокноты" : {
       "localizations" : {
         "en" : {
@@ -1352,6 +1339,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notebooks will go back to word search and system embeddings; sources are re-indexed in the background. You can download the model again."
+          }
+        }
+      }
+    },
+    "Блокноты не открылись" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notebooks Did Not Open"
           }
         }
       }
@@ -1382,17 +1379,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More than chat"
-          }
-        }
-      }
-    },
-    "Бюджет ответа" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Response budget"
           }
         }
       }
@@ -1599,13 +1585,12 @@
         }
       }
     },
-    "Веса модели больше безопасного лимита памяти устройства — загрузка может остановить приложение." : {
-      "extractionState" : "manual",
+    "Видео модель тоже понимает, но в приложении его пока не прикрепить." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Model weights exceed the device's safe memory limit — loading may stop the app."
+            "value" : "The model understands video too, but the app cannot attach it yet."
           }
         }
       }
@@ -1741,6 +1726,16 @@
         }
       }
     },
+    "Вставьте или напишите текст" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste or type text"
+          }
+        }
+      }
+    },
     "Всё остаётся на устройстве" : {
       "localizations" : {
         "en" : {
@@ -1807,16 +1802,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I'll choose later"
-          }
-        }
-      }
-    },
-    "Выбрать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use"
           }
         }
       }
@@ -1962,7 +1947,7 @@
         }
       }
     },
-    "Говорю" : {
+    "Говорит" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2123,6 +2108,16 @@
         }
       }
     },
+    "Для всех блокнотов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For all notebooks"
+          }
+        }
+      }
+    },
     "Для звонка нужны голосовые модели. Позвоните ещё раз, когда будет Wi‑Fi." : {
       "localizations" : {
         "en" : {
@@ -2263,16 +2258,6 @@
         }
       }
     },
-    "Докачать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume download"
-          }
-        }
-      }
-    },
     "Докачать %@" : {
       "localizations" : {
         "en" : {
@@ -2313,7 +2298,7 @@
         }
       }
     },
-    "Доступ к геопозиции выключен. Разреши его в настройках или укажи город." : {
+    "Доступ к геопозиции выключен. Разрешите его в настройках или укажите город." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2385,23 +2370,12 @@
         }
       }
     },
-    "Думать перед ответом" : {
-      "extractionState" : "stale",
+    "Его больше нет в этом блокноте." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Think before answering"
-          }
-        }
-      }
-    },
-    "Думаю" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thinking"
+            "value" : "It is no longer in this notebook."
           }
         }
       }
@@ -2412,6 +2386,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When they’re on, search queries go to DuckDuckGo or to the SearXNG server you chose, links are opened directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app answers without the network."
+          }
+        }
+      }
+    },
+    "Если они включены, поисковый запрос уходит на выбранный вами сервер SearXNG, ссылки открываются напрямую, а город или координаты для погоды получает Open‑Meteo. Выключите их в настройках, и приложение будет отвечать без сети." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When they’re on, search queries go to the SearXNG server you chose, links are opened directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app answers without the network."
           }
         }
       }
@@ -2767,17 +2751,6 @@
         }
       }
     },
-    "Значения из карточки и generation_config.json выбранной модели. Кнопка меняет только T, top-p, top-k и штраф; лимиты ответа — ниже." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Values from the selected model's card and generation_config.json. The button changes only T, top-p, top-k, and repetition penalty; response limits are below."
-          }
-        }
-      }
-    },
     "Значения из карточки и generation_config.json выбранной модели. Кольцо на слайдере отмечает рекомендованное значение; «Сбросить» возвращает всё сразу." : {
       "localizations" : {
         "en" : {
@@ -3006,6 +2979,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversation history"
+          }
+        }
+      }
+    },
+    "Источник" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
           }
         }
       }
@@ -3367,12 +3350,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Контекст заполнен на %lld процент"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3383,6 +3360,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Контекст заполнен на %lld процентов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Контекст заполнен на %lld процент"
                 }
               },
               "other" : {
@@ -3806,6 +3789,16 @@
         }
       }
     },
+    "Модель для локального понимания изображений: принимает текст и картинки в исходном разрешении. Языковая часть — LFM3, рядом собственный vision-энкодер на 164M параметров и проектор на 25M. Каждый блок 2×2 патча становится одним токеном." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A model for understanding images locally: accepts text and pictures at native resolution. Its language component is LFM3, alongside a dedicated 164M-parameter vision encoder and a 25M projector. Each 2×2 patch block becomes a single token."
+          }
+        }
+      }
+    },
     "Модель ещё не загружена." : {
       "localizations" : {
         "en" : {
@@ -3822,17 +3815,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model loads with the first question: the notebook uses the model selected in chat."
-          }
-        }
-      }
-    },
-    "Модель занимает ≈ %@ и после загрузки работает офлайн." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model takes up ≈ %@ and works offline once loaded."
           }
         }
       }
@@ -3915,17 +3897,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answering model"
-          }
-        }
-      }
-    },
-    "Модель отвечает сразу, без блока «Размышления». Для сложных задач включите обратно." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model answers right away, without the “Thoughts” block. Turn it back on for hard tasks."
           }
         }
       }
@@ -4193,16 +4164,6 @@
         }
       }
     },
-    "Название блокнота" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notebook title"
-          }
-        }
-      }
-    },
     "Например: отвечай кратко, дружелюбно и только по-русски." : {
       "localizations" : {
         "en" : {
@@ -4464,7 +4425,7 @@
         }
       }
     },
-    "Не удалось определить местоположение. Укажи город или район." : {
+    "Не удалось определить местоположение. Укажите город или район." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4835,17 +4796,6 @@
         }
       }
     },
-    "Обе модели скачиваются при первом звонке и после этого работают офлайн." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Both models download on the first call and then work offline."
-          }
-        }
-      }
-    },
     "Обзор источника" : {
       "localizations" : {
         "en" : {
@@ -4978,12 +4928,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Окно %lld тысяча токенов"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -4994,6 +4938,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Окно %lld тысяч токенов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Окно %lld тысяча токенов"
                 }
               },
               "other" : {
@@ -5159,17 +5109,6 @@
         }
       }
     },
-    "Ответ на простой вопрос может занять в несколько раз больше токенов. Блокноты включают рассуждения сами — только для сравнений на крупных моделях." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An answer to a simple question may take several times more tokens. Notebooks turn reasoning on by themselves — only for comparisons on larger models."
-          }
-        }
-      }
-    },
     "Ответ не завершён" : {
       "localizations" : {
         "en" : {
@@ -5262,6 +5201,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answers"
+          }
+        }
+      }
+    },
+    "Ответы по источникам настраиваются в самом блокноте." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answers from sources are set up in the notebook itself."
           }
         }
       }
@@ -5839,17 +5788,6 @@
         }
       }
     },
-    "Параметры для %@. У каждого семейства моделей — свои." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parameters for %@. Each model family has its own."
-          }
-        }
-      }
-    },
     "Пауза" : {
       "localizations" : {
         "en" : {
@@ -5906,6 +5844,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename"
+          }
+        }
+      }
+    },
+    "Переименовать блокнот" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename Notebook"
           }
         }
       }
@@ -6002,27 +5950,16 @@
     },
     "Пишу сценарий: часть %lld из %lld" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Пишу сценарий: часть %1$lld из %2$lld"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Writing the script: part %1$lld of %2$lld"
           }
-        }
-      }
-    },
-    "Поведение" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
+        },
+        "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Behavior"
+            "state" : "new",
+            "value" : "Пишу сценарий: часть %1$lld из %2$lld"
           }
         }
       }
@@ -6033,16 +5970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry"
-          }
-        }
-      }
-    },
-    "Повторить ответ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry response"
           }
         }
       }
@@ -6199,7 +6126,7 @@
         }
       }
     },
-    "Поисковик временно не отвечает на автоматические запросы. Попробуй позже." : {
+    "Поисковик временно не отвечает на автоматические запросы. Попробуйте позже." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6319,6 +6246,16 @@
         }
       }
     },
+    "Понимает изображения и документы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understands images and documents"
+          }
+        }
+      }
+    },
     "Понимает фото, скриншоты и страницы PDF." : {
       "localizations" : {
         "en" : {
@@ -6346,6 +6283,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try changing your search query or resetting the filter."
+          }
+        }
+      }
+    },
+    "Попросите агента создать мини-приложение." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the agent to create a mini app."
           }
         }
       }
@@ -6551,28 +6498,6 @@
         }
       }
     },
-    "Приложение слушает вас, отвечает и озвучивает ответ на выбранном языке." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app listens to you, answers, and reads the answer aloud in the selected language."
-          }
-        }
-      }
-    },
-    "Применить" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apply"
-          }
-        }
-      }
-    },
     "Применяется к следующему ответу" : {
       "localizations" : {
         "en" : {
@@ -6774,17 +6699,6 @@
         }
       }
     },
-    "Распознавание речи не поддерживает ваш язык." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech recognition does not support your language."
-          }
-        }
-      }
-    },
     "Распознавание речи недоступно на этом устройстве." : {
       "localizations" : {
         "en" : {
@@ -6945,17 +6859,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model recommendations"
-          }
-        }
-      }
-    },
-    "Рекомендации применены" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommendations applied"
           }
         }
       }
@@ -7331,16 +7234,6 @@
         }
       }
     },
-    "Скачан" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded"
-          }
-        }
-      }
-    },
     "Скачана" : {
       "localizations" : {
         "en" : {
@@ -7409,16 +7302,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloaded %lld of %lld variants"
-          }
-        }
-      }
-    },
-    "Скачать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download"
           }
         }
       }
@@ -7643,7 +7526,7 @@
         }
       }
     },
-    "Слишком много запросов. Повтори через %lld с." : {
+    "Слишком много запросов. Повторите через %lld с." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7653,7 +7536,7 @@
         }
       }
     },
-    "Слишком много запросов. Попробуй позже." : {
+    "Слишком много запросов. Попробуйте позже." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7663,7 +7546,7 @@
         }
       }
     },
-    "Слишком много поисковых запросов. Повтори через %lld с." : {
+    "Слишком много поисковых запросов. Повторите через %lld с." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7673,7 +7556,7 @@
         }
       }
     },
-    "Слишком много поисковых запросов. Попробуй позже." : {
+    "Слишком много поисковых запросов. Попробуйте позже." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7689,6 +7572,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vocabulary"
+          }
+        }
+      }
+    },
+    "Слушает" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening"
           }
         }
       }
@@ -7709,26 +7602,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listen from here"
-          }
-        }
-      }
-    },
-    "Слушаю" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listening"
-          }
-        }
-      }
-    },
-    "Сменить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change"
           }
         }
       }
@@ -8003,16 +7876,6 @@
         }
       }
     },
-    "Спросить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask"
-          }
-        }
-      }
-    },
     "Спросить ${prompt}" : {
       "localizations" : {
         "en" : {
@@ -8139,6 +8002,16 @@
         }
       }
     },
+    "Страницы и погода" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages and weather"
+          }
+        }
+      }
+    },
     "Страницы-картинки" : {
       "localizations" : {
         "en" : {
@@ -8209,6 +8082,16 @@
         }
       }
     },
+    "Текст заметки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note text"
+          }
+        }
+      }
+    },
     "Текст и изображения" : {
       "localizations" : {
         "en" : {
@@ -8229,12 +8112,12 @@
         }
       }
     },
-    "Текст как источник" : {
+    "Текст, изображения" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Text as a source"
+            "value" : "Text, images"
           }
         }
       }
@@ -8330,12 +8213,12 @@
         }
       }
     },
-    "Точнее выбирает фрагменты для ответа" : {
+    "Точнее выбирает фрагменты" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Picks passages for answers more precisely"
+            "value" : "Picks passages more precisely"
           }
         }
       }
@@ -8870,23 +8753,6 @@
         }
       }
     },
-    "Чат: %lld · доп.: %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chat: %1$lld · helpers: %2$lld"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Чат: %1$lld · доп.: %2$lld"
-          }
-        }
-      }
-    },
     "Чат: %lld · доп.: %lld · голос: %lld" : {
       "localizations" : {
         "en" : {
@@ -8903,6 +8769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chats Aren’t Being Saved"
+          }
+        }
+      }
+    },
+    "Чаты работают как обычно. Перезапустите приложение, чтобы попробовать ещё раз. Ошибка: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats work as usual. Restart the app to try again. Error: %@"
           }
         }
       }
@@ -9136,16 +9012,6 @@
         }
       }
     },
-    "Язык" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language"
-          }
-        }
-      }
-    },
     "Язык общения" : {
       "localizations" : {
         "en" : {
@@ -9202,17 +9068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no limit"
-          }
-        }
-      }
-    },
-    "в выборке %lld из %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld in play"
           }
         }
       }
@@ -9417,16 +9272,6 @@
         }
       }
     },
-    "контекст %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "context %@"
-          }
-        }
-      }
-    },
     "лимит вызовов на этот ответ" : {
       "localizations" : {
         "en" : {
@@ -9465,26 +9310,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "не скачана" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not downloaded"
-          }
-        }
-      }
-    },
-    "не скачано" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not downloaded"
           }
         }
       }
@@ -9555,16 +9380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "peak %@"
-          }
-        }
-      }
-    },
-    "по желанию" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "optional"
           }
         }
       }
@@ -9742,16 +9557,6 @@
         }
       }
     },
-    "скачана не полностью" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "partly downloaded"
-          }
-        }
-      }
-    },
     "скачано" : {
       "localizations" : {
         "en" : {
@@ -9779,16 +9584,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "avg %@"
-          }
-        }
-      }
-    },
-    "ссылки" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "links"
           }
         }
       }
@@ -9866,326 +9661,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "penalty"
-          }
-        }
-      }
-    },
-    "≈ 0,6 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 0.6 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,0 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.0 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,1 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.1 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,2 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.2 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,4 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.4 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,6 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.6 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,7 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.7 GB"
-          }
-        }
-      }
-    },
-    "≈ 1,8 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 1.8 GB"
-          }
-        }
-      }
-    },
-    "≈ 2,2 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 2.2 GB"
-          }
-        }
-      }
-    },
-    "≈ 2,3 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 2.3 GB"
-          }
-        }
-      }
-    },
-    "≈ 2,7 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 2.7 GB"
-          }
-        }
-      }
-    },
-    "≈ 3,0 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 3.0 GB"
-          }
-        }
-      }
-    },
-    "≈ 3,2 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 3.2 GB"
-          }
-        }
-      }
-    },
-    "≈ 3,3 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 3.3 GB"
-          }
-        }
-      }
-    },
-    "≈ 3,5 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 3.5 GB"
-          }
-        }
-      }
-    },
-    "≈ 3,8 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 3.8 GB"
-          }
-        }
-      }
-    },
-    "≈ 4,1 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 4.1 GB"
-          }
-        }
-      }
-    },
-    "≈ 4,4 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 4.4 GB"
-          }
-        }
-      }
-    },
-    "≈ 4,6 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 4.6 GB"
-          }
-        }
-      }
-    },
-    "≈ 5,1 ГБ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ 5.1 GB"
-          }
-        }
-      }
-    },
-    "Понимает изображения и документы" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Understands images and documents"
-          }
-        }
-      }
-    },
-    "Модель для локального понимания изображений: принимает текст и картинки в исходном разрешении. Языковая часть — LFM3, рядом собственный vision-энкодер на 164M параметров и проектор на 25M. Каждый блок 2×2 патча становится одним токеном." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A model for understanding images locally: accepts text and pictures at native resolution. Its language component is LFM3, alongside a dedicated 164M-parameter vision encoder and a 25M projector. Each 2×2 patch block becomes a single token."
-          }
-        }
-      }
-    },
-    "Видео модель тоже понимает, но в приложении его пока не прикрепить." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model understands video too, but the app cannot attach it yet."
-          }
-        }
-      }
-    },
-    "Текст, изображения" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text, images"
-          }
-        }
-      }
-    },
-    "1,73B" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1.73B"
-          }
-        }
-      }
-    },
-    "1,92B" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1.92B"
-          }
-        }
-      }
-    },
-    "Блокноты не открылись" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notebooks Did Not Open"
-          }
-        }
-      }
-    },
-    "Чаты работают как обычно. Перезапустите приложение, чтобы попробовать ещё раз. Ошибка: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chats work as usual. Restart the app to try again. Error: %@"
-          }
-        }
-      }
-    },
-    "Без поиска" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No search"
-          }
-        }
-      }
-    },
-    "Страницы и погода" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pages and weather"
-          }
-        }
-      }
-    },
-    "Без адреса сервера модель не сможет искать в интернете." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without a server address the model can't search the web."
-          }
-        }
-      }
-    },
-    "Если они включены, поисковый запрос уходит на выбранный вами сервер SearXNG, ссылки открываются напрямую, а город или координаты для погоды получает Open‑Meteo. Выключите их в настройках, и приложение будет отвечать без сети." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When they’re on, search queries go to the SearXNG server you chose, links are opened directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app answers without the network."
           }
         }
       }

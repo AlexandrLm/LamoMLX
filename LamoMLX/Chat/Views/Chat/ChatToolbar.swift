@@ -13,7 +13,7 @@ struct ChatToolbar: ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button(action: onToggleSidebar) {
                 Image(systemName: "sidebar.left")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(LAMFont.icon(.medium))
                     .foregroundStyle(LAMColor.textPrimary)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
@@ -30,7 +30,7 @@ struct ChatToolbar: ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button(action: onNewChat) {
                 Image(systemName: "square.and.pencil")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(LAMFont.icon(.medium))
                     .foregroundStyle(LAMColor.textPrimary)
             }
             .disabled(model.isBusy)

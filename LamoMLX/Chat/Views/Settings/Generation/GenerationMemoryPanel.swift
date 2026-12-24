@@ -21,16 +21,13 @@ struct GenerationMemoryPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             header
             meter
             legendRow
 
             if let memoryWarning {
-                Label(memoryWarning, systemImage: "exclamationmark.triangle")
-                    .font(LAMFont.mono(11))
-                    .foregroundStyle(LAMColor.warning)
-                    .fixedSize(horizontal: false, vertical: true)
+                LAMBanner(role: .warning, message: memoryWarning, style: .inline)
             }
         }
     }
@@ -40,8 +37,8 @@ struct GenerationMemoryPanel: View {
     /// One line: what the weights and KV cache add up to and how much of
     /// the device that is. Tinted once it passes half of physical memory.
     private var header: some View {
-        HStack(spacing: 8) {
-            GenerationLabel(title: String(localized: "Память"))
+        LAMAdaptiveStack(spacing: 8) {
+            SettingsRowLabel(title: String(localized: "Память"))
 
             Spacer(minLength: 8)
 
@@ -52,7 +49,7 @@ struct GenerationMemoryPanel: View {
                             "\(LAMFormat.percent(usedShare)) из \(ByteSizeFormatter.label(physicalMemory))"
                     )
             )
-            .font(LAMFont.mono(11))
+            .font(LAMFont.mono)
             .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textSecondary)
             .monospacedDigit()
             .contentTransition(.numericText())
@@ -81,7 +78,7 @@ struct GenerationMemoryPanel: View {
     }
 
     private var legendRow: some View {
-        HStack(spacing: 14) {
+        LAMAdaptiveStack {
             legend(
                 title: String(localized: "Веса"),
                 value: weightsBytes,
@@ -97,17 +94,17 @@ struct GenerationMemoryPanel: View {
     }
 
     private func legend(title: String, value: Int, color: Color) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             Circle()
                 .fill(color)
                 .frame(width: 5, height: 5)
 
             Text(title)
-                .font(LAMFont.mono(11))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
 
             Text(ByteSizeFormatter.label(value))
-                .font(LAMFont.mono(11))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textSecondary)
         }
         .lineLimit(1)

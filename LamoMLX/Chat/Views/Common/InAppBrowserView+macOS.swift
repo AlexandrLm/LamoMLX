@@ -41,7 +41,7 @@ import Combine
                             .transition(.opacity)
                     }
                 }
-                .animation(.easeOut(duration: 0.2), value: browser.failure)
+                .lamAnimation(LAMMotion.fade, value: browser.failure)
             }
             .frame(minWidth: 760, minHeight: 540)
             .background(LAMColor.background)
@@ -81,7 +81,7 @@ import Combine
 
                 ShareLink(item: shownURL) {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(LAMFont.icon(.medium))
                         .foregroundStyle(LAMColor.textSecondary)
                         .frame(width: 30, height: 30)
                         .contentShape(Rectangle())
@@ -106,9 +106,9 @@ import Combine
 
         /// The page title and address; plain http gets a warning next to it.
         private var titleBlock: some View {
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(browser.title.isEmpty ? host : browser.title)
-                    .font(LAMFont.label(12))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -116,18 +116,18 @@ import Combine
                 HStack(spacing: 4) {
                     if shownURL.scheme?.lowercased() == "https" {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 8, weight: .semibold))
+                            .font(LAMFont.icon(.tiny, .semibold))
                             .foregroundStyle(LAMColor.textTertiary)
                             .accessibilityLabel(String(localized: "Защищённое соединение"))
                     } else {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 8, weight: .semibold))
+                            .font(LAMFont.icon(.tiny, .semibold))
                             .foregroundStyle(LAMColor.warning)
                             .accessibilityLabel(String(localized: "Соединение без шифрования"))
                     }
 
                     Text(host)
-                        .font(LAMFont.mono(10))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textSecondary)
                         .lineLimit(1)
                 }
@@ -143,7 +143,7 @@ import Combine
         ) -> some View {
             LAMIconButton(label: title, isEnabled: isEnabled, action: action) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(LAMFont.icon(.medium))
                     .foregroundStyle(
                         isEnabled ? LAMColor.textSecondary : LAMColor.textTertiary.opacity(0.5)
                     )
@@ -162,30 +162,30 @@ import Combine
                         Rectangle()
                             .fill(LAMColor.accent)
                             .frame(width: proxy.size.width * max(browser.progress, 0.04))
-                            .animation(.easeOut(duration: 0.25), value: browser.progress)
+                            .lamAnimation(LAMMotion.fade, value: browser.progress)
                     }
                     .transition(.opacity)
                 }
             }
             .frame(height: 2)
-            .animation(.easeOut(duration: 0.2), value: browser.isLoading)
+            .lamAnimation(LAMMotion.fade, value: browser.isLoading)
         }
 
         // MARK: Failure
 
         private func failureView(_ message: String) -> some View {
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 22, weight: .regular))
+                    .font(LAMFont.icon(.hero, .regular))
                     .foregroundStyle(LAMColor.textTertiary)
 
-                VStack(spacing: 5) {
+                VStack(spacing: 6) {
                     Text(String(localized: "Не удалось загрузить страницу"))
-                        .font(LAMFont.label(14))
+                        .font(LAMFont.rowTitle)
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Text(message)
-                        .font(LAMFont.mono(10.5))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 380)

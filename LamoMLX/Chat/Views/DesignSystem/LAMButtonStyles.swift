@@ -12,7 +12,7 @@ struct LAMPrimaryButtonStyle: ButtonStyle {
             .lamButtonLayout(compact: compact)
             .background(
                 LAMColor.signal.opacity(
-                    isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.35
+                    isEnabled ? (configuration.isPressed ? 0.72 : 1) : LAMOpacity.disabled
                 ),
                 in: Capsule()
             )
@@ -20,6 +20,26 @@ struct LAMPrimaryButtonStyle: ButtonStyle {
                 isEnabled ? LAMColor.onSignal : LAMColor.textTertiary
             )
             .contentShape(Capsule())
+    }
+}
+
+// The four kinds of press feedback. A new button picks one of these instead of
+// its own numbers.
+extension ButtonStyle where Self == LAMPressableStyle {
+    /// A whole card or panel: it gives a little under the finger.
+    static var lamCard: Self { .init(scale: 0.985, pressedOpacity: 0.88) }
+
+    /// Icons, chips and small tiles.
+    static var lamIcon: Self { .init(scale: 0.94, pressedOpacity: 0.7) }
+
+    /// Text and values without a shape of their own.
+    static var lamText: Self { .init(pressedOpacity: 0.6) }
+
+    /// A row of a list: its background lights up, also under the pointer.
+    static var lamRow: Self { lamRow(in: .none) }
+
+    static func lamRow(in shape: LAMPressableStyle.Shape) -> Self {
+        .init(shape: shape, highlight: LAMColor.textPrimary.opacity(0.06))
     }
 }
 
@@ -38,7 +58,6 @@ struct LAMPressableStyle: ButtonStyle {
     var highlight: Color?
     var scale: CGFloat = 1
     var pressedOpacity: Double = 1
-    var animation: Animation = .easeOut(duration: 0.12)
 
     func makeBody(configuration: Configuration) -> some View {
         PressableBody(
@@ -46,8 +65,7 @@ struct LAMPressableStyle: ButtonStyle {
             shape: shape,
             highlight: highlight,
             scale: scale,
-            pressedOpacity: pressedOpacity,
-            animation: animation
+            pressedOpacity: pressedOpacity
         )
     }
 
@@ -57,7 +75,6 @@ struct LAMPressableStyle: ButtonStyle {
         let highlight: Color?
         let scale: CGFloat
         let pressedOpacity: Double
-        let animation: Animation
 
         @Environment(\.isEnabled) private var isEnabled
         @State private var isHovered = false
@@ -67,8 +84,8 @@ struct LAMPressableStyle: ButtonStyle {
                 .background { backdrop }
                 .scaleEffect(isEnabled && configuration.isPressed ? scale : 1)
                 .opacity(isEnabled && configuration.isPressed ? pressedOpacity : 1)
-                .lamAnimation(animation, value: configuration.isPressed)
-                .lamAnimation(.easeOut(duration: 0.14), value: isHovered)
+                .lamAnimation(LAMMotion.press, value: configuration.isPressed)
+                .lamAnimation(LAMMotion.press, value: isHovered)
                 .onHover { hovering in
                     // Without a highlight hover has nothing to draw; skip the
                     // state write so the row does not re-render on every pass.
@@ -97,33 +114,6 @@ struct LAMPressableStyle: ButtonStyle {
     }
 }
 
-/// Full-width destructive action on a quiet danger panel. Used for
-/// irreversible memory actions so they read as buttons, not links.
-struct LAMDangerButtonStyle: ButtonStyle {
-    var compact = false
-
-    @Environment(\.isEnabled) private var isEnabled
-
-    private let shape = RoundedRectangle(
-        cornerRadius: LAMRadius.control,
-        style: .continuous
-    )
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(LAMColor.danger)
-            .lamButtonLayout(compact: compact, horizontal: 14)
-            .frame(maxWidth: .infinity)
-            .background(
-                LAMColor.danger.opacity(configuration.isPressed ? 0.16 : 0.08),
-                in: shape
-            )
-            .overlay(shape.strokeBorder(LAMColor.danger.opacity(0.25), lineWidth: 0.75))
-            .opacity(isEnabled ? 1 : 0.45)
-            .contentShape(shape)
-    }
-}
-
 struct LAMSecondaryButtonStyle: ButtonStyle {
     var compact = false
 
@@ -139,18 +129,18 @@ struct LAMSecondaryButtonStyle: ButtonStyle {
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(LAMColor.border, lineWidth: 0.75)
+                    .strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
             )
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled ? 1 : LAMOpacity.disabled)
             .contentShape(Capsule())
     }
 }
 
 private extension View {
     /// Shared type and padding for the label-sized buttons.
-    func lamButtonLayout(compact: Bool, horizontal: CGFloat = 16) -> some View {
-        font(LAMFont.label(compact ? 12 : 13))
-            .padding(.horizontal, compact ? 12 : horizontal)
-            .padding(.vertical, compact ? 7 : 10)
+    func lamButtonLayout(compact: Bool) -> some View {
+        font(LAMFont.label)
+            .padding(.horizontal, compact ? 12 : 16)
+            .padding(.vertical, compact ? 6 : 10)
     }
 }

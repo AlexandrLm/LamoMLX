@@ -19,8 +19,6 @@ struct MessageRow: View {
     /// A project bar owns the launch action in a chat with a mini-app folder.
     var suppressesMiniApp = false
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         if message.role == .user {
             userMessage
@@ -30,18 +28,6 @@ struct MessageRow: View {
     }
 
     // MARK: - User
-
-    /// A bubble with a slightly smaller radius at the author's bottom corner: the
-    /// message grows out of the right edge, as in familiar messengers.
-    private var bubbleShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 20,
-            bottomLeadingRadius: 20,
-            bottomTrailingRadius: 7,
-            topTrailingRadius: 20,
-            style: .continuous
-        )
-    }
 
     private var userMessage: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -55,24 +41,12 @@ struct MessageRow: View {
                 }
 
                 if !message.text.isEmpty {
-                    Text(message.text)
-                        .font(LAMFont.body(16))
-                        .lineSpacing(3)
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 11)
-                        .background(bubbleShape.fill(LAMColor.surface))
-                        .overlay(
-                            bubbleShape.strokeBorder(
-                                isBeingEdited ? LAMColor.accent : LAMColor.border,
-                                lineWidth: isBeingEdited ? 1.5 : 0.75))
+                    UserBubble(text: message.text, isBeingEdited: isBeingEdited)
                 }
 
                 if isBeingEdited {
                     Label(String(localized: "Редактируется"), systemImage: "pencil")
-                        .font(LAMFont.mono(10.5))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.accent)
                 }
             }
@@ -128,7 +102,7 @@ struct MessageRow: View {
                     suppressesMiniApp: suppressesMiniApp
                 )
             } else if message.isStreaming {
-                streamingStatus
+                AnswerStatusLine(text: streamingCaption)
             }
 
             if !sources.isEmpty {
@@ -136,7 +110,7 @@ struct MessageRow: View {
             }
 
             if let errorMessage = message.errorMessage {
-                errorNotice(errorMessage)
+                AnswerErrorNotice(detail: errorMessage, onRetry: onRetry)
             }
 
             if showsTruncationNotice {
@@ -156,7 +130,7 @@ struct MessageRow: View {
             }
 
             if let onRetry, !message.isStreaming {
-                Button(String(localized: "Повторить ответ"), systemImage: "arrow.clockwise") {
+                Button(String(localized: "Ответить заново"), systemImage: "arrow.clockwise") {
                     onRetry()
                 }
             }
@@ -167,19 +141,6 @@ struct MessageRow: View {
                 }
             }
         }
-    }
-
-    /// No answer yet: a wave of dots and a label with a highlight.
-    private var streamingStatus: some View {
-        HStack(spacing: 9) {
-            LAMActivityDots(active: true)
-
-            Text(streamingCaption)
-            .font(LAMFont.mono(11))
-            .foregroundStyle(LAMColor.textSecondary)
-            .shimmering(active: !reduceMotion)
-        }
-        .padding(.vertical, 3)
     }
 
     private var streamingCaption: String {
@@ -215,34 +176,19 @@ struct MessageRow: View {
         !message.isStreaming && !message.text.isEmpty
     }
 
-    /// A quiet row under a finished answer: copy, retry and the generation speed.
-    /// These actions used to hide behind a long press.
+    /// Copy, retry and the generation speed.
     private var footer: some View {
-        HStack(spacing: 0) {
+        AnswerFooter(caption: message.tokensPerSecond.map(speedCaption)) {
             CopyAction(text: message.text)
 
             if let onRetry, !noticeOffersRetry {
                 MessageActionButton(
                     systemImage: "arrow.clockwise",
-                    label: String(localized: "Повторить ответ"),
+                    label: String(localized: "Ответить заново"),
                     action: onRetry
                 )
             }
-
-            if let tokensPerSecond = message.tokensPerSecond {
-                Text(speedCaption(tokensPerSecond))
-                    .font(LAMFont.micro(9.5))
-                    .tracking(0.5)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .padding(.leading, 8)
-            }
-
-            Spacer(minLength: 0)
         }
-        // The icons have inner padding, so they are aligned optically with the left
-        // edge of the answer.
-        .padding(.leading, -8)
-        .padding(.top, -2)
     }
 
     private func speedCaption(_ tokensPerSecond: Double) -> String {
@@ -254,37 +200,6 @@ struct MessageRow: View {
     }
 
     // MARK: - Notices
-
-    /// An error: the `danger` tone makes it visible in a long transcript.
-    private func errorNotice(_ detail: String) -> some View {
-        LAMBannerShell(role: .danger, cornerRadius: LAMRadius.control) {
-            HStack(alignment: .top, spacing: 11) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(LAMColor.danger)
-                    .padding(.top, 1)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(String(localized: "Ответ не завершён"))
-                        .font(LAMFont.label(12))
-                        .foregroundStyle(LAMColor.textPrimary)
-
-                    Text(detail)
-                        .font(LAMFont.body(13))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let onRetry {
-                        Button(String(localized: "Повторить")) {
-                            onRetry()
-                        }
-                        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
 
     private var truncationSymbol: String {
         switch message.stopReason {
@@ -308,16 +223,16 @@ struct MessageRow: View {
     /// Stopped by a limit or lack of time: not an error, hence the `warning` tone
     /// and a compact row with a button on the right.
     private var truncationNotice: some View {
-        LAMBannerShell(role: .warning, cornerRadius: LAMRadius.control) {
+        LAMBannerShell(role: .warning) {
             HStack(spacing: 10) {
                 Image(systemName: truncationSymbol)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(LAMFont.icon(.regular))
                     .foregroundStyle(LAMColor.warning)
 
                 Text(truncationText)
-                .font(LAMFont.mono(10.5))
-                .foregroundStyle(LAMColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 6)
 
@@ -356,56 +271,3 @@ extension MessageRow: Equatable {
             && lhs.isCompactingContext == rhs.isCompactingContext
     }
 }
-
-// MARK: - Actions
-
-/// An icon action under the answer: quiet until it is pressed.
-private struct MessageActionButton: View {
-    let systemImage: String
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        LAMIconButton(label: label, pressScale: 0.88) {
-            action()
-        } icon: {
-            Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .regular))
-                .foregroundStyle(LAMColor.textTertiary)
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 32)
-                .contentShape(Rectangle())
-        }
-    }
-}
-
-/// Copying with confirmation: the icon turns into a check mark and back.
-private struct CopyAction: View {
-    let text: String
-
-    @State private var copied = false
-
-    var body: some View {
-        LAMIconButton(
-            label: copied
-                ? String(localized: "Скопировано") : String(localized: "Копировать"),
-            pressScale: 0.88
-        ) {
-            Clipboard.copy(text)
-            copied = true
-            Task {
-                try? await Task.sleep(for: .seconds(1.4))
-                copied = false
-            }
-        } icon: {
-            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 12, weight: .regular))
-                .foregroundStyle(
-                    copied ? LAMColor.textPrimary : LAMColor.textTertiary)
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 32)
-                .contentShape(Rectangle())
-        }
-    }
-}
-

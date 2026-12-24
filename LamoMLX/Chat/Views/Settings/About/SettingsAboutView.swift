@@ -14,37 +14,43 @@ struct SettingsAboutView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "О приложении")) {
-            VStack(spacing: 22) {
+            VStack(spacing: 0) {
                 VStack(spacing: 12) {
                     LAMWordmark(dotSize: 4, spacing: 3.4, animates: true)
                     Text(String(localized: "Версия \(Self.version)"))
-                        .font(LAMFont.mono(12))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textSecondary)
                         .textSelection(.enabled)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
+                .padding(.vertical, LAMSpace.section)
 
-                CardSurface {
-                    VStack(spacing: 0) {
-                        link(String(localized: "Конфиденциальность")) { PrivacyView() }
-                        LAMDivider().padding(.leading, 16)
-                        link(String(localized: "Лицензии")) {
-                            ThirdPartyNoticesView(notices: notices)
-                        }
-                        LAMDivider().padding(.leading, 16)
-                        Link(destination: Self.supportURL) {
-                            SettingsIndexRow(title: String(localized: "Поддержка")) {
-                                Text(verbatim: "GitHub")
-                            } detail: {
-                                EmptyView()
-                            }
-                        }
-                        .buttonStyle(.plain)
+                LAMDivider()
+
+                NavigationLink {
+                    PrivacyView()
+                } label: {
+                    SettingsIndexRow(title: String(localized: "Конфиденциальность"))
+                }
+                .settingsLink()
+
+                NavigationLink {
+                    ThirdPartyNoticesView(notices: notices)
+                } label: {
+                    SettingsIndexRow(title: String(localized: "Лицензии"))
+                }
+                .settingsLink()
+
+                Link(destination: Self.supportURL) {
+                    SettingsIndexRow(title: String(localized: "Поддержка")) {
+                        Text(verbatim: "GitHub")
+                    } detail: {
+                        EmptyView()
                     }
                 }
+                .settingsLink()
 
-                if !crashes.reports.isEmpty { crashCard }
+                if !crashes.reports.isEmpty { crashSection }
             }
         }
         .task { notices = ThirdPartyNotice.bundled() }
@@ -52,45 +58,32 @@ struct SettingsAboutView: View {
 
     static let supportURL = URL(string: "https://github.com/AlexandrLm/LamoMLX/issues")!
 
-    private var crashCard: some View {
-        CardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(String(localized: "Отчёты о сбоях"))
-                    .font(.system(.body, weight: .medium))
-                    .foregroundStyle(LAMColor.textPrimary)
-                Text(
-                    String(
-                        localized:
-                            "Отчёты хранятся только на этом устройстве. В них технические данные о сбое, без текста чатов и документов. Поделитесь ими, если хотите помочь исправить ошибку."
-                    )
-                )
-                .font(.system(.footnote))
-                .foregroundStyle(LAMColor.textSecondary)
-                HStack {
-                    ShareLink(items: crashes.reports) {
-                        Label(
-                            String(localized: "Поделиться"), systemImage: "square.and.arrow.up")
-                    }
-                    Spacer()
-                    Button(String(localized: "Удалить"), role: .destructive) {
-                        crashes.removeAll()
-                    }
-                }
-                .font(.system(.subheadline, weight: .medium))
-            }
-            .padding(16)
-        }
-    }
+    @ViewBuilder
+    private var crashSection: some View {
+        SettingsSectionLabel(title: String(localized: "Отчёты о сбоях"))
 
-    private func link<Destination: View>(
-        _ title: String, @ViewBuilder destination: () -> Destination
-    ) -> some View {
-        NavigationLink(destination: destination()) {
-            SettingsIndexRow(title: title) { EmptyView() }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(
+                String(
+                    localized:
+                        "Отчёты хранятся только на этом устройстве. В них технические данные о сбое, без текста чатов и документов. Поделитесь ими, если хотите помочь исправить ошибку."
+                )
+            )
+            .font(LAMFont.note)
+            .foregroundStyle(LAMColor.textSecondary)
+
+            HStack(spacing: 8) {
+                ShareLink(items: crashes.reports) {
+                    Label(String(localized: "Поделиться"), systemImage: "square.and.arrow.up")
+                }
+                Button(String(localized: "Удалить"), role: .destructive) {
+                    crashes.removeAll()
+                }
+            }
+            .buttonStyle(LAMSecondaryButtonStyle())
         }
-        .buttonStyle(
-            LAMPressableStyle(
-                shape: .rounded(LAMRadius.card), highlight: LAMColor.surfaceMuted.opacity(0.7)))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 12)
     }
 }
 
@@ -144,15 +137,15 @@ private struct PrivacyView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Конфиденциальность")) {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 24) {
                 ForEach(points, id: \.title) { point in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(point.title)
-                            .font(.system(.headline))
+                            .font(LAMFont.heading)
                             .foregroundStyle(LAMColor.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                         Text(point.text)
-                            .font(.system(.subheadline))
+                            .font(LAMFont.row)
                             .foregroundStyle(LAMColor.textSecondary)
                     }
                 }
@@ -167,33 +160,30 @@ private struct ThirdPartyNoticesView: View {
 
     var body: some View {
         SettingsScreen(title: String(localized: "Лицензии")) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(
                     String(
                         localized:
                             "Веса моделей распространяются по лицензиям их авторов. Лицензия указана на странице каждой модели."
                     )
                 )
-                .font(.system(.footnote))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
-                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
 
-                CardSurface {
-                    VStack(spacing: 0) {
-                        ForEach(notices) { notice in
-                            if notice.id != notices.first?.id {
-                                LAMDivider().padding(.leading, 16)
-                            }
-                            NavigationLink(destination: NoticeView(notice: notice)) {
-                                SettingsIndexRow(title: notice.name) {
-                                    Text(notice.license)
-                                } detail: {
-                                    EmptyView()
-                                }
-                            }
-                            .buttonStyle(.plain)
+                LAMDivider()
+
+                ForEach(notices) { notice in
+                    NavigationLink {
+                        NoticeView(notice: notice)
+                    } label: {
+                        SettingsIndexRow(title: notice.name) {
+                            Text(notice.license)
+                        } detail: {
+                            EmptyView()
                         }
                     }
+                    .settingsLink()
                 }
             }
         }
@@ -207,10 +197,10 @@ private struct NoticeView: View {
         SettingsScreen(title: notice.name) {
             LazyVStack(alignment: .leading, spacing: 12) {
                 Link(notice.url.absoluteString, destination: notice.url)
-                    .font(.system(.footnote))
+                    .font(LAMFont.note)
                 ForEach(Array(notice.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(verbatim: paragraph)
-                        .font(LAMFont.mono(11))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textSecondary)
                 }
             }

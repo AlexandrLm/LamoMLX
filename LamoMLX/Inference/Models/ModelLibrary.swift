@@ -448,7 +448,7 @@ final class ModelLibrary {
             setState(cachedState(for: target), for: target)
             errorMessage = String(
                 localized:
-                    "Не хватает места для \(target.title): нужно ещё ≈ \(ByteSizeFormatter.label(shortfall)). Удалите ненужные модели в «Хранилище» или освободите место на устройстве."
+                    "Не хватает места для \(target.title): нужно ещё ≈ \(ByteSizeFormatter.file(shortfall)). Удалите ненужные модели в «Хранилище» или освободите место на устройстве."
             )
             startNextDownload()
             return

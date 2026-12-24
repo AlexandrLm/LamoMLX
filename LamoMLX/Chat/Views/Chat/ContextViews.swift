@@ -16,23 +16,22 @@ struct ContextBoundaryRow: View {
                 HStack(spacing: 8) {
                     Rectangle()
                         .fill(LAMColor.border)
-                        .frame(height: 0.75)
+                        .frame(height: LAMStroke.hairline)
 
                     Image(systemName: "text.line.first.and.arrowtriangle.forward")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(LAMFont.icon(.small))
 
                     Text(caption)
-                        .font(LAMFont.mono(10.5))
+                        .font(LAMFont.mono)
                         .fixedSize()
 
                     if summary != nil {
-                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
+                        LAMDisclosureIndicator(isExpanded: isExpanded)
                     }
 
                     Rectangle()
                         .fill(LAMColor.border)
-                        .frame(height: 0.75)
+                        .frame(height: LAMStroke.hairline)
                 }
                 .foregroundStyle(LAMColor.textTertiary)
                 .contentShape(Rectangle())
@@ -46,23 +45,21 @@ struct ContextBoundaryRow: View {
             if isExpanded, let summary {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(String(localized: "Что модель помнит о начале разговора"))
-                        .font(LAMFont.label(12))
+                        .font(LAMFont.label)
                         .foregroundStyle(LAMColor.textPrimary)
                     Text(summary)
-                        .font(LAMFont.body(13))
+                        .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textSecondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                        .fill(LAMColor.surface))
+                .lamPanel(fill: LAMColor.surface)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .lamAnimation(.easeOut(duration: 0.2), value: isExpanded)
+        .lamAnimation(LAMMotion.fade, value: isExpanded)
     }
 
     private var caption: String {
@@ -94,17 +91,17 @@ struct ComposerContextStrip: View {
                 meterRow
             }
         }
-        .lamAnimation(.easeOut(duration: 0.2), value: isEditing)
-        .lamAnimation(.easeOut(duration: 0.2), value: showsMeter)
+        .lamAnimation(LAMMotion.fade, value: isEditing)
+        .lamAnimation(LAMMotion.fade, value: showsMeter)
     }
 
     private var editingRow: some View {
         HStack(spacing: 8) {
             Image(systemName: "pencil")
-                .font(.system(size: 11, weight: .semibold))
+                .font(LAMFont.icon(.regular, .semibold))
                 .foregroundStyle(LAMColor.accent)
             Text(String(localized: "Изменение сообщения: ответы после него будут заменены"))
-                .font(LAMFont.mono(10.5))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(2)
             Spacer(minLength: 6)
@@ -137,7 +134,7 @@ struct ComposerContextStrip: View {
                     String(
                         localized:
                             "Контекст \(Int((fill * 100).rounded()))% из \(contextTokens / 1024)K"))
-                    .font(LAMFont.mono(10))
+                    .font(LAMFont.mono)
                     .foregroundStyle(tint)
 
                 Spacer(minLength: 0)
@@ -149,7 +146,7 @@ struct ComposerContextStrip: View {
             String(localized: "Контекст заполнен на \(Int((fill * 100).rounded())) процентов"))
         .popover(isPresented: $showsInfo) {
             Text(infoText)
-                .font(LAMFont.body(13))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(idealWidth: 300)

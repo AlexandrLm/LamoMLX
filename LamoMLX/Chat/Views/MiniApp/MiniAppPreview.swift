@@ -76,23 +76,23 @@ struct MiniAppPreview: View {
     private var header: some View {
         HStack(spacing: 10) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
                     .fill(LAMColor.signal.opacity(0.16))
 
                 Image(systemName: "play.fill")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(LAMFont.icon(.small, .bold))
                     .foregroundStyle(LAMColor.accent)
             }
             .frame(width: 30, height: 30)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(displayTitle)
-                    .font(LAMFont.label(12))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
 
                 Text(verbatim: "HTML · CSS · JS")
-                    .font(LAMFont.micro(8.5))
+                    .font(LAMFont.micro)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
@@ -100,7 +100,7 @@ struct MiniAppPreview: View {
 
             Button(action: reload) {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(LAMFont.icon(.regular))
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
@@ -114,7 +114,7 @@ struct MiniAppPreview: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(LAMFont.icon(.regular, .semibold))
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
@@ -124,7 +124,7 @@ struct MiniAppPreview: View {
             .help(String(localized: "Закрыть"))
             .accessibilityLabel(String(localized: "Закрыть"))
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(LAMColor.surface)
     }
@@ -134,7 +134,7 @@ struct MiniAppPreview: View {
             Rectangle()
                 .fill(LAMColor.accent)
                 .frame(width: proxy.size.width * max(0.06, min(loadProgress, 1)), height: 2)
-                .animation(.easeOut(duration: 0.2), value: loadProgress)
+                .lamAnimation(LAMMotion.fade, value: loadProgress)
         }
         .frame(height: 2)
         .allowsHitTesting(false)
@@ -143,22 +143,22 @@ struct MiniAppPreview: View {
     private func errorOverlay(message: String) -> some View {
         VStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 24, weight: .medium))
+                .font(LAMFont.icon(.hero))
                 .foregroundStyle(LAMColor.textSecondary)
 
             Text(message)
-                .font(LAMFont.label(13))
+                .font(LAMFont.label)
                 .foregroundStyle(LAMColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
 
             Button(action: reload) {
                 Label(String(localized: "Перезагрузить"), systemImage: "arrow.clockwise")
-                    .font(LAMFont.label(12))
-                    .padding(.horizontal, 14)
+                    .font(LAMFont.label)
+                    .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
                             .fill(LAMColor.signal)
                     )
                     .foregroundStyle(LAMColor.onSignal)
@@ -184,42 +184,38 @@ struct MiniAppLaunchCard: View {
     @State private var isHovered = false
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(LAMColor.signal)
-
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(LAMColor.onSignal)
-                }
-                .frame(width: 34, height: 34)
+            HStack(spacing: 12) {
+                Image(systemName: "play.fill")
+                    .font(LAMFont.icon(.regular, .bold))
+                    .foregroundStyle(LAMColor.onSignal)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        LAMColor.signal,
+                        in: RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "Мини-приложение"))
-                        .font(LAMFont.label(13))
+                        .font(LAMFont.rowTitle)
                         .foregroundStyle(LAMColor.textPrimary)
 
                     if !bundle.summary.isEmpty {
                         Text(verbatim: bundle.summary)
-                            .font(LAMFont.micro(9))
-                            .foregroundStyle(LAMColor.textSecondary)
+                            .font(LAMFont.mono)
+                            .foregroundStyle(LAMColor.textTertiary)
                             .lineLimit(1)
                     }
                 }
 
                 Spacer(minLength: 8)
 
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(isHovered ? LAMColor.textSecondary : LAMColor.textTertiary)
+                LAMDisclosureIndicator()
             }
-            .padding(10)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .lamSurface(
                 shape,
@@ -228,13 +224,7 @@ struct MiniAppLaunchCard: View {
             )
             .contentShape(shape)
         }
-        .buttonStyle(
-            LAMPressableStyle(
-                scale: 0.985,
-                pressedOpacity: 0.88,
-                animation: .easeOut(duration: 0.14)
-            )
-        )
+        .buttonStyle(.lamCard)
         .onHover { isHovered = $0 }
         .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         .accessibilityValue(bundle.summary)

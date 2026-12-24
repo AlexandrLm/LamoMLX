@@ -18,7 +18,7 @@ struct ReasoningBlock: View {
     private let maxContentHeight: CGFloat = 240
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     /// The model is still thinking: streaming is on and the answer has not begun.
@@ -43,7 +43,7 @@ struct ReasoningBlock: View {
         .background(shape.fill(LAMColor.surfaceMuted))
         .overlay {
             ZStack {
-                shape.strokeBorder(LAMColor.border.opacity(0.7), lineWidth: 0.5)
+                shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
 
                 if isThinking {
                     thinkingBorder
@@ -53,8 +53,8 @@ struct ReasoningBlock: View {
             .allowsHitTesting(false)
         }
         .clipShape(shape)
-        .animation(.snappy(duration: 0.28), value: isExpanded)
-        .animation(.easeInOut(duration: 0.35), value: isThinking)
+        .lamAnimation(LAMMotion.move, value: isExpanded)
+        .lamAnimation(LAMMotion.fade, value: isThinking)
         .sensoryFeedback(.selection, trigger: isExpanded)
     }
 
@@ -78,13 +78,13 @@ struct ReasoningBlock: View {
 
     private var header: some View {
         Button {
-            withAnimation(.snappy(duration: 0.25)) {
+            withLAMAnimation(LAMMotion.move) {
                 onToggle()
             }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(LAMFont.icon(.regular))
                     .foregroundStyle(isThinking ? LAMColor.accent : LAMColor.textTertiary)
                     .symbolEffect(
                         .variableColor.iterative.reversing,
@@ -92,9 +92,7 @@ struct ReasoningBlock: View {
                     )
 
                 Text(String(localized: "Размышления"))
-                    .font(LAMFont.micro(10.5))
-                    .tracking(1.1)
-                    .textCase(.uppercase)
+                    .lamCaption()
                     .foregroundStyle(LAMColor.textSecondary)
                     .shimmering(active: isThinking)
 
@@ -110,17 +108,14 @@ struct ReasoningBlock: View {
 
                 Spacer(minLength: 8)
 
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                LAMDisclosureIndicator(isExpanded: isExpanded)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.2), value: isThinking)
+        .lamAnimation(LAMMotion.fade, value: isThinking)
         .accessibilityLabel(isExpanded ? String(localized: "Скрыть размышления") : String(localized: "Показать размышления"))
         .accessibilityValue(isExpanded ? String(localized: "развёрнуто") : String(localized: "свёрнуто"))
     }
@@ -128,7 +123,7 @@ struct ReasoningBlock: View {
     // MARK: - Content
 
     private var content: some View {
-        HStack(alignment: .top, spacing: 11) {
+        HStack(alignment: .top, spacing: 12) {
             Capsule()
                 .fill(
                     LinearGradient(

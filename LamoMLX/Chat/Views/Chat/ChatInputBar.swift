@@ -27,11 +27,11 @@ struct ChatInputBar: View {
     private static let unreadableImageMessage = String(
         localized: "Не удалось прочитать изображение.")
 
-    private let control: CGFloat = 44
+    private let control = ComposerActionButton.side
     private let placeholder = String(localized: "Сообщение, файл или изображение")
 
     private var fieldShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LAMRadius.composer, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
     }
 
     private var isActive: Bool { model.isGenerating || model.canSend }
@@ -67,13 +67,11 @@ struct ChatInputBar: View {
                 }
             }
         }
-        .lamAnimation(.spring(response: 0.45, dampingFraction: 0.72), value: isActive)
-        .lamAnimation(
-            .spring(response: 0.38, dampingFraction: 0.82),
-            value: model.pendingAttachments.count)
-        .lamAnimation(.easeOut(duration: 0.22), value: isFocused)
-        .lamAnimation(.easeOut(duration: 0.3), value: model.isGenerating)
-        .lamAnimation(.easeOut(duration: 0.2), value: model.attachmentNotice)
+        .lamAnimation(LAMMotion.morph, value: isActive)
+        .lamAnimation(LAMMotion.move, value: model.pendingAttachments.count)
+        .lamAnimation(LAMMotion.fade, value: isFocused)
+        .lamAnimation(LAMMotion.fade, value: model.isGenerating)
+        .lamAnimation(LAMMotion.fade, value: model.attachmentNotice)
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -157,7 +155,7 @@ struct ChatInputBar: View {
                     message: notice,
                     style: .inline
                 )
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 16)
                 .padding(.top, 10)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -172,14 +170,14 @@ struct ChatInputBar: View {
                     axis: .vertical
                 )
                 .textFieldStyle(.plain)
-                .font(LAMFont.body(16))
+                .font(LAMFont.body)
                 .foregroundStyle(LAMColor.textPrimary)
                 .tint(LAMColor.accent)
                 .lineLimit(1 ... 6)
                 .focused($isFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }
-                .padding(.trailing, showsVoiceButton ? 0 : 18)
+                .padding(.trailing, showsVoiceButton ? 0 : 16)
                 .padding(.vertical, 12)
 
                 if showsVoiceButton {
@@ -205,7 +203,6 @@ struct ChatInputBar: View {
                 ForEach(model.pendingAttachments) { attachment in
                     ChatAttachmentTile(
                         attachment: attachment,
-                        size: .compact,
                         onRemove: { model.removePendingAttachment(attachment.id) }
                     )
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -293,12 +290,10 @@ struct ChatInputBar: View {
     private var attachIcon: some View {
         ZStack {
             if model.isProcessingAttachments {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(LAMColor.textPrimary)
+                LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5, active: true)
             } else {
                 Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .medium))
+                    .font(LAMFont.icon(.large))
                     .foregroundStyle(
                         model.isGenerating ? LAMColor.textTertiary : LAMColor.textPrimary
                     )
@@ -314,7 +309,7 @@ struct ChatInputBar: View {
             onOpenVoice()
         } label: {
             Image(systemName: "waveform")
-                .font(.system(size: 18, weight: .medium))
+                .font(LAMFont.icon(.large))
                 .foregroundStyle(model.isBusy ? LAMColor.textTertiary : LAMColor.textPrimary)
                 .frame(width: control, height: control)
                 .contentShape(Circle())
@@ -326,44 +321,12 @@ struct ChatInputBar: View {
     }
 
     private var actionButton: some View {
-        Button {
-            if model.isGenerating {
-                model.stop()
-            } else {
-                send()
-            }
-        } label: {
-            ZStack {
-                if model.isStopping {
-                    LAMActivityDots(
-                        dotCount: 3,
-                        diameter: 2.5,
-                        spacing: 2.5,
-                        active: true
-                    )
-                    .transition(.opacity)
-                } else {
-                    Image(systemName: model.isGenerating ? "stop.fill" : "arrow.up")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(LAMColor.onSignal)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-            }
-            .frame(width: control, height: control)
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .floatingGlass(
-            in: Circle(),
-            tint: LAMColor.signal,
-            interactive: true
-        )
-        .disabled(model.isGenerating ? model.isStopping : !model.canSend)
-        .lamAnimation(.snappy(duration: 0.2), value: model.isStopping)
-        .accessibilityLabel(
-            model.isGenerating
-                ? String(localized: "Остановить")
-                : String(localized: "Отправить")
+        ComposerActionButton(
+            isAnswering: model.isGenerating,
+            isStopping: model.isStopping,
+            canSend: model.canSend,
+            onSend: send,
+            onStop: { model.stop() }
         )
     }
 

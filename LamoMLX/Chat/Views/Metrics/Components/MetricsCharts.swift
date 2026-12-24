@@ -90,7 +90,7 @@ struct MetricsDotChart: View {
             context.stroke(
                 line,
                 with: .color(LAMColor.textSecondary.opacity(0.7)),
-                style: StrokeStyle(lineWidth: 0.75, dash: [2, 2.5])
+                style: StrokeStyle(lineWidth: LAMStroke.hairline, dash: [2, 2.5])
             )
         }
     }
@@ -152,19 +152,17 @@ struct MetricsChartPanel<Chart: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(.caption2, weight: .semibold))
+                    .font(LAMFont.label)
                     .foregroundStyle(tint)
 
                 Text(title)
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .tracking(0.6)
-                    .textCase(.uppercase)
+                    .lamCaption()
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
 
                 if let alertIcon {
                     Image(systemName: alertIcon)
-                        .font(.system(.caption2, weight: .bold))
+                        .font(LAMFont.label)
                         .foregroundStyle(tint)
                         .accessibilityHidden(true)
                 }
@@ -173,7 +171,7 @@ struct MetricsChartPanel<Chart: View>: View {
 
                 if let caption {
                     Text(caption)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                 }
@@ -181,7 +179,7 @@ struct MetricsChartPanel<Chart: View>: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(.title3, design: .monospaced, weight: .semibold))
+                    .font(LAMFont.figure)
                     .foregroundStyle(LAMColor.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -190,12 +188,12 @@ struct MetricsChartPanel<Chart: View>: View {
 
                 if let unit {
                     Text(unit)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                 }
             }
-            .lamAnimation(.easeOut(duration: 0.25), value: value)
+            .lamAnimation(LAMMotion.fade, value: value)
 
             chart()
                 .frame(height: 40)
@@ -203,7 +201,7 @@ struct MetricsChartPanel<Chart: View>: View {
 
             if let detail {
                 Text(detail)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -211,7 +209,7 @@ struct MetricsChartPanel<Chart: View>: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .lamPanel(cornerRadius: 10, border: nil)
+        .lamPanel(cornerRadius: LAMRadius.control, border: nil)
         .accessibilityElement(children: .combine)
     }
 }

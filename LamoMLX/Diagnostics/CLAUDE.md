@@ -31,6 +31,12 @@ LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
 
 В DEBUG вариант модели выбирается через `LAMOMLX_VARIANT_ID` (например, `LiquidAI/LFM3-1.7B-MLX-8bit`); параметры smoke-генерации — `LAMOMLX_SMOKE_*` (`LAMOMLX_SMOKE_THINKING=0` выключает рассуждения). `LAMOMLX_DRAFT_ID=<репозиторий ускорителя>` включает ускоритель в `--smoke-test` и `--chat-context-smoke-test`.
 
+`--screen <имя>` (DEBUG) показывает один экран с примерами вместо данных пользователя (`ScreenGallery`): без модели, поэтому и в симуляторе. Имена — `ScreenGallery.Screen`, `components` — все общие части интерфейса. Тот же набор открывается в предпросмотре Xcode. После правок в `DesignSystem` сравните экраны друг с другом в светлой и тёмной теме, на iPhone и iPad и с самым крупным текстом:
+
+```bash
+xcrun simctl launch booted com.personalteam.LamoMLX --screen settings -AppleLanguages "(ru)"
+```
+
 Замеры производительности и parity-check работают и в Release (`Diagnostics/PerfBench`):
 
 ```bash

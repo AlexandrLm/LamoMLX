@@ -19,6 +19,7 @@ struct ModelCard<Subtitle: View, Trailing: View>: View {
     private let trailing: (Binding<Bool>) -> Trailing
 
     @State private var confirmsDeletion = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(
         author: String,
@@ -52,16 +53,16 @@ struct ModelCard<Subtitle: View, Trailing: View>: View {
                 HFAvatarBadge(author: author, side: 32)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .center, spacing: 6) {
+                    LAMAdaptiveStack(spacing: 6) {
                         Text(title)
-                            .font(.system(.subheadline, weight: .semibold))
+                            .font(LAMFont.rowTitle)
                             .foregroundStyle(LAMColor.textPrimary)
-                            .lineLimit(1)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                             .minimumScaleFactor(0.85)
 
                         sizeChip
 
-                        SettingsInfoButton(help: info, side: 13)
+                        SettingsInfoButton(help: info)
                     }
 
                     subtitle
@@ -70,8 +71,7 @@ struct ModelCard<Subtitle: View, Trailing: View>: View {
 
                 trailing($confirmsDeletion)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(LAMSpace.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(isDownloaded ? LAMColor.accent.opacity(0.045) : Color.clear)
         }
@@ -80,7 +80,7 @@ struct ModelCard<Subtitle: View, Trailing: View>: View {
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
                 .strokeBorder(
                     isDownloaded ? LAMColor.accent.opacity(0.45) : Color.clear,
-                    lineWidth: 1.25
+                    lineWidth: LAMStroke.selected
                 )
         )
         .contextMenu {
@@ -104,25 +104,7 @@ struct ModelCard<Subtitle: View, Trailing: View>: View {
     }
 
     private var sizeChip: some View {
-        Text(sizeLabel)
-            .font(LAMFont.mono(9.5))
-            .foregroundStyle(isDownloaded ? LAMColor.textPrimary : LAMColor.textSecondary)
-            .monospacedDigit()
-            .lineLimit(1)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                Capsule().fill(
-                    isDownloaded ? LAMColor.wash(LAMColor.accent) : LAMColor.surfaceMuted
-                )
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    isDownloaded ? LAMColor.accent.opacity(0.28) : LAMColor.border,
-                    lineWidth: 0.75
-                )
-            )
-            .fixedSize()
+        LAMBadge(text: sizeLabel, uppercase: false)
     }
 }
 
@@ -154,25 +136,20 @@ struct ModelCardActionLabel: View {
     var foreground: Color = LAMColor.textPrimary
     var fill: Color = LAMColor.surfaceMuted
     var border: Color = LAMColor.border
-    var iconSize: CGFloat = 11.5
-    var weight: Font.Weight = .semibold
-    var borderWidth: CGFloat = 0.9
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: iconSize, weight: weight))
+            .font(LAMFont.icon(.regular, .semibold))
             .foregroundStyle(foreground)
-            .frame(width: 28, height: 28)
-            .background(fill, in: Circle())
-            .overlay(Circle().strokeBorder(border, lineWidth: borderWidth))
+            .frame(width: 36, height: 36)
+            .lamSurface(Circle(), fill: fill, border: border)
     }
 }
 
 /// Trailing spinner shown while a model card's files are being removed.
 struct ModelCardDeletingIndicator: View {
     var body: some View {
-        ProgressView()
-            .controlSize(.small)
-            .frame(width: 28, height: 28)
+        LAMActivityDots(dotCount: 3, diameter: 2.5, spacing: 2.5, active: true)
+            .frame(width: 36, height: 36)
     }
 }

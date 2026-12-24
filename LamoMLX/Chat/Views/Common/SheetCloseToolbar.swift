@@ -4,14 +4,17 @@ import SwiftUI
 /// as the sidebar. On iOS the tappable frame grows to 44 pt while the glyph
 /// keeps its compact visual size.
 struct SheetCloseButton: View {
+    /// Runs instead of closing, when unsaved work has to be checked first.
+    var action: (() -> Void)?
+
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         LAMIconButton(label: String(localized: "Закрыть")) {
-            dismiss()
+            if let action { action() } else { dismiss() }
         } icon: {
             Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .semibold))
+                .font(LAMFont.icon(.regular, .semibold))
                 .foregroundStyle(LAMColor.textSecondary)
                 .frame(width: 30, height: 30)
                 .contentShape(Circle())

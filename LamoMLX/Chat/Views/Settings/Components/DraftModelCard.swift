@@ -32,7 +32,7 @@ struct DraftModelCard: View {
                             "Маленькая модель-помощник предлагает продолжение, а \(family.title) проверяет его за один проход. Ответы того же качества, но пишутся быстрее."
                     )
                 )
-                .font(.system(.footnote))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -42,13 +42,15 @@ struct DraftModelCard: View {
                 if options.count == 1 { summaryLine }
                 actionRow
 
-                if let warning { warningLine(warning) }
+                if let warning {
+                    LAMBanner(role: .warning, message: warning, style: .inline)
+                }
             }
-            .padding(14)
+            .padding(16)
         }
-        .animation(.easeOut(duration: 0.18), value: showsBuilds)
-        .animation(.easeOut(duration: 0.18), value: library.status(for: draft))
-        .animation(.easeOut(duration: 0.18), value: enabled)
+        .lamAnimation(LAMMotion.fade, value: showsBuilds)
+        .lamAnimation(LAMMotion.fade, value: library.status(for: draft))
+        .lamAnimation(LAMMotion.fade, value: enabled)
         .confirmationDialog(
             String(localized: "Удалить \(draft.title)?"),
             isPresented: $confirmsDeletion,
@@ -74,12 +76,12 @@ struct DraftModelCard: View {
     private var header: some View {
         HStack(spacing: 6) {
             Image(systemName: "bolt.fill")
-                .font(.system(size: 12, weight: .semibold))
+                .font(LAMFont.icon(.regular, .semibold))
                 .foregroundStyle(enabled != nil ? LAMColor.accent : LAMColor.textTertiary)
                 .accessibilityHidden(true)
 
             Text(String(localized: "Ускорение"))
-                .font(.system(.headline, weight: .semibold))
+                .font(LAMFont.heading)
                 .foregroundStyle(LAMColor.textPrimary)
 
             SettingsInfoButton(
@@ -89,8 +91,7 @@ struct DraftModelCard: View {
                         localized:
                             "Сильнее всего помогает там, где текст предсказуем: в расчётах, рассуждениях и коде. В свободном тексте прирост меньше. Ускоритель занимает место на диске и память, пока модель загружена. В блокнотах и звонках он не используется."
                     )
-                ),
-                side: 15
+                )
             )
 
             Spacer(minLength: 6)
@@ -111,14 +112,16 @@ struct DraftModelCard: View {
 
     private var builds: some View {
         VStack(alignment: .leading, spacing: 8) {
-            segments(architectures.map { ($0.title, $0 == draft.architecture) }) { index in
-                choose(architectures[index], bits: draft.bits)
-            }
+            LAMSegments(
+                items: architectures.map { .init(value: $0, title: $0.title) },
+                selection: draft.architecture
+            ) { choose($0, bits: draft.bits) }
 
             if bitOptions.count > 1 {
-                segments(bitOptions.map { ("\($0)-bit", $0 == draft.bits) }) { index in
-                    choose(draft.architecture, bits: bitOptions[index])
-                }
+                LAMSegments(
+                    items: bitOptions.map { .init(value: $0, title: "\($0)-bit") },
+                    selection: draft.bits
+                ) { choose(draft.architecture, bits: $0) }
             }
 
             summaryLine
@@ -128,68 +131,21 @@ struct DraftModelCard: View {
 
     private var summaryLine: some View {
         Text(draft.architecture.summary)
-            .font(LAMFont.mono(9.5))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func segments(
-        _ items: [(title: String, isSelected: Bool)], select: @escaping (Int) -> Void
-    ) -> some View {
-        HStack(spacing: 4) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                Button {
-                    select(index)
-                } label: {
-                    Text(item.title)
-                        .font(
-                            .system(
-                                .caption, design: .monospaced,
-                                weight: item.isSelected ? .bold : .medium)
-                        )
-                        .foregroundStyle(
-                            item.isSelected ? LAMColor.onSignal : LAMColor.textSecondary
-                        )
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .background(
-                            item.isSelected ? LAMColor.signal : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        )
-                        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(item.isSelected ? .isSelected : [])
-            }
-        }
-        .padding(3)
-        .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous).fill(LAMColor.surfaceMuted)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
     }
 
     /// The build the button below acts on, and the way to the other ones.
     private var buildLine: some View {
         HStack(spacing: 6) {
             Text(draft.title)
-                .font(.system(.caption, design: .monospaced, weight: .medium))
+                .font(LAMFont.data)
                 .foregroundStyle(LAMColor.textPrimary)
                 .lineLimit(1)
 
             if draft.isRecommended {
-                LAMBadge(
-                    text: String(localized: "Рекомендуем"),
-                    tint: LAMColor.accent,
-                    fill: .tinted(LAMColor.accent),
-                    borderTint: .clear,
-                    size: .compact,
-                    tracking: 0.3
-                )
+                LAMBadge.active(String(localized: "Рекомендуем"))
             }
 
             Spacer(minLength: 6)
@@ -208,11 +164,9 @@ struct DraftModelCard: View {
                         ? String(localized: "Свернуть") : String(localized: "Варианты")
                 )
                 .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
-                    .rotationEffect(.degrees(showsBuilds ? 180 : 0))
+                LAMDisclosureIndicator(isExpanded: showsBuilds)
             }
-            .font(.system(.caption, weight: .medium))
+            .font(LAMFont.label)
             .foregroundStyle(LAMColor.textSecondary)
             .contentShape(Rectangle())
         }
@@ -226,27 +180,15 @@ struct DraftModelCard: View {
         HStack(spacing: 8) {
             switch library.status(for: draft) {
             case .downloading(let progress):
-                capsule {
-                    LAMActivityDots(dotCount: 4, diameter: 3.5, spacing: 3, active: true)
-                    Text(progress, format: .percent.precision(.fractionLength(0)))
-                        .font(.system(.caption, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .monospacedDigit()
-                    LAMProgressBar(
-                        value: progress, label: String(localized: "Скачивается \(draft.title)"))
-                }
+                LAMStateCapsule(
+                    progress: progress, label: String(localized: "Скачивается \(draft.title)"))
                 cancelButton
             case .queued:
-                capsule {
-                    LAMActivityDots(dotCount: 4, diameter: 3.2, spacing: 2.5, active: true)
-                    Text(String(localized: "В очереди"))
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.textSecondary)
-                }
+                LAMStateCapsule(progress: nil, label: "")
                 cancelButton
             case .downloaded:
                 if enabled == draft {
-                    capsule(isActive: warning == nil) {
+                    LAMStateCapsule(isActive: warning == nil) {
                         LAMSignalDot(
                             color: warning == nil ? LAMColor.accent : LAMColor.warning,
                             diameter: 6, pulses: isRunning)
@@ -254,8 +196,6 @@ struct DraftModelCard: View {
                             warning == nil
                                 ? String(localized: "Включён") : String(localized: "Не запущен")
                         )
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.textPrimary)
                     }
                 } else {
                     Button {
@@ -272,7 +212,7 @@ struct DraftModelCard: View {
                     library.download(draft)
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "arrow.down").font(.system(size: 11, weight: .bold))
+                        Image(systemName: "arrow.down").font(LAMFont.icon(.regular, .bold))
                         Text(downloadTitle)
                     }
                     .frame(maxWidth: .infinity)
@@ -284,29 +224,13 @@ struct DraftModelCard: View {
     }
 
     private var downloadTitle: String {
-        let size = ByteSizeFormatter.label(draft.weightsBytes)
+        let size = ByteSizeFormatter.file(draft.weightsBytes)
         return library.hasCachedData(draft)
             ? String(localized: "Докачать \(size)") : String(localized: "Скачать · \(size)")
     }
 
-    private func capsule<Content: View>(
-        isActive: Bool = false, @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(spacing: 8, content: content)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(
-                isActive ? LAMColor.wash(LAMColor.accent, 0.14) : LAMColor.surfaceMuted,
-                in: Capsule()
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    isActive ? LAMColor.accent.opacity(0.35) : LAMColor.border, lineWidth: 0.75))
-    }
-
     private var cancelButton: some View {
-        circleButton("xmark", label: String(localized: "Отменить загрузку")) {
+        LAMCircleButton(systemName: "xmark", label: String(localized: "Отменить загрузку")) {
             library.cancel(.draft(draft))
         }
     }
@@ -314,32 +238,10 @@ struct DraftModelCard: View {
     @ViewBuilder
     private var deleteButton: some View {
         if interactionEnabled {
-            circleButton("trash", label: String(localized: "Удалить \(draft.title)")) {
+            LAMCircleButton(systemName: "trash", label: String(localized: "Удалить \(draft.title)")) {
                 confirmsDeletion = true
             }
         }
-    }
-
-    private func circleButton(
-        _ systemName: String, label: String, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 36, height: 36)
-                .background(LAMColor.surfaceMuted, in: Circle())
-                .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    private func warningLine(_ text: String) -> some View {
-        Label(text, systemImage: "exclamationmark.triangle")
-            .font(.system(.caption2))
-            .foregroundStyle(LAMColor.warning)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: - State
@@ -406,7 +308,7 @@ struct DraftModelCard: View {
     #Preview("Ускорение") {
         let family = ModelCatalog.families.first { $0.id == ModelFamily.textID }!
         return ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 DraftModelCard(family: family, model: .preview(), library: .preview(downloaded: []))
                 DraftModelCard(
                     family: family, model: .preview(),

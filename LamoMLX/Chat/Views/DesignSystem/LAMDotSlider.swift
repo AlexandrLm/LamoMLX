@@ -43,7 +43,7 @@ struct LAMDotSlider: View {
                         height: isDragging ? Self.knobActive : Self.knob
                     )
                     .position(x: inset + trackWidth * fraction, y: midY)
-                    .lamAnimation(.spring(response: 0.25, dampingFraction: 0.7), value: isDragging)
+                    .lamAnimation(LAMMotion.move, value: isDragging)
             }
             .contentShape(Rectangle())
             .gesture(

@@ -94,7 +94,20 @@ import SwiftUI
         #endif
     }
 
+    @ViewBuilder
     private var root: some View {
+        #if DEBUG
+            if let screen = ScreenGallery.requested {
+                ScreenGallery(screen: screen).tint(LAMColor.textPrimary)
+            } else {
+                mainScreen
+            }
+        #else
+            mainScreen
+        #endif
+    }
+
+    private var mainScreen: some View {
         ContentView(services: services)
             .tint(LAMColor.textPrimary)
             .onAppear { services.start() }

@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// adding files, links and text.
 struct NotebookSourcesPanel: View {
     @Bindable var notebooks: NotebookController
+    /// Next to the chat, or alone in a sheet that already has a title.
+    var isSidePanel = true
     let onOpen: (NotebookSource) -> Void
 
     @State private var showsImporter = false
@@ -19,7 +21,7 @@ struct NotebookSourcesPanel: View {
             header
             list
         }
-        .background(LAMColor.sidebar)
+        .background(isSidePanel ? LAMColor.sidebar : LAMColor.background)
         .fileImporter(
             isPresented: $showsImporter,
             allowedContentTypes: Self.contentTypes,
@@ -90,11 +92,13 @@ struct NotebookSourcesPanel: View {
     private var header: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Источники")
-                    .font(LAMFont.label(15))
-                    .foregroundStyle(LAMColor.textPrimary)
+                if isSidePanel {
+                    Text("Источники")
+                        .font(LAMFont.rowTitle)
+                        .foregroundStyle(LAMColor.textPrimary)
+                }
                 Text(summary)
-                    .font(LAMFont.micro(11))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
             }
             Spacer(minLength: 0)
@@ -121,9 +125,9 @@ struct NotebookSourcesPanel: View {
             Button("Текст…", systemImage: "text.badge.plus") { showsTextEditor = true }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 14, weight: .semibold))
+                .font(LAMFont.icon(.medium, .semibold))
                 .foregroundStyle(LAMColor.onSignal)
-                .frame(width: 34, height: 34)
+                .frame(width: 36, height: 36)
                 .contentShape(Circle())
         }
         .menuStyle(.button)
@@ -155,6 +159,7 @@ struct NotebookSourcesPanel: View {
                     selectAllRow
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 16))
                 }
                 ForEach(notebooks.sources) { source in
                     NotebookSourceRow(
@@ -165,7 +170,7 @@ struct NotebookSourcesPanel: View {
                     )
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
+                    .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 16))
                     .contextMenu { menu(for: source) }
                     #if os(iOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -179,7 +184,7 @@ struct NotebookSourcesPanel: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .lamAnimation(.snappy(duration: 0.25), value: notebooks.sources.map(\.id))
+        .lamAnimation(LAMMotion.move, value: notebooks.sources.map(\.id))
     }
 
     private var selectAllRow: some View {
@@ -188,14 +193,12 @@ struct NotebookSourcesPanel: View {
             notebooks.selectAllSources(!allSelected)
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: allSelected ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(allSelected ? LAMColor.accent : LAMColor.textTertiary)
+                SourceCheckbox(isOn: allSelected)
                 Text(allSelected ? "Снять все" : "Выбрать все")
-                    .font(LAMFont.label(13))
+                    .font(LAMFont.label)
                     .foregroundStyle(LAMColor.textSecondary)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -238,11 +241,7 @@ struct NotebookSourceRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Button(action: onToggle) {
-                Image(systemName: source.isSelected ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 17))
-                    .foregroundStyle(source.isSelected ? LAMColor.accent : LAMColor.textTertiary)
-                    .frame(width: 28, height: 36)
-                    .contentShape(Rectangle())
+                SourceCheckbox(isOn: source.isSelected)
             }
             .buttonStyle(.plain)
             .disabled(source.status != .ready)
@@ -253,15 +252,13 @@ struct NotebookSourceRow: View {
 
             Button(action: onOpen) {
                 HStack(spacing: 10) {
-                    Image(systemName: source.kind.symbolName)
-                        .font(.system(size: 14))
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .frame(width: 20)
-                    VStack(alignment: .leading, spacing: 3) {
+                    LAMIconTile(systemName: source.kind.symbolName, tint: LAMColor.textSecondary)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(source.title)
-                            .font(LAMFont.label(13))
+                            .font(LAMFont.rowTitle)
                             .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                         subtitle
                     }
                     Spacer(minLength: 0)
@@ -271,7 +268,6 @@ struct NotebookSourceRow: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 6)
     }
 
     @ViewBuilder
@@ -279,7 +275,7 @@ struct NotebookSourceRow: View {
         switch source.status {
         case .failed:
             Text(source.error ?? String(localized: "Не удалось обработать"))
-                .font(LAMFont.micro(11))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.danger)
                 .lineLimit(2)
         case .ready:
@@ -289,17 +285,15 @@ struct NotebookSourceRow: View {
                     Text("· конспект…")
                 }
             }
-            .font(LAMFont.micro(11))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
         default:
             VStack(alignment: .leading, spacing: 4) {
                 Text(statusText)
-                    .font(LAMFont.micro(11))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textSecondary)
-                ProgressView(value: max(0.02, min(source.progress, 1)))
-                    .progressViewStyle(.linear)
-                    .tint(LAMColor.accent)
+                LAMProgressBar(value: max(0.02, min(source.progress, 1)), label: statusText)
             }
         }
     }
@@ -323,6 +317,18 @@ struct NotebookSourceRow: View {
     }
 }
 
+private struct SourceCheckbox: View {
+    let isOn: Bool
+
+    var body: some View {
+        Image(systemName: isOn ? "checkmark.square.fill" : "square")
+            .font(LAMFont.icon(.large, .regular))
+            .foregroundStyle(isOn ? LAMColor.accent : LAMColor.textTertiary)
+            .frame(width: 32, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
 // MARK: - Text source
 
 struct NotebookTextSourceEditor: View {
@@ -333,18 +339,10 @@ struct NotebookTextSourceEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Название", text: $title)
-                }
-                Section("Текст") {
-                    TextEditor(text: $text)
-                        .frame(minHeight: 260)
-                        .font(LAMFont.body(15))
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("Текст как источник")
+            LAMTextForm(
+                title: $title, text: $text, textPrompt: String(localized: "Вставьте или напишите текст")
+            ) {}
+            .navigationTitle("Текст")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif

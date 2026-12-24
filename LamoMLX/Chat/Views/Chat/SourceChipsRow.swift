@@ -19,28 +19,28 @@ struct SourceChipsRow: View {
                     }
                 }
             }
-            .padding(.vertical, 1)
+            .padding(.vertical, 2)
         }
         .scrollBounceBehavior(.basedOnSize)
         .accessibilityLabel(String(localized: "Источники ответа"))
     }
 
     private func chip(for source: ToolSource) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             Image(systemName: "link")
-                .font(.system(size: 9, weight: .semibold))
+                .font(LAMFont.icon(.small, .semibold))
 
             Text(source.title.isEmpty ? domain(for: source.url) : source.title)
                 .lineLimit(1)
 
             Image(systemName: "arrow.up.right")
-                .font(.system(size: 8, weight: .bold))
+                .font(LAMFont.icon(.tiny, .bold))
                 .opacity(0.65)
         }
-        .font(LAMFont.mono(9.5))
+        .font(LAMFont.mono)
         .foregroundStyle(LAMColor.textSecondary)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .frame(maxWidth: 240)
         .floatingGlass(in: Capsule())
         .accessibilityLabel(

@@ -35,7 +35,7 @@ struct AgentRunLogView: View {
                     active: isRunning)
                     .opacity(isRunning ? 1 : 0)
                     .accessibilityHidden(!isRunning)
-                    .animation(.easeInOut(duration: 0.2), value: isRunning)
+                    .lamAnimation(LAMMotion.fade, value: isRunning)
             }
             .padding(.horizontal, 12)
             .padding(.top, 10)
@@ -47,11 +47,11 @@ struct AgentRunLogView: View {
                         if isRunning {
                             runningPlaceholder
                         } else {
-                            AgentEmptyPane(
+                            EmptyStateCard(
                                 icon: "list.bullet.rectangle",
                                 title: String(localized: "Пока нет шагов"),
-                                subtitle: String(localized: "Шаги агента появятся здесь"))
-                                .padding(.top, 12)
+                                message: String(localized: "Шаги агента появятся здесь"),
+                                size: .compact)
                         }
                     } else {
                         ForEach(groups) { group in
@@ -70,17 +70,10 @@ struct AgentRunLogView: View {
     // MARK: - Placeholder
 
     private var runningPlaceholder: some View {
-        HStack(spacing: 9) {
-            LAMActivityDots(dotCount: 5, diameter: 2.5, spacing: 2.5)
-
-            Text(String(localized: "Агент готовит первый шаг"))
-                .font(LAMFont.mono(9.5))
-                .foregroundStyle(LAMColor.textSecondary)
-
-            Spacer(minLength: 0)
-        }
-        .padding(10)
-        .lamPanel(cornerRadius: LAMRadius.control, fill: LAMColor.surface)
+        AnswerStatusLine(text: String(localized: "Агент готовит первый шаг"))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .lamPanel(fill: LAMColor.surface)
     }
 
     // MARK: - Groups
@@ -89,29 +82,20 @@ struct AgentRunLogView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "doc.text")
-                    .font(.system(size: 9, weight: .medium))
+                    .font(LAMFont.icon(.small))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 11)
 
                 Text(verbatim: group.path)
-                    .font(LAMFont.mono(9.5))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 Spacer(minLength: 4)
 
-                LAMBadge(
-                    text: "\(group.activities.count)",
-                    tint: LAMColor.textTertiary,
-                    fill: .solid(LAMColor.surfaceMuted),
-                    borderTint: .clear,
-                    size: .compact,
-                    uppercase: false,
-                    tracking: 0
-                )
-                .monospacedDigit()
-                .accessibilityHidden(true)
+                LAMBadge.count("\(group.activities.count)")
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 2)
 

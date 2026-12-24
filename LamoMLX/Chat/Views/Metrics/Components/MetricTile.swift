@@ -24,15 +24,13 @@ struct MetricTile: View {
 
     private var tile: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 5) {
+            HStack(alignment: .center, spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(.caption2, weight: .semibold))
+                    .font(LAMFont.label)
                     .foregroundStyle(tint)
 
                 Text(title)
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .tracking(0.6)
-                    .textCase(.uppercase)
+                    .lamCaption()
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -42,7 +40,7 @@ struct MetricTile: View {
 
                 if let valueAccessoryIcon {
                     Image(systemName: valueAccessoryIcon)
-                        .font(.system(.caption2, weight: .bold))
+                        .font(LAMFont.label)
                         .foregroundStyle(tint)
                         .accessibilityHidden(true)
                 }
@@ -50,7 +48,7 @@ struct MetricTile: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(.headline, design: .monospaced, weight: .semibold))
+                    .font(LAMFont.figure)
                     .foregroundStyle(LAMColor.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -59,7 +57,7 @@ struct MetricTile: View {
 
                 if let unit {
                     Text(unit)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                 }
@@ -74,7 +72,7 @@ struct MetricTile: View {
 
             if let detail {
                 Text(detail)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -87,8 +85,8 @@ struct MetricTile: View {
             maxHeight: .infinity,
             alignment: .topLeading
         )
-        .lamPanel(cornerRadius: 10, border: nil)
-        .animation(.easeOut(duration: 0.25), value: value)
+        .lamPanel(cornerRadius: LAMRadius.control, border: nil)
+        .lamAnimation(LAMMotion.fade, value: value)
     }
 }
 

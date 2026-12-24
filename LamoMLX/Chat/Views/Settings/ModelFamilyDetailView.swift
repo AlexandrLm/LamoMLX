@@ -18,7 +18,7 @@ struct ModelFamilyDetailView: View {
 
     var body: some View {
         SettingsScreen(title: family.title) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 if model.isBusy {
                     ModelBusyBanner(model: model)
                 }
@@ -33,12 +33,11 @@ struct ModelFamilyDetailView: View {
                     DraftModelCard(family: family, model: model, library: library)
                 }
                 metricsStrip
-                LAMDivider()
                 editorialAbout
             }
-            .animation(.easeOut(duration: 0.2), value: downloadingVariant?.id)
-            .animation(.easeOut(duration: 0.2), value: model.isBusy)
-            .animation(.easeOut(duration: 0.16), value: selectedVariant.id)
+            .lamAnimation(LAMMotion.fade, value: downloadingVariant?.id)
+            .lamAnimation(LAMMotion.fade, value: model.isBusy)
+            .lamAnimation(LAMMotion.fade, value: selectedVariant.id)
         }
         .onAppear {
             if selectedVariantID == nil {
@@ -80,21 +79,19 @@ struct ModelFamilyDetailView: View {
             HStack(alignment: .center, spacing: 12) {
                 HFAvatarBadge(author: family.author, side: 46)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(family.title)
-                        .font(.system(.title3, weight: .bold))
+                        .font(LAMFont.title)
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
 
                     Text(family.tagline)
-                        .font(.system(.footnote))
+                        .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textSecondary)
                         .lineLimit(2)
 
                     Text(heroMetaLine)
-                        .font(LAMFont.micro(9.5))
-                        .tracking(0.6)
-                        .textCase(.uppercase)
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -109,12 +106,12 @@ struct ModelFamilyDetailView: View {
         var parts = [
             family.author,
             family.parameters,
-            String(localized: "контекст \(family.context)"),
+            family.context,
         ]
         if !family.capability.isEmpty {
             parts.append(family.capability)
         }
-        return parts.filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     // MARK: - Precision selector card
@@ -142,11 +139,11 @@ struct ModelFamilyDetailView: View {
                 // Header: selected bit label + note + size + quantization `?`.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(variant.shortTitle)
-                        .font(.system(.headline, weight: .semibold))
+                        .font(LAMFont.heading)
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Text(variant.note)
-                        .font(.system(.caption))
+                        .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -158,8 +155,7 @@ struct ModelFamilyDetailView: View {
                                 localized:
                                     "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
                             )
-                        ),
-                        side: 15
+                        )
                     )
                     .alignmentGuide(.firstTextBaseline) { d in
                         d[VerticalAlignment.center] + 3
@@ -168,7 +164,7 @@ struct ModelFamilyDetailView: View {
                     Spacer(minLength: 6)
 
                     Text(variant.approximateSize)
-                        .font(.system(.caption, design: .monospaced, weight: .medium))
+                        .font(LAMFont.data)
                         .foregroundStyle(variant.isHeavy ? LAMColor.warning : LAMColor.textSecondary)
                         .monospacedDigit()
                 }
@@ -178,13 +174,13 @@ struct ModelFamilyDetailView: View {
                 segmentLegend
 
                 // Live memory meter for the selected quantization.
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 6) {
                     LAMProgressBar(
                         value: memoryShare,
                         label: String(localized: "Оценка памяти")
                     )
 
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         LAMSignalDot(
                             color: fits
                                 ? (variant.isHeavy ? LAMColor.warning : LAMColor.accent)
@@ -204,7 +200,7 @@ struct ModelFamilyDetailView: View {
                                         "Память при \(context / 1024)K: ≈ \(ByteSizeFormatter.label(estimatedBytes)) · не помещается"
                                 )
                         )
-                        .font(LAMFont.mono(9.5))
+                        .font(LAMFont.mono)
                         .foregroundStyle(fits ? LAMColor.textTertiary : LAMColor.danger)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -222,79 +218,37 @@ struct ModelFamilyDetailView: View {
                 )
 
                 if model.isGenerating {
-                    Label(
-                        String(localized: "Во время ответа модель не меняется — дождитесь завершения."),
-                        systemImage: "hourglass"
-                    )
-                    .font(.system(.caption2))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    LAMBanner(
+                        role: .info,
+                        message: String(
+                            localized: "Во время ответа модель не меняется — дождитесь завершения."),
+                        icon: "hourglass",
+                        style: .inline)
                 }
             }
-            .padding(14)
+            .padding(16)
         }
     }
 
     private var segmentedBar: some View {
-        HStack(spacing: 4) {
-            ForEach(family.variants) { variant in
-                let isSelected = variant.id == selectedVariant.id
-                let isDownloaded = library.isDownloaded(variant)
-                let isActive = variant.id == model.variant.id
-
-                Button {
-                    selectedVariantID = variant.id
-                } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Text(segmentLabel(for: variant))
-                            .font(.system(.caption, design: .monospaced, weight: isSelected ? .bold : .medium))
-                            .foregroundStyle(segmentTextColor(variant: variant, isSelected: isSelected))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 7)
-                            .background(
-                                isSelected ? LAMColor.signal : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            )
-
-                        // Tiny signature indicator dot: active/downloaded/recommended.
-                        if !isSelected && (isActive || isDownloaded || variant.isRecommended) {
-                            Circle()
-                                .fill(
-                                    isActive
-                                        ? LAMColor.accent
-                                        : (isDownloaded ? LAMColor.textSecondary : LAMColor.accent.opacity(0.7))
-                                )
-                                .frame(width: 4, height: 4)
-                                .padding(.top, 4)
-                                .padding(.trailing, 5)
-                        }
-                    }
-                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(variant.title)
-                .accessibilityValue(segmentStatus(for: variant))
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-                .help(segmentHelp(for: variant))
-            }
-        }
-        .padding(3)
-        .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(LAMColor.surfaceMuted)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
-        )
+        LAMSegments(
+            items: family.variants.map { variant in
+                .init(
+                    value: variant.id,
+                    title: segmentLabel(for: variant),
+                    tint: variant.isHeavy ? LAMColor.warning : LAMColor.textSecondary,
+                    mark: segmentMark(for: variant),
+                    label: variant.title,
+                    state: segmentStatus(for: variant))
+            },
+            selection: selectedVariant.id
+        ) { selectedVariantID = $0 }
     }
 
-    private func segmentTextColor(variant: ModelVariant, isSelected: Bool) -> Color {
-        if isSelected { return LAMColor.onSignal }
-        if variant.isHeavy { return LAMColor.warning }
-        return LAMColor.textSecondary
+    private func segmentMark(for variant: ModelVariant) -> Color? {
+        if variant.id == model.variant.id { return LAMColor.accent }
+        if library.isDownloaded(variant) { return LAMColor.textSecondary }
+        return variant.isRecommended ? LAMColor.accent.opacity(0.7) : nil
     }
 
     /// Explains the tiny dots that mark non-selected variants.
@@ -315,7 +269,7 @@ struct ModelFamilyDetailView: View {
                 .frame(width: 4, height: 4)
 
             Text(label)
-                .font(.system(.caption2, weight: .medium))
+                .font(LAMFont.label)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
         }
@@ -344,12 +298,6 @@ struct ModelFamilyDetailView: View {
         return parts.joined(separator: ", ")
     }
 
-    private func segmentHelp(for variant: ModelVariant) -> String {
-        let status = segmentStatus(for: variant)
-        guard !status.isEmpty else { return variant.title }
-        return "\(variant.title) · \(status)"
-    }
-
     @ViewBuilder
     private func primaryActionRow(
         variant: ModelVariant,
@@ -360,51 +308,17 @@ struct ModelFamilyDetailView: View {
     ) -> some View {
         HStack(spacing: 8) {
             if case .downloading(let progress) = status {
-                HStack(spacing: 8) {
-                    LAMActivityDots(dotCount: 4, diameter: 3.5, spacing: 3, active: true)
-
-                    Text(progress, format: .percent.precision(.fractionLength(0)))
-                        .font(.system(.caption, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-
-                    LAMProgressBar(
-                        value: progress,
-                        label: String(localized: "Скачивается \(variant.title)")
-                    )
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(LAMColor.surfaceMuted, in: Capsule())
-                .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-
+                LAMStateCapsule(
+                    progress: progress, label: String(localized: "Скачивается \(variant.title)"))
                 cancelCircleButton(for: variant)
             } else if case .queued = status {
-                HStack(spacing: 7) {
-                    LAMActivityDots(dotCount: 4, diameter: 3.2, spacing: 2.5, active: true)
-                    Text(String(localized: "В очереди"))
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(LAMColor.surfaceMuted, in: Capsule())
-                .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-
+                LAMStateCapsule(progress: nil, label: "")
                 cancelCircleButton(for: variant)
             } else if isActive && (isDownloaded || model.isReady) {
-                HStack(spacing: 7) {
+                LAMStateCapsule(isActive: true) {
                     LAMSignalDot(color: LAMColor.accent, diameter: 6, pulses: model.isReady)
                     Text(String(localized: "Активна"))
-                        .font(LAMFont.label(13))
-                        .foregroundStyle(LAMColor.textPrimary)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(LAMColor.wash(LAMColor.accent, 0.14), in: Capsule())
-                .overlay(Capsule().strokeBorder(LAMColor.accent.opacity(0.35), lineWidth: 0.75))
 
                 if hasCache && interactionEnabled {
                     deleteCircleButton(for: variant)
@@ -415,7 +329,7 @@ struct ModelFamilyDetailView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 12))
+                            .font(LAMFont.icon(.regular, .regular))
                         Text(String(localized: "Использовать"))
                     }
                     .frame(maxWidth: .infinity)
@@ -432,7 +346,7 @@ struct ModelFamilyDetailView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: hasCache ? "arrow.down.circle" : "arrow.down")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(LAMFont.icon(.regular, .bold))
                         Text(downloadTitle(for: variant, hasCache: hasCache))
                     }
                     .frame(maxWidth: .infinity)
@@ -455,7 +369,7 @@ struct ModelFamilyDetailView: View {
     }
 
     private func cancelCircleButton(for variant: ModelVariant) -> some View {
-        circleButton(
+        LAMCircleButton(
             systemName: "xmark",
             label: String(localized: "Отменить загрузку")
         ) {
@@ -464,30 +378,13 @@ struct ModelFamilyDetailView: View {
     }
 
     private func deleteCircleButton(for variant: ModelVariant) -> some View {
-        circleButton(
+        LAMCircleButton(
             systemName: "trash",
             label: String(localized: "Удалить \(variant.title)")
         ) {
             pendingDeletion = variant
             showsDeleteConfirmation = true
         }
-    }
-
-    private func circleButton(
-        systemName: String,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 36, height: 36)
-                .background(LAMColor.surfaceMuted, in: Circle())
-                .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     // MARK: - Frameless device metrics
@@ -505,27 +402,17 @@ struct ModelFamilyDetailView: View {
             prefillTokensPerSecond: PrefillSpeedStore.speed(for: variant.id)
         )
 
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 0) {
-                Text(String(localized: "На этом устройстве"))
-                    .font(.system(.caption2, weight: .semibold))
-                    .tracking(0.7)
-                    .textCase(.uppercase)
-                    .foregroundStyle(LAMColor.textTertiary)
-
-                SettingsInfoButton(
-                    help: SettingsHelp(
-                        title: String(localized: "На этом устройстве"),
-                        text: String(
-                            localized:
-                                "Память — оценка весов и KV-кэша при контексте \(context / 1024)K. Контекст — самое большое безопасное окно. Блокнот — сколько токенов источников помещается в ответ. Фрагменты — предел найденных фрагментов."
-                        )
-                    ),
-                    side: 16
+        return VStack(alignment: .leading, spacing: 0) {
+            SettingsSectionLabel(
+                title: String(localized: "На этом устройстве"),
+                help: SettingsHelp(
+                    title: String(localized: "На этом устройстве"),
+                    text: String(
+                        localized:
+                            "Память — оценка весов и KV-кэша при контексте \(context / 1024)K. Контекст — самое большое безопасное окно. Блокнот — сколько токенов источников помещается в ответ. Фрагменты — предел найденных фрагментов."
+                    )
                 )
-
-                Spacer(minLength: 8)
-            }
+            )
 
             HStack(spacing: 0) {
                 metricCell(
@@ -548,21 +435,21 @@ struct ModelFamilyDetailView: View {
                     String(localized: "Фрагменты")
                 )
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 12)
         }
     }
 
     private func metricCell(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
+                .font(LAMFont.figure)
                 .foregroundStyle(LAMColor.textPrimary)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
 
             Text(label)
-                .font(LAMFont.micro(9))
+                .font(LAMFont.micro)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
         }
@@ -573,27 +460,26 @@ struct ModelFamilyDetailView: View {
     private var verticalDivider: some View {
         Rectangle()
             .fill(LAMColor.border)
-            .frame(width: 0.75, height: 24)
+            .frame(width: LAMStroke.hairline, height: 24)
     }
 
     // MARK: - Editorial About (frameless on OLED black)
 
     private var editorialAbout: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "О модели"))
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(LAMColor.textPrimary)
+            SettingsSectionLabel(title: String(localized: "О модели"), showsDivider: false)
+                .padding(.bottom, -12)
 
             Text(family.summary)
-                .font(LAMFont.body(13))
+                .font(LAMFont.row)
                 .foregroundStyle(LAMColor.textSecondary)
-                .lineSpacing(2.5)
+                .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !family.highlights.isEmpty {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: 8) {
                     ForEach(family.highlights, id: \.self) { highlight in
-                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
                             // Signature lime dot bullet.
                             Circle()
                                 .fill(LAMColor.accent)
@@ -604,7 +490,7 @@ struct ModelFamilyDetailView: View {
                                 .accessibilityHidden(true)
 
                             Text(highlight)
-                                .font(LAMFont.body(12.5))
+                                .font(LAMFont.note)
                                 .foregroundStyle(LAMColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -613,7 +499,7 @@ struct ModelFamilyDetailView: View {
             }
 
             if let caveat = family.caveat {
-                caveatCallout(caveat)
+                LAMBanner(role: .warning, message: caveat)
             }
 
             if !allFacts.isEmpty {
@@ -625,13 +511,13 @@ struct ModelFamilyDetailView: View {
 
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text(fact.label)
-                                .font(LAMFont.body(12))
+                                .font(LAMFont.note)
                                 .foregroundStyle(LAMColor.textTertiary)
 
                             Spacer(minLength: 8)
 
                             Text(fact.value)
-                                .font(.system(.caption, design: .monospaced))
+                                .font(LAMFont.mono)
                                 .foregroundStyle(LAMColor.textPrimary)
                                 .multilineTextAlignment(.trailing)
                         }
@@ -646,31 +532,15 @@ struct ModelFamilyDetailView: View {
             Link(destination: family.hfURL) {
                 HStack(spacing: 6) {
                     Text(String(localized: "Карточка на Hugging Face"))
-                        .font(.system(.footnote, weight: .medium))
+                        .font(LAMFont.label)
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(LAMFont.icon(.small, .bold))
                 }
                 .foregroundStyle(LAMColor.link)
             }
             .padding(.top, 2)
             .help(String(localized: "Открыть карточку \(family.title) на Hugging Face"))
             .accessibilityLabel(String(localized: "Открыть \(family.title) на Hugging Face"))
-        }
-    }
-
-    private func caveatCallout(_ text: String) -> some View {
-        LAMBannerShell(role: .warning, cornerRadius: 10) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(LAMColor.warning)
-                    .padding(.top, 1)
-
-                Text(text)
-                    .font(LAMFont.body(12))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 

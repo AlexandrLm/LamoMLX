@@ -30,9 +30,9 @@ struct VoiceCallView: View {
 
                 controls
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, LAMSpace.screen)
             .padding(.top, 10)
-            .padding(.bottom, 18)
+            .padding(.bottom, 16)
             .frame(maxWidth: 720)
             .frame(width: width, height: height)
         }
@@ -48,69 +48,50 @@ struct VoiceCallView: View {
 
     // MARK: - Header
 
-    /// Model identity and call state, on one hairline row like the generation
-    /// settings header.
+    /// Model identity and call state, on one hairline row like the header of a
+    /// settings screen.
     private var header: some View {
-        GenerationRow {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(controller.modelFamilyTitle)
-                        .font(.system(.headline, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-
+        SettingsRow {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(controller.modelVariantTitle)
-                        .font(LAMFont.mono(11))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .font(LAMFont.heading)
+                        .foregroundStyle(LAMColor.textPrimary)
+
+                    Text(String(localized: "Голосовой режим"))
+                        .font(LAMFont.note)
+                        .foregroundStyle(LAMColor.textSecondary)
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
                 Spacer(minLength: 8)
 
                 statusBadge
 
                 #if os(macOS)
-                    Button {
+                    SheetCloseButton {
                         controller.end()
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(LAMColor.textSecondary)
-                            .frame(width: 28, height: 28)
-                            .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityLabel(String(localized: "Закрыть"))
                 #endif
             }
         }
     }
 
-    /// Filled signal dot while the call works, a ring before it starts, and a
-    /// danger dot on failure.
+    /// A light that is on while the call works, a ring before it starts, and
+    /// red on failure.
     private var statusBadge: some View {
         HStack(spacing: 6) {
-            Group {
-                switch controller.phase {
-                case .failed:
-                    Circle()
-                        .fill(LAMColor.danger)
-                case .preparing, .listening, .thinking, .speaking:
-                    Circle()
-                        .fill(LAMColor.accent)
-                case .idle:
-                    Circle()
-                        .strokeBorder(LAMColor.accent, lineWidth: 1.2)
-                }
-            }
-            .frame(width: 7, height: 7)
+            SettingsLight(
+                isOn: controller.phase != .idle,
+                tint: controller.phase.isFailed ? LAMColor.danger : LAMColor.accent)
 
-            GenerationLabel(title: statusText, isSecondary: true)
+            Text(statusText)
+                .font(LAMFont.label)
+                .foregroundStyle(LAMColor.textSecondary)
         }
+        .fixedSize()
         .contentTransition(.opacity)
         .accessibilityElement(children: .combine)
     }
@@ -122,11 +103,11 @@ struct VoiceCallView: View {
         case .preparing:
             String(localized: "Подготовка")
         case .listening:
-            String(localized: "Слушаю")
+            String(localized: "Слушает")
         case .thinking:
-            String(localized: "Думаю")
+            String(localized: "Думает")
         case .speaking:
-            String(localized: "Говорю")
+            String(localized: "Говорит")
         case .failed:
             String(localized: "Ошибка")
         }
@@ -138,7 +119,7 @@ struct VoiceCallView: View {
         VStack(spacing: 12) {
             VoiceCallOrb(phase: controller.phase)
                 .frame(width: orbSide, height: orbSide)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: controller.phase)
+                .lamAnimation(LAMMotion.fade, value: controller.phase)
 
             orbDetail
         }
@@ -151,7 +132,7 @@ struct VoiceCallView: View {
             VStack(spacing: 8) {
                 if let detail = controller.preparationDetail {
                     Text(verbatim: detail)
-                        .font(LAMFont.mono(11))
+                        .font(LAMFont.mono)
                         .monospacedDigit()
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
@@ -173,12 +154,12 @@ struct VoiceCallView: View {
             }
         } else if controller.canInterruptByVoice {
             Text(String(localized: "Скажите, чтобы перебить"))
-                .font(LAMFont.mono(11))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .multilineTextAlignment(.center)
         } else if let notice = controller.voiceNotice, !controller.phase.isFailed {
             Text(verbatim: notice)
-                .font(LAMFont.mono(11))
+                .font(LAMFont.mono)
                 .foregroundStyle(LAMColor.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -194,11 +175,11 @@ struct VoiceCallView: View {
             if case .failed(let message) = controller.phase {
                 VStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 22, weight: .medium))
+                        .font(LAMFont.icon(.hero))
                         .foregroundStyle(LAMColor.warning)
 
                     Text(verbatim: message)
-                        .font(.system(.footnote))
+                        .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -207,7 +188,7 @@ struct VoiceCallView: View {
             } else {
                 if let userText = currentUserText, !userText.isEmpty {
                     Text(verbatim: userText)
-                        .font(.system(.callout))
+                        .font(LAMFont.row)
                         .foregroundStyle(LAMColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .lineLimit(4)
@@ -217,7 +198,7 @@ struct VoiceCallView: View {
 
                 if let assistantText = currentAssistantText, !assistantText.isEmpty {
                     Text(verbatim: assistantText)
-                        .font(.system(.title3))
+                        .font(LAMFont.title)
                         .foregroundStyle(LAMColor.textPrimary)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
@@ -239,7 +220,7 @@ struct VoiceCallView: View {
         .frame(maxWidth: 460)
         .frame(minHeight: 108, alignment: .center)
         .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: controller.phase)
+        .lamAnimation(LAMMotion.move, value: controller.phase)
     }
 
     private var currentUserText: String? {
@@ -264,13 +245,13 @@ struct VoiceCallView: View {
                 Button(String(localized: "Повторить")) {
                     controller.retry()
                 }
-                .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+                .buttonStyle(LAMPrimaryButtonStyle())
 
                 Button(String(localized: "Закрыть")) {
                     controller.end()
                     dismiss()
                 }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .buttonStyle(LAMSecondaryButtonStyle())
             }
             .frame(maxWidth: .infinity)
         } else {
@@ -290,7 +271,7 @@ struct VoiceCallView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: controller.canInterrupt)
+            .lamAnimation(LAMMotion.move, value: controller.canInterrupt)
         }
     }
 
@@ -300,14 +281,13 @@ struct VoiceCallView: View {
                 controller.interrupt()
             } label: {
                 Image(systemName: "hand.raised.fill")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(LAMFont.icon(.hero, .semibold))
                     .foregroundStyle(LAMColor.textPrimary)
                     .frame(width: 60, height: 60)
-                    .background(LAMColor.surfaceMuted, in: Circle())
-                    .overlay(Circle().strokeBorder(LAMColor.border, lineWidth: 0.75))
+                    .lamSurface(Circle(), fill: LAMColor.surfaceMuted)
                     .contentShape(Circle())
             }
-            .buttonStyle(LAMPressableStyle(shape: .circle, scale: 0.94, pressedOpacity: 0.8))
+            .buttonStyle(.lamIcon)
             .accessibilityLabel(String(localized: "Перебить"))
             .accessibilityHint(String(localized: "Остановить ответ и начать говорить"))
 
@@ -322,13 +302,13 @@ struct VoiceCallView: View {
                 dismiss()
             } label: {
                 Image(systemName: "phone.down.fill")
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(LAMFont.icon(.hero, .semibold))
                     .foregroundStyle(Color.white)
                     .frame(width: 60, height: 60)
-                    .background(Color(hex: 0xD92D20), in: Circle())
+                    .background(LAMColor.dangerFill, in: Circle())
                     .contentShape(Circle())
             }
-            .buttonStyle(LAMPressableStyle(shape: .circle, scale: 0.94, pressedOpacity: 0.85))
+            .buttonStyle(.lamIcon)
             .accessibilityLabel(String(localized: "Завершить звонок"))
 
             controlLabel(String(localized: "Завершить звонок"))
@@ -337,7 +317,7 @@ struct VoiceCallView: View {
 
     private func controlLabel(_ text: String) -> some View {
         Text(text)
-            .font(LAMFont.mono(11))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.75)

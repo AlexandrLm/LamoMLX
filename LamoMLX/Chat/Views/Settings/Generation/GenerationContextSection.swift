@@ -13,7 +13,7 @@ struct GenerationContextSection: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GenerationSectionLabel(title: String(localized: "Ответ и контекст"))
+            SettingsSectionLabel(title: String(localized: "Ответ и контекст"))
 
             contextRow
 
@@ -23,7 +23,7 @@ struct GenerationContextSection: View {
 
             answerRow
 
-            GenerationRow(showsDivider: false) {
+            SettingsRow(showsDivider: false) {
                 GenerationMemoryPanel(
                     draft: $draft,
                     weightsBytes: variant.weightsBytes,
@@ -37,10 +37,10 @@ struct GenerationContextSection: View {
     // MARK: - Context window
 
     private var contextRow: some View {
-        GenerationRow {
+        SettingsRow {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    GenerationLabel(
+                LAMAdaptiveStack(spacing: 8) {
+                    SettingsRowLabel(
                         title: String(localized: "Окно контекста"),
                         help: SettingsHelp(
                             title: String(localized: "Окно контекста"),
@@ -55,7 +55,7 @@ struct GenerationContextSection: View {
 
                     if let safeNote {
                         Text(safeNote)
-                            .font(LAMFont.mono(11))
+                            .font(LAMFont.mono)
                             .foregroundStyle(LAMColor.textTertiary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -75,7 +75,7 @@ struct GenerationContextSection: View {
                 contextOption(tokens)
             }
         }
-        .lamAnimation(.spring(response: 0.3, dampingFraction: 0.8), value: draft.contextTokens)
+        .lamAnimation(LAMMotion.move, value: draft.contextTokens)
         .sensoryFeedback(.selection, trigger: draft.contextTokens)
     }
 
@@ -88,10 +88,10 @@ struct GenerationContextSection: View {
         } label: {
             VStack(spacing: 6) {
                 Text(Self.tokenLabel(tokens))
-                    .font(.system(.footnote, design: .monospaced, weight: isSelected ? .semibold : .regular))
+                    .font(LAMFont.data)
                     .foregroundStyle(isSelected ? LAMColor.textPrimary : LAMColor.textTertiary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.4)
 
                 ZStack {
                     Circle()
@@ -111,9 +111,9 @@ struct GenerationContextSection: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(LAMPressableStyle(scale: 0.94))
+        .buttonStyle(.lamIcon)
         .disabled(!fits)
-        .opacity(fits ? 1 : 0.3)
+        .opacity(fits ? 1 : LAMOpacity.disabled)
         .accessibilityLabel(String(localized: "Окно \(tokens / 1024) тысяч токенов"))
         .accessibilityValue(fits ? "" : String(localized: "Не помещается в память устройства"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -146,41 +146,22 @@ struct GenerationContextSection: View {
         let full = variant.geometry.kvCacheBytes(contextTokens: draft.contextTokens)
         let compressed = variant.geometry.compressedKVCacheBytes(contextTokens: draft.contextTokens)
 
-        return GenerationRow {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    GenerationLabel(
-                        title: String(localized: "Сжимать длинный контекст"),
-                        help: SettingsHelp(
-                            title: String(localized: "Сжатие KV-кэша"),
-                            text: String(
-                                localized:
-                                    "Когда диалог длиннее 4K токенов, кэш внимания сжимается примерно в 2,7 раза (TurboQuant). Короткие чаты работают как раньше; в длинных ответ печатается немного медленнее. Качество почти не меняется."
-                            )
-                        )
-                    )
-
-                    if draft.compressLongContext, compressed < full {
-                        Text(
-                            String(
-                                localized:
-                                    "На полном окне KV-кэш ≈ \(ByteSizeFormatter.label(compressed)) вместо \(ByteSizeFormatter.label(full))."
-                            )
-                        )
-                        .font(LAMFont.mono(11))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                Spacer(minLength: 8)
-
-                Toggle("", isOn: $draft.compressLongContext)
-                    .labelsHidden()
-                    .tint(LAMColor.accent)
-                    .accessibilityLabel(String(localized: "Сжимать длинный контекст"))
-            }
-        }
+        return SettingsToggleRow(
+            title: String(localized: "Сжимать длинный контекст"),
+            isOn: $draft.compressLongContext,
+            help: SettingsHelp(
+                title: String(localized: "Сжатие KV-кэша"),
+                text: String(
+                    localized:
+                        "Когда диалог длиннее 4K токенов, кэш внимания сжимается примерно в 2,7 раза (TurboQuant). Короткие чаты работают как раньше; в длинных ответ печатается немного медленнее. Качество почти не меняется."
+                )
+            ),
+            detail: draft.compressLongContext && compressed < full
+                ? String(
+                    localized:
+                        "На полном окне KV-кэш ≈ \(ByteSizeFormatter.label(compressed)) вместо \(ByteSizeFormatter.label(full))."
+                ) : nil
+        )
     }
 
     // MARK: - Answer length
@@ -188,9 +169,9 @@ struct GenerationContextSection: View {
     private var answerRow: some View {
         let limit = GenerationSettings.maxOutputTokens(for: draft.contextTokens)
 
-        return GenerationRow {
-            HStack(spacing: 12) {
-                GenerationLabel(
+        return SettingsRow {
+            LAMAdaptiveStack {
+                SettingsRowLabel(
                     title: String(localized: "Максимум ответа"),
                     help: SettingsHelp(
                         title: String(localized: "Максимум ответа"),
@@ -213,6 +194,6 @@ struct GenerationContextSection: View {
     static func tokenLabel(_ tokens: Int) -> String {
         if tokens >= 1_048_576 { return "1M" }
         if tokens >= 1024, tokens % 1024 == 0 { return "\(tokens / 1024)K" }
-        return tokens.formatted()
+        return LAMFormat.decimal(tokens)
     }
 }

@@ -211,7 +211,7 @@ struct HFAvatarBadge: View {
         .frame(width: side, height: side)
         .clipShape(shape)
         .overlay(shape.strokeBorder(LAMColor.border, lineWidth: side >= 24 ? 0.75 : 0.5))
-        .animation(.easeOut(duration: 0.18), value: image != nil)
+        .lamAnimation(LAMMotion.fade, value: image != nil)
         .task(id: author) {
             image = nil
             if let data = await HFAvatarCache.shared.avatarData(for: author),

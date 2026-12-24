@@ -57,19 +57,19 @@ nonisolated enum MetricsFormatter {
     /// Nil means "not available"; zero is a real reading and formats as zero.
     /// Byte formatting itself lives in `ByteSizeFormatter` so settings and
     /// metrics screens cannot drift apart.
-    static func bytes(_ value: Int?, locale: Locale = .current) -> String {
+    static func bytes(_ value: Int?, locale: Locale = .interface) -> String {
         guard let value else { return "—" }
         return ByteSizeFormatter.label(value, locale: locale)
     }
 
-    static func speed(_ tokensPerSecond: Double?, locale: Locale = .current) -> String {
+    static func speed(_ tokensPerSecond: Double?, locale: Locale = .interface) -> String {
         guard let value = tokensPerSecond, value.isFinite, value >= 0 else { return "—" }
         return value.formatted(
             .number.precision(.fractionLength(1)).locale(locale)
         )
     }
 
-    static func energy(_ joules: Double?, locale: Locale = .current) -> String {
+    static func energy(_ joules: Double?, locale: Locale = .interface) -> String {
         guard let joules, joules.isFinite, joules >= 0 else { return "—" }
         if joules == 0 { return String(localized: "0 мДж") }
 
@@ -96,7 +96,7 @@ nonisolated enum MetricsFormatter {
         return "\(Int((clamped * 100).rounded()))%"
     }
 
-    static func batteryDelta(_ delta: Double?, locale: Locale = .current) -> String {
+    static func batteryDelta(_ delta: Double?, locale: Locale = .interface) -> String {
         guard let delta, delta.isFinite else { return "—" }
         let magnitude = abs(delta)
         guard magnitude >= 0.5 else { return String(localized: "без изменений") }

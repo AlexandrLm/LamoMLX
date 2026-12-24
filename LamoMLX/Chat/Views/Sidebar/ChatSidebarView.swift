@@ -22,6 +22,7 @@ struct ChatSidebarView: View {
     @State private var showsNotebooks = true
     @State private var showsDeleteConfirmation = false
     @State private var pendingRename: StoredConversation?
+    @State private var pendingNotebookRename: Notebook?
     @State private var renameText = ""
     @FocusState private var isSearchFocused: Bool
     /// The floating search is expanded into a field; collapsed, it is a button.
@@ -91,6 +92,20 @@ struct ChatSidebarView: View {
             Text("«\(notebook.title)», его источники, чат и заметки будут удалены с этого устройства.")
         }
         .alert(
+            String(localized: "Переименовать блокнот"),
+            isPresented: Binding(
+                get: { pendingNotebookRename != nil },
+                set: { if !$0 { pendingNotebookRename = nil } })
+        ) {
+            TextField(String(localized: "Название"), text: $renameText)
+            Button(String(localized: "Сохранить")) {
+                if let notebook = pendingNotebookRename {
+                    notebooks.rename(notebook.id, to: renameText)
+                }
+            }
+            Button(String(localized: "Отмена"), role: .cancel) {}
+        }
+        .alert(
             String(localized: "Переименовать чат"),
             isPresented: Binding(
                 get: { pendingRename != nil },
@@ -121,7 +136,7 @@ struct ChatSidebarView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 10) {
                 LAMWordmark(
                     dotSize: 3.1,
                     spacing: 2.6,
@@ -135,7 +150,7 @@ struct ChatSidebarView: View {
 
             Button(action: onClose) {
                 Image(systemName: closeIcon)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(LAMFont.icon(.regular, .semibold))
                     .foregroundStyle(LAMColor.textSecondary)
                     .frame(width: 34, height: 34)
                     .contentShape(Circle())
@@ -145,8 +160,8 @@ struct ChatSidebarView: View {
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel(String(localized: "Закрыть меню"))
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
         .padding(.bottom, 16)
     }
 
@@ -186,14 +201,14 @@ struct ChatSidebarView: View {
                 newChatButton
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.bottom, 10)
     }
 
     private var settingsButton: some View {
         Button(action: onOpenSettings) {
             Image(systemName: "gearshape")
-                .font(.system(size: 16, weight: .regular))
+                .font(LAMFont.icon(.large, .regular))
                 .foregroundStyle(LAMColor.textPrimary)
                 .frame(width: 46, height: 46)
                 .contentShape(Circle())
@@ -207,15 +222,15 @@ struct ChatSidebarView: View {
         Button(action: onNewChat) {
             HStack(spacing: 8) {
                 Image(systemName: "square.and.pencil")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(LAMFont.icon(.medium, .semibold))
 
                 Text("Новый чат")
-                    .font(LAMFont.label(14))
+                    .font(LAMFont.rowTitle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             .foregroundStyle(LAMColor.onSignal)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
             .frame(height: 46)
             .contentShape(Capsule())
@@ -224,7 +239,7 @@ struct ChatSidebarView: View {
         .floatingGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
         .disabled(model.isBusy)
         .opacity(model.isBusy ? 0.4 : 1)
-        .lamAnimation(.easeOut(duration: 0.2), value: model.isBusy)
+        .lamAnimation(LAMMotion.fade, value: model.isBusy)
         .accessibilityLabel(String(localized: "Новый чат"))
     }
 
@@ -270,7 +285,7 @@ struct ChatSidebarView: View {
         // Scrolling stays inside the list: otherwise rows slid under the home
         // indicator and into the rounded corner of the panel.
         .clipped()
-        .lamAnimation(.snappy(duration: 0.25), value: model.conversations.count)
+        .lamAnimation(LAMMotion.move, value: model.conversations.count)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SidebarSearchBar(
                 query: $query,
@@ -314,18 +329,13 @@ struct ChatSidebarView: View {
     private var notebookHeaderRow: some View {
         HStack(spacing: 8) {
             Button {
-                withAnimation(.snappy(duration: 0.22)) { showsNotebooks.toggle() }
+                withLAMAnimation(LAMMotion.move) { showsNotebooks.toggle() }
             } label: {
                 HStack(spacing: 6) {
                     Text("Блокноты")
-                        .font(LAMFont.micro(9))
-                        .tracking(1.2)
-                        .textCase(.uppercase)
+                        .lamCaption()
                         .foregroundStyle(LAMColor.textTertiary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .rotationEffect(.degrees(showsNotebooks ? 90 : 0))
+                    LAMDisclosureIndicator(isExpanded: showsNotebooks)
                 }
                 .contentShape(Rectangle())
             }
@@ -338,7 +348,7 @@ struct ChatSidebarView: View {
 
             Button(action: onNewNotebook) {
                 Image(systemName: "plus")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(LAMFont.icon(.regular, .semibold))
                     .foregroundStyle(LAMColor.textSecondary)
                     .frame(width: 28, height: 28)
                     .contentShape(Circle())
@@ -355,6 +365,15 @@ struct ChatSidebarView: View {
         }
         .disabled(model.isBusy)
         .contextMenu {
+            Button {
+                renameText = notebook.title
+                pendingNotebookRename = notebook
+            } label: {
+                Label("Переименовать", systemImage: "pencil")
+            }
+
+            Divider()
+
             Button(role: .destructive) {
                 pendingNotebookDeletion = notebook
             } label: {
@@ -375,9 +394,7 @@ struct ChatSidebarView: View {
 
     private func groupTitleRow(_ title: String) -> some View {
         Text(title)
-            .font(LAMFont.micro(9))
-            .tracking(1.2)
-            .textCase(.uppercase)
+            .lamCaption()
             .foregroundStyle(LAMColor.textTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)

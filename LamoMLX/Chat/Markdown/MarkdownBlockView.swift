@@ -142,7 +142,7 @@ struct MarkdownBlockView: View {
     // MARK: - Lists
 
     private func list(_ items: [MarkdownBlock.Item]) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(items.indices, id: \.self) { index in
                 let item = items[index]
 
@@ -193,7 +193,7 @@ struct MarkdownBlockView: View {
     /// same way chat models expect `- [ ]` to read.
     private func checkbox(checked: Bool) -> some View {
         Image(systemName: checked ? "checkmark.square.fill" : "square")
-            .font(.system(size: compact ? 12 : 13, weight: .medium))
+            .font(LAMFont.icon(.regular))
             .foregroundStyle(checked ? LAMColor.textPrimary : LAMColor.textTertiary)
             .frame(width: 15, alignment: .center)
             .alignmentGuide(.firstTextBaseline) { d in
@@ -244,7 +244,7 @@ struct MarkdownBlockView: View {
         .padding(.horizontal, compact ? 10 : 12)
         .padding(.vertical, compact ? 8 : 10)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
                 .fill(LAMColor.accent.opacity(0.06))
         )
     }
@@ -273,24 +273,24 @@ struct MarkdownBlockView: View {
         }
     }
 
-    private var nestedFont: Font { .callout }
+    private var nestedFont: Font { LAMFont.body }
 
     private var nestedCodeSize: CGFloat { compact ? 13 : 14 }
 
     // MARK: - Callout
 
     private func callout(_ kind: MarkdownCallout, title: String?, text: String) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
         let tint = kind.tint
 
         return VStack(alignment: .leading, spacing: compact ? 5 : 7) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: kind.symbol)
-                    .font(.system(size: compact ? 12 : 13, weight: .semibold))
+                    .font(LAMFont.icon(.regular, .semibold))
                     .accessibilityHidden(true)
 
                 Text(MarkdownInlineCache.attributed(title ?? kind.title, codeSize: nestedCodeSize))
-                    .font(.subheadline.weight(.semibold))
+                    .font(LAMFont.rowTitle)
             }
             .foregroundStyle(tint)
             .accessibilityAddTraits(.isHeader)
@@ -310,7 +310,7 @@ struct MarkdownBlockView: View {
                 .frame(width: 3)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(tint.opacity(0.22), lineWidth: 0.75))
+        .overlay(shape.strokeBorder(tint.opacity(0.22), lineWidth: LAMStroke.hairline))
         .accessibilityElement(children: .contain)
     }
 

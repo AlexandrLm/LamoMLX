@@ -296,9 +296,9 @@ nonisolated enum ToolFailure: LocalizedError {
         case .rateLimited(let retryAfter):
             if let retryAfter {
                 return
-                    String(localized: "Слишком много запросов. Повтори через \(Int(retryAfter.rounded(.up))) с.")
+                    String(localized: "Слишком много запросов. Повторите через \(Int(retryAfter.rounded(.up))) с.")
             }
-            return String(localized: "Слишком много запросов. Попробуй позже.")
+            return String(localized: "Слишком много запросов. Попробуйте позже.")
         case .emptyPage:
             return String(localized: "На странице не нашлось текста.")
         case .responseTooLarge:

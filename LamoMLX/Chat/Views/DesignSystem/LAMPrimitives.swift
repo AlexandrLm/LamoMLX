@@ -25,20 +25,29 @@ struct LAMBadge: View {
     let text: String
     var tint: Color = LAMColor.textSecondary
     var fill: Fill = .none
-    var borderTint: Color = LAMColor.border
     var leading: Leading = .none
-    var size: Size = .regular
+    var size: Size = .compact
+    /// Off for names, numbers and file names.
     var uppercase = true
-    var tracking: CGFloat = 0.7
+
+    /// The word for the object in use or the one to choose.
+    static func active(_ text: String) -> LAMBadge {
+        LAMBadge(text: text, tint: LAMColor.accent, fill: .tinted(LAMColor.accent))
+    }
+
+    static func count(_ text: String) -> LAMBadge {
+        LAMBadge(text: text, fill: .solid(LAMColor.surfaceMuted), uppercase: false)
+    }
 
     var body: some View {
-        HStack(spacing: leadingSpacing) {
+        HStack(spacing: 4) {
             leadingSymbol
 
             Text(text)
-                .font(LAMFont.micro(10))
-                .tracking(tracking)
+                .font(LAMFont.micro)
+                .tracking(uppercase ? LAMTracking.caption : 0)
                 .textCase(uppercase ? .uppercase : nil)
+                .monospacedDigit()
                 .lineLimit(1)
         }
         .foregroundStyle(tint)
@@ -46,7 +55,7 @@ struct LAMBadge: View {
         .padding(.vertical, size == .compact ? 2 : 4)
         .background(backgroundFill, in: Capsule())
         .overlay(
-            Capsule().strokeBorder(borderTint, lineWidth: 0.75)
+            Capsule().strokeBorder(border, lineWidth: LAMStroke.hairline)
         )
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -59,12 +68,9 @@ struct LAMBadge: View {
         }
     }
 
-    private var leadingSpacing: CGFloat {
-        switch leading {
-        case .none: 0
-        case .dot: 5
-        case .icon: 3
-        }
+    private var border: Color {
+        if case .tinted(let color) = fill { return LAMColor.wash(color, 0.3) }
+        return LAMColor.border
     }
 
     @ViewBuilder
@@ -78,7 +84,7 @@ struct LAMBadge: View {
                 .frame(width: 4, height: 4)
         case .icon(let name):
             Image(systemName: name)
-                .font(.system(size: 8, weight: .bold))
+                .font(LAMFont.icon(.tiny, .bold))
         }
     }
 }
@@ -88,7 +94,7 @@ struct LAMTag: View {
     let text: String
 
     var body: some View {
-        LAMBadge(text: text)
+        LAMBadge(text: text, size: .regular)
     }
 }
 
@@ -109,17 +115,17 @@ struct LAMChoiceChip: View {
             : RoundedRectangle(cornerRadius: 1_000, style: .circular)
 
         Text(title)
-            .font(.system(.caption2, design: .monospaced, weight: .medium))
+            .font(LAMFont.micro)
             .foregroundStyle(isSelected ? LAMColor.onSignal : LAMColor.textSecondary)
             .monospacedDigit()
             .lineLimit(1)
-            .padding(.horizontal, rounded ? 4 : 9)
-            .padding(.vertical, rounded ? 7 : 5)
+            .padding(.horizontal, rounded ? 4 : 10)
+            .padding(.vertical, rounded ? 8 : 6)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .background(isSelected ? LAMColor.signal : LAMColor.surfaceMuted, in: shape)
             .overlay {
                 if !isSelected {
-                    shape.strokeBorder(LAMColor.border, lineWidth: 0.75)
+                    shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
                 }
             }
             .contentShape(shape)
@@ -129,43 +135,38 @@ struct LAMChoiceChip: View {
 /// Flat icon plate used at the head of cards. No gradients, no shadows.
 struct LAMIconTile: View {
     let systemName: String
-    var side: CGFloat = 38
+    var side: CGFloat = 32
+    var tint: Color = LAMColor.textPrimary
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
 
         Image(systemName: systemName)
             .font(.system(size: side * 0.42, weight: .medium))
-            .foregroundStyle(LAMColor.textPrimary)
+            .foregroundStyle(tint)
             .frame(width: side, height: side)
-            .background(LAMColor.surfaceMuted, in: shape)
-            .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+            .lamSurface(shape, fill: LAMColor.surfaceMuted)
+            .accessibilityHidden(true)
     }
 }
-import SwiftUI
-
 /// Uppercase monospaced status with a presence dot.
 struct LAMStatusCaption: View {
     let text: String
     var isActive = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             Circle()
                 .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
                 .frame(width: 4, height: 4)
 
             Text(text)
-                .font(LAMFont.micro())
-                .tracking(1.1)
-                .textCase(.uppercase)
+                .lamCaption()
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(1)
         }
     }
 }
-import SwiftUI
-
 /// The single green presence light. It pops in first, then (optionally)
 /// breathes. The pulse is a repeating animation, so SwiftUI does not
 /// re-evaluate the body every frame.
@@ -198,14 +199,12 @@ struct LAMSignalDot: View {
                         bright = true
                     }
                 } else {
-                    withAnimation(.easeOut(duration: 0.25)) { bright = true }
+                    withLAMAnimation(LAMMotion.fade) { bright = true }
                 }
             }
             .accessibilityHidden(true)
     }
 }
-import SwiftUI
-
 // MARK: - Activity
 
 /// A five-dot wave used while the model is thinking or loading. It replaces
@@ -215,6 +214,8 @@ struct LAMActivityDots: View {
     var diameter: CGFloat = 3.5
     var spacing: CGFloat = 3
     var active = true
+    /// One colour for the dots on a filled button.
+    var tint: Color?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -230,7 +231,7 @@ struct LAMActivityDots: View {
                         ? max(0, sin(time * 3.4 - Double(index) * 0.6))
                         : 0
                     Circle()
-                        .fill(active ? LAMColor.accent : LAMColor.textTertiary)
+                        .fill(active ? tint ?? LAMColor.accent : LAMColor.textTertiary)
                         .frame(width: diameter, height: diameter)
                         .opacity(0.28 + 0.72 * wave)
                         .scaleEffect(0.82 + 0.28 * wave)
@@ -242,8 +243,6 @@ struct LAMActivityDots: View {
         .accessibilityLabel(active ? String(localized: "Модель работает") : String(localized: "Ожидание"))
     }
 }
-import SwiftUI
-
 // MARK: - Surface details
 
 /// A faint dot grid for the empty transcript. It fades out toward the edges so

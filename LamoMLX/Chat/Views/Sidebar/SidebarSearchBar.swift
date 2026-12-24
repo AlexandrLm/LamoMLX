@@ -16,12 +16,12 @@ struct SidebarSearchBar: View {
                         .transition(.opacity)
                 } else {
                     Button {
-                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                        withLAMAnimation(LAMMotion.move) {
                             isSearching = true
                         }
                     } label: {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: 17, weight: .regular))
+                            .font(LAMFont.icon(.large, .regular))
                             .foregroundStyle(LAMColor.textPrimary)
                             .frame(width: 50, height: 50)
                             .contentShape(Circle())
@@ -42,14 +42,14 @@ struct SidebarSearchBar: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 10)
-        .lamAnimation(.snappy(duration: 0.28), value: isSearching)
+        .lamAnimation(LAMMotion.move, value: isSearching)
         .onChange(of: isSearching) { _, searching in
             if searching { isSearchFocused = true }
         }
         .onChange(of: isSearchFocused) { _, focused in
             // Focus is gone and there is no query: collapse back into the button.
             if !focused, query.isEmpty, isSearching {
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                withLAMAnimation(LAMMotion.move) {
                     isSearching = false
                 }
             }
@@ -59,7 +59,7 @@ struct SidebarSearchBar: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14, weight: .medium))
+                .font(LAMFont.icon(.medium))
                 .foregroundStyle(isSearchFocused ? LAMColor.accent : LAMColor.textTertiary)
 
             TextField(
@@ -68,7 +68,7 @@ struct SidebarSearchBar: View {
                 prompt: Text("Поиск по чатам").foregroundStyle(LAMColor.textTertiary)
             )
             .textFieldStyle(.plain)
-            .font(LAMFont.body(15))
+            .font(LAMFont.row)
             .foregroundStyle(LAMColor.textPrimary)
             .tint(LAMColor.accent)
             .focused($isSearchFocused)
@@ -79,12 +79,12 @@ struct SidebarSearchBar: View {
             LAMIconButton(label: String(localized: "Закрыть поиск")) {
                 query = ""
                 isSearchFocused = false
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                withLAMAnimation(LAMMotion.move) {
                     isSearching = false
                 }
             } icon: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 17, weight: .regular))
+                    .font(LAMFont.icon(.large, .regular))
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(width: 30, height: 30)
                     .contentShape(Circle())

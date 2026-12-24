@@ -16,7 +16,7 @@ struct ConversationRow: View {
     @Environment(\.isEnabled) private var isEnabled
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     var body: some View {
@@ -26,12 +26,12 @@ struct ConversationRow: View {
 
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12))
+                        .font(LAMFont.icon(.regular, .regular))
                         .foregroundStyle(isCurrent ? LAMColor.textPrimary : LAMColor.textTertiary)
                 }
 
                 Text(title)
-                    .font(isCurrent ? LAMFont.label(14) : LAMFont.body(14))
+                    .font(isCurrent ? LAMFont.rowTitle : LAMFont.row)
                     .foregroundStyle(isCurrent ? LAMColor.textPrimary : LAMColor.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -45,24 +45,18 @@ struct ConversationRow: View {
             .overlay(
                 shape.strokeBorder(
                     isCurrent ? LAMColor.border : Color.clear,
-                    lineWidth: 0.75
+                    lineWidth: LAMStroke.hairline
                 )
             )
             .contentShape(shape)
         }
-        .buttonStyle(
-            LAMPressableStyle(
-                shape: .rounded(10),
-                highlight: LAMColor.textPrimary.opacity(0.07),
-                scale: 0.985
-            )
-        )
+        .buttonStyle(.lamRow(in: .rounded(LAMRadius.control)))
         // Hovering works on macOS and on an iPad with a pointer.
         .onHover { isHovering = $0 }
-        .opacity(isEnabled ? 1 : 0.5)
-        .lamAnimation(.easeOut(duration: 0.14), value: isHovering)
-        .lamAnimation(.snappy(duration: 0.22), value: isCurrent)
-        .lamAnimation(.easeOut(duration: 0.2), value: isEnabled)
+        .opacity(isEnabled ? 1 : LAMOpacity.disabled)
+        .lamAnimation(LAMMotion.press, value: isHovering)
+        .lamAnimation(LAMMotion.move, value: isCurrent)
+        .lamAnimation(LAMMotion.fade, value: isEnabled)
     }
 
     /// The indicator grows out of a dot when the chat opens. `accent` keeps the

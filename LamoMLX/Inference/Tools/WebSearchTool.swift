@@ -77,16 +77,16 @@ nonisolated enum WebSearchTool {
             switch self {
             case .blocked:
                 return
-                    String(localized: "Поисковик временно не отвечает на автоматические запросы. Попробуй позже.")
+                    String(localized: "Поисковик временно не отвечает на автоматические запросы. Попробуйте позже.")
             case .rateLimited(let retryAfter):
                 if let retryAfter {
                     return
-                        String(localized: "Слишком много поисковых запросов. Повтори через \(Int(retryAfter.rounded(.up))) с.")
+                        String(localized: "Слишком много поисковых запросов. Повторите через \(Int(retryAfter.rounded(.up))) с.")
                 }
-                return String(localized: "Слишком много поисковых запросов. Попробуй позже.")
+                return String(localized: "Слишком много поисковых запросов. Попробуйте позже.")
             case .notConfigured:
                 return
-                    String(localized: "SearXNG не настроен. Укажи публичный HTTPS-адрес инстанса в настройках.")
+                    String(localized: "SearXNG не настроен. Укажите публичный HTTPS-адрес инстанса в настройках.")
             case .invalidRequest:
                 return String(localized: "Не удалось составить поисковый запрос.")
             case .invalidResponse:

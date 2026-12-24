@@ -25,13 +25,9 @@ struct SettingsGenerationView: View {
                     physicalMemory: physicalMemory
                 )
 
-                Text(String(localized: "Применяется к следующему ответу"))
-                    .font(LAMFont.mono(11))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 20)
+                SettingsFootnote(text: String(localized: "Применяется к следующему ответу"))
             }
-            .lamAnimation(.easeOut(duration: 0.2), value: isCustomized)
+            .lamAnimation(LAMMotion.fade, value: isCustomized)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -57,54 +53,14 @@ struct SettingsGenerationView: View {
     /// own. Parameters are remembered per family, which explains why
     /// switching models changes them.
     private var header: some View {
-        GenerationRow {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(ModelCatalog.family(for: variant)?.title ?? variant.title)
-                        .font(.system(.headline, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-
-                    Text(String(localized: "Свои у каждого семейства моделей"))
-                        .font(LAMFont.mono(11))
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-
-                Spacer(minLength: 8)
-
-                status
-            }
-        }
-    }
-
-    /// Filled signal dot while the recommendation is in force, an empty ring
-    /// once something was changed. Tapping explains where the values come
-    /// from.
-    private var status: some View {
-        HStack(spacing: 6) {
-            Group {
-                if isCustomized {
-                    Circle()
-                        .strokeBorder(LAMColor.accent, lineWidth: 1.2)
-                } else {
-                    Circle()
-                        .fill(LAMColor.accent)
-                }
-            }
-            .frame(width: 7, height: 7)
-
-            GenerationLabel(
-                title: isCustomized
-                    ? String(localized: "Изменены")
-                    : String(localized: "Рекомендованные"),
-                help: recommendationHelp,
-                isSecondary: true
-            )
-        }
-        .contentTransition(.opacity)
+        SettingsHeaderRow(
+            title: ModelCatalog.family(for: variant)?.title ?? variant.title,
+            subtitle: String(localized: "Свои у каждого семейства моделей"),
+            status: isCustomized
+                ? String(localized: "Изменены") : String(localized: "Рекомендованные"),
+            isActive: !isCustomized,
+            statusHelp: recommendationHelp
+        )
     }
 
     private var recommendationHelp: SettingsHelp {
@@ -128,38 +84,19 @@ struct SettingsGenerationView: View {
     // MARK: - Reasoning
 
     private var reasoningRow: some View {
-        GenerationRow {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    GenerationLabel(
-                        title: String(localized: "Рассуждения"),
-                        help: SettingsHelp(
-                            title: String(localized: "Рассуждения"),
-                            text: String(
-                                localized:
-                                    "Модель сначала пишет ход мысли (блок «Размышления»), потом ответ. Точнее на задачах и коде, но первый токен ответа появляется позже. Выключено — модель отвечает сразу."
-                            )
-                        )
-                    )
-
-                    Text(
-                        draft.thinkingEnabled
-                            ? String(localized: "Думает перед ответом")
-                            : String(localized: "Отвечает сразу")
-                    )
-                    .font(LAMFont.mono(11))
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .contentTransition(.opacity)
-                }
-
-                Spacer(minLength: 8)
-
-                Toggle("", isOn: $draft.thinkingEnabled)
-                    .labelsHidden()
-                    .tint(LAMColor.accent)
-                    .accessibilityLabel(String(localized: "Рассуждения"))
-            }
-        }
+        SettingsToggleRow(
+            title: String(localized: "Рассуждения"),
+            isOn: $draft.thinkingEnabled,
+            help: SettingsHelp(
+                title: String(localized: "Рассуждения"),
+                text: String(
+                    localized:
+                        "Модель сначала пишет ход мысли (блок «Размышления»), потом ответ. Точнее на задачах и коде, но первый токен ответа появляется позже. Выключено — модель отвечает сразу."
+                )
+            ),
+            detail: draft.thinkingEnabled
+                ? String(localized: "Думает перед ответом") : String(localized: "Отвечает сразу")
+        )
     }
 
     // MARK: - State
@@ -174,7 +111,7 @@ struct SettingsGenerationView: View {
     private func reset() {
         var reset = variant.recommendedSettings(physicalMemory: physicalMemory)
         reset.systemPrompt = draft.systemPrompt
-        withAnimation(.easeOut(duration: 0.2)) {
+        withLAMAnimation(LAMMotion.fade) {
             draft = reset
         }
     }

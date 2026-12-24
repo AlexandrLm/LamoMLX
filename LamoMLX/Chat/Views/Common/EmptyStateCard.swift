@@ -1,47 +1,52 @@
 import SwiftUI
 
-/// One empty state for the whole app: icon plate, title and a single clarifying
-/// line. The sidebar uses the compact preset inside its list, settings screens
-/// use the prominent one inside a card, so spacing and voice stay identical
-/// instead of drifting per screen.
-struct EmptyStateCard: View {
-    enum Size {
-        case compact
-        case prominent
-    }
-
+/// One empty state for the whole app: icon plate, title, a single clarifying
+/// line and, when there is a next step, its button. Compact inside lists and
+/// cards, prominent when it is the whole screen.
+struct EmptyStateCard<Action: View>: View {
     let icon: String
     let title: String
     let message: String
-    var size: Size = .prominent
+    let size: EmptyStateSize
+    private let action: Action
 
-    private var iconSide: CGFloat { size == .compact ? 48 : 68 }
-    private var glyphSize: CGFloat { size == .compact ? 18 : 23 }
+    init(
+        icon: String, title: String, message: String, size: EmptyStateSize = .prominent,
+        @ViewBuilder action: () -> Action
+    ) {
+        self.icon = icon
+        self.title = title
+        self.message = message
+        self.size = size
+        self.action = action()
+    }
+
+    private var iconSide: CGFloat { size == .compact ? 48 : 64 }
     private var isCompact: Bool { size == .compact }
 
     var body: some View {
         VStack(spacing: isCompact ? 12 : 16) {
             iconPlate
 
-            VStack(spacing: isCompact ? 5 : 6) {
+            VStack(spacing: 6) {
                 Text(title)
-                    .font(isCompact ? LAMFont.label(13) : .system(.headline))
+                    .font(isCompact ? LAMFont.rowTitle : LAMFont.heading)
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(message)
-                    .font(isCompact ? LAMFont.mono(10.5) : .system(.footnote))
-                    .foregroundStyle(
-                        isCompact ? LAMColor.textTertiary : LAMColor.textSecondary
-                    )
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textSecondary)
             }
-            .frame(maxWidth: isCompact ? .infinity : 380)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+
+            action
         }
-        .frame(maxWidth: .infinity, minHeight: isCompact ? 240 : nil)
-        .padding(.vertical, isCompact ? 0 : 40)
-        .padding(.horizontal, isCompact ? 20 : 24)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: 380)
+        .padding(.vertical, isCompact ? 32 : 40)
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity)
     }
 
     private var iconPlate: some View {
@@ -51,13 +56,24 @@ struct EmptyStateCard: View {
                 .frame(width: iconSide, height: iconSide)
 
             Circle()
-                .strokeBorder(LAMColor.border, lineWidth: 0.75)
+                .strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
                 .frame(width: iconSide, height: iconSide)
 
             Image(systemName: icon)
-                .font(.system(size: glyphSize, weight: .medium))
+                .font(LAMFont.icon(isCompact ? .large : .hero))
                 .foregroundStyle(LAMColor.textSecondary)
         }
         .accessibilityHidden(true)
     }
+}
+
+extension EmptyStateCard where Action == EmptyView {
+    init(icon: String, title: String, message: String, size: EmptyStateSize = .prominent) {
+        self.init(icon: icon, title: title, message: message, size: size) { EmptyView() }
+    }
+}
+
+enum EmptyStateSize {
+    case compact
+    case prominent
 }

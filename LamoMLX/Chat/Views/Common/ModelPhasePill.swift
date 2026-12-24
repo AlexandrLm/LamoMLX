@@ -58,7 +58,7 @@ struct ModelPhasePill: View {
             tint: style.text,
             fill: .solid(style.fill),
             leading: .dot(style.dot),
-            tracking: 0.8
+            size: .regular
         )
     }
 }

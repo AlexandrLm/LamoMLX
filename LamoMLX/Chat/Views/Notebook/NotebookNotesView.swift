@@ -26,23 +26,29 @@ struct NotebookNotesView: View {
                     Button {
                         editing = note
                     } label: {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 6) {
                             Text(note.title)
-                                .font(LAMFont.label(15))
+                                .font(LAMFont.rowTitle)
                                 .foregroundStyle(LAMColor.textPrimary)
                                 .lineLimit(2)
                             Text(CitationParser.strippingMarkers(note.body))
-                                .font(LAMFont.body(13))
+                                .font(LAMFont.note)
                                 .foregroundStyle(LAMColor.textSecondary)
                                 .lineLimit(3)
                             Text(LAMFormat.dayMonth(note.createdAt))
-                                .font(LAMFont.micro(11))
+                                .font(LAMFont.mono)
                                 .foregroundStyle(LAMColor.textTertiary)
                         }
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
+                        .multilineTextAlignment(.leading)
+                        .lamCard()
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.lamCard)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(
+                        EdgeInsets(
+                            top: LAMSpace.cards / 2, leading: LAMSpace.screen,
+                            bottom: LAMSpace.cards / 2, trailing: LAMSpace.screen))
                     .contextMenu { menu(for: note) }
                     #if os(iOS)
                         .swipeActions(edge: .trailing) {
@@ -53,6 +59,9 @@ struct NotebookNotesView: View {
                     #endif
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(LAMColor.background)
             .navigationTitle("Заметки")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -105,34 +114,26 @@ struct NotebookNoteEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Название", text: $note.title)
-                }
-                Section {
-                    TextEditor(text: $note.body)
-                        .font(LAMFont.body(15))
-                        .frame(minHeight: 280)
-                }
+            LAMTextForm(
+                title: $note.title, text: $note.body, textPrompt: String(localized: "Текст заметки")
+            ) {
                 if !note.citations.isEmpty {
-                    Section("Источники ответа") {
-                        ForEach(note.citations) { citation in
-                            Text("[\(citation.number)] \(NotebookMessageView.location(citation, includeTitle: true))")
-                                .font(LAMFont.label(12))
-                                .foregroundStyle(LAMColor.textSecondary)
-                        }
+                    CardSectionLabel(title: String(localized: "Источники ответа"))
+                        .padding(.top, 12)
+                    ForEach(note.citations) { citation in
+                        Text("[\(citation.number)] \(NotebookMessageView.location(citation, includeTitle: true))")
+                            .font(LAMFont.note)
+                            .foregroundStyle(LAMColor.textSecondary)
                     }
                 }
-                Section {
-                    Button("Добавить как источник", systemImage: "books.vertical") {
-                        onSave(note)
-                        onAddAsSource(note)
-                        dismiss()
-                    }
-                    .disabled(note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Добавить как источник") {
+                    onSave(note)
+                    onAddAsSource(note)
+                    dismiss()
                 }
+                .buttonStyle(LAMSecondaryButtonStyle())
+                .disabled(note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .formStyle(.grouped)
             .navigationTitle("Заметка")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

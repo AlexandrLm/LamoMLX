@@ -19,93 +19,62 @@ struct MiniAppProjectBar: View {
     @State private var previewPage = ""
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
     }
 
     var body: some View {
-        HStack(spacing: 9) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(LAMColor.signal.opacity(0.14))
+        HStack(spacing: 10) {
+            LAMIconTile(systemName: "sparkles", tint: LAMColor.accent)
 
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(LAMColor.signal)
-            }
-            .frame(width: 30, height: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Мини-приложение"))
+                    .font(LAMFont.rowTitle)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
-                    Text(String(localized: "Мини-приложение"))
-                        .font(LAMFont.label(11.5))
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-
+                HStack(spacing: 6) {
                     modeBadge
+                    // Only where there is room, as in the Mac window.
+                    ViewThatFits(in: .horizontal) {
+                        Text(verbatim: project.fileList)
+                            .font(LAMFont.mono)
+                            .foregroundStyle(LAMColor.textTertiary)
+                            .lineLimit(1)
+                        Color.clear.frame(width: 0, height: 0)
+                    }
                 }
 
-                Text(verbatim: project.fileList)
-                    .font(LAMFont.mono(8.5))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-
                 if let notice {
-                    HStack(spacing: 3) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 7))
-
-                        Text(noticeText(notice))
-                            .font(LAMFont.micro(8))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    .foregroundStyle(LAMColor.warning)
+                    LAMBanner(role: .warning, message: noticeText(notice), style: .inline)
                 }
             }
 
             Spacer(minLength: 8)
 
-            LAMIconButton(
-                label: String(localized: "Файлы проекта"),
-                isEnabled: !isStaged,
+            LAMCircleButton(
+                systemName: "folder", label: String(localized: "Файлы проекта"),
                 action: onOpenProject
-            ) {
-                Image(systemName: "folder")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .frame(width: 30, height: 28)
-                    .background(Capsule().fill(LAMColor.surfaceMuted.opacity(0.7)))
-                    .overlay(Capsule().strokeBorder(LAMColor.border, lineWidth: 0.75))
-                    .contentShape(Capsule())
-            }
-            .opacity(isStaged ? 0.4 : 1)
+            )
+            .disabled(isStaged)
 
             Button {
                 previewPage = project.page()
                 showsPreview = true
             } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 8, weight: .bold))
-
-                    Text(String(localized: "Запустить"))
-                        .font(LAMFont.micro(9.5))
-                }
-                .foregroundStyle(LAMColor.onSignal)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(LAMColor.signal))
-                .contentShape(Capsule())
+                Label(String(localized: "Запустить"), systemImage: "play.fill")
+                    .labelStyle(.iconOnly)
             }
-            .buttonStyle(.plain)
+            .help(String(localized: "Запустить мини-приложение"))
+            .buttonStyle(LAMPrimaryButtonStyle(compact: true))
             .disabled(isStaged || !project.isRunnable)
-            .opacity(isStaged || !project.isRunnable ? 0.4 : 1)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .floatingGlass(in: shape)
+        // It floats over the conversation, so it may not take half of it.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
         .miniAppPreview(isPresented: $showsPreview, page: previewPage)
     }
@@ -131,29 +100,22 @@ struct MiniAppProjectBar: View {
                 HStack(spacing: 2) {
                     Text(modeTitle)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 6, weight: .bold))
+                        .font(LAMFont.icon(.tiny, .bold))
                 }
-                .font(LAMFont.micro(8))
-                .tracking(0.35)
+                .lamCaption()
                 .foregroundStyle(
                     canChangeAgentMode
                         ? LAMColor.accent : LAMColor.textTertiary)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(Capsule().fill(LAMColor.accent.opacity(0.12)))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(LAMColor.wash(LAMColor.accent)))
                 .contentShape(Capsule())
             }
             .menuIndicator(.hidden)
             .disabled(!canChangeAgentMode)
             .accessibilityLabel(String(localized: "Режим агента"))
         } else {
-            Text(String(localized: "Агент"))
-                .font(LAMFont.micro(8))
-                .tracking(0.35)
-                .foregroundStyle(LAMColor.accent)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(Capsule().fill(LAMColor.accent.opacity(0.12)))
+            LAMBadge.active(String(localized: "Агент"))
         }
     }
 

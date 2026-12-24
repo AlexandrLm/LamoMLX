@@ -35,23 +35,20 @@ struct SettingsView: View {
                 VStack(spacing: 0) {
                     modelHero
                         // The dot field runs edge to edge; the content inside
-                        // still lines up with the cards below.
-                        .padding(.horizontal, -16)
+                        // still lines up with the rows below.
+                        .padding(.horizontal, -LAMSpace.screen)
                         .padding(.top, -16)
 
-                    VStack(spacing: 14) {
-                        modes
-                        behaviorCard
-                    }
+                    modes
 
-                    SettingsDotLabel(title: String(localized: "Данные и сеть"))
-                        .padding(.top, 30)
-                        .padding(.bottom, 4)
+                    SettingsSectionLabel(title: String(localized: "Ответы"))
+                    answerRows
 
-                    dataList
+                    SettingsSectionLabel(title: String(localized: "Данные и сеть"))
+                    dataRows
 
                     footer
-                        .padding(.top, 28)
+                        .padding(.top, LAMSpace.section)
                 }
             }
             .sheetCloseToolbar()
@@ -100,7 +97,7 @@ struct SettingsView: View {
         } label: {
             SettingsModelHero(model: model, library: library)
         }
-        .buttonStyle(LAMPressableStyle(scale: 0.99, pressedOpacity: 0.8))
+        .buttonStyle(.lamCard)
         .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
     }
 
@@ -111,7 +108,8 @@ struct SettingsView: View {
     private var modes: some View {
         let layout =
             typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            ? AnyLayout(VStackLayout(spacing: LAMSpace.cards))
+            : AnyLayout(HStackLayout(spacing: LAMSpace.cards))
 
         return layout {
             Toggle(String(localized: "Рассуждения"), isOn: $draft.thinkingEnabled)
@@ -143,103 +141,90 @@ struct SettingsView: View {
         )
     }
 
-    // MARK: - Behavior
+    // MARK: - Answers
 
-    private var behaviorCard: some View {
-        CardSurface {
-            VStack(spacing: 0) {
-                indexLink {
-                    SettingsSystemPromptView(draft: $draft, variant: model.variant)
-                } label: {
-                    SettingsIndexRow(title: String(localized: "Промпт")) {
-                        if promptIsActive {
-                            Text(promptStats)
-                        } else {
-                            Text(String(localized: "Выкл"))
-                        }
-                    } detail: {
-                        SettingsIndexCaption(text: promptPreview)
-                    }
-                }
-
-                rowDivider
-
-                indexLink {
-                    SettingsGenerationView(draft: $draft, variant: model.variant)
-                } label: {
-                    SettingsIndexRow(title: String(localized: "Генерация")) {
-                        if GenerationDraft.isCustomized(draft, for: model.variant) {
-                            SettingsSignalLabel(text: String(localized: "Изменены"))
-                        }
-                    } detail: {
-                        SettingsValueLine(items: generationValues)
-                    }
-                }
-
-                rowDivider
-
-                indexLink {
-                    SettingsVoiceView(languageCode: $voiceLanguageCode)
-                } label: {
-                    SettingsIndexRow(title: String(localized: "Голос")) {
-                        SettingsIndexCaption(text: voiceSubtitle)
-                    }
-                }
+    @ViewBuilder
+    private var answerRows: some View {
+        NavigationLink {
+            SettingsSystemPromptView(draft: $draft, variant: model.variant)
+        } label: {
+            SettingsIndexRow(title: String(localized: "Системный промпт")) {
+                Text(promptIsActive ? promptStats : String(localized: "Выкл"))
+            } detail: {
+                SettingsIndexCaption(text: promptPreview)
             }
         }
+        .settingsLink()
+
+        NavigationLink {
+            SettingsGenerationView(draft: $draft, variant: model.variant)
+        } label: {
+            SettingsIndexRow(title: String(localized: "Генерация")) {
+                if GenerationDraft.isCustomized(draft, for: model.variant) {
+                    SettingsSignalLabel(text: String(localized: "Изменены"))
+                }
+            } detail: {
+                SettingsValueLine(items: generationValues)
+            }
+        }
+        .settingsLink()
+
+        NavigationLink {
+            SettingsVoiceView(languageCode: $voiceLanguageCode, library: library)
+        } label: {
+            SettingsIndexRow(title: String(localized: "Голос")) {
+                SettingsIndexCaption(text: voiceSubtitle)
+            }
+        }
+        .settingsLink()
     }
 
     // MARK: - Data and network
 
-    /// Frameless rows: the cards above hold what shapes an answer, this list
-    /// holds what the device keeps, so it reads as a quieter second tier.
-    private var dataList: some View {
-        VStack(spacing: 0) {
-            indexLink {
-                SettingsStorageView(model: model, library: library)
-            } label: {
-                SettingsIndexRow(title: String(localized: "Хранилище")) {
-                    Text(storageTotals)
-                } detail: {
-                    storageDetail
-                }
-            }
-
-            listDivider
-
-            indexLink {
-                SettingsNotebooksView(model: model, library: library, notebooks: notebooks)
-            } label: {
-                SettingsIndexRow(title: String(localized: "Блокноты")) {
-                    SettingsIndexCaption(text: notebooksSubtitle)
-                }
-            }
-
-            listDivider
-
-            indexLink {
-                SettingsToolsView(model: model)
-            } label: {
-                SettingsIndexRow(title: String(localized: "Поиск")) {
-                    SettingsIndexCaption(text: toolsSubtitle)
-                }
-            }
-
-            listDivider
-
-            indexLink {
-                SettingsAboutView()
-            } label: {
-                SettingsIndexRow(title: String(localized: "О приложении")) {
-                    SettingsIndexCaption(text: SettingsAboutView.version)
-                }
+    @ViewBuilder
+    private var dataRows: some View {
+        NavigationLink {
+            SettingsStorageView(model: model, library: library)
+        } label: {
+            SettingsIndexRow(title: String(localized: "Хранилище")) {
+                Text(storageTotals)
+            } detail: {
+                storageDetail
             }
         }
+        .settingsLink()
+
+        NavigationLink {
+            SettingsNotebooksView(notebooks: notebooks)
+        } label: {
+            SettingsIndexRow(title: String(localized: "Блокноты")) {
+                SettingsIndexCaption(text: notebooksSubtitle)
+            }
+        }
+        .settingsLink()
+
+        NavigationLink {
+            SettingsToolsView(model: model)
+        } label: {
+            SettingsIndexRow(title: String(localized: "Сеть")) {
+                SettingsIndexCaption(text: toolsSubtitle)
+            }
+        }
+        .settingsLink()
+
+        NavigationLink {
+            SettingsAboutView()
+        } label: {
+            SettingsIndexRow(title: String(localized: "О приложении")) {
+                SettingsIndexCaption(text: SettingsAboutView.version)
+            }
+        }
+        .settingsLink()
     }
 
     @ViewBuilder
     private var storageDetail: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             if let fraction = storageFraction {
                 LAMDotMeter(
                     value: fraction,
@@ -252,7 +237,7 @@ struct SettingsView: View {
             HStack(spacing: 8) {
                 if let free = library.availableDiskBytes {
                     SettingsIndexCaption(
-                        text: String(localized: "Свободно \(ByteSizeFormatter.label(free))")
+                        text: String(localized: "Свободно \(ByteSizeFormatter.file(free))")
                     )
                 }
 
@@ -265,31 +250,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Building blocks
-
-    private func indexLink<Destination: View, Label: View>(
-        @ViewBuilder destination: () -> Destination,
-        @ViewBuilder label: () -> Label
-    ) -> some View {
-        NavigationLink(destination: destination(), label: label)
-            .buttonStyle(
-                LAMPressableStyle(
-                    shape: .rounded(LAMRadius.card),
-                    highlight: LAMColor.surfaceMuted.opacity(0.7)
-                )
-            )
-    }
-
-    private var rowDivider: some View {
-        LAMDivider()
-            .padding(.leading, 16)
-    }
-
-    private var listDivider: some View {
-        LAMDivider()
-            .padding(.horizontal, 16)
-    }
-
     // MARK: - Values
 
     private var promptIsActive: Bool {
@@ -299,7 +259,7 @@ struct SettingsView: View {
     private var promptStats: String {
         let count = draft.systemPrompt.count
         let tokens = MetricsFormatter.estimatedTokens(text: draft.systemPrompt)
-        return String(localized: "\(count) симв. · ≈ \(tokens.formatted()) ток.")
+        return String(localized: "\(count) симв. · ≈ \(LAMFormat.decimal(tokens)) ток.")
     }
 
     /// First line of the instruction, so the row shows what the model is told
@@ -330,9 +290,9 @@ struct SettingsView: View {
 
     private var storageTotals: String {
         let used = library.totalDiskBytes
-        let usedText = used > 0 ? ByteSizeFormatter.label(used) : String(localized: "пусто")
+        let usedText = used > 0 ? ByteSizeFormatter.file(used) : String(localized: "пусто")
         guard let free = library.availableDiskBytes else { return usedText }
-        return "\(usedText) / \(ByteSizeFormatter.label(used + free))"
+        return "\(usedText) / \(ByteSizeFormatter.file(used + free))"
     }
 
     /// Share of the space models can use (what they hold plus what is free)
@@ -377,14 +337,14 @@ struct SettingsView: View {
     /// The dot-matrix signature assembles itself each time the sheet opens:
     /// the one moment of motion on an otherwise still screen.
     private var footer: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             LAMWordmark(dotSize: 3, spacing: 2.6, animates: true)
 
-            Text(String(localized: "Изменения сохраняются автоматически и применяются к следующему ответу."))
-                .font(LAMFont.mono(11))
-                .foregroundStyle(LAMColor.textTertiary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
+            SettingsFootnote(
+                text: String(
+                    localized:
+                        "Изменения сохраняются автоматически и применяются к следующему ответу."
+                ))
         }
         .frame(maxWidth: .infinity)
     }

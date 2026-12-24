@@ -9,6 +9,8 @@ struct GenerationSamplingSection: View {
 
     private var recommended: ModelSamplingPreset { variant.recommendedSampling }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         let distribution = SamplingDistribution(
             temperature: draft.temperature,
@@ -17,10 +19,10 @@ struct GenerationSamplingSection: View {
         )
 
         VStack(spacing: 0) {
-            GenerationSectionLabel(title: String(localized: "Сэмплинг")) {
+            SettingsSectionLabel(title: String(localized: "Сэмплинг")) {
                 HStack(alignment: .bottom, spacing: 10) {
                     Text("\(distribution.retainedCount)/\(distribution.candidateCount)")
-                        .font(LAMFont.mono(11))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -94,13 +96,13 @@ struct GenerationSamplingSection: View {
         let text = LAMFormat.decimal(value.wrappedValue)
         let isDefault = GenerationDraft.isSame(Float(value.wrappedValue), recommended)
 
-        return GenerationRow {
-            HStack(spacing: 12) {
-                GenerationLabel(title: title, help: help)
-                    .frame(width: 100, alignment: .leading)
+        return SettingsRow {
+            LAMAdaptiveStack {
+                SettingsRowLabel(title: title, help: help)
+                    .frame(width: typeSize.isAccessibilitySize ? nil : 128, alignment: .leading)
 
-                GenerationValue(text: text, isDefault: isDefault, onReset: reset)
-                    .frame(width: 64, alignment: .trailing)
+                SettingsValue(text: text, isDefault: isDefault, onReset: reset)
+                    .frame(width: typeSize.isAccessibilitySize ? nil : 56, alignment: .trailing)
 
                 LAMDotSlider(
                     value: value,
@@ -117,9 +119,9 @@ struct GenerationSamplingSection: View {
     private var topKRow: some View {
         let isDefault = draft.topK == recommended.topK
 
-        return GenerationRow {
-            HStack(spacing: 12) {
-                GenerationLabel(
+        return SettingsRow {
+            LAMAdaptiveStack {
+                SettingsRowLabel(
                     title: "Top-k",
                     help: SettingsHelp(
                         title: "Top-k",
@@ -132,13 +134,13 @@ struct GenerationSamplingSection: View {
 
                 Spacer(minLength: 8)
 
-                GenerationStepper(
+                SettingsStepper(
                     canDecrease: draft.topK > 0,
                     canIncrease: draft.topK < 100,
                     decrease: { draft.topK = max(0, draft.topK - 10) },
                     increase: { draft.topK = min(100, draft.topK + 10) }
                 ) {
-                    GenerationValue(
+                    SettingsValue(
                         text: "\(draft.topK)",
                         isDefault: isDefault,
                         onReset: { draft.topK = recommended.topK }

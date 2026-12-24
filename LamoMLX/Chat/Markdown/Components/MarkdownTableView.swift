@@ -16,7 +16,7 @@ struct MarkdownTableView: View {
     @State private var tableWidth: CGFloat = 0
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     var body: some View {
@@ -87,7 +87,7 @@ struct MarkdownTableView: View {
         }
         .background(shape.fill(LAMColor.surface))
         .clipShape(shape)
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline))
     }
 
     private func wideCell(
@@ -133,14 +133,14 @@ struct MarkdownTableView: View {
 
             cardValue(
                 table.value(row: row, column: 0),
-                font: .system(.subheadline, weight: .semibold),
+                font: LAMFont.rowTitle,
                 alignment: firstAlignment
             )
             .frame(maxWidth: .infinity, alignment: firstAlignment.frameAlignment)
 
             if table.columnCount > 1 {
                 LAMDivider()
-                    .padding(.vertical, 1)
+                    .padding(.vertical, 2)
 
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
                     ForEach(1..<table.columnCount, id: \.self) { column in
@@ -151,7 +151,7 @@ struct MarkdownTableView: View {
 
                             cardValue(
                                 table.value(row: row, column: column),
-                                font: .system(.footnote),
+                                font: LAMFont.note,
                                 alignment: table.alignment(at: column)
                             )
                             .frame(
@@ -169,15 +169,13 @@ struct MarkdownTableView: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(LAMColor.surfaceMuted.opacity(0.45)))
-        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: 0.75))
+        .overlay(shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline))
         .accessibilityElement(children: .combine)
     }
 
     private func cardLabel(_ text: String) -> some View {
         Text(MarkdownInlineCache.attributed(text, codeSize: codeSize))
-            .font(.system(.caption2, design: .monospaced, weight: .medium))
-            .tracking(0.7)
-            .textCase(.uppercase)
+            .lamCaption()
             .foregroundStyle(LAMColor.textTertiary)
     }
 
@@ -204,7 +202,7 @@ struct MarkdownTableView: View {
     // MARK: - Typography
 
     private var headerFont: Font {
-        .system(.caption, design: .monospaced, weight: .semibold)
+        LAMFont.data
     }
 
     private var bodyFont: Font {

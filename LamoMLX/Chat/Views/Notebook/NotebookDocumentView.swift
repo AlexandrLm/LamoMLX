@@ -56,21 +56,22 @@ struct NotebookTextDocumentView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(chunks) { chunk in
                         VStack(alignment: .leading, spacing: 6) {
                             if startsSection(chunk), !chunk.chunk.headingPath.isEmpty {
                                 Text(chunk.chunk.headingPath)
-                                    .font(LAMFont.label(13))
+                                    .font(LAMFont.label)
                                     .foregroundStyle(LAMColor.textSecondary)
                                     .padding(.top, 8)
                             }
                             Text(chunk.chunk.text)
                                 .font(
                                     chunk.chunk.kind == .table
-                                        ? LAMFont.mono(13) : LAMFont.body(16)
+                                        ? LAMFont.code : LAMFont.body
                                 )
                                 .lineSpacing(4)
+                                .foregroundStyle(LAMColor.textPrimary)
                                 .textSelection(.enabled)
                                 .padding(isFocused(chunk) ? 12 : 0)
                                 .background(
@@ -82,7 +83,7 @@ struct NotebookTextDocumentView: View {
                         .id(chunk.id)
                     }
                 }
-                .padding(20)
+                .padding(LAMSpace.transcript)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }

@@ -224,7 +224,7 @@
         ///   - velocity: points per second, positive towards the target.
         ///   - remaining: the share of the way that is left, from 0 to 1.
         private func settleAnimation(velocity: CGFloat, remaining: CGFloat) -> Animation {
-            guard !reduceMotion else { return .easeOut(duration: 0.18) }
+            guard !reduceMotion else { return LAMMotion.fade }
 
             // Normalized speed: how many full ways per second.
             let distance = max(width * remaining, 1)

@@ -89,7 +89,7 @@ struct MetricsView: View {
                     localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев."
                 )
             )
-            .font(.system(.caption2, design: .monospaced))
+            .font(LAMFont.mono)
             .foregroundStyle(LAMColor.textTertiary)
             .multilineTextAlignment(.center)
         }

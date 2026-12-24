@@ -253,7 +253,7 @@ extension ChatModel {
             phase = .failed(
                 String(
                     localized:
-                        "Не хватает места, чтобы скачать \(checked.title): нужно ещё ≈ \(ByteSizeFormatter.label(shortfall)). Удалите ненужные модели в «Настройки → Хранилище» или освободите место на устройстве."
+                        "Не хватает места, чтобы скачать \(checked.title): нужно ещё ≈ \(ByteSizeFormatter.file(shortfall)). Удалите ненужные модели в «Настройки → Хранилище» или освободите место на устройстве."
                 ))
             return
         }

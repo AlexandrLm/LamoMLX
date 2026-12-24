@@ -12,7 +12,6 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     /// Short precision label used inside the model card.
     let shortTitle: String
     let note: String
-    let approximateSize: String
     let weightsBytes: Int
     let supportsImages: Bool
     let isRecommended: Bool
@@ -34,7 +33,6 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         title: String,
         shortTitle: String,
         note: String,
-        approximateSize: String,
         weightsBytes: Int,
         supportsImages: Bool = false,
         isRecommended: Bool = false,
@@ -50,7 +48,6 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         self.title = title
         self.shortTitle = shortTitle
         self.note = note
-        self.approximateSize = approximateSize
         self.weightsBytes = weightsBytes
         self.supportsImages = supportsImages
         self.isRecommended = isRecommended
@@ -313,6 +310,9 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     }
 
     /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
+    /// The download, as every screen shows it.
+    var approximateSize: String { ByteSizeFormatter.approximate(weightsBytes) }
+
     var isHeavy: Bool { weightsBytes >= 2_000_000_000 }
 
     var hfURL: URL {
@@ -416,7 +416,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-1.7B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 1,0 ГБ"),
         weightsBytes: 973_083_386,
         isRecommended: true,
         revision: "91f34088d6946482cbcae11b85d4657093618c34"
@@ -429,7 +428,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-1.7B · OptiQ 4-bit",
         shortTitle: "OptiQ 4-bit",
         note: String(localized: "Смешанная точность"),
-        approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_341_304_990,
         isOptiQ: true,
         revision: "82d0e45972a9343db2ab5534b257b2d6fb3edd46"
@@ -442,7 +440,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-1.7B · 5-bit",
         shortTitle: "5-bit",
         note: String(localized: "Точнее 4-bit"),
-        approximateSize: String(localized: "≈ 1,2 ГБ"),
         weightsBytes: 1_189_135_385,
         revision: "abaec11c2cb1054185008b34e0448be626bb0b99"
     )
@@ -454,7 +451,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-1.7B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
-        approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_405_187_179,
         revision: "7e92df02a197ab86eca60819c432994a16347b2b"
     )
@@ -466,7 +462,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-1.7B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 1,8 ГБ"),
         weightsBytes: 1_837_290_805,
         revision: "4d6d94c9c2c2f249f1f740f4f08e071b0dbfe099"
     )
@@ -478,7 +473,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-1.7B · BF16",
         shortTitle: "BF16",
         note: String(localized: "Референс, много памяти"),
-        approximateSize: String(localized: "≈ 3,5 ГБ"),
         weightsBytes: 3_457_639_585,
         revision: "52041852d5b5c59bfe120c075d2744ab97959d91"
     )
@@ -492,7 +486,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-VL-2B · OptiQ 4-bit",
         shortTitle: "OptiQ 4-bit",
         note: String(localized: "Смешанная точность"),
-        approximateSize: String(localized: "≈ 1,7 ГБ"),
         weightsBytes: 1_689_158_174,
         supportsImages: true,
         isRecommended: true,
@@ -509,7 +502,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-VL-2B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Компактный вариант"),
-        approximateSize: String(localized: "≈ 1,6 ГБ"),
         weightsBytes: 1_590_959_088,
         supportsImages: true,
         revision: "d0d7edaf1b462161720898e46687c6fdaae6caee",
@@ -524,7 +516,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-VL-2B · 5-bit",
         shortTitle: "5-bit",
         note: String(localized: "Точнее 4-bit"),
-        approximateSize: String(localized: "≈ 1,6 ГБ"),
         weightsBytes: 1_567_912_704,
         supportsImages: true,
         revision: "a533a106dda473d565d84b8a6ee19f502d6dbf95",
@@ -539,7 +530,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-VL-2B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
-        approximateSize: String(localized: "≈ 1,8 ГБ"),
         weightsBytes: 1_783_964_482,
         supportsImages: true,
         revision: "dc1e22c62368e1ca6187eccda650a55819797906",
@@ -554,7 +544,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-VL-2B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 2,2 ГБ"),
         weightsBytes: 2_216_068_156,
         supportsImages: true,
         revision: "6990b981e8235d1a41a3aa3c50b3402631659abb",
@@ -569,7 +558,6 @@ nonisolated extension ModelVariant {
         title: "LFM3-VL-2B · BF16",
         shortTitle: "BF16",
         note: String(localized: "Референс, много памяти"),
-        approximateSize: String(localized: "≈ 3,8 ГБ"),
         weightsBytes: 3_836_416_886,
         supportsImages: true,
         revision: "e4b38de5f5930b0461a42ba52335f77a938979f2",
@@ -586,7 +574,6 @@ nonisolated extension ModelVariant {
         title: "Qwen3.5-4B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 3,0 ГБ"),
         weightsBytes: 3_034_000_000,
         supportsImages: true,
         isRecommended: true,
@@ -602,7 +589,6 @@ nonisolated extension ModelVariant {
         title: "Qwen3.5-4B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
-        approximateSize: String(localized: "≈ 4,1 ГБ"),
         weightsBytes: 4_085_000_000,
         supportsImages: true,
         revision: "fbb1092aa9daef007603ea9273cd24c225a409f1",
@@ -617,7 +603,6 @@ nonisolated extension ModelVariant {
         title: "Qwen3.5-4B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 5,1 ГБ"),
         weightsBytes: 5_137_000_000,
         supportsImages: true,
         revision: "1704583a86670ba531b7f2c92530a2f725cfd45b",
@@ -634,7 +619,6 @@ nonisolated extension ModelVariant {
         title: "Qwen3.5-2B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 1,7 ГБ"),
         weightsBytes: 1_722_000_000,
         supportsImages: true,
         isRecommended: true,
@@ -650,7 +634,6 @@ nonisolated extension ModelVariant {
         title: "Qwen3.5-2B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
-        approximateSize: String(localized: "≈ 2,2 ГБ"),
         weightsBytes: 2_193_000_000,
         supportsImages: true,
         revision: "ba2bcf03dd5b502646de7e32b003cf538f2ca4d6",
@@ -665,7 +648,6 @@ nonisolated extension ModelVariant {
         title: "Qwen3.5-2B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 2,7 ГБ"),
         weightsBytes: 2_663_000_000,
         supportsImages: true,
         revision: "562fb8ea19bbe7565a3ddf5b7d49899ea2c88d2b",
@@ -682,7 +664,6 @@ nonisolated extension ModelVariant {
         title: "MiniCPM5-1B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 0,6 ГБ"),
         weightsBytes: 608_000_000,
         isRecommended: true,
         revision: "c973e24a2c77861038301f4e27d1b34a5931fc91",
@@ -697,7 +678,6 @@ nonisolated extension ModelVariant {
         title: "MiniCPM5-1B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 1,1 ГБ"),
         weightsBytes: 1_148_000_000,
         revision: "3d164befdfbe496a9e280704c42bcb34ebde9443",
         geometry: .miniCPM5OneB,
@@ -713,7 +693,6 @@ nonisolated extension ModelVariant {
         title: "MiniCPM5-2B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_416_000_000,
         isRecommended: true,
         revision: "c8c072dbfbc5ce9c8faf3fbff9665b86fdc29c62",
@@ -728,7 +707,6 @@ nonisolated extension ModelVariant {
         title: "MiniCPM5-2B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 2,7 ГБ"),
         weightsBytes: 2_674_000_000,
         revision: "2d20e8e672ce892d50f7265bfd3fc9b59b718f2a",
         geometry: .miniCPM5TwoB,
@@ -744,7 +722,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-4B · OptiQ 4-bit",
         shortTitle: "OptiQ 4-bit",
         note: String(localized: "Смешанная точность"),
-        approximateSize: String(localized: "≈ 3,0 ГБ"),
         weightsBytes: 3_040_000_000,
         isOptiQ: true,
         revision: "6d83e911abefcbbb9c7c595e6517264f36db03dd",
@@ -759,7 +736,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-4B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 2,3 ГБ"),
         weightsBytes: 2_316_000_000,
         isRecommended: true,
         revision: "253181296bd0c643880b0f64daa0049a42148d4a",
@@ -774,7 +750,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-4B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
-        approximateSize: String(localized: "≈ 3,3 ГБ"),
         weightsBytes: 3_343_000_000,
         revision: "fa87cc418da5137cd21136e7ef41de055ead4ff2",
         geometry: .sparkFourB,
@@ -788,7 +763,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-4B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 4,4 ГБ"),
         weightsBytes: 4_371_000_000,
         revision: "c82f9fceef5e5aba1dac60d5710dac631e24e519",
         geometry: .sparkFourB,
@@ -804,7 +778,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-1.7B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "Базовый вариант"),
-        approximateSize: String(localized: "≈ 1,0 ГБ"),
         weightsBytes: 961_000_000,
         isRecommended: true,
         revision: "0892e8bd13955b70c9e52183af661ba3833c62d3",
@@ -819,7 +792,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-1.7B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Выше точность"),
-        approximateSize: String(localized: "≈ 1,4 ГБ"),
         weightsBytes: 1_387_673_908,
         revision: "ad63f1a7399fe2893cbbd9f4c1f4f6c5b59ef2c5",
         geometry: .sparkOnePointSevenB,
@@ -833,7 +805,6 @@ nonisolated extension ModelVariant {
         title: "Spark-X2.6-1.7B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 1,8 ГБ"),
         weightsBytes: 1_814_559_330,
         revision: "0447838c24d81ed3c0150ac47437d49f3a482b5f",
         geometry: .sparkOnePointSevenB,
@@ -849,7 +820,6 @@ nonisolated extension ModelVariant {
         title: "Nanbeige4.3-3B · 4-bit",
         shortTitle: "4-bit",
         note: String(localized: "QAT-конверсия INT4"),
-        approximateSize: String(localized: "≈ 3,2 ГБ"),
         weightsBytes: 3_183_958_864,
         isRecommended: true,
         revision: "f7affb30904f89c90c3ec23e0412761af680acde",
@@ -864,7 +834,6 @@ nonisolated extension ModelVariant {
         title: "Nanbeige4.3-3B · 6-bit",
         shortTitle: "6-bit",
         note: String(localized: "Смешанная точность oQ"),
-        approximateSize: String(localized: "≈ 3,5 ГБ"),
         weightsBytes: 3_491_994_554,
         revision: "54fe62dfa540b0bafe1dfba768c41f2a03f8fd66",
         geometry: .nanbeigeThreeB,
@@ -878,7 +847,6 @@ nonisolated extension ModelVariant {
         title: "Nanbeige4.3-3B · 8-bit",
         shortTitle: "8-bit",
         note: String(localized: "Почти без потерь"),
-        approximateSize: String(localized: "≈ 4,6 ГБ"),
         weightsBytes: 4_606_071_538,
         revision: "4ebb86aafcc08972156ba8e7610d9ad0714dbd2e",
         geometry: .nanbeigeThreeB,

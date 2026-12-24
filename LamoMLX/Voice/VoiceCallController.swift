@@ -73,10 +73,6 @@ final class VoiceCallController {
     /// Lets go of whatever else uses the model and the speaker.
     @ObservationIgnored var onStart: () -> Void = {}
 
-    var modelFamilyTitle: String {
-        ModelCatalog.family(for: chat.variant)?.title ?? chat.variant.title
-    }
-
     var modelVariantTitle: String { chat.variant.title }
 
     var modelAuthor: String {
@@ -131,6 +127,16 @@ final class VoiceCallController {
         recognizer.onError = { [weak self] message in self?.handleRecognizerError(message) }
         recognizer.onSpeechStarted = { [weak self] in self?.handleSpeechStarted() }
     }
+
+    #if DEBUG
+        /// Shows a call without a microphone or a model.
+        func showPreview(phase: Phase, turns: [Turn]) {
+            self.phase = phase
+            self.turns = turns
+            // `start()` leaves a running call alone.
+            isCallActive = true
+        }
+    #endif
 
     // MARK: - Call lifecycle
 

@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Compact card for an optional helper model. The shared `ModelCard` shell
-/// keeps it identical to voice models; download, cancel and delete match
-/// `CompanionModelRow`, so the state stays consistent everywhere.
+/// keeps it identical to voice models.
 struct CompanionModelCard: View {
     let companion: CompanionModel
     let library: ModelLibrary
@@ -38,7 +37,7 @@ struct CompanionModelCard: View {
                     progress,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(LAMFont.data(9.5))
+                .font(LAMFont.micro)
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
                 .frame(minWidth: 26, alignment: .trailing)
@@ -46,14 +45,14 @@ struct CompanionModelCard: View {
             .frame(height: 15)
         case .queued:
             Text(String(localized: "В очереди на скачивание…"))
-                .font(LAMFont.body(11.5))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
         default:
             Text(companion.purpose)
-                .font(LAMFont.body(11.5))
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
-                .lineLimit(1)
+                .lineLimit(2)
         }
     }
 
@@ -75,10 +74,7 @@ struct CompanionModelCard: View {
             } label: {
                 ModelCardActionLabel(
                     systemName: "xmark",
-                    foreground: LAMColor.textSecondary,
-                    iconSize: 10.5,
-                    weight: .bold,
-                    borderWidth: 0.75
+                    foreground: LAMColor.textSecondary
                 )
             }
             .buttonStyle(.plain)
@@ -96,10 +92,9 @@ struct CompanionModelCard: View {
                 } label: {
                     ModelCardActionLabel(
                         systemName: "checkmark",
-                        foreground: Color.white,
+                        foreground: LAMColor.onAccent,
                         fill: LAMColor.accent,
-                        border: .clear,
-                        weight: .bold
+                        border: .clear
                     )
                 }
                 .buttonStyle(.plain)
@@ -155,9 +150,9 @@ struct CompanionModelCard: View {
         switch state {
         case .downloaded, .partial:
             let measured = library.diskBytes(for: companion)
-            return ByteSizeFormatter.label(measured > 0 ? measured : companion.approximateBytes)
+            return ByteSizeFormatter.file(measured > 0 ? measured : companion.approximateBytes)
         default:
-            return "≈ " + ByteSizeFormatter.label(companion.approximateBytes)
+            return ByteSizeFormatter.approximate(companion.approximateBytes)
         }
     }
 
@@ -194,11 +189,7 @@ struct CompanionModelCard: View {
 #if DEBUG
     #Preview("Дополнительные модели") {
         ScrollView {
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)],
-                alignment: .leading,
-                spacing: 8
-            ) {
+            ModelCardGrid {
                 ForEach(CompanionModel.allCases) { companion in
                     CompanionModelCard(
                         companion: companion,

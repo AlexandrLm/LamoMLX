@@ -36,6 +36,9 @@ struct MiniAppProjectFilesView: View {
             .navigationTitle(
                 selectedFile?.path ?? String(localized: "Файлы проекта")
             )
+            #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 if selectedFile == nil {
                     ToolbarItem(placement: .confirmationAction) {
@@ -66,48 +69,38 @@ struct MiniAppProjectFilesView: View {
                         } label: {
                             fileRow(file)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.lamCard)
                     }
                 }
             }
-            .padding(16)
+            .padding(LAMSpace.screen)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .background(LAMColor.background)
     }
 
     private func fileRow(_ file: MiniAppFile) -> some View {
-        HStack(spacing: 11) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(LAMColor.surfaceMuted)
-
-                Image(systemName: file.kind == .script ? "curlybraces" : "doc.text")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(LAMColor.textSecondary)
-            }
-            .frame(width: 34, height: 34)
+        HStack(spacing: 12) {
+            LAMIconTile(systemName: file.kind == .script ? "curlybraces" : "doc.text")
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: file.path)
-                    .font(LAMFont.mono(12))
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                Text(verbatim: "\(file.languageLabel) · \(file.content.count)")
-                    .font(LAMFont.micro(9))
+                Text(verbatim: "\(file.languageLabel) · \(ByteSizeFormatter.file(file.content.utf8.count))")
+                    .font(LAMFont.mono)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
             Spacer(minLength: 8)
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(LAMColor.textTertiary)
+            LAMDisclosureIndicator()
         }
-        .padding(10)
-        .lamPanel(cornerRadius: 12, fill: LAMColor.surface)
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .lamCard(padding: 12)
     }
 }
 
@@ -131,31 +124,31 @@ private struct MiniAppFileEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: file.kind == .script ? "curlybraces" : "doc.text")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(LAMFont.icon(.small))
 
                 Text(verbatim: file.path)
-                    .font(LAMFont.mono(11))
+                    .font(LAMFont.mono)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 Spacer(minLength: 8)
 
                 Text(verbatim: "\(draft.count)")
-                    .font(LAMFont.micro(9))
+                    .font(LAMFont.micro)
                     .monospacedDigit()
                     .foregroundStyle(LAMColor.textTertiary)
             }
             .foregroundStyle(LAMColor.textSecondary)
             .padding(.horizontal, 16)
-            .padding(.vertical, 9)
+            .padding(.vertical, 10)
             .background(LAMColor.surface)
 
             LAMDivider()
 
             TextEditor(text: $draft)
-                .font(LAMFont.mono(13))
+                .font(LAMFont.code)
                 .foregroundStyle(LAMColor.textPrimary)
                 .scrollContentBackground(.hidden)
                 .background(LAMColor.background)
@@ -173,7 +166,7 @@ private struct MiniAppFileEditor: View {
             }
 
             ToolbarItem(placement: .confirmationAction) {
-                Button(String(localized: "Сохранить изменения")) {
+                Button(String(localized: "Сохранить")) {
                     onSave(draft)
                 }
                 .fontWeight(.semibold)

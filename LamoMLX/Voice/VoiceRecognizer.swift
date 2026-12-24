@@ -22,7 +22,7 @@ enum VoiceRecognizerError: LocalizedError {
         case .insufficientSpace(let shortfall):
             String(
                 localized:
-                    "Не хватает места для распознавания речи: нужно ещё ≈ \(ByteSizeFormatter.label(shortfall))."
+                    "Не хватает места для распознавания речи: нужно ещё ≈ \(ByteSizeFormatter.file(shortfall))."
             )
         case .incompleteDownload:
             String(

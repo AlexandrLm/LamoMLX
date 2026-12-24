@@ -10,7 +10,7 @@ struct ToolActivityRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     }
 
     private var isRunning: Bool {
@@ -31,14 +31,14 @@ struct ToolActivityRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(activity.title)
-                    .font(LAMFont.mono(10.5))
+                    .font(LAMFont.label)
                     .foregroundStyle(isFailed ? LAMColor.textPrimary : LAMColor.textSecondary)
                     .lineLimit(1)
                     .shimmering(active: isRunning)
 
                 if !activity.detail.isEmpty {
                     Text(activity.detail)
-                        .font(LAMFont.mono(9.5))
+                        .font(LAMFont.mono)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -49,11 +49,11 @@ struct ToolActivityRow: View {
 
             status
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .lamSurface(shape, fill: LAMColor.surfaceMuted, border: borderColor)
-        .animation(.snappy(duration: 0.25), value: isRunning)
-        .animation(.snappy(duration: 0.25), value: isFailed)
+        .lamAnimation(LAMMotion.move, value: isRunning)
+        .lamAnimation(LAMMotion.move, value: isFailed)
         .sensoryFeedback(trigger: activity.state) { _, new in
             switch new {
             case .finished: .success
@@ -69,15 +69,8 @@ struct ToolActivityRow: View {
 
     /// The tool icon in a small tile, coloured by state.
     private var iconTile: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(tileColor)
-            .frame(width: 26, height: 26)
-            .overlay {
-                Image(systemName: activity.symbolName)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(iconColor)
-                    .symbolEffect(.pulse, isActive: isRunning && !reduceMotion)
-            }
+        LAMIconTile(systemName: activity.symbolName, side: 28, tint: tint)
+            .symbolEffect(.pulse, isActive: isRunning && !reduceMotion)
     }
 
     @ViewBuilder
@@ -88,39 +81,27 @@ struct ToolActivityRow: View {
                 .transition(.opacity)
         case .finished:
             Image(systemName: "checkmark")
-                .font(.system(size: 9, weight: .bold))
+                .font(LAMFont.icon(.small, .bold))
                 .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 18, height: 18)
-                .background(Circle().fill(LAMColor.border.opacity(0.5)))
                 .transition(.scale(scale: 0.5).combined(with: .opacity))
         case .failed:
             Image(systemName: "exclamationmark")
-                .font(.system(size: 9, weight: .bold))
+                .font(LAMFont.icon(.small, .bold))
                 .foregroundStyle(LAMColor.warning)
-                .frame(width: 18, height: 18)
-                .background(Circle().fill(LAMColor.warning.opacity(0.16)))
                 .transition(.scale(scale: 0.5).combined(with: .opacity))
         }
     }
 
     // MARK: - Colors
 
-    private var tileColor: Color {
-        if isRunning { return LAMColor.accent.opacity(0.14) }
-        if isFailed { return LAMColor.warning.opacity(0.14) }
-        return LAMColor.border.opacity(0.45)
-    }
-
-    private var iconColor: Color {
+    private var tint: Color {
         if isRunning { return LAMColor.accent }
         if isFailed { return LAMColor.warning }
         return LAMColor.textSecondary
     }
 
     private var borderColor: Color {
-        if isRunning { return LAMColor.accent.opacity(0.3) }
-        if isFailed { return LAMColor.warning.opacity(0.4) }
-        return LAMColor.border.opacity(0.7)
+        isRunning || isFailed ? LAMColor.wash(tint, 0.3) : LAMColor.border
     }
 
     private var stateLabel: String {
