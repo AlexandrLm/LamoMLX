@@ -230,6 +230,9 @@
         }
       }
     },
+    "%@%@" : {
+      "shouldTranslate" : false
+    },
     "%@, %@, %@" : {
       "localizations" : {
         "ru" : {
@@ -1263,6 +1266,16 @@
         }
       }
     },
+    "Анна" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anna"
+          }
+        }
+      }
+    },
     "Архитектура" : {
       "localizations" : {
         "en" : {
@@ -1329,6 +1342,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An audio overview cannot be recorded without the voice model."
+          }
+        }
+      }
+    },
+    "Без микрофона" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muted"
           }
         }
       }
@@ -1565,6 +1588,16 @@
         }
       }
     },
+    "Вера" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vera"
+          }
+        }
+      }
+    },
     "Вернуть значение по умолчанию" : {
       "localizations" : {
         "en" : {
@@ -1663,6 +1696,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enabled"
+          }
+        }
+      }
+    },
+    "Включить микрофон" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unmute"
           }
         }
       }
@@ -1938,6 +1981,16 @@
         }
       }
     },
+    "Выключить микрофон" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute"
+          }
+        }
+      }
+    },
     "Выполнение" : {
       "localizations" : {
         "en" : {
@@ -2014,6 +2067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hybrid Gated DeltaNet and full attention layers with a 262K context."
+          }
+        }
+      }
+    },
+    "Глеб" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleb"
           }
         }
       }
@@ -2154,6 +2217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio Overview Actions"
+          }
+        }
+      }
+    },
+    "Денис" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denis"
           }
         }
       }
@@ -2339,6 +2412,16 @@
         }
       }
     },
+    "Дольше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
     "Доля места под модели" : {
       "localizations" : {
         "en" : {
@@ -2481,12 +2564,42 @@
         }
       }
     },
+    "Ждать после паузы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait after a pause"
+          }
+        }
+      }
+    },
     "Ждёт Wi‑Fi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for Wi‑Fi"
+          }
+        }
+      }
+    },
+    "Женские" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female"
+          }
+        }
+      }
+    },
+    "Завершить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
           }
         }
       }
@@ -2508,6 +2621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Completed"
+          }
+        }
+      }
+    },
+    "Заговорите, и ответ остановится. После «угу» он продолжится с того же места. Если выключено, ответ останавливает только кнопка." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start talking and the answer stops. After an “uh-huh” it goes on from the same place. When off, only the button stops an answer."
           }
         }
       }
@@ -2582,22 +2705,22 @@
         }
       }
     },
+    "Загрузка голосовых моделей…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading voice models…"
+          }
+        }
+      }
+    },
     "Загрузка моделей" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model downloads"
-          }
-        }
-      }
-    },
-    "Загрузка модели" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading model"
           }
         }
       }
@@ -2618,16 +2741,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download incomplete"
-          }
-        }
-      }
-    },
-    "Загрузка распознавания…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading speech recognition…"
           }
         }
       }
@@ -3561,6 +3674,16 @@
         }
       }
     },
+    "Лиза" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisa"
+          }
+        }
+      }
+    },
     "Лимит MLX" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3703,6 +3826,26 @@
         }
       }
     },
+    "Марк" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark"
+          }
+        }
+      }
+    },
+    "Меньше" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        }
+      }
+    },
     "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit." : {
       "localizations" : {
         "en" : {
@@ -3733,6 +3876,16 @@
         }
       }
     },
+    "Микрофон" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microphone"
+          }
+        }
+      }
+    },
     "Микрофон недоступен. Разрешите доступ в настройках устройства." : {
       "localizations" : {
         "en" : {
@@ -3749,6 +3902,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The microphone is for calls, the camera and photos are for attachments, and location is for the weather. You can decline any of them: everything else keeps working."
+          }
+        }
+      }
+    },
+    "Мила" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mila"
           }
         }
       }
@@ -4184,6 +4347,16 @@
         }
       }
     },
+    "Мужские" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male"
+          }
+        }
+      }
+    },
     "Мультимодальная модель с гибридным вниманием" : {
       "localizations" : {
         "en" : {
@@ -4411,6 +4584,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Failed"
+          }
+        }
+      }
+    },
+    "Не получилось ответить. Повторите, пожалуйста." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t answer. Please say that again."
           }
         }
       }
@@ -4796,6 +4979,16 @@
         }
       }
     },
+    "Нина" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nina"
+          }
+        }
+      }
+    },
     "Ничего не найдено" : {
       "localizations" : {
         "en" : {
@@ -5014,6 +5207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "General chat, tool calls, and agents — recommendation from the LFM3 model card."
+          }
+        }
+      }
+    },
+    "Обычно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
           }
         }
       }
@@ -5906,6 +6109,16 @@
         }
       }
     },
+    "Павел" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pavel"
+          }
+        }
+      }
+    },
     "Память" : {
       "localizations" : {
         "en" : {
@@ -5963,6 +6176,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The first link from the message is opened before a reply. If disabled, the model can open it itself."
+          }
+        }
+      }
+    },
+    "Перебивать голосом" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupt by voice"
           }
         }
       }
@@ -6486,12 +6709,32 @@
         }
       }
     },
+    "После звонка разговор появится в списке чатов, и его можно продолжить письменно. Сохраняется только текст, звук не записывается." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a call the conversation appears in the chat list, and you can continue it in writing. Only the text is saved; sound is never recorded."
+          }
+        }
+      }
+    },
     "Послушайте источники" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listen to your sources"
+          }
+        }
+      }
+    },
+    "Послушать голос" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Sample"
           }
         }
       }
@@ -6864,6 +7107,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Works offline"
+          }
+        }
+      }
+    },
+    "Разговор" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation"
           }
         }
       }
@@ -7403,16 +7656,6 @@
         }
       }
     },
-    "Скажите, чтобы перебить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speak to interrupt"
-          }
-        }
-      }
-    },
     "Скачается при первом звонке" : {
       "localizations" : {
         "en" : {
@@ -7615,6 +7858,16 @@
         }
       }
     },
+    "Сколько тишины считать концом фразы. После законченного вопроса ответ приходит быстрее, после оборванной фразы звонок ждёт дольше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much silence ends a phrase. A finished question gets a quicker answer; after an unfinished phrase the call waits longer."
+          }
+        }
+      }
+    },
     "Сколько токенов модель удерживает между сообщениями. Больше окна — больше памяти под KV-кэш." : {
       "localizations" : {
         "en" : {
@@ -7641,6 +7894,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speed"
+          }
+        }
+      }
+    },
+    "Скорость речи" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech speed"
           }
         }
       }
@@ -8085,6 +8348,16 @@
         }
       }
     },
+    "Сохранять звонки в чаты" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save calls as chats"
+          }
+        }
+      }
+    },
     "Специализация под домен, формат и инструменты через fine-tuning на одной GPU." : {
       "localizations" : {
         "en" : {
@@ -8407,6 +8680,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fair"
+          }
+        }
+      }
+    },
+    "Тимур" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timur"
           }
         }
       }

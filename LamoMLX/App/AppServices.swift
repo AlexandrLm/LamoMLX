@@ -118,8 +118,10 @@ final class AppServices {
     private func observeMemoryPressure() {
         let source = DispatchSource.makeMemoryPressureSource(
             eventMask: [.warning, .critical], queue: .main)
-        source.setEventHandler {
+        source.setEventHandler { [weak voice] in
             AppLog.app.notice("Memory pressure: releasing the optional models")
+            // A running call keeps its models.
+            for model in VoiceModel.allCases { voice?.unloadVoiceModel(model) }
             Task {
                 await NotebookEmbedder.shared.unload()
                 await RerankerService.shared.unload()
@@ -141,6 +143,7 @@ final class AppServices {
         model.generationTask?.cancel()
         await model.generationTask?.value
         await notebooks.stopForQuit()
+        voice.keepTranscript()
         await model.flushHistory()
         return isIdle
     }

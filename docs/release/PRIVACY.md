@@ -9,8 +9,9 @@ lam запускает языковые модели на вашем устро�
 ## Что остаётся на устройстве
 
 Чаты, черновики, фото, файлы, блокноты, их индекс, заметки и аудиообзоры,
-голос и ответы модели. Речь распознаётся и озвучивается на устройстве, звук звонка не
-сохраняется.
+текст звонков и ответы модели. Речь распознаётся и озвучивается на устройстве, звук
+звонка не сохраняется. После звонка его текст становится чатом; это можно выключить в
+настройках голоса.
 
 ## Что уходит в сеть и когда
 
@@ -77,8 +78,9 @@ or analytics. The developer doesn't receive or store your data.
 ## What stays on the device
 
 Chats, drafts, photos, files, notebooks with their index, notes and audio
-overviews, voice and the model's answers. Speech is recognized and synthesized on the device, and call
-audio isn't saved.
+overviews, the text of calls and the model's answers. Speech is recognized and
+synthesized on the device, and call audio isn't saved. After a call its text becomes a
+chat; you can turn this off in the voice settings.
 
 ## What goes over the network, and when
 

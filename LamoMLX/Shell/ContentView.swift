@@ -147,11 +147,9 @@ struct ContentView: View {
             if newPhase == .active {
                 model.handleSceneBecameActive()
                 services.checkSharedInbox()
+                voice.setAway(false)
             } else if newPhase == .background {
-                if showsVoice {
-                    voice.end()
-                    showsVoice = false
-                }
+                voice.setAway(true)
                 Task { await model.flushHistory() }
             }
         }

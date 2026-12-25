@@ -65,6 +65,9 @@ protocol InferenceEngineProtocol: Sendable {
         voice request: VoiceRequest
     ) -> AsyncThrowingStream<InferenceEvent, Error>
 
+    /// Reads the rules of a call before the first question is asked.
+    func prepareVoice(_ request: VoiceRequest) async
+
     /// Frees the notebook session and its KV cache.
     func resetGroundedSession() async
 
@@ -136,6 +139,8 @@ extension InferenceEngineProtocol {
     ) -> AsyncThrowingStream<InferenceEvent, Error> {
         stream(prompt: request.prompt, images: [])
     }
+
+    func prepareVoice(_ request: VoiceRequest) async {}
 
     func resetVoiceSession() async {}
 

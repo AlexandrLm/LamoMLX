@@ -24,6 +24,10 @@ LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
 # (короткие буферы MLX ускоряют отладочную сборку, см. «Тесты» в корневом CLAUDE.md)
 MLX_MAX_OPS_PER_BUFFER=8 LamoMLX.app/Contents/MacOS/LamoMLX --agent-smoke-test
 
+# звонок без звука: синтезированный собеседник спрашивает, перебивает, поддакивает;
+# печатает, что услышано, что отвечено и сколько пришлось ждать
+MLX_MAX_OPS_PER_BUFFER=8 LamoMLX.app/Contents/MacOS/LamoMLX --voice-smoke-test
+
 # блокнот: индексация Markdown и PDF, ответы целиком и по фрагментам,
 # переиспользование префикса, проверка цитат и «нет в источниках»
 LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
@@ -31,6 +35,8 @@ LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
 ```
 
 `--agent-smoke-test`: `LAMOMLX_AGENT_ONLY=5,6` оставляет только эти задачи, `LAMOMLX_AGENT_FILES=1` печатает готовые файлы, `LAMOMLX_SMOKE_THINKING=0` выключает рассуждения, `LAMOMLX_CONTEXT_TOKENS=4096` заставляет агента сменить окно посреди работы. Модель не скачивается. Результат зависит от модели: LFM3 1.7B 4bit решает не все задачи и от запуска к запуску разные, поэтому после правок сравнивайте несколько запусков на той же модели. Задачи 5–7 не использовались при настройке цикла: не подгоняйте под них подсказки.
+
+`--voice-smoke-test` идёт в реальном времени, около двух минут. `LAMOMLX_VOICE_ONLY=1,4` оставляет только эти сцены, `LAMOMLX_VOICE_TOOLS=1` добавляет вопрос о погоде (нужна сеть), `LAMOMLX_VOICE_SAY="90 км/ч|1961 год"` вместо звонка произносит строки и печатает, что из них распозналось (`LAMOMLX_VOICE_LANGUAGE=en` — на другом языке), `LAMOMLX_VOICE_DOWNLOAD=1` сначала скачивает модели голоса.
 
 `--audio-overview-smoke-test` пишет и озвучивает аудиообзор документа `LAMOMLX_AUDIO_SOURCE` в файл `LAMOMLX_AUDIO_OUT`, рядом кладёт расшифровку. Голос должен быть скачан; `LAMOMLX_VOICE_DIR` (только DEBUG) указывает на другую папку с голосами.
 

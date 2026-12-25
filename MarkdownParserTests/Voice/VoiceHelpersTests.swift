@@ -56,15 +56,53 @@ struct VoiceHelpersTests {
 
     @Test func voiceHistoryKeepsRecentCompleteExchanges() {
         var exchanges: [(user: String, assistant: String)] = []
-        for index in 0..<10 {
+        for index in 0..<3 {
             exchanges.append((user: "вопрос \(index)", assistant: "ответ \(index)"))
         }
         exchanges.append((user: "без ответа", assistant: ""))
         let history = VoicePrompt.history(from: exchanges)
-        #expect(history.count == VoicePrompt.historyExchangeLimit * 2)
-        #expect(history.first?.text == "вопрос 4")
-        #expect(history.last?.text == "ответ 9")
+        #expect(history.count == 6)
+        #expect(history.first?.text == "вопрос 0")
+        #expect(history.last?.text == "ответ 2")
         #expect(!history.contains { $0.text == "без ответа" })
+    }
+
+    @Test func oldExchangesAreDroppedSeveralAtATime() {
+        var start = 0
+        var starts: [Int] = []
+        for count in 0...20 {
+            start = VoicePrompt.historyStart(from: start, count: count)
+            starts.append(start)
+            #expect(VoicePrompt.historyExchanges.contains(count - start) || start == 0)
+        }
+        // The beginning of the prompt changes rarely: it stays in the cache.
+        #expect(Set(starts).count == 3)
+    }
+
+    @Test func voicePreferencesSurviveARestart() {
+        let defaults = UserDefaults.scratch()
+        #expect(VoiceSettingsStore.load(defaults: defaults) == VoicePreferences())
+        var preferences = VoicePreferences()
+        preferences.language = VoiceSettingsStore.language(for: "de")
+        preferences.persona = .m3
+        preferences.speed = 1.25
+        preferences.patience = .patient
+        preferences.interruptsByVoice = false
+        preferences.savesCalls = false
+        VoiceSettingsStore.save(preferences, defaults: defaults)
+        #expect(VoiceSettingsStore.load(defaults: defaults) == preferences)
+
+        defaults.set(9.0, forKey: VoiceSettingsStore.speedKey)
+        defaults.set("X9", forKey: VoiceSettingsStore.personaKey)
+        let repaired = VoiceSettingsStore.load(defaults: defaults)
+        #expect(repaired.speed == VoicePreferences.speedRange.upperBound)
+        #expect(repaired.persona == .standard)
+    }
+
+    @Test func everyVoiceHasItsOwnFileAndName() {
+        let personas = VoicePersona.allCases
+        #expect(Set(personas.map(\.style.fileName)).count == personas.count)
+        #expect(Set(personas.map(\.title)).count == personas.count)
     }
 
     @Test func voiceInstructionsStayStableAndAskForShortSpeech() {

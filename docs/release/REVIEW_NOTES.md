@@ -35,6 +35,7 @@ models need.
 - *Generated content.* Answers come from third-party open models. The user can
   stop, delete or regenerate any answer; the app has no feed, sharing between
   users or public content.
-- *Background audio* is used during a voice call and while the user listens to
-  an audio overview of a notebook.
+- *Background audio* is used while the user listens to an audio overview of a
+  notebook. A voice call goes on hold when the app leaves the screen: the model
+  cannot run on the GPU in the background.
 - *Increased memory limit* entitlement: weights take 1–3 GB of memory.

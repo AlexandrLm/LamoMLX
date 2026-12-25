@@ -4,86 +4,38 @@ import FluidAudio
 import Foundation
 import os
 
-/// Where the Supertonic 3 voice model lives. Application Support rather than
-/// Caches: the system may purge Caches, and the model is a ~217 MB download
-/// that is kept between calls.
-nonisolated enum VoiceTTSAssets {
-    /// VectorEstimator build fetched from Hugging Face and run by the
-    /// synthesizer. `ane-int6` runs on the Neural Engine and keeps clean
-    /// output on 110-character chunks, unlike the smaller int4 build.
-    static let vectorVariant = "ane-int6"
-
-    /// Matches `vectorVariant`; the manager and the downloader must agree.
-    static let vectorEstimator: Supertonic3VectorEstimator = .aneBucketed(.int6)
-
-    static var repositoryID: String { Repo.supertonic3.rawValue }
-
-    /// Root handed to FluidAudio. The package stores the repository under
-    /// `<root>/supertonic-3`.
-    static var modelsRoot: URL {
-        #if DEBUG
-            // Smoke tests of a copy without the sandbox keep it elsewhere.
-            if let path = ProcessInfo.processInfo.environment["LAMOMLX_VOICE_DIR"] {
-                return URL(fileURLWithPath: path, isDirectory: true)
-            }
-        #endif
-        let base =
-            FileManager.default.urls(
-                for: .applicationSupportDirectory, in: .userDomainMask
-            ).first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("LamoMLX/Voice", isDirectory: true)
-    }
-
-    static var repoDirectory: URL {
-        modelsRoot.appendingPathComponent(
-            Repo.supertonic3.folderName, isDirectory: true)
-    }
-
-    /// Approximate download size of the int6 assets plus the F1 voice style.
-    static let totalBytes: Int64 = 217_000_000
-
-    static var hasAssets: Bool {
-        var files = ModelNames.Supertonic3.requiredFiles(veVariant: vectorVariant)
-        files.insert(Supertonic3Voice.f1.fileName)
-        let root = repoDirectory
-        return files.allSatisfy { file in
-            FileManager.default.fileExists(
-                atPath: root.appendingPathComponent(file).path)
-        }
-    }
-
-    /// Creates the folder and excludes the weights from iCloud backups: the
-    /// files can be downloaded again.
-    static func prepareDirectory() throws {
-        let manager = FileManager.default
-        try manager.createDirectory(at: modelsRoot, withIntermediateDirectories: true)
-        var url = modelsRoot
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? url.setResourceValues(values)
-    }
-}
-
 /// Speaks a model answer aloud. The protocol keeps the call flow independent
 /// of the synthesizer, so a neural TTS can replace the system voice later.
 @MainActor
-protocol VoiceSpeaking: AnyObject {
+protocol VoiceSpeaking: AnyObject, Sendable {
+    /// Non-nil when the call fell back to the system voice.
+    var notice: String? { get }
+    /// The sentence with this number, counted from the start of the answer,
+    /// is being heard.
+    var onLineStarted: (Int) -> Void { get set }
+    var persona: VoicePersona { get set }
+    /// 1 is the natural speed.
+    var speed: Double { get set }
+
     /// Loads the neural voice, downloading its files on first use. `progress`
     /// receives the downloaded fraction (0...1) on the main actor.
     func prepare(
         language: String,
         progress: @escaping @MainActor (Double) -> Void
     ) async throws
+    /// Starts a new answer. A held one is synthesized but not heard yet.
+    func begin(isHeld: Bool)
+    func releaseAnswer()
     /// Adds a sentence to what is being spoken; the first one starts at once.
     func enqueue(_ text: String, language: String)
     /// Runs `completion` when everything added so far has been spoken. It is
     /// not called after `stop()`.
     func finish(completion: @escaping () -> Void)
+    func pause()
+    func resume()
     func stop()
     /// Releases loaded weights so their files can be removed.
     func unload()
-    /// Non-nil when the call fell back to the system voice.
-    var notice: String? { get }
 }
 
 /// Neural synthesis with Supertonic 3 (31 languages) running on-device
@@ -94,14 +46,18 @@ protocol VoiceSpeaking: AnyObject {
 final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var manager: Supertonic3Manager?
-    private var style: Supertonic3VoiceStyle?
+    private var styles: [VoicePersona: Supertonic3VoiceStyle] = [:]
     private(set) var notice: String?
+    var onLineStarted: (Int) -> Void = { _ in }
+    var persona = VoicePersona.standard
+    var speed = 1.0
 
     private var queue: VoiceSpeechQueue<Line>?
+    private var lineLanguage = "en-US"
     private var systemUtterance: (id: ObjectIdentifier, done: CheckedContinuation<Void, Never>)?
     private var player: AVAudioPlayer?
 
-    private let audio: VoiceAudioEngine?
+    private let audio: (any VoiceAudioIO)?
 
     /// A sentence ready to be played.
     private enum Line: Sendable {
@@ -110,7 +66,7 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         case system(String, language: String)
     }
 
-    init(audio: VoiceAudioEngine? = nil) {
+    init(audio: (any VoiceAudioIO)? = nil) {
         self.audio = audio
         super.init()
         synthesizer.delegate = self
@@ -120,8 +76,11 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         language: String,
         progress: @escaping @MainActor (Double) -> Void
     ) async throws {
-        if manager != nil { return }
         notice = nil
+        if manager != nil {
+            await loadStyle()
+            return
+        }
 
         let root = VoiceTTSAssets.modelsRoot
         do {
@@ -158,8 +117,9 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
             // The voice style is small; keep progress near the end while it
             // and the CoreML models load.
             progress(0.97)
-            let voiceStyle = try await Supertonic3ResourceDownloader.loadVoiceStyle(
-                .f1, directory: root)
+            styles[.standard] = try await Supertonic3ResourceDownloader.loadVoiceStyle(
+                VoicePersona.standard.style, directory: root)
+            await loadStyle()
             try Task.checkCancellation()
             progress(0.98)
 
@@ -169,15 +129,29 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
                 vectorEstimator: VoiceTTSAssets.vectorEstimator)
             try await created.initialize()
             try Task.checkCancellation()
+            manager = created
+            // The parts for short and for long sentences load with the first
+            // of each: not in the caller's time.
+            _ = try await synthesize("Hello.", language: "en")
             progress(1)
-
-            self.style = voiceStyle
-            self.manager = created
         } catch {
             if Task.isCancelled || error is CancellationError {
                 throw CancellationError()
             }
+            AppLog.voice.error("Voice did not load: \(error, privacy: .public)")
+            manager = nil
             fallBackToSystemVoice()
+        }
+    }
+
+    /// The chosen voice is a 300 KB file; without a network the standard one speaks.
+    private func loadStyle() async {
+        guard styles[persona] == nil else { return }
+        do {
+            styles[persona] = try await Supertonic3ResourceDownloader.loadVoiceStyle(
+                persona.style, directory: VoiceTTSAssets.modelsRoot)
+        } catch {
+            AppLog.voice.error("Voice style did not load: \(error, privacy: .public)")
         }
     }
 
@@ -186,16 +160,17 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
             localized: "Голос Supertonic 3 не загрузился — используется системный голос.")
     }
 
+    func begin(isHeld: Bool) {
+        stop()
+        queue = makeQueue(isHeld: isHeld)
+    }
+
+    func releaseAnswer() { queue?.release() }
+
     func enqueue(_ text: String, language: String) {
         guard !text.isEmpty else { return }
-        if queue == nil {
-            queue = VoiceSpeechQueue(
-                render: { [weak self] text in
-                    guard let self else { throw CancellationError() }
-                    return try await self.render(text, language: language)
-                },
-                play: { [weak self] line in try await self?.play(line) })
-        }
+        lineLanguage = language
+        if queue == nil { queue = makeQueue(isHeld: false) }
         queue?.add(text)
     }
 
@@ -210,22 +185,65 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         }
     }
 
+    func pause() {
+        audio?.pausePlayback()
+        if synthesizer.isSpeaking { synthesizer.pauseSpeaking(at: .immediate) }
+    }
+
+    func resume() {
+        audio?.resumePlayback()
+        if synthesizer.isPaused { synthesizer.continueSpeaking() }
+    }
+
+    private func makeQueue(isHeld: Bool) -> VoiceSpeechQueue<Line> {
+        let queue = VoiceSpeechQueue<Line>(
+            isHeld: isHeld,
+            render: { [weak self] text in
+                guard let self else { throw CancellationError() }
+                return try await self.render(text, language: self.lineLanguage)
+            },
+            play: { [weak self] line in try await self?.play(line) })
+        queue.onLineStarted = { [weak self] in self?.onLineStarted($0) }
+        return queue
+    }
+
     private func render(_ text: String, language: String) async throws -> Line {
-        guard let manager, let style else { return .system(text, language: language) }
         do {
-            let result = try await manager.synthesize(
-                text: text,
-                language: Self.supertonicLanguage(for: language),
-                style: style,
-                totalSteps: Supertonic3Constants.defaultTotalSteps,
-                speed: Supertonic3Constants.defaultSpeed)
-            return .samples(result.samples)
+            let spoken = VoiceSpeechText.spoken(text, language: language)
+            guard let samples = try await synthesize(spoken, language: language) else {
+                return .system(text, language: language)
+            }
+            return .samples(samples)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             AppLog.voice.error("Synthesis failed: \(error, privacy: .public)")
             return .system(text, language: language)
         }
+    }
+
+    /// Nil when the neural voice is not loaded.
+    func synthesize(_ text: String, language: String) async throws -> [Float]? {
+        guard let manager, let style = styles[persona] ?? styles[.standard] else { return nil }
+        let result = try await manager.synthesize(
+            text: text,
+            language: Self.supertonicLanguage(for: language),
+            style: style,
+            totalSteps: Supertonic3Constants.defaultTotalSteps,
+            speed: Supertonic3Constants.defaultSpeed * Float(speed))
+        return Self.trimmed(result.samples)
+    }
+
+    /// Sentences follow each other with a breath between them, not with the
+    /// silence the synthesizer adds around every one.
+    nonisolated static func trimmed(_ samples: [Float], sampleRate: Int = 44_100) -> [Float] {
+        let audible: Float = 0.004
+        guard let first = samples.firstIndex(where: { abs($0) > audible }),
+            let last = samples.lastIndex(where: { abs($0) > audible })
+        else { return samples }
+        let start = max(0, first - sampleRate * 3 / 100)
+        let end = min(samples.count, last + sampleRate * 22 / 100)
+        return Array(samples[start..<end])
     }
 
     private func play(_ line: Line) async throws {
@@ -254,7 +272,8 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         player?.stop()
         player = nil
         guard !samples.isEmpty else { return }
-        let data = Self.wavData(samples: samples, sampleRate: sampleRate)
+        let data = try AudioWAV.data(
+            from: samples, sampleRate: Double(sampleRate), normalize: false)
         let player = try AVAudioPlayer(data: data)
         player.prepareToPlay()
         self.player = player
@@ -270,50 +289,6 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
         while player.isPlaying {
             try Task.checkCancellation()
             try await Task.sleep(for: .milliseconds(20))
-        }
-    }
-
-    /// Wraps mono Float32 samples into a 16-bit PCM WAV container, which
-    /// `AVAudioPlayer` accepts on both iOS and macOS.
-    nonisolated static func wavData(samples: [Float], sampleRate: Int) -> Data {
-        let channelCount: UInt16 = 1
-        let bitsPerSample: UInt16 = 16
-        let blockAlign = channelCount * bitsPerSample / 8
-        let byteRate = UInt32(sampleRate) * UInt32(blockAlign)
-        let dataSize = UInt32(samples.count * MemoryLayout<Int16>.size)
-
-        var data = Data(capacity: 44 + Int(dataSize))
-        data.append(contentsOf: Array("RIFF".utf8))
-        appendLE(UInt32(36 + dataSize), to: &data)
-        data.append(contentsOf: Array("WAVE".utf8))
-        data.append(contentsOf: Array("fmt ".utf8))
-        appendLE(UInt32(16), to: &data)
-        appendLE(UInt16(1), to: &data)
-        appendLE(channelCount, to: &data)
-        appendLE(UInt32(sampleRate), to: &data)
-        appendLE(byteRate, to: &data)
-        appendLE(blockAlign, to: &data)
-        appendLE(bitsPerSample, to: &data)
-        data.append(contentsOf: Array("data".utf8))
-        appendLE(dataSize, to: &data)
-
-        var pcm = [Int16](repeating: 0, count: samples.count)
-        for (index, sample) in samples.enumerated() {
-            let clamped = max(-1, min(1, sample))
-            pcm[index] = Int16(clamped * Float(Int16.max))
-        }
-        pcm.withUnsafeBytes { bytes in
-            data.append(contentsOf: bytes)
-        }
-        return data
-    }
-
-    nonisolated private static func appendLE<T: FixedWidthInteger>(
-        _ value: T, to data: inout Data
-    ) {
-        var little = value.littleEndian
-        withUnsafeBytes(of: &little) { bytes in
-            data.append(contentsOf: bytes)
         }
     }
 
@@ -357,7 +332,7 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     func unload() {
         stop()
         manager = nil
-        style = nil
+        styles = [:]
         notice = nil
     }
 

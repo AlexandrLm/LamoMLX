@@ -69,7 +69,7 @@ cd Benchmarks/eval && uv sync && uv run pytest
 | `LamoMLX/Settings`, `LamoMLX/Metrics` | Настройки, библиотека моделей, показатели | `LamoMLX/DesignSystem/CLAUDE.md` |
 | `LamoMLX/Inference` | Движок, каталог, загрузки, ускорители, инструменты | `LamoMLX/Inference/CLAUDE.md` |
 | `LamoMLX/Notebook`, `LamoMLX/Retrieval` | Блокноты по документам, локальный поиск | `LamoMLX/Notebook/CLAUDE.md` |
-| `LamoMLX/Voice` | Голосовой звонок | `LamoMLX/Voice/CLAUDE.md` |
+| `LamoMLX/Voice` | Голосовой звонок: слух, речь, перебивание, экран | `LamoMLX/Voice/CLAUDE.md` |
 | `LamoMLX/AgentRuntime` | Code mode: staging-копия, файловые инструменты, бюджеты | `LamoMLX/Chat/CLAUDE.md` |
 | `LamoMLX/Diagnostics` | Smoke-тесты, замеры, `--notebook-eval` | `LamoMLX/Diagnostics/CLAUDE.md` |
 | `LamoShareExtension`, `LamoMLX/Sharing` | «Поделиться» → источник блокнота | `LamoMLX/Notebook/CLAUDE.md` |

@@ -94,9 +94,10 @@ Open-Meteo. External text reaches the model as data, never as instructions.
 <td valign="top">
 
 **Voice calls**<br>
-Talk to the model in 31 languages and interrupt it whenever you like. Speech
-is recognized and spoken on the device, sentence by sentence, while the answer
-is still being written.
+Talk to the model in 31 languages, choose one of ten voices and interrupt
+whenever you like: a question stops the answer, an "uh-huh" does not. Speech is
+recognized and spoken on the device, and the answer is prepared while you are
+still pausing.
 
 </td>
 <td valign="top">

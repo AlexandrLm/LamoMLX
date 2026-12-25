@@ -14,7 +14,7 @@ struct SettingsView: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: GenerationSettings
-    @State private var voiceLanguageCode: String
+    @State private var voice: VoicePreferences
     @State private var showsModels = false
 
     init(
@@ -26,7 +26,7 @@ struct SettingsView: View {
         self.notebooks = notebooks
         self.opensModels = opensModels
         _draft = State(initialValue: model.settings)
-        _voiceLanguageCode = State(initialValue: VoiceSettingsStore.languageCode() ?? "")
+        _voice = State(initialValue: VoiceSettingsStore.load())
     }
 
     var body: some View {
@@ -170,7 +170,7 @@ struct SettingsView: View {
         .buttonStyle(.lamRow)
 
         NavigationLink {
-            SettingsVoiceView(languageCode: $voiceLanguageCode, library: library)
+            SettingsVoiceView(preferences: $voice, library: library)
         } label: {
             SettingsIndexRow(title: String(localized: "Голос")) {
                 SettingsIndexCaption(text: voiceSubtitle)
@@ -327,9 +327,8 @@ struct SettingsView: View {
     }
 
     private var voiceSubtitle: String {
-        let language = VoiceSettingsStore.selectionTitle(
-            for: voiceLanguageCode.isEmpty ? nil : voiceLanguageCode)
-        return "\(language) · Supertonic 3"
+        let language = VoiceSettingsStore.selectionTitle(for: voice.language?.code)
+        return "\(language) · \(voice.persona.title)"
     }
 
     // MARK: - Footer

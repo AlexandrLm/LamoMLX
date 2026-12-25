@@ -37,7 +37,8 @@ lam запускает языковые модели на вашем устро�
 
 ЗВОНОК
 • Говорите с моделью голосом на любом из 31 языка.
-• Перебивайте, когда хочется: она замолчит и выслушает.
+• Перебивайте, когда хочется: она замолчит и выслушает, а после «угу» продолжит.
+• Десять голосов, скорость речи на выбор. Разговор сохраняется как чат.
 • Речь распознаётся и озвучивается на устройстве.
 
 ДЕСЯТКИ МОДЕЛЕЙ
@@ -90,7 +91,8 @@ NOTEBOOKS OVER YOUR DOCUMENTS
 
 CALLS
 • Talk to the model in any of 31 languages.
-• Interrupt whenever you like: it stops and listens.
+• Interrupt whenever you like: it stops and listens, and goes on after an “uh-huh”.
+• Ten voices at the speed you like. The conversation is kept as a chat.
 • Speech is recognized and spoken on the device.
 
 DOZENS OF MODELS

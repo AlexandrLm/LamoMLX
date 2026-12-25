@@ -4,6 +4,7 @@ import MLX
 import MLXLLM
 import MLXLMCommon
 import MLXVLM
+import os
 
 extension InferenceEngine {
     // MARK: - Voice turns
@@ -57,8 +58,7 @@ extension InferenceEngine {
         #endif
 
         let toolsEnabled = request.toolsEnabled
-        let schemas = PromptComposition.toolSchemas(
-            network: toolsEnabled, search: searchConfiguration.isConfigured)
+        let schemas = voiceTools(request)
         let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
         let searchConfig = searchConfiguration
@@ -69,15 +69,7 @@ extension InferenceEngine {
         if let base = voiceSession, voiceSessionKey == key {
             turnSession = await base.fork(history: history)
         } else {
-            turnSession = ChatSession(
-                container,
-                instructions: request.instructions.isEmpty ? nil : request.instructions,
-                history: history,
-                generateParameters: Self.voiceParameters(request),
-                processing: UserInput.Processing(
-                    maxPixels: PromptComposition.imageMaxPixels),
-                additionalContext: templateContext(thinking: request.thinking),
-                tools: schemas)
+            turnSession = makeVoiceSession(request, on: container)
         }
         turnSession.tools = schemas
         if toolsEnabled {
@@ -110,6 +102,52 @@ extension InferenceEngine {
             voiceSession = turnSession
             voiceSessionKey = key
         }
+    }
+
+    private func voiceTools(_ request: VoiceRequest) -> [ToolSpec]? {
+        PromptComposition.toolSchemas(
+            network: request.toolsEnabled, search: searchConfiguration.isConfigured)
+    }
+
+    private func makeVoiceSession(
+        _ request: VoiceRequest, on container: ModelContainer
+    ) -> ChatSession {
+        ChatSession(
+            container,
+            instructions: request.instructions.isEmpty ? nil : request.instructions,
+            history: PromptComposition.history(request.history),
+            generateParameters: Self.voiceParameters(request),
+            processing: UserInput.Processing(maxPixels: PromptComposition.imageMaxPixels),
+            additionalContext: templateContext(thinking: request.thinking),
+            tools: voiceTools(request))
+    }
+
+    /// Reads the rules and the tools before the first question: with them in
+    /// the cache the first answer comes as fast as the next ones.
+    func prepareVoice(_ request: VoiceRequest) async {
+        do {
+            try await GPUWorkGate.shared.perform { work in
+                try await self.warmVoiceSession(request, work: work)
+            }
+        } catch {
+            AppLog.voice.info("Voice session is not warm: \(error, privacy: .public)")
+        }
+    }
+
+    private func warmVoiceSession(_ request: VoiceRequest, work: GPUWorkGate.Work) async throws {
+        interruptUtilityCompletion()
+        await waitUntilIdle()
+        guard !Task.isCancelled, let container, voiceSessionKey != request.sessionKey
+        else { return }
+        isGenerating = true
+        defer { finishGeneration() }
+        let warm = makeVoiceSession(request, on: container)
+        warm.generateParameters.maxTokens = 1
+        try await warm.streamUntilSettled(to: "Hi") { _ in try work.check() }
+        guard !Task.isCancelled else { return }
+        warm.generateParameters = Self.voiceParameters(request)
+        voiceSession = warm
+        voiceSessionKey = request.sessionKey
     }
 
     /// Drops the voice session and its KV cache when the call ends.

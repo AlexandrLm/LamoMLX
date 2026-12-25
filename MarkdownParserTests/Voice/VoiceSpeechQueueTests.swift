@@ -62,6 +62,32 @@ struct VoiceSpeechQueueTests {
         #expect(!queue.isActive)
     }
 
+    @Test func aHeldQueueIsReadyButSilent() async {
+        var played: [String] = []
+        var started: [Int] = []
+        let (rendered, signal) = AsyncStream<Void>.makeStream()
+        let queue = VoiceSpeechQueue<String>(
+            isHeld: true,
+            render: { line in
+                signal.yield()
+                return line
+            },
+            play: { played.append($0) })
+        queue.onLineStarted = { started.append($0) }
+        queue.add("1")
+        queue.add("2")
+        for await _ in rendered { break }
+        for _ in 0..<50 { await Task.yield() }
+        #expect(played.isEmpty)
+
+        queue.release()
+        await withCheckedContinuation { continuation in
+            queue.finish { continuation.resume() }
+        }
+        #expect(played == ["1", "2"])
+        #expect(started == [0, 1])
+    }
+
     @Test func aFailedLineDoesNotStopTheRest() async {
         struct Broken: Error {}
         var played: [String] = []

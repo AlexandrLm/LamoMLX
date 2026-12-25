@@ -9,8 +9,10 @@ nonisolated enum VoicePrompt {
     /// The call history is compact, so a small window keeps KV memory low
     /// and prefill fast on a phone.
     static let contextTokens = 4_096
-    /// Exchanges kept in the history handed to the engine.
-    static let historyExchangeLimit = 6
+    /// The history grows to the larger number and is then cut to the smaller.
+    /// Dropping one exchange every turn would change the beginning of the
+    /// prompt and make the model read all of it again each time.
+    static let historyExchanges = 6...12
 
     static let coreInstructions = """
     You are talking with the user in a live voice call. Your answer is read aloud by a speech synthesizer.
@@ -53,7 +55,32 @@ nonisolated enum VoicePrompt {
         let rules = coreInstructions.replacingOccurrences(
             of: "Rules:\n",
             with: "Rules:\n" + ruleLines.joined(separator: "\n") + "\n")
-        return rules + "\n\n" + PromptComposition.dateLine(now)
+        return rules + "\n\nThe call started at \(timeLine(now)) local time.\n"
+            + PromptComposition.dateLine(now)
+    }
+
+    private static func timeLine(_ date: Date) -> String {
+        date.formatted(
+            Date.VerbatimFormatStyle(
+                format:
+                    "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                timeZone: .current, calendar: .current))
+    }
+
+    /// Said aloud while a tool works. Nil where a phrase of ours would sound
+    /// foreign.
+    static func filler(for tool: String, language: String) -> String? {
+        switch language.prefix(2) {
+        case "ru": tool == AgentToolName.webSearch.rawValue ? "Сейчас поищу." : "Сейчас посмотрю."
+        case "en": tool == AgentToolName.webSearch.rawValue ? "Let me search." : "Let me check."
+        default: nil
+        }
+    }
+
+    /// The first exchange to send, given the one sent last time.
+    static func historyStart(from start: Int, count: Int) -> Int {
+        count - start > historyExchanges.upperBound
+            ? count - historyExchanges.lowerBound : min(start, count)
     }
 
     /// Previous exchanges in engine form. The current question is sent as the
@@ -68,7 +95,7 @@ nonisolated enum VoicePrompt {
             return (user, assistant)
         }
         var turns: [ConversationTurn] = []
-        for exchange in complete.suffix(historyExchangeLimit) {
+        for exchange in complete {
             turns.append(ConversationTurn(role: .user, text: exchange.user))
             turns.append(ConversationTurn(role: .assistant, text: exchange.assistant))
         }
@@ -102,31 +129,5 @@ nonisolated enum VoiceModelSelector {
         }
         if currentIsReady { return current }
         return nil
-    }
-}
-
-/// Turns a model answer into plain spoken text for the synthesizer and the
-/// call captions: no markdown, links, fences or list markers.
-nonisolated enum VoiceSpeechText {
-    static func clean(_ text: String) -> String {
-        var result = text
-        result = replacing(#"```[\s\S]*?```"#, in: result, with: " ")
-        result = replacing(#"\[([^\]]+)\]\([^)]+\)"#, in: result, with: "$1")
-        result = replacing(#"(?m)^\s{0,3}(?:#{1,6}|[-*+•]|\d+[.)])\s+"#, in: result, with: "")
-        for token in ["**", "__", "`", "*", "#", ">", "|"] {
-            result = result.replacingOccurrences(of: token, with: token == "|" ? " " : "")
-        }
-        result = replacing(#"[ \t]+"#, in: result, with: " ")
-        result = replacing(#"\s*\n\s*"#, in: result, with: " ")
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func replacing(
-        _ pattern: String, in text: String, with template: String
-    ) -> String {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
-        let range = NSRange(text.startIndex..., in: text)
-        return regex.stringByReplacingMatches(
-            in: text, options: [], range: range, withTemplate: template)
     }
 }

@@ -9,7 +9,7 @@
         let screen: Screen
         @State private var services = SampleData.services()
         @State private var draft = ModelVariant.fourBit.recommendedSettings(physicalMemory: 8 << 30)
-        @State private var language = ""
+        @State private var voice = VoicePreferences()
 
         enum Screen: String, CaseIterable {
             case chat, answer, empty, error, download, sidebar, picker, attachments
@@ -142,7 +142,7 @@
                     SettingsNotebooksView(notebooks: notebooks)
                 }
             case .voices:
-                NavigationStack { SettingsVoiceView(languageCode: $language, library: library) }
+                NavigationStack { SettingsVoiceView(preferences: $voice, library: library) }
             case .storage:
                 NavigationStack { SettingsStorageView(model: model, library: library) }
             case .about:
@@ -366,12 +366,26 @@
             let services = AppServices(
                 model: model, library: .preview(downloaded: downloaded(besides: model.variant)),
                 notebookDatabase: database)
+            var answering = VoiceTurn(
+                user: "А вкрутую?",
+                lines: [
+                    "Восемь–десять минут.", "Потом сразу остудите в холодной воде: так легче чистить.",
+                ])
+            answering.heardCount = 1
+            // `-voicePhase speaking` and others show the rest of the screen.
+            let phases: [String: VoiceCallController.Phase] = [
+                "preparing": .preparing, "thinking": .thinking, "speaking": .speaking,
+                "onHold": .onHold,
+                "failed": .failed(VoiceCallError.microphoneDenied.localizedDescription),
+            ]
             services.voice.showPreview(
-                phase: .listening,
+                phase: phases[UserDefaults.standard.string(forKey: "voicePhase") ?? ""]
+                    ?? .listening,
                 turns: [
-                    .init(
-                        id: UUID(), user: "Сколько варить яйцо всмятку?",
-                        assistant: "Три–четыре минуты после закипания воды.")
+                    VoiceTurn(
+                        user: "Сколько варить яйцо всмятку?",
+                        lines: ["Три–четыре минуты после закипания воды."]),
+                    answering,
                 ])
             return services
         }
