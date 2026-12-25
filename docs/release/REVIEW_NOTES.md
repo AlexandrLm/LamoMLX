@@ -17,7 +17,7 @@ framework. There is no server and no account, so no demo login is needed.
 4. Audio overview: in the notebook menu choose "Audio overview". Two synthetic
    voices read a script the model writes from the sources; the screen says so.
 5. Voice call: tap the waveform button. The first call downloads the speech
-   models (about 850 MB).
+   models (about 790 MB).
 
 Please test on a physical device: the iOS Simulator lacks the GPU features the
 models need.

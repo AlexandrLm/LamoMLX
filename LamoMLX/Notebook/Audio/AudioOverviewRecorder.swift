@@ -28,9 +28,7 @@ actor SupertonicNarrator: OverviewNarrating {
                 available: ModelStorage.availableBytes(near: root))
             if missing != nil { throw AudioOverviewError.voiceUnavailable }
         }
-        _ = try await Supertonic3ResourceDownloader.ensureModels(
-            directory: root, veVariant: VoiceTTSAssets.vectorVariant,
-            progressHandler: { progress($0.fractionCompleted) })
+        try await VoiceTTSAssets.download(progress: progress)
         try Task.checkCancellation()
         let host = try await Supertonic3ResourceDownloader.loadVoiceStyle(.f1, directory: root)
         let narrator = try await Supertonic3ResourceDownloader.loadVoiceStyle(.m1, directory: root)
@@ -46,7 +44,7 @@ actor SupertonicNarrator: OverviewNarrating {
 
     func samples(for text: String, speaker: AudioOverview.Speaker) async throws -> [Float] {
         guard let style = styles[speaker] else { return [] }
-        return try await manager.synthesize(text: text, language: language, style: style).samples
+        return try await manager.speak(text, language: language, style: style)
     }
 }
 

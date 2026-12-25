@@ -145,11 +145,15 @@ enum VoiceCallSmokeTest {
         /// Speaks each line and prints what recognition makes of it: shows how
         /// numbers and signs are read without listening.
         private static func repeatAloud(_ lines: [String]) async {
-            let code = ProcessInfo.processInfo.environment["LAMOMLX_VOICE_LANGUAGE"] ?? "ru"
+            let environment = ProcessInfo.processInfo.environment
+            let code = environment["LAMOMLX_VOICE_LANGUAGE"] ?? "ru"
             do {
                 let recognizer = VoiceRecognizer()
                 try await recognizer.prepare(languageCode: code) { _ in }
                 let speaker = VoiceSpeaker(audio: SimulatedVoiceAudio())
+                if let speed = environment["LAMOMLX_VOICE_SPEED"].flatMap(Double.init) {
+                    speaker.speed = speed
+                }
                 try await speaker.prepare(language: code) { _ in }
                 for line in lines {
                     let spoken = VoiceSpeechText.spoken(line, language: code)
@@ -158,7 +162,10 @@ enum VoiceCallSmokeTest {
                     let seconds = Date().timeIntervalSince(started)
                     let samples = try AudioConverter().resample(sound, from: 44_100)
                     let heard = try await recognizer.transcriber?.preview(samples) ?? ""
-                    print(String(format: "%@\n   = %@\n   → %@ (%.2fs)", line, spoken, heard, seconds))
+                    print(
+                        String(
+                            format: "%@\n   = %@\n   → %@ (%.1f s of sound in %.2f s)", line, spoken,
+                            heard, Double(sound.count) / 44_100, seconds))
                 }
             } catch {
                 print("VOICE FAILED: \(error)")

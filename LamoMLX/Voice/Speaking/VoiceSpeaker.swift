@@ -101,17 +101,10 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
             }
         }
 
-        let report: ProgressHandler = { update in
-            let fraction = update.fractionCompleted
-            Task { @MainActor in
-                progress(fraction)
-            }
-        }
         do {
-            _ = try await Supertonic3ResourceDownloader.ensureModels(
-                directory: root,
-                veVariant: VoiceTTSAssets.vectorVariant,
-                progressHandler: report)
+            try await VoiceTTSAssets.download { fraction in
+                Task { @MainActor in progress(fraction) }
+            }
             try Task.checkCancellation()
 
             // The voice style is small; keep progress near the end while it
@@ -225,13 +218,10 @@ final class VoiceSpeaker: NSObject, VoiceSpeaking, AVSpeechSynthesizerDelegate {
     /// Nil when the neural voice is not loaded.
     func synthesize(_ text: String, language: String) async throws -> [Float]? {
         guard let manager, let style = styles[persona] ?? styles[.standard] else { return nil }
-        let result = try await manager.synthesize(
-            text: text,
-            language: Self.supertonicLanguage(for: language),
-            style: style,
-            totalSteps: Supertonic3Constants.defaultTotalSteps,
+        let samples = try await manager.speak(
+            text, language: Self.supertonicLanguage(for: language), style: style,
             speed: Supertonic3Constants.defaultSpeed * Float(speed))
-        return Self.trimmed(result.samples)
+        return Self.trimmed(samples)
     }
 
     /// Sentences follow each other with a breath between them, not with the

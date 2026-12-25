@@ -204,6 +204,69 @@ struct VoiceHelpersTests {
         #expect(Set(models.map(\.publisher)).count == models.count)
     }
 
+    @Test func onlyTheNeededPartOfSpeechRecognitionIsDownloaded() {
+        let tier = "multilingual/2240ms/"
+        let skipped = [
+            "decoder.mlmodelc", "decoder.mlmodelc/weights/weight.bin", "joint.mlmodelc",
+            "encoder.mlmodelc/model.mil", "decoder_joint.mlpackage",
+        ]
+        let kept = [
+            "decoder_joint.mlmodelc", "decoder_joint.mlmodelc/weights/weight.bin",
+            "preprocessor.mlmodelc/model.mil", "metadata.json", "tokenizer.json",
+        ]
+        for path in skipped { #expect(VoiceASRAssets.skips(tier + path), "\(path)") }
+        for path in kept { #expect(!VoiceASRAssets.skips(tier + path), "\(path)") }
+    }
+
+    @Test func onlyTheNeededPartOfTheVoiceIsDownloaded() {
+        let needed = VoiceTTSAssets.neededFiles
+        #expect(!needed.contains(VoiceTTSAssets.longBuild))
+        // The folder on the way to a needed bundle, the bundle and its files.
+        let kept = [
+            "VectorEstimatorVariants",
+            "VectorEstimatorVariants/VectorEstimator_v2_L128_int6.mlmodelc",
+            "VectorEstimatorVariants/VectorEstimator_v2_L256_int6.mlmodelc/weights/weight.bin",
+            "Vocoder.mlmodelc/model.mil", "tts.json",
+        ]
+        let skipped = [
+            VoiceTTSAssets.longBuild, VoiceTTSAssets.longBuild + "/model.mil",
+            "VectorEstimator_v2.mlmodelc", "VectorEstimatorVariants/VectorEstimator_v2_int4.mlmodelc",
+            "Vocoder.mlmodelc.zip", "voice_styles", "README.md",
+        ]
+        for path in kept { #expect(VoiceAssetFiles.contains(path, in: needed), "\(path)") }
+        for path in skipped { #expect(!VoiceAssetFiles.contains(path, in: needed), "\(path)") }
+    }
+
+    @Test func aHalfDownloadedModelIsNotComplete() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent("voice-\(UUID().uuidString)")
+        defer { try? manager.removeItem(at: root) }
+        let bundle = root.appendingPathComponent("A.mlmodelc")
+        try manager.createDirectory(
+            at: bundle.appendingPathComponent("weights"), withIntermediateDirectories: true)
+        for file in ["model.mil", "coremldata.bin"] {
+            try Data([1]).write(to: bundle.appendingPathComponent(file))
+        }
+        #expect(!VoiceAssetFiles.isComplete(["A.mlmodelc"], in: root))
+        try Data([1]).write(to: bundle.appendingPathComponent("weights/weight.bin"))
+        #expect(VoiceAssetFiles.isComplete(["A.mlmodelc"], in: root))
+        #expect(!VoiceAssetFiles.isComplete(["A.mlmodelc", "tts.json"], in: root))
+    }
+
+    /// The package downloads everything again when the folder is missing; the
+    /// files an earlier version put there are freed.
+    @Test func theLongBuildLeavesAnEmptyFolder() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent("voice-\(UUID().uuidString)")
+        defer { try? manager.removeItem(at: root) }
+        let folder = root.appendingPathComponent(VoiceTTSAssets.longBuild)
+        for _ in 0..<2 {
+            try VoiceTTSAssets.leaveOutLongBuild(in: root)
+            #expect(try manager.contentsOfDirectory(atPath: folder.path).isEmpty)
+            try Data([1]).write(to: folder.appendingPathComponent("model.mil"))
+        }
+    }
+
     @Test func voiceInstructionsAddToolRuleOnlyWhenToolsEnabled() {
         let fixed = Date(timeIntervalSince1970: 1_800_000_000)
         let withTools = VoicePrompt.instructions(now: fixed, toolsEnabled: true)

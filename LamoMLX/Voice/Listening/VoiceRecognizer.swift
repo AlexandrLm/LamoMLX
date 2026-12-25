@@ -165,11 +165,6 @@ final class VoiceRecognizer {
             throw VoiceRecognizerError.loadFailed(error.localizedDescription)
         }
         if !VoiceASRAssets.hasAssets {
-            // A partial earlier download may have left metadata behind; drop
-            // it so downloadVariant re-checks and resumes the missing files.
-            let metadata = VoiceASRAssets.variantDirectory.appendingPathComponent(
-                ModelNames.NemotronMultilingualStreaming.metadata)
-            try? FileManager.default.removeItem(at: metadata)
             let installed = ModelStorage.allocatedBytes(in: VoiceASRAssets.repoDirectory)
             if let shortfall = ModelStorage.shortfall(
                 needed: Int(VoiceASRAssets.totalBytes),
@@ -180,20 +175,15 @@ final class VoiceRecognizer {
             }
         }
 
-        let report: ProgressHandler = { update in
-            let fraction = update.fractionCompleted
-            Task { @MainActor in progress(fraction) }
-        }
         do {
-            let directory = try await StreamingNemotronMultilingualAsrManager.downloadVariant(
-                languageCode: "auto",
-                chunkMs: VoiceASRAssets.chunkMs,
-                to: VoiceASRAssets.modelsRoot,
-                progressHandler: report)
+            let directory = try await VoiceASRAssets.download { fraction in
+                Task { @MainActor in progress(fraction) }
+            }
             try Task.checkCancellation()
             guard VoiceASRAssets.hasAssets else {
                 throw VoiceRecognizerError.incompleteDownload
             }
+            VoiceASRAssets.removeUnusedFiles()
             let created = try await NemotronTranscriber(directory: directory)
             try Task.checkCancellation()
             return created
