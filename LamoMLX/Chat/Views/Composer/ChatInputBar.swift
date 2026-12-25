@@ -28,10 +28,24 @@ struct ChatInputBar: View {
         localized: "Не удалось прочитать изображение.")
 
     private let control = ComposerActionButton.side
-    private let placeholder = String(localized: "Сообщение, файл или изображение")
 
     private var fieldShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
+    }
+
+    private var placeholder: String {
+        guard isAgentOn else { return String(localized: "Сообщение, файл или изображение") }
+        return model.miniAppProject == nil
+            ? String(localized: "Какое приложение сделать?")
+            : String(localized: "Что изменить в приложении?")
+    }
+
+    private var isAgentOn: Bool { model.agentRuntimeEnabled && model.agentMode == .code }
+
+    /// The agent is offered next to the text once the chat has an app to work
+    /// on; before that it is switched on in the "+" menu.
+    private var showsAgentButton: Bool {
+        model.agentRuntimeEnabled && (isAgentOn || model.miniAppProject != nil)
     }
 
     private var isActive: Bool { model.isGenerating || model.canSend }
@@ -72,6 +86,7 @@ struct ChatInputBar: View {
         .lamAnimation(LAMMotion.fade, value: isFocused)
         .lamAnimation(LAMMotion.fade, value: model.isGenerating)
         .lamAnimation(LAMMotion.fade, value: model.attachmentNotice)
+        .lamAnimation(LAMMotion.move, value: showsAgentButton)
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -161,6 +176,11 @@ struct ChatInputBar: View {
 
             HStack(alignment: .bottom, spacing: 0) {
                 attachButton
+
+                if showsAgentButton {
+                    agentButton
+                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                }
 
                 TextField(
                     "",
@@ -253,6 +273,11 @@ struct ChatInputBar: View {
             networkToolsEnabled: model.networkToolsEnabled,
             canSearch: model.searchConfiguration.isConfigured,
             onSetNetworkTools: { model.setNetworkToolsEnabled($0) },
+            agent: model.agentRuntimeEnabled
+                ? .init(
+                    isOn: isAgentOn, isLocked: model.isGenerating || model.isBusy,
+                    set: { model.setAgentMode($0 ? .code : .chat) })
+                : nil,
             onAction: { pendingAttachAction = $0 },
             onAttachPhotos: { images, failed in
                 images.forEach(model.attachImage)
@@ -301,6 +326,26 @@ struct ChatInputBar: View {
         }
         .frame(width: control, height: control)
         .contentShape(Circle())
+    }
+
+    /// Switches between talking and working on the files of the mini app.
+    private var agentButton: some View {
+        Button {
+            model.setAgentMode(isAgentOn ? .chat : .code)
+        } label: {
+            DotMatrixIcon(
+                name: .code, dotSize: 1.6, spacing: 0.6,
+                color: isAgentOn ? LAMColor.accent : LAMColor.textTertiary)
+                .frame(width: 32, height: control)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.lamIcon)
+        .disabled(model.isGenerating || model.isBusy)
+        .padding(.trailing, 6)
+        .help(String(localized: "Режим агента"))
+        .accessibilityLabel(String(localized: "Режим агента"))
+        .accessibilityAddTraits(isAgentOn ? [.isToggle, .isSelected] : .isToggle)
+        .sensoryFeedback(.selection, trigger: isAgentOn)
     }
 
     private var voiceButton: some View {

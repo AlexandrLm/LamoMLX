@@ -5,8 +5,8 @@ import Testing
 @testable import LamoMLX
 
 struct AgentFileToolsTests {
-    @Test func schemasExposeTheFiveFileTools() {
-        let names: [String] = AgentFileToolSet().schemas.compactMap { spec in
+    @Test func schemasExposeEveryFileTool() {
+        let names: [String] = AgentFileToolSet().schemas(rewritingFiles: false).compactMap { spec in
             let function = spec["function"] as? [String: any Sendable]
             return function?["name"] as? String
         }
@@ -152,8 +152,8 @@ struct AgentFileToolsTests {
             context: ctx)
 
         let read = await run(.readFile, ["path": "app.js"], context: ctx)
-        #expect(read.text.contains("c"))
-        #expect(!read.text.contains("b"))
+        #expect(read.text.contains("2| c"))
+        #expect(!read.text.contains("2| b"))
     }
 
     @Test func aTypoInANewNameSuggestsTheExistingFile() async {
@@ -162,30 +162,121 @@ struct AgentFileToolsTests {
             .writeFile, ["path": "app.jss", "content": "y"],
             context: context(project))
 
+        // A misspelled extension is refused by the list of extensions.
         #expect(outcome.isError)
-        #expect(outcome.text.contains("Did you mean \"app.js\""))
+        #expect(outcome.text.contains("not supported"))
+    }
+
+    @Test func aNameLikeAnExistingOneIsRefusedOnlyOnce() async {
+        let ctx = context(project([("index.html", "<h1></h1>"), ("styles.css", "x")]))
+        let call: [String: any Sendable] = ["path": "style.css", "content": "body {}"]
+
+        let first = await run(.writeFile, call, context: ctx)
+        #expect(first.isError)
+        #expect(first.text.contains("styles.css already exists"))
+
+        let second = await run(.writeFile, call, context: ctx)
+        #expect(!second.isError)
+        #expect(ctx.snapshot()["style.css"] == "body {}")
+    }
+
+    @Test func aMissingArgumentNeverEmptiesAFile() async {
+        let ctx = context(project([("app.js", "let a = 1\n")]))
+        _ = await run(.readFile, ["path": "app.js"], context: ctx)
+
+        let write = await run(.writeFile, ["path": "app.js"], context: ctx)
+        #expect(write.isError)
+        #expect(write.text.contains("without \"content\""))
+        let patch = await run(.patchFile, ["path": "app.js", "old": "let a = 1"], context: ctx)
+        #expect(patch.isError)
+        #expect(ctx.snapshot()["app.js"] == "let a = 1\n")
+    }
+
+    @Test func otherNamesOfTheArgumentsAreUnderstood() async {
+        let ctx = context(project([("app.js", "a\n")]))
+        _ = await run(.readFile, ["file_path": "app.js"], context: ctx)
+        let patch = await run(
+            .patchFile, ["file": "app.js", "old_string": "a", "new_string": "b"], context: ctx)
+        #expect(!patch.isError)
+        #expect(ctx.snapshot()["app.js"] == "b\n")
+
+        // The content of a JSON file arrives as an object.
+        let object: [String: any Sendable] = ["name": "x"]
+        let json = await run(
+            .writeFile, ["path": "data.json", "content": object], context: ctx)
+        #expect(!json.isError)
+        #expect(ctx.snapshot()["data.json"]?.contains("\"name\" : \"x\"") == true)
+    }
+
+    @Test func theSameLinesAreNotShownTwice() async {
+        let ctx = context(project([("app.js", numberedLines(200))]))
+        _ = await run(.readFile, ["path": "app.js"], context: ctx)
+
+        let again = await run(
+            .readFile, ["path": "app.js", "start_line": 10, "line_count": 5], context: ctx)
+        #expect(again.text.hasPrefix("Already read"))
+        #expect(!again.isProductive)
+        let further = await run(.readFile, ["path": "app.js", "start_line": 81], context: ctx)
+        #expect(further.text.contains("81| line 81"))
+    }
+
+    @Test func aWrittenScriptIsCheckedAtOnce() async {
+        let outcome = await run(
+            .writeFile, ["path": "app.js", "content": "let a = 1;\nlet b = ;\n"],
+            context: context(nil))
+        #expect(!outcome.isError)
+        #expect(outcome.text.contains("WARNING: app.js, line 2"))
+    }
+
+    @Test func deleteFileRemovesTheFile() async {
+        let ctx = context(project([("index.html", "<h1></h1>"), ("old.js", "x")]))
+        let outcome = await run(.deleteFile, ["path": "old.js"], context: ctx)
+        #expect(outcome.text == "Deleted old.js.")
+        #expect(ctx.result().deleted == ["old.js"])
     }
 
     @Test func patchReportsMissingAndAmbiguousFragments() async {
-        let project = project([("app.js", "x\nx\nx\nalpha\n")])
+        let project = project([("app.js", "x = 1\nx = 1\nx = 1\nlet alpha = 1\n")])
         let ctx = context(project)
         _ = await run(.readFile, ["path": "app.js"], context: ctx)
 
         let missing = await run(
-            .patchFile, ["path": "app.js", "old": "beta", "new": "b"],
+            .patchFile, ["path": "app.js", "old": "let alpha = 1\nlet beta = 2", "new": "b"],
             context: ctx)
         #expect(missing.text.contains("was not found"))
+        #expect(missing.text.contains("Similar text is at line 4"))
+        // The lines to copy come with the refusal.
+        #expect(missing.text.contains("[LINES 1–4 OF app.js]\nx = 1\nx = 1\nx = 1\nlet alpha = 1\n[END]"))
 
         let ambiguous = await run(
-            .patchFile, ["path": "app.js", "old": "x", "new": "y"],
+            .patchFile, ["path": "app.js", "old": "x = 1", "new": "y"],
             context: ctx)
-        #expect(ambiguous.text.contains("occurs 3 times"))
+        #expect(ambiguous.text.contains("occurs 3 times in app.js (lines 1, 2, 3)"))
 
         let deletion = await run(
-            .patchFile, ["path": "app.js", "old": "alpha\n", "new": ""],
+            .patchFile, ["path": "app.js", "old": "let alpha = 1\n", "new": ""],
             context: ctx)
         #expect(deletion.text == "Patched app.js.")
-        #expect(ctx.snapshot()["app.js"] == "x\nx\nx\n")
+        #expect(ctx.snapshot()["app.js"] == "x = 1\nx = 1\nx = 1\n")
+    }
+
+    @Test func aPatchWithoutAPathFindsItsFile() async {
+        let ctx = context(project([("index.html", "<p>x</p>"), ("app.js", "let a = 1\nlet b\n")]))
+        _ = await run(.readFile, ["path": "app.js"], context: ctx)
+        let outcome = await run(.patchFile, ["old": "let a = 1", "new": "let a = 2"], context: ctx)
+        #expect(outcome.text == "Patched app.js.")
+
+        let unknown = await run(.patchFile, ["old": "let z", "new": "let y"], context: ctx)
+        #expect(unknown.text.contains("without \"path\""))
+    }
+
+    @Test func aPatchThatChangesNothingIsAnError() async {
+        let ctx = context(project([("app.js", "let a = 1\n")]))
+        _ = await run(.readFile, ["path": "app.js"], context: ctx)
+        let outcome = await run(
+            .patchFile, ["path": "app.js", "old": "let a = 1", "new": "let a = 1"], context: ctx)
+        #expect(outcome.isError)
+        #expect(outcome.text.contains("was not changed"))
     }
 
     @Test func searchFilesFindsLinesAndFiltersByPrefix() async {
@@ -298,7 +389,7 @@ struct AgentFileToolsTests {
         #expect(write.text.contains("has not been read"))
     }
 
-    @Test func writeFileReturnsStopWhenOutputBudgetIsExhausted() async {
+    @Test func editsAreSavedAfterTheOutputBudgetIsSpent() async {
         let policy = AgentRunPolicy(
             minOutputCharacters: 1, maxOutputCharacters: 1)
         let ctx = context(nil, policy: policy)
@@ -310,23 +401,14 @@ struct AgentFileToolsTests {
             context: ctx)
 
         #expect(!outcome.isError)
-        #expect(outcome.text.hasPrefix("STOP"))
-    }
+        #expect(ctx.snapshot()["index.html"] == "<h1>x</h1>")
 
-    @Test func patchFileReturnsStopWhenOutputBudgetIsExhausted() async {
-        let policy = AgentRunPolicy(
-            minOutputCharacters: 1, maxOutputCharacters: 1)
-        let ctx = context(project([("app.js", "a")]), policy: policy)
-        _ = try? ctx.read("app.js")
-        #expect(ctx.consumeOutput(1))
-
-        let outcome = await run(
+        let patch = await run(
             .patchFile,
-            ["path": "app.js", "old": "a", "new": "b"],
+            ["path": "index.html", "old": "x</h1>", "new": "y</h1>"],
             context: ctx)
-
-        #expect(!outcome.isError)
-        #expect(outcome.text.hasPrefix("STOP"))
+        #expect(!patch.isError)
+        #expect(ctx.snapshot()["index.html"] == "<h1>y</h1>")
     }
 
     // MARK: - Helpers

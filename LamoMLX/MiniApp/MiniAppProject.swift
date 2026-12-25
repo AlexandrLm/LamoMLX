@@ -143,15 +143,99 @@ nonisolated struct MiniAppProject: Codable, Equatable, Sendable {
         return MiniAppProject(files: Array(byPath.values))
     }
 
-    /// Uses the Markdown and document builders, which are main-actor isolated
-    /// like the rest of the parsing layer.
+    func removing(_ path: String) -> MiniAppProject {
+        MiniAppProject(files: files.filter { $0.path != path })
+    }
+
+    /// One document with every file of the folder inside it.
     @MainActor
     func page() -> String {
         guard let entry = entryHTML else { return "" }
-        return MiniAppDocument.page(
-            from: entry.content,
-            styles: files.filter { $0.kind == .css }.map(\.content),
-            scripts: files.filter { $0.kind == .script }.map(\.content))
+        let linked = AgentCodeCheck.references(in: entry.content)
+            .map { MiniAppReference($0.target, from: entry.path) }
+        /// In the order the page loads them; a file it forgot goes last.
+        let styles = files.filter { $0.kind == .css }.enumerated()
+            .map { (linked.firstIndex(of: .local($0.element.path)) ?? .max, $0.offset, $0.element) }
+            .sorted { ($0.0, $0.1) < ($1.0, $1.1) }
+            .map(\.2.content)
+
+        var scripts = files.filter { $0.kind == .script }
+        let html = inliningScripts(in: inliningImages(in: entry), of: entry, from: &scripts)
+        return MiniAppDocument.page(from: html, styles: styles, scriptFiles: scripts)
+    }
+
+    /// Puts each linked script where its tag stands, so files and inline code
+    /// run in the order the page meant. Scripts that a browser would run after
+    /// parsing stay in `scripts`: the caller adds them at the end.
+    @MainActor
+    private func inliningScripts(
+        in html: String, of entry: MiniAppFile, from scripts: inout [MiniAppFile]
+    ) -> String {
+        let bodyStart = html.range(of: "<body", options: .caseInsensitive)?.lowerBound
+        let comments = html.ranges(of: /<!--[\s\S]*?-->/)
+        let hasInlineCode = html.firstMatch(
+            of: /<script(?![^>]*\bsrc\s*=)[^>]*>\s*[^\s<]/.ignoresCase()) != nil
+        let tag = /<script\b(?<before>[^>]*?)\bsrc\s*=\s*["'](?<target>[^"'>]+)["'](?<after>[^>]*)>\s*<\/script\s*>/
+            .ignoresCase()
+
+        var result = ""
+        var last = html.startIndex
+        var deferred: [MiniAppFile] = []
+        for match in html.matches(of: tag) {
+            guard !comments.contains(where: { $0.overlaps(match.range) }),
+                case .local(let path) = MiniAppReference(String(match.target), from: entry.path),
+                let index = scripts.firstIndex(where: {
+                    $0.path.caseInsensitiveCompare(path) == .orderedSame
+                })
+            else { continue }
+            let file = scripts.remove(at: index)
+            let attributes = (match.before + " " + match.after).lowercased()
+            let isInHead = bodyStart.map { match.range.lowerBound < $0 } ?? false
+            let waits =
+                attributes.contains("defer") || attributes.contains("module")
+                // Models put a script in the head and forget that the page is
+                // not there yet. Only inline code can depend on it being early.
+                || (isInHead && !hasInlineCode)
+
+            result += html[last..<match.range.lowerBound]
+            last = match.range.upperBound
+            if waits {
+                deferred.append(file)
+            } else {
+                result += MiniAppDocument.scriptTag(for: file)
+            }
+        }
+        scripts = deferred + scripts
+        return result + html[last...]
+    }
+
+    /// The web view has no folder to load a picture from.
+    private func inliningImages(in entry: MiniAppFile) -> String {
+        var html = entry.content
+        for reference in AgentCodeCheck.references(in: html) {
+            guard case .local(let path) = MiniAppReference(reference.target, from: entry.path),
+                path.lowercased().hasSuffix(".svg"), let image = file(named: path)
+            else { continue }
+            let data = Data(image.content.utf8).base64EncodedString()
+            for quote in ["\"", "'"] {
+                html = html.replacingOccurrences(
+                    of: quote + reference.target + quote,
+                    with: quote + "data:image/svg+xml;base64," + data + quote)
+            }
+        }
+        return html
+    }
+
+    /// The name the app gave itself.
+    var title: String? {
+        guard let html = entryHTML?.content,
+            let open = html.range(of: "<title>", options: .caseInsensitive),
+            let close = html.range(
+                of: "</title>", options: .caseInsensitive, range: open.upperBound..<html.endIndex)
+        else { return nil }
+        let title = html[open.upperBound..<close.lowerBound]
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty || title.count > 80 ? nil : title
     }
 
     /// The project is injected as a per-turn data block. The model gets the

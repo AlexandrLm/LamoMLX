@@ -1,11 +1,22 @@
 import Foundation
 import MLXLMCommon
 
-/// Dispatches the five file tools. It never touches the live project: every
+/// Dispatches the file tools. It never touches the live project: every
 /// mutation goes through `AgentRunContext` into the staging workspace.
 nonisolated struct AgentFileToolSet: AgentToolSet {
-    var schemas: [ToolSpec] {
-        AgentFileToolName.allCases.map(\.schema)
+    /// A small model picks the right tool more often when there are few. With
+    /// every file in the prompt there is nothing to list or search; reading
+    /// stays, because models look at a file before they change it.
+    private func tools(rewritingFiles: Bool) -> [AgentFileToolName] {
+        rewritingFiles ? [.readFile, .writeFile, .deleteFile] : AgentFileToolName.allCases
+    }
+
+    func schemas(rewritingFiles: Bool) -> [ToolSpec] {
+        tools(rewritingFiles: rewritingFiles).map { $0.schema(rewritingFiles: rewritingFiles) }
+    }
+
+    func names(rewritingFiles: Bool) -> [String] {
+        tools(rewritingFiles: rewritingFiles).map(\.rawValue)
     }
 
     func execute(
@@ -35,8 +46,13 @@ nonisolated struct AgentFileToolSet: AgentToolSet {
                 return try WriteFileTool.perform(call, context: context)
             case .patchFile:
                 return try PatchFileTool.perform(call, context: context)
+            case .deleteFile:
+                return try DeleteFileTool.perform(call, context: context)
             }
         } catch let error as AgentRuntimeError {
+            if case .patchNotFound(let path, let line) = error {
+                return PatchFileTool.mismatch(error, path: path, near: line, context: context)
+            }
             return .failure(error)
         } catch {
             return AgentToolOutcome(
@@ -45,25 +61,23 @@ nonisolated struct AgentFileToolSet: AgentToolSet {
         }
     }
 
-    /// Short label for the running activity row. Content and patch bodies are
-    /// deliberately excluded.
+    /// The file or the query a step is about. Content and patch bodies are
+    /// deliberately excluded. Empty when the call names nothing.
     static func detail(for call: ToolCall) -> String {
         guard let name = AgentFileToolName(rawValue: call.function.name) else {
             return ToolSupport.shortened(call.function.name, limit: 110)
         }
         switch name {
         case .listFiles:
-            let glob = ToolSupport.stringArgument(for: call, key: "glob")
-            return glob.isEmpty
-                ? "project" : ToolSupport.shortened(glob, limit: 110)
-        case .readFile, .writeFile, .patchFile:
-            let path = ToolSupport.stringArgument(for: call, key: "path")
-            return path.isEmpty
-                ? call.function.name : ToolSupport.shortened(path, limit: 110)
+            return ToolSupport.shortened(
+                AgentToolArguments(call: call).optional("glob") ?? "", limit: 110)
+        case .readFile, .writeFile, .patchFile, .deleteFile:
+            let path = AgentToolArguments(call: call).optional("path") ?? ""
+            return ToolSupport.shortened(
+                AgentWorkspace.validatedPath(path) ?? path, limit: 110)
         case .searchFiles:
-            let query = ToolSupport.stringArgument(for: call, key: "query")
-            return query.isEmpty
-                ? call.function.name : ToolSupport.shortened(query, limit: 110)
+            return ToolSupport.shortened(
+                AgentToolArguments(call: call).optional("query") ?? "", limit: 110)
         }
     }
 
@@ -77,7 +91,7 @@ nonisolated struct AgentFileToolSet: AgentToolSet {
         switch name {
         case .listFiles:
             keys = ["glob"]
-        case .readFile, .writeFile, .patchFile:
+        case .readFile, .writeFile, .patchFile, .deleteFile:
             keys = ["path"]
         case .searchFiles:
             keys = ["query", "prefix"]
@@ -102,14 +116,24 @@ nonisolated enum AgentFileToolName: String, CaseIterable, Sendable {
     case searchFiles = "search_files"
     case writeFile = "write_file"
     case patchFile = "patch_file"
+    case deleteFile = "delete_file"
 
-    var schema: ToolSpec {
+    /// Changes the project, as opposed to looking at it.
+    var isEdit: Bool {
+        switch self {
+        case .writeFile, .patchFile, .deleteFile: true
+        case .listFiles, .readFile, .searchFiles: false
+        }
+    }
+
+    func schema(rewritingFiles: Bool) -> ToolSpec {
         switch self {
         case .listFiles: return ListFilesTool.definition.schema
         case .readFile: return ReadFileTool.definition.schema
         case .searchFiles: return SearchFilesTool.definition.schema
-        case .writeFile: return WriteFileTool.definition.schema
+        case .writeFile: return WriteFileTool.definition(rewritingFiles: rewritingFiles).schema
         case .patchFile: return PatchFileTool.definition.schema
+        case .deleteFile: return DeleteFileTool.definition.schema
         }
     }
 }

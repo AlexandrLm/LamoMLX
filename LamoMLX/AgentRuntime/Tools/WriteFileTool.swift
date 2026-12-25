@@ -7,45 +7,52 @@ nonisolated enum WriteFileTool {
         let content: String
     }
 
-    static let definition = Tool<Input, String>(
-        name: AgentFileToolName.writeFile.rawValue,
-        description:
-            "Create a file or replace its entire contents. Prefer patch_file "
-            + "for small changes. An existing file must be read in this turn "
-            + "before it can be overwritten.",
-        parameters: [
-            .required(
-                "path", type: .string,
-                description: "Relative path inside the project, such as js/app.js."),
-            .required(
-                "content", type: .string,
-                description: "Complete UTF-8 text of the file."),
-        ],
-        handler: { _ in "" }
-    )
+    static func definition(rewritingFiles: Bool) -> Tool<Input, String> {
+        Tool<Input, String>(
+            name: AgentFileToolName.writeFile.rawValue,
+            description: rewritingFiles
+                ? "Create a file or replace its entire contents."
+                : "Create a file or replace its entire contents. Prefer patch_file "
+                    + "for small changes. An existing file must be read in this turn "
+                    + "before it can be overwritten.",
+            parameters: [
+                .required(
+                    "path", type: .string,
+                    description: "Relative path inside the project, such as js/app.js."),
+                .required(
+                    "content", type: .string,
+                    description: "Complete UTF-8 text of the file."),
+            ],
+            handler: { _ in "" }
+        )
+    }
 
     static func perform(
         _ call: ToolCall,
         context: AgentRunContext
     ) throws -> AgentToolOutcome {
-        let requestedPath = ToolSupport.stringArgument(for: call, key: "path")
-        let content = ToolSupport.stringArgument(for: call, key: "content")
-        let outcome = try context.write(requestedPath, content: content)
-        let path = AgentWorkspace.validatedPath(requestedPath) ?? requestedPath
+        let arguments = AgentToolArguments(call: call)
+        let requestedPath = try arguments.required("path")
+        let content = repaired(try arguments.required("content"))
 
-        let text: String
-        switch outcome {
+        switch try context.write(requestedPath, content: content) {
         case .changed:
-            text =
+            let path = context.resolvedPath(requestedPath) ?? requestedPath
+            let text =
                 "Wrote \(path) · \(AgentFileEntry.lineCount(in: content)) lines · "
                 + AgentFileEntry.humanSize(content.utf8.count) + "."
+            return .edited(path, text: text, content: content)
         case .unchanged(let notice):
-            text = notice.message
+            return .stop(notice)
         }
+    }
 
-        guard context.consumeOutput(text.count) else {
-            return .stop(.outputLimitReached)
+    /// A whole file on one line with literal `\n` in it was escaped twice.
+    private static func repaired(_ content: String) -> String {
+        let text = AgentPatchMatcher.unixLines(content)
+        guard !text.contains("\n"), text.components(separatedBy: "\\n").count > 3 else {
+            return text
         }
-        return AgentToolOutcome(text: text, detailSuffix: path)
+        return AgentPatchMatcher.unescaped(text)
     }
 }

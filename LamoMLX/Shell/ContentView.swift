@@ -160,6 +160,9 @@ struct ContentView: View {
             services.request = nil
             handle(request)
         }
+        .onChange(of: model.isGenerating) { _, isGenerating in
+            ScreenAwake.set(isGenerating, for: .answer)
+        }
         .onChange(of: model.isBusy) { _, isBusy in
             guard !isBusy, let request = deferredRequest else { return }
             deferredRequest = nil

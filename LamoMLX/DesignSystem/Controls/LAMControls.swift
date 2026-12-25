@@ -153,8 +153,15 @@ struct LAMSegments<Value: Hashable>: View {
     private let outline = RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
     private let cell = RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 4) {
+        // Side by side, the largest text would leave two letters of a title.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+
+        layout {
             ForEach(items) { item in
                 segment(item, isSelected: item.value == selection)
             }

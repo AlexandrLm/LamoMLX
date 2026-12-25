@@ -6,17 +6,18 @@ import Testing
 struct AgentRunPolicyTests {
     @Test func theStandardPolicyMatchesTheDocumentedCaps() {
         let policy = AgentRunPolicy.standard
-        #expect(policy.maxToolCalls == 16)
+        #expect(policy.maxToolCalls == 28)
         #expect(policy.perTool[.listFiles] == 3)
-        #expect(policy.perTool[.readFile] == 8)
-        #expect(policy.perTool[.searchFiles] == 3)
-        #expect(policy.perTool[.writeFile] == 4)
-        #expect(policy.perTool[.patchFile] == 6)
+        #expect(policy.perTool[.readFile] == 10)
+        #expect(policy.perTool[.searchFiles] == 4)
+        #expect(policy.perTool[.writeFile] == 8)
+        #expect(policy.perTool[.patchFile] == 12)
+        #expect(policy.perTool[.deleteFile] == 4)
         #expect(policy.defaultReadLines == 80)
         #expect(policy.maxReadLines == 160)
         #expect(policy.maxReadCharacters == 8_000)
         #expect(policy.maxPatchCharacters == 16_000)
-        #expect(policy.timeLimit == .seconds(180))
+        #expect(policy.timeLimit == .seconds(900))
     }
 
     @Test func everyFileToolHasAPositiveCap() {

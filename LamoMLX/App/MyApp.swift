@@ -61,6 +61,7 @@ import SwiftUI
                 if arguments.contains("--audio-overview-smoke-test") {
                     await AudioOverviewSmokeTest.run()
                 }
+                if arguments.contains("--agent-smoke-test") { await AgentSmokeTest.run() }
                 if arguments.contains("--chat-context-smoke-test") {
                     await ChatContextSmokeTest.run()
                 }

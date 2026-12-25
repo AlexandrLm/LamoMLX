@@ -170,6 +170,15 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
         repetitionPenalty = preset.repetitionPenalty
     }
 
+    /// Code repeats itself, and an edit repeats the file word for word: a
+    /// penalty for that and a high temperature both spoil it.
+    func forCode() -> GenerationSettings {
+        var copy = self
+        copy.repetitionPenalty = 1
+        copy.temperature = min(copy.temperature, 0.6)
+        return copy
+    }
+
     func sanitized() -> GenerationSettings {
         var copy = self
         copy.temperature = min(max(copy.temperature, 0), 2)

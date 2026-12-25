@@ -18,7 +18,7 @@
             case notebookOptions
             case settings, models, family, generation, prompt, tools, notebooks, voices, storage
             case about
-            case workspace, files
+            case agent, agentPending, agentRunning, workspace
             case components
         }
 
@@ -148,13 +148,33 @@
             case .about:
                 NavigationStack { SettingsAboutView() }
             case .workspace:
-                AgentWorkspaceView(model: model).onAppear {
+                AgentWorkspaceView(model: model, change: "styles.css").onAppear {
                     model.miniAppProject = SampleData.project
-                    model.agentLastChanges = SampleData.changes
+                    model.agentLastChanges = SampleData.agentResult.changes()
+                    model.agentUndo = SampleData.agentUndo
+                    model.messages = SampleData.agentChat
                 }
-            case .files:
-                MiniAppProjectFilesView(model: model).onAppear {
+            case .agent:
+                root {
+                    model.messages = SampleData.agentChat
                     model.miniAppProject = SampleData.project
+                    model.agentMode = .code
+                    model.agentUndo = SampleData.agentUndo
+                }
+            case .agentPending:
+                root {
+                    model.messages = SampleData.agentChat
+                    model.miniAppProject = SampleData.project
+                    model.agentMode = .code
+                    model.agentPending = SampleData.agentPending
+                    model.agentLastChanges = SampleData.agentResult.changes()
+                }
+            case .agentRunning:
+                root {
+                    model.messages = SampleData.runningAgentChat
+                    model.miniAppProject = SampleData.project
+                    model.agentMode = .code
+                    model.isGenerating = true
                 }
             case .components:
                 NavigationStack { ComponentGallery() }
@@ -171,6 +191,7 @@
             let menu = AttachmentSheet(
                 canPickPhoto: true, canPickFile: true, photoSelectionLimit: 4, notice: nil,
                 networkToolsEnabled: true, canSearch: false, onSetNetworkTools: { _ in },
+                agent: .init(isOn: false, isLocked: false, set: { _ in }),
                 onAction: { _ in }, onAttachPhotos: { _, _ in })
             #if os(iOS)
                 root {}
@@ -311,6 +332,13 @@
             VStack(alignment: .leading, spacing: 12) {
                 UserBubble(text: "UserBubble").frame(maxWidth: .infinity, alignment: .trailing)
                 AnswerStatusLine(text: "AnswerStatusLine")
+                ReasoningBlock(
+                    text: "ReasoningBlock\nThe line it is writing now", isStreaming: true,
+                    isWaitingForAnswer: true, isExpanded: false)
+                ReasoningBlock(
+                    text: "ReasoningBlock", isStreaming: false, isWaitingForAnswer: false,
+                    isExpanded: false)
+                AnswerSteps(activities: SampleData.agentSteps, isExpanded: true)
                 AnswerErrorNotice(detail: "AnswerErrorNotice") {}
                 AnswerFooter(caption: "AnswerFooter") { CopyAction(text: "") }
             }
@@ -417,10 +445,53 @@
                 ("app.js", "document.title = 'Погода';"),
             ].compactMap { MiniAppFile(path: $0.0, content: $0.1) })
 
-        static let changes = [
-            AgentFileChange(path: "index.html", addedLines: 12, removedLines: 3, status: .modified),
-            AgentFileChange(path: "app.js", addedLines: 8, removedLines: 0, status: .added),
-            AgentFileChange(path: "styles.css", addedLines: 2, removedLines: 2, status: .conflict),
+        static let agentMessageID = UUID()
+
+        static let agentResult = AgentRunResult(
+            baseline: [
+                "index.html": "<h1>Погода</h1>\n<p id=\"now\">−18 °C</p>",
+                "styles.css": "body {\n  font-family: serif;\n}",
+            ],
+            current: [
+                "index.html":
+                    "<title>Погода</title>\n<h1>Погода</h1>\n<p id=\"now\">−18 °C</p>\n<script src=\"app.js\"></script>",
+                "styles.css": "body {\n  font-family: system-ui;\n}",
+                "app.js": "document.title = 'Погода';",
+            ])
+
+        static let agentUndo = AgentProjectUndo(
+            messageID: agentMessageID, result: agentResult, previousMode: .code)
+        static let agentPending = AgentPendingEdits(
+            messageID: agentMessageID, reason: .stopped, result: agentResult)
+
+        static let agentSteps = [
+            ToolActivity(id: UUID(), name: "list_files", detail: "", state: .finished),
+            ToolActivity(id: UUID(), name: "read_file", detail: "index.html", state: .finished),
+            ToolActivity(id: UUID(), name: "write_file", detail: "app.js", state: .finished),
+            ToolActivity(
+                id: UUID(), name: "patch_file", detail: "styles.css", state: .failed,
+                note: "Фрагмент не найден"),
+            ToolActivity(id: UUID(), name: "patch_file", detail: "styles.css", state: .finished),
+            ToolActivity(id: UUID(), name: "check_project", detail: "", state: .finished),
+        ]
+
+        static let agentChat = [
+            ChatMessage(role: .user, text: "Поменяй шрифт и вынеси код в отдельный файл"),
+            ChatMessage(
+                id: agentMessageID, role: .assistant,
+                text: "Готово: шрифт теперь системный, а код лежит в `app.js`.",
+                tokensPerSecond: 38, generatedTokens: 640, toolActivities: agentSteps,
+                fileChanges: agentResult.changes()),
+        ]
+
+        static let runningAgentChat = [
+            ChatMessage(role: .user, text: "Поменяй шрифт и вынеси код в отдельный файл"),
+            ChatMessage(
+                id: agentMessageID, role: .assistant, text: "", isStreaming: true,
+                toolActivities: agentSteps.prefix(3) + [
+                    ToolActivity(
+                        id: UUID(), name: "patch_file", detail: "styles.css", state: .running)
+                ]),
         ]
 
         static let citation = NotebookCitation(

@@ -8,7 +8,10 @@ struct AgentFileTreeView: View {
     let selectedPath: String?
     let dirtyPath: String?
     let onOpen: (String) -> Void
+    var canDelete: (String) -> Bool = { _ in false }
+    var onDelete: (String) -> Void = { _ in }
 
+    @State private var pendingDeletion: String?
     @State private var collapsed: Set<String> = []
 
     private var roots: [AgentTreeNode] {
@@ -41,7 +44,9 @@ struct AgentFileTreeView: View {
                                 selectedPath: selectedPath,
                                 dirtyPath: dirtyPath,
                                 collapsed: $collapsed,
-                                onOpen: onOpen)
+                                onOpen: onOpen,
+                                canDelete: canDelete,
+                                onDelete: { pendingDeletion = $0 })
                         }
                     }
                     .padding(.horizontal, 8)
@@ -50,6 +55,17 @@ struct AgentFileTreeView: View {
             }
         }
         .background(LAMColor.background)
+        .confirmationDialog(
+            String(localized: "Удалить файл «\(pendingDeletion ?? "")»?"),
+            isPresented: Binding(
+                get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "Удалить"), role: .destructive) {
+                pendingDeletion.map(onDelete)
+            }
+            Button(String(localized: "Отмена"), role: .cancel) {}
+        }
     }
 }
 
@@ -153,6 +169,16 @@ private struct AgentTreeRow: View {
     let dirtyPath: String?
     @Binding var collapsed: Set<String>
     let onOpen: (String) -> Void
+    let canDelete: (String) -> Bool
+    let onDelete: (String) -> Void
+
+    private static var verticalPadding: CGFloat {
+        #if os(iOS)
+            13
+        #else
+            6
+        #endif
+    }
 
     private var isSelected: Bool {
         node.path != nil && node.path == selectedPath
@@ -187,7 +213,9 @@ private struct AgentTreeRow: View {
                         selectedPath: selectedPath,
                         dirtyPath: dirtyPath,
                         collapsed: $collapsed,
-                        onOpen: onOpen)
+                        onOpen: onOpen,
+                        canDelete: canDelete,
+                        onDelete: onDelete)
                 }
             }
         } else if let path = node.path {
@@ -197,6 +225,14 @@ private struct AgentTreeRow: View {
                 row
             }
             .buttonStyle(.plain)
+            .contextMenu {
+                Button(
+                    String(localized: "Удалить файл"), systemImage: "trash", role: .destructive
+                ) {
+                    onDelete(path)
+                }
+                .disabled(!canDelete(path))
+            }
         }
     }
 
@@ -240,7 +276,7 @@ private struct AgentTreeRow: View {
         }
         .padding(.leading, CGFloat(depth) * 14 + 7)
         .padding(.trailing, 8)
-        .padding(.vertical, 6)
+        .padding(.vertical, Self.verticalPadding)
         .background(
             shape
                 .fill(isSelected ? LAMColor.surface : Color.clear)

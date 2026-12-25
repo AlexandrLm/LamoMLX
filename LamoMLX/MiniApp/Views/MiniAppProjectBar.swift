@@ -1,62 +1,42 @@
 import SwiftUI
 
-/// A compact folder strip for the open chat's virtual mini app. It stays above
-/// the composer, so the app can be launched or its files opened without
-/// scrolling back through a long answer. The badge is also the chat/code mode
-/// switch once a project exists.
+/// The mini app of the open chat, above the composer: what it is called, what
+/// is happening to it, and the way to start it or look at its files without
+/// scrolling back through the answers.
 struct MiniAppProjectBar: View {
+    let model: ChatModel
     let project: MiniAppProject
-    let notice: ChatModel.AgentRunNotice?
-    let agentMode: AgentMode
-    let showsAgentModeSwitch: Bool
-    let canChangeAgentMode: Bool
-    /// True while `project` is a staging snapshot that has not been committed.
-    let isStaged: Bool
-    let onSetAgentMode: (AgentMode) -> Void
     let onOpenProject: () -> Void
 
     @State private var showsPreview = false
     @State private var previewPage = ""
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
-    }
+    private let shape = RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
+
+    /// A first answer is still streaming; there is nothing to open yet.
+    private var isStaged: Bool { model.miniAppProject == nil }
 
     var body: some View {
-        HStack(spacing: 10) {
-            LAMIconTile(systemName: "sparkles", tint: LAMColor.accent)
+        HStack(spacing: 12) {
+            Button(action: onOpenProject) {
+                HStack(spacing: 12) {
+                    DotMatrixIcon(name: .app, dotSize: 1.9, spacing: 0.7, color: LAMColor.accent)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(String(localized: "Мини-приложение"))
-                    .font(LAMFont.rowTitle)
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-
-                HStack(spacing: 6) {
-                    modeBadge
-                    // Only where there is room, as in the Mac window.
-                    ViewThatFits(in: .horizontal) {
-                        Text(verbatim: project.fileList)
-                            .font(LAMFont.caption)
-                            .foregroundStyle(LAMColor.textTertiary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: project.title ?? String(localized: "Мини-приложение"))
+                            .font(LAMFont.rowTitle)
+                            .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(1)
-                        Color.clear.frame(width: 0, height: 0)
+                        MiniAppStatusCaption(model: model, project: project)
                     }
-                }
 
-                if let notice {
-                    LAMBanner(role: .warning, message: noticeText(notice), style: .inline)
+                    Spacer(minLength: 0)
                 }
+                .contentShape(Rectangle())
             }
-
-            Spacer(minLength: 8)
-
-            LAMCircleButton(
-                systemName: "folder", label: String(localized: "Файлы проекта"),
-                action: onOpenProject
-            )
+            .buttonStyle(.plain)
             .disabled(isStaged)
+            .accessibilityHint(String(localized: "Файлы проекта"))
 
             Button {
                 previewPage = project.page()
@@ -70,84 +50,49 @@ struct MiniAppProjectBar: View {
             .disabled(isStaged || !project.isRunnable)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .padding(.vertical, 10)
         .floatingGlass(in: shape)
         // It floats over the conversation, so it may not take half of it.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
-        .miniAppPreview(isPresented: $showsPreview, page: previewPage)
+        .miniAppPreview(
+            isPresented: $showsPreview, page: previewPage,
+            onFix: model.canAskToFix ? { model.askToFix($0) } : nil)
+    }
+}
+
+/// The second line of the bar. A view of its own: while the agent works it
+/// reads the streaming message, and the bar must not redraw with every token.
+private struct MiniAppStatusCaption: View {
+    let model: ChatModel
+    let project: MiniAppProject
+
+    private var step: ToolActivity? {
+        guard model.isGenerating, model.agentMode == .code else { return nil }
+        return model.messages.last?.toolActivities.last
     }
 
-    // MARK: - Mode
-
-    @ViewBuilder
-    private var modeBadge: some View {
-        if showsAgentModeSwitch {
-            Menu {
-                Button {
-                    onSetAgentMode(.chat)
-                } label: {
-                    modeMenuLabel(.chat)
-                }
-
-                Button {
-                    onSetAgentMode(.code)
-                } label: {
-                    modeMenuLabel(.code)
-                }
-            } label: {
-                HStack(spacing: 2) {
-                    Text(modeTitle)
-                    Image(systemName: "chevron.down")
-                        .font(LAMFont.icon(.tiny, .bold))
-                }
-                .lamCaption()
-                .foregroundStyle(
-                    canChangeAgentMode
-                        ? LAMColor.accent : LAMColor.textTertiary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(LAMColor.wash(LAMColor.accent)))
-                .contentShape(Capsule())
-            }
-            .menuIndicator(.hidden)
-            .disabled(!canChangeAgentMode)
-            .accessibilityLabel(String(localized: "Режим агента"))
-        } else {
-            LAMBadge.active(String(localized: "Агент"))
-        }
-    }
-
-    private var modeTitle: String {
-        agentMode == .chat ? String(localized: "Чат") : String(localized: "Агент")
-    }
-
-    private func modeMenuLabel(_ mode: AgentMode) -> some View {
-        HStack {
-            Label(
-                mode == .chat
-                    ? String(localized: "Чат") : String(localized: "Агент"),
-                systemImage: mode == .chat
-                    ? "bubble.left"
-                    : "chevron.left.forwardslash.chevron.right")
-            Spacer()
-            if agentMode == mode {
-                Image(systemName: "checkmark")
+    var body: some View {
+        Group {
+            if let step {
+                Text(verbatim: step.detail.isEmpty ? step.title : "\(step.title) · \(step.detail)")
+                    .foregroundStyle(LAMColor.accent)
+                    .shimmering(active: true)
+            } else if model.agentPending != nil, !model.isGenerating {
+                Text(String(localized: "Правки ждут решения"))
+                    .foregroundStyle(LAMColor.warning)
+            } else if model.agentRunNotice != nil {
+                Text(String(localized: "Осталась ваша версия файлов"))
+                    .foregroundStyle(LAMColor.warning)
+            } else {
+                Text(verbatim: project.fileList)
+                    .foregroundStyle(LAMColor.textSecondary)
             }
         }
-    }
-
-    private func noticeText(_ notice: ChatModel.AgentRunNotice) -> String {
-        switch notice {
-        case .changesDiscarded:
-            return String(localized: "Изменения не применены")
-        case .conflicts(let paths):
-            guard !paths.isEmpty else {
-                return String(localized: "Конфликт")
-            }
-            return String(localized: "Файл изменён вручную")
-                + ": " + paths.joined(separator: ", ")
-        }
+        .font(LAMFont.caption)
+        .lineLimit(1)
+        .truncationMode(.tail)
     }
 }

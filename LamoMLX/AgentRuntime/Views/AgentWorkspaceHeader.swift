@@ -5,6 +5,8 @@ import SwiftUI
 /// the screen through the two callbacks.
 struct AgentWorkspaceHeader: View {
     let workspace: AgentWorkspaceModel
+    /// Off where the changes have a tab right below the header.
+    var showsChangesButton = true
     let onOpenChanges: () -> Void
     let onDone: () -> Void
 
@@ -29,7 +31,7 @@ struct AgentWorkspaceHeader: View {
                 undoButton
             }
 
-            if workspace.hasChangesToShow {
+            if showsChangesButton, workspace.hasChangesToShow {
                 changesButton
             }
 
@@ -39,6 +41,8 @@ struct AgentWorkspaceHeader: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        // A bar: the largest text would leave no room for the title.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(LAMColor.background)
     }
 
@@ -53,10 +57,7 @@ struct AgentWorkspaceHeader: View {
     }
 
     private var showsConflicts: Bool {
-        if let notice = workspace.notice, case .conflicts(let paths) = notice {
-            return !paths.isEmpty
-        }
-        return false
+        workspace.notice != nil || workspace.hasPendingEdits
     }
 
     private var undoButton: some View {

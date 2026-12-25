@@ -46,7 +46,8 @@ enum MiniAppDocument {
     static func page(
         from code: String,
         styles: [String] = [],
-        scripts: [String] = []
+        scripts: [String] = [],
+        scriptFiles: [MiniAppFile] = []
     ) -> String {
         let source = code.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -55,13 +56,14 @@ enum MiniAppDocument {
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
 
-        let scriptSource = scripts
+        let styleMarkup = styleSource.isEmpty ? "" : styleTag(styleSource)
+        // One tag per file: a syntax error in one must not silence the rest.
+        let scriptMarkup =
+            (scripts
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-            .joined(separator: "\n\n")
-
-        let styleMarkup = styleSource.isEmpty ? "" : styleTag(styleSource)
-        let scriptMarkup = scriptSource.isEmpty ? "" : scriptTag(scriptSource)
+            .map { scriptTag($0) } + scriptFiles.map(scriptTag(for:)))
+            .joined(separator: "\n")
 
         guard !source.isEmpty else {
             return wrapper(
@@ -178,12 +180,41 @@ enum MiniAppDocument {
         return "<style>\n\(safe)\n</style>"
     }
 
-    private static func scriptTag(_ source: String) -> String {
+    /// The tag remembers its file, so an error can be traced back to it.
+    static func scriptTag(for file: MiniAppFile) -> String {
+        let path = file.path.replacingOccurrences(of: "\"", with: "&quot;")
+        return scriptTag(file.content, attributes: " \(fileAttribute)\"\(path)\"")
+    }
+
+    private static let fileAttribute = "data-lamo-file="
+
+    /// The file and its own line behind a line of the finished page.
+    static func source(ofLine line: Int, in page: String) -> (path: String, line: Int)? {
+        let lines = page.components(separatedBy: "\n")
+        guard line > 0, line <= lines.count,
+            let start = lines[..<line].lastIndex(where: { $0.contains("<script") }),
+            let marker = lines[start].range(of: fileAttribute + "\"", options: .backwards)
+        else { return nil }
+        let path = lines[start][marker.upperBound...].prefix { $0 != "\"" }
+        return (String(path), line - start - 1)
+    }
+
+    /// The number of a line known by its text; nil when it is not the only one.
+    static func line(of text: String?, in source: String) -> Int? {
+        guard let text = text?.trimmingCharacters(in: .whitespaces), !text.isEmpty else {
+            return nil
+        }
+        let matches = source.components(separatedBy: "\n").enumerated()
+            .filter { $0.element.trimmingCharacters(in: .whitespacesAndNewlines) == text }
+        return matches.count == 1 ? matches[0].offset + 1 : nil
+    }
+
+    private static func scriptTag(_ source: String, attributes: String = "") -> String {
         let safe = source.replacingOccurrences(
             of: "</script",
             with: "<\\/script",
             options: .caseInsensitive)
-        return "<script>\n\(safe)\n</script>"
+        return "<script\(attributes)>\n\(safe)\n</script>"
     }
 
     private static func injectingPolicy(into source: String) -> String {

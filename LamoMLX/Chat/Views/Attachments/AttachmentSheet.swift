@@ -26,10 +26,18 @@ struct AttachmentSheet: View {
     /// Whether a search service is set up; links and weather work without it.
     let canSearch: Bool
     let onSetNetworkTools: (Bool) -> Void
+    /// Nil when the agent is switched off for the whole app.
+    var agent: AgentSwitch?
     let onAction: (AttachmentSheetAction) -> Void
     /// Bytes of the photos chosen in the grid, in selection order, and the
     /// number that could not be read.
     let onAttachPhotos: ([Data], Int) -> Void
+
+    struct AgentSwitch {
+        let isOn: Bool
+        let isLocked: Bool
+        let set: (Bool) -> Void
+    }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -51,6 +59,9 @@ struct AttachmentSheet: View {
             #endif
 
             sources
+            if let agent {
+                agentCard(agent)
+            }
             bottomRow
 
             if let notice {
@@ -153,21 +164,38 @@ struct AttachmentSheet: View {
     }
 
     private var webCard: some View {
-        Toggle(
-            isOn: Binding(
-                get: { networkToolsEnabled },
-                set: { onSetNetworkTools($0) }
-            )
-        ) {
+        switchCard(
+            icon: .globe,
+            title: canSearch
+                ? String(localized: "Поиск в интернете")
+                : String(localized: "Сетевые инструменты"),
+            subtitle: canSearch
+                ? String(localized: "Поиск, страницы и погода")
+                : String(localized: "Страницы и погода"),
+            isOn: networkToolsEnabled,
+            set: onSetNetworkTools)
+    }
+
+    private func agentCard(_ agent: AgentSwitch) -> some View {
+        switchCard(
+            icon: .code,
+            title: String(localized: "Агент"),
+            subtitle: String(localized: "Создаёт и правит мини-приложения"),
+            isOn: agent.isOn,
+            set: agent.set)
+            .disabled(agent.isLocked)
+    }
+
+    private func switchCard(
+        icon: DotMatrixIcon.Name, title: String, subtitle: String, isOn: Bool,
+        set: @escaping (Bool) -> Void
+    ) -> some View {
+        Toggle(isOn: Binding(get: { isOn }, set: set)) {
             cardLabel(
-                icon: .globe,
-                tint: networkToolsEnabled ? LAMColor.accent : LAMColor.textTertiary,
-                title: canSearch
-                    ? String(localized: "Поиск в интернете")
-                    : String(localized: "Сетевые инструменты"),
-                subtitle: canSearch
-                    ? String(localized: "Поиск, страницы и погода")
-                    : String(localized: "Страницы и погода")
+                icon: icon,
+                tint: isOn ? LAMColor.accent : LAMColor.textTertiary,
+                title: title,
+                subtitle: subtitle
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -175,8 +203,8 @@ struct AttachmentSheet: View {
         .tint(LAMColor.accent)
         .padding(14)
         .lamSurface(cardShape, fill: LAMColor.surface)
-        .lamAnimation(LAMMotion.fade, value: networkToolsEnabled)
-        .sensoryFeedback(.selection, trigger: networkToolsEnabled)
+        .lamAnimation(LAMMotion.fade, value: isOn)
+        .sensoryFeedback(.selection, trigger: isOn)
     }
 
     private func cardLabel(

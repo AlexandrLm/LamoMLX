@@ -38,7 +38,7 @@ struct AgentWorkspaceTests {
     @Test func pathsCannotEscapeTheFolder() {
         let invalid = [
             "../secret.js",
-            "/etc/passwd",
+            "//etc/passwd",
             "a//b.js",
             "a\\b.js",
             "a/../b.js",
@@ -55,6 +55,8 @@ struct AgentWorkspaceTests {
         #expect(AgentWorkspace.validatedPath("js/app.js") == "js/app.js")
         #expect(AgentWorkspace.validatedPath("./app.js") == "app.js")
         #expect(AgentWorkspace.validatedPath("  app.js  ") == "app.js")
+        // The root of the virtual folder, not of the disk.
+        #expect(AgentWorkspace.validatedPath("/app.js") == "app.js")
     }
 
     @Test func fileSizeLimitIsSixtyFourKilobytes() throws {
@@ -156,6 +158,8 @@ struct AgentWorkspaceTests {
 
         let prefixed = workspace.search("button", prefix: "js")
         #expect(prefixed.map(\.path) == ["js/util.js"])
+        #expect(workspace.search("button", prefix: "js/").map(\.path) == ["js/util.js"])
+        #expect(workspace.search("button", prefix: ".").count == 3)
         #expect(workspace.search("button", prefix: "../").isEmpty)
     }
 
@@ -167,7 +171,37 @@ struct AgentWorkspaceTests {
             ]))
         #expect(workspace.suggestion(for: "app.jss") == "app.js")
         #expect(workspace.suggestion(for: "APP.JS") == "app.js")
+        #expect(workspace.suggestion(for: "js/app.js") == "app.js")
         #expect(workspace.suggestion(for: "completely-different.js") == nil)
+    }
+
+    @Test func onlyMisspelledNamesAreLookalikes() {
+        let workspace = AgentWorkspace(
+            project: project([
+                ("index.html", "<h1></h1>"), ("styles.css", "x"), ("ui.js", "x"),
+                ("level1.js", "x"),
+            ]))
+        #expect(workspace.lookalike(of: "style.css") == "styles.css")
+        #expect(workspace.lookalike(of: "db.js") == nil)
+        #expect(workspace.lookalike(of: "level2.js") == nil)
+        #expect(workspace.lookalike(of: "styles.js") == nil)
+        #expect(workspace.lookalike(of: "css/style.css") == nil)
+    }
+
+    @Test func pathsIgnoreTheCaseOfLetters() throws {
+        var workspace = AgentWorkspace(project: project([("App.js", "old")]))
+        try workspace.write("app.js", content: "new")
+        #expect(workspace.snapshot() == ["App.js": "new"])
+    }
+
+    @Test func theOnlyPageCannotBeDeleted() throws {
+        var workspace = AgentWorkspace(
+            project: project([("index.html", "<h1></h1>"), ("app.js", "x")]))
+        try workspace.delete("app.js")
+        #expect(workspace.snapshot().keys.sorted() == ["index.html"])
+        #expect(throws: AgentRuntimeError.lastPage("index.html")) {
+            try workspace.delete("index.html")
+        }
     }
 
     @Test func manifestAlwaysListsEveryFileIncludingLargeProjects() {

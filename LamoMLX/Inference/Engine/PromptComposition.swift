@@ -169,7 +169,7 @@ nonisolated enum PromptComposition {
         toolSchemaText(network: enabled)
     }
 
-    private static func schemaText(_ schemas: [ToolSpec]) -> String {
+    static func schemaText(_ schemas: [ToolSpec]) -> String {
         guard !schemas.isEmpty else { return "" }
         guard
             JSONSerialization.isValidJSONObject(schemas),

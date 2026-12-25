@@ -1103,6 +1103,16 @@
         }
       }
     },
+    "··· строк без изменений: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "··· unchanged lines: %lld"
+          }
+        }
+      }
+    },
     "Автоматически читать ссылки" : {
       "localizations" : {
         "en" : {
@@ -1149,6 +1159,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The agent has not changed any project files yet."
+          }
+        }
+      }
+    },
+    "Агент не закончил, и правки ещё не в проекте." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent didn’t finish, so these edits aren’t in the project yet."
+          }
+        }
+      }
+    },
+    "Агент остановлен, не закончив работу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent was stopped before it finished"
+          }
+        }
+      }
+    },
+    "Агент прервался из-за ошибки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent was interrupted by an error"
           }
         }
       }
@@ -1787,6 +1827,16 @@
         }
       }
     },
+    "Вы правили эти файлы, пока работал агент, поэтому осталась ваша версия: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You edited these files while the agent was working, so your version was kept: %@"
+          }
+        }
+      }
+    },
     "Выберите модель для старта" : {
       "localizations" : {
         "en" : {
@@ -2421,6 +2471,16 @@
         }
       }
     },
+    "Ещё файлов: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More files: %lld"
+          }
+        }
+      }
+    },
     "Ждёт Wi‑Fi" : {
       "localizations" : {
         "en" : {
@@ -2844,22 +2904,22 @@
         }
       }
     },
-    "Изменения не применены" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changes were not applied"
-          }
-        }
-      }
-    },
     "Изменения сохраняются автоматически и применяются к следующему ответу." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changes are saved automatically and applied to the next response."
+          }
+        }
+      }
+    },
+    "Изменено файлов: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files changed: %lld"
           }
         }
       }
@@ -3000,6 +3060,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In use in the chat"
+          }
+        }
+      }
+    },
+    "Исправить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix"
+          }
+        }
+      }
+    },
+    "Исправь ошибку в мини-приложении: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix this error in the mini app: %@"
           }
         }
       }
@@ -3186,6 +3266,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How to write"
+          }
+        }
+      }
+    },
+    "Какое приложение сделать?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What app should I make?"
           }
         }
       }
@@ -3426,16 +3516,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Privacy"
-          }
-        }
-      }
-    },
-    "Конфликт" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict"
           }
         }
       }
@@ -3908,6 +3988,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model could not write the script. Try again or choose another model."
+          }
+        }
+      }
+    },
+    "Модель не смогла правильно вызвать инструменты. Повторите запрос или выберите модель побольше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model couldn’t call the tools correctly. Try again or choose a larger model."
           }
         }
       }
@@ -5088,6 +5178,16 @@
         }
       }
     },
+    "Осталась ваша версия файлов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your version of the files was kept"
+          }
+        }
+      }
+    },
     "Остановить" : {
       "localizations" : {
         "en" : {
@@ -5146,6 +5246,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caution"
+          }
+        }
+      }
+    },
+    "Отбросить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
           }
         }
       }
@@ -5786,6 +5896,16 @@
         }
       }
     },
+    "Ошибка в приложении" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error in the app"
+          }
+        }
+      }
+    },
     "Память" : {
       "localizations" : {
         "en" : {
@@ -6019,6 +6139,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetition"
+          }
+        }
+      }
+    },
+    "Повторяю шаг" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeating the step"
           }
         }
       }
@@ -6265,6 +6395,16 @@
         }
       }
     },
+    "Показать шаги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Steps"
+          }
+        }
+      }
+    },
     "Поместится с контекстом до %lldK" : {
       "localizations" : {
         "en" : {
@@ -6416,6 +6556,26 @@
         }
       }
     },
+    "Правки ждут решения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edits waiting for your decision"
+          }
+        }
+      }
+    },
+    "Правки не применены" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edits not applied"
+          }
+        }
+      }
+    },
     "Превью README: %@" : {
       "localizations" : {
         "en" : {
@@ -6527,6 +6687,26 @@
         }
       }
     },
+    "Приложение с ними пока не заработает" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app won’t work with these edits yet"
+          }
+        }
+      }
+    },
+    "Применить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
     "Применяется к следующему ответу" : {
       "localizations" : {
         "en" : {
@@ -6567,6 +6747,16 @@
         }
       }
     },
+    "Проверяю приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the app"
+          }
+        }
+      }
+    },
     "Продолжить" : {
       "localizations" : {
         "en" : {
@@ -6583,16 +6773,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue answer"
-          }
-        }
-      }
-    },
-    "Проект" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Project"
           }
         }
       }
@@ -7475,6 +7655,16 @@
         }
       }
     },
+    "Скрыть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        }
+      }
+    },
     "Скрыть меню" : {
       "localizations" : {
         "en" : {
@@ -7501,6 +7691,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dismiss notice"
+          }
+        }
+      }
+    },
+    "Скрыть шаги" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Steps"
           }
         }
       }
@@ -7731,6 +7931,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unencrypted connection"
+          }
+        }
+      }
+    },
+    "Создано файлов: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files created: %lld"
+          }
+        }
+      }
+    },
+    "Создаёт и правит мини-приложения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creates and edits mini apps"
           }
         }
       }
@@ -8027,6 +8247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strict result filtering"
+          }
+        }
+      }
+    },
+    "Строки этих правок уже не хранятся." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lines of these edits are no longer stored."
           }
         }
       }
@@ -8362,12 +8592,52 @@
         }
       }
     },
+    "Удалить файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete File"
+          }
+        }
+      }
+    },
+    "Удалить файл «%@»?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the file “%@”?"
+          }
+        }
+      }
+    },
     "Удалить чат?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete chat?"
+          }
+        }
+      }
+    },
+    "Удаляю файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting a file"
+          }
+        }
+      }
+    },
+    "Удалён" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted"
           }
         }
       }
@@ -8880,6 +9150,16 @@
         }
       }
     },
+    "Что изменить в приложении?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What should I change in the app?"
+          }
+        }
+      }
+    },
     "Что источники говорят о теме «%@»?" : {
       "localizations" : {
         "en" : {
@@ -8936,6 +9216,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent steps will appear here"
+          }
+        }
+      }
+    },
+    "Шагов: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps: %lld"
           }
         }
       }
@@ -9007,6 +9297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This model is already downloading for the chat — wait for it to finish."
+          }
+        }
+      }
+    },
+    "Эти файлы вы меняли после агента, они остались как есть: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You edited these files after the agent, so they were left as they are: %@"
           }
         }
       }
@@ -9091,6 +9391,16 @@
         }
       }
     },
+    "вызов написан с ошибкой" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the call was malformed"
+          }
+        }
+      }
+    },
     "выполняется" : {
       "localizations" : {
         "en" : {
@@ -9154,6 +9464,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "up to %@ on this device"
+          }
+        }
+      }
+    },
+    "единственная страница" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the only page"
           }
         }
       }
@@ -9241,12 +9561,42 @@
         }
       }
     },
+    "лимит времени" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "time limit"
+          }
+        }
+      }
+    },
     "лимит вызовов на этот ответ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "call limit for this answer"
+          }
+        }
+      }
+    },
+    "лимит шагов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "step limit"
+          }
+        }
+      }
+    },
+    "нашлись ошибки: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "errors found: %lld"
           }
         }
       }
@@ -9273,12 +9623,32 @@
         }
       }
     },
+    "неверный путь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "invalid path"
+          }
+        }
+      }
+    },
     "неизвестный" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "unknown"
+          }
+        }
+      }
+    },
+    "неполный вызов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "incomplete call"
           }
         }
       }
@@ -9293,12 +9663,32 @@
         }
       }
     },
+    "нет такого инструмента" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no such tool"
+          }
+        }
+      }
+    },
     "нечисловое значение" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "non-finite value"
+          }
+        }
+      }
+    },
+    "ничего не изменилось" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nothing changed"
           }
         }
       }
@@ -9404,12 +9794,32 @@
         }
       }
     },
+    "похожий файл уже есть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a similar file already exists"
+          }
+        }
+      }
+    },
     "почти без вариативности" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "nearly deterministic"
+          }
+        }
+      }
+    },
+    "проект заполнен" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the project is full"
           }
         }
       }
@@ -9516,6 +9926,16 @@
         }
       }
     },
+    "слишком большой файл" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the file is too large"
+          }
+        }
+      }
+    },
     "средняя %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9553,6 +9973,16 @@
         }
       }
     },
+    "такой файл не поддерживается" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unsupported file type"
+          }
+        }
+      }
+    },
     "текст" : {
       "localizations" : {
         "en" : {
@@ -9573,12 +10003,82 @@
         }
       }
     },
+    "уже сделано" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "already done"
+          }
+        }
+      }
+    },
     "умеренное разнообразие" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "moderate variety"
+          }
+        }
+      }
+    },
+    "файл ещё не прочитан" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the file hasn’t been read yet"
+          }
+        }
+      }
+    },
+    "файл изменился" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the file has changed"
+          }
+        }
+      }
+    },
+    "файл слишком длинный" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the file is too long"
+          }
+        }
+      }
+    },
+    "файла нет" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no such file"
+          }
+        }
+      }
+    },
+    "фрагмент встречается несколько раз" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the fragment occurs several times"
+          }
+        }
+      }
+    },
+    "фрагмент не найден" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fragment not found"
           }
         }
       }

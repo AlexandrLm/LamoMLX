@@ -37,7 +37,7 @@ struct ConversationView: View {
     /// to check without losing the conversation.
     @State private var browserDestination: BrowserDestination?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Files in chat mode and the full agent workspace in code mode.
+    /// The files of the mini app, or the lines an answer changed in one.
     @State private var projectSheet: ProjectSheet?
 
     /// What fixes the transcript position: content height, viewport height and
@@ -51,13 +51,20 @@ struct ConversationView: View {
 
     var body: some View {
         ScrollView {
-            TranscriptColumn(model: model, columnWidth: columnWidth) { messageID in
-                model.beginEditing(messageID)
-                isInputFocused.wrappedValue = true
-            }
-            .padding(.top, 24)
+            TranscriptColumn(
+                model: model,
+                columnWidth: columnWidth,
+                onEdit: { messageID in
+                    model.beginEditing(messageID)
+                    isInputFocused.wrappedValue = true
+                },
+                onAgentAction: handleAgentAction
+            )
             .padding(.bottom, 12)
         }
+        // Not a padding: holding the start of an answer would scroll it away
+        // even when the whole chat fits on the screen.
+        .contentMargins(.top, 24, for: .scrollContent)
         .scrollPosition($scrollPosition)
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .all)
@@ -117,20 +124,9 @@ struct ConversationView: View {
                 if let project = model.visibleMiniAppProject,
                     project.isRunnable
                 {
-                    MiniAppProjectBar(
-                        project: project,
-                        notice: model.agentRunNotice,
-                        agentMode: model.agentMode,
-                        showsAgentModeSwitch: model.agentRuntimeEnabled,
-                        canChangeAgentMode: !model.isGenerating && !model.isBusy,
-                        isStaged: model.miniAppProject == nil,
-                        onSetAgentMode: { model.setAgentMode($0) },
-                        onOpenProject: {
-                            isInputFocused.wrappedValue = false
-                            projectSheet =
-                                model.agentMode == .code ? .workspace : .files
-                        }
-                    )
+                    MiniAppProjectBar(model: model, project: project) {
+                        openProject()
+                    }
                     .frame(maxWidth: columnWidth)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -150,14 +146,8 @@ struct ConversationView: View {
             }
         }
         .sheet(item: $projectSheet) { sheet in
-            switch sheet {
-            case .files:
-                MiniAppProjectFilesView(model: model)
-                    .largeSheetChrome()
-            case .workspace:
-                AgentWorkspaceView(model: model)
-                    .largeSheetChrome()
-            }
+            AgentWorkspaceView(model: model, change: sheet.change)
+                .largeSheetChrome()
         }
         .environment(
             \.openURL,
@@ -181,11 +171,25 @@ struct ConversationView: View {
         return .handled
     }
 
-    private enum ProjectSheet: String, Identifiable {
-        case files
-        case workspace
+    private struct ProjectSheet: Identifiable {
+        let id = UUID()
+        /// The changed file to open at once.
+        var change: String?
+    }
 
-        var id: String { rawValue }
+    private func openProject(change: String? = nil) {
+        isInputFocused.wrappedValue = false
+        projectSheet = ProjectSheet(change: change)
+    }
+
+    private func handleAgentAction(_ messageID: UUID, _ action: AgentCardAction) {
+        switch action {
+        case .open(let path): openProject(change: path)
+        case .undo: model.undoAgentChanges()
+        case .apply: model.applyPendingEdits()
+        case .discard: model.discardPendingEdits()
+        case .resume: model.continueAgentTurn(messageID)
+        }
     }
 
     // MARK: - Jump button

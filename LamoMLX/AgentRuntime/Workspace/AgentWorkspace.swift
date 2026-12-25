@@ -27,17 +27,38 @@ nonisolated struct AgentWorkspace: Sendable {
         self.order = order
     }
 
+    /// Puts back edits of a turn that never reached the project. A file the
+    /// person has changed since keeps their version.
+    mutating func restore(_ staged: AgentRunResult) {
+        for path in staged.changed.keys.sorted() where files[path] == staged.baseline[path] {
+            if files[path] == nil { order.append(path) }
+            files[path] = staged.changed[path]
+        }
+        for path in staged.deleted where files[path] == staged.baseline[path] {
+            files[path] = nil
+            order.removeAll { $0 == path }
+        }
+    }
+
     var totalBytes: Int {
         files.values.reduce(0) { $0 + $1.utf8.count }
     }
 
     func fileExists(_ path: String) -> Bool {
-        guard let path = Self.validatedPath(path) else { return false }
-        return files[path] != nil
+        resolvedPath(path).map { files[$0] != nil } ?? false
+    }
+
+    /// The path as the folder knows it: `App.js` means the `app.js` that is
+    /// already there, not a second file next to it.
+    func resolvedPath(_ raw: String) -> String? {
+        guard let path = Self.validatedPath(raw) else { return nil }
+        if files[path] != nil { return path }
+        let lowered = path.lowercased()
+        return files.keys.first { $0.lowercased() == lowered } ?? path
     }
 
     func read(_ path: String) throws -> String {
-        guard let path = Self.validatedPath(path) else {
+        guard let path = resolvedPath(path) else {
             throw AgentRuntimeError.invalidPath
         }
         guard let content = files[path] else {
@@ -51,7 +72,7 @@ nonisolated struct AgentWorkspace: Sendable {
     }
 
     mutating func write(_ path: String, content: String) throws {
-        guard let path = Self.validatedPath(path) else {
+        guard let path = resolvedPath(path) else {
             throw AgentRuntimeError.invalidPath
         }
         guard Self.extensionIsAllowed(path) else {
@@ -81,7 +102,7 @@ nonisolated struct AgentWorkspace: Sendable {
     }
 
     mutating func patch(_ path: String, old: String, new: String) throws {
-        guard let path = Self.validatedPath(path) else {
+        guard let path = resolvedPath(path) else {
             throw AgentRuntimeError.invalidPath
         }
         guard let content = files[path] else {
@@ -97,27 +118,56 @@ nonisolated struct AgentWorkspace: Sendable {
                 limit: Self.maxPatchCharacters)
         }
 
-        let occurrences = Self.occurrenceCount(of: old, in: content)
-        guard occurrences > 0 else {
-            throw AgentRuntimeError.patchNotFound(path)
+        switch AgentPatchMatcher.replacing(old, with: new, in: content) {
+        case .success(let updated):
+            try write(path, content: updated)
+        case .failure(.notFound(let nearLine)):
+            throw AgentRuntimeError.patchNotFound(path, nearLine: nearLine)
+        case .failure(.ambiguous(let lines)):
+            throw AgentRuntimeError.patchAmbiguous(path: path, lines: lines)
         }
-        guard occurrences == 1 else {
-            throw AgentRuntimeError.patchAmbiguous(
-                path: path, count: occurrences)
-        }
+    }
 
-        try write(
-            path,
-            content: content.replacingOccurrences(of: old, with: new))
+    /// The file a fragment comes from, when there is exactly one.
+    func onlyFile(containing fragment: String) -> String? {
+        guard !fragment.allSatisfy(\.isWhitespace) else { return nil }
+        let matches = files.filter {
+            if case .success = AgentPatchMatcher.replacing(fragment, with: "", in: $0.value) {
+                return true
+            }
+            return false
+        }
+        return matches.count == 1 ? matches.first?.key : nil
+    }
+
+    /// The last page stays: a project without one cannot be opened.
+    mutating func delete(_ path: String) throws {
+        guard let path = resolvedPath(path) else {
+            throw AgentRuntimeError.invalidPath
+        }
+        guard files[path] != nil else {
+            throw AgentRuntimeError.notFound(
+                path: path, suggestion: suggestion(for: path))
+        }
+        let isPage = AgentFileEntry.kind(for: path) == .html
+        let pages = files.keys.filter { AgentFileEntry.kind(for: $0) == .html }
+        guard !isPage || pages.count > 1 else {
+            throw AgentRuntimeError.lastPage(path)
+        }
+        files[path] = nil
+        order.removeAll { $0 == path }
     }
 
     func search(_ query: String, prefix: String? = nil) -> [AgentSearchHit] {
         var normalizedPrefix: String?
-        if let prefix,
-            !prefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        {
-            guard let path = Self.validatedPath(prefix) else { return [] }
-            normalizedPrefix = path
+        if let prefix {
+            // "js/", "./" and "." all name folders.
+            let folder = prefix.trimmingCharacters(
+                in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "/")))
+            if !folder.isEmpty, folder != "." {
+                guard let path = resolvedPath(folder) else { return [] }
+                normalizedPrefix = path
+            }
         }
         return AgentTextSearch.search(
             files: files,
@@ -153,28 +203,43 @@ nonisolated struct AgentWorkspace: Sendable {
         }
     }
 
-    /// The closest existing path when a new name looks like a typo. Exact
-    /// case-insensitive matches win; otherwise at most two edits are allowed.
+    /// The file a wrong path most likely meant: the same name in another
+    /// folder, or a name at most two edits away.
     func suggestion(for path: String) -> String? {
         let lowered = path.lowercased()
+        let name = (lowered as NSString).lastPathComponent
         var best: (path: String, distance: Int)?
 
-        for existing in files.keys {
-            if existing.lowercased() == lowered { return existing }
-            let distance = AgentTextSearch.levenshteinDistance(
-                lowered, existing.lowercased())
-            guard distance <= 2 else { continue }
-            if let current = best {
-                if distance < current.distance
-                    || (distance == current.distance && existing < current.path)
-                {
-                    best = (existing, distance)
-                }
-            } else {
-                best = (existing, distance)
-            }
+        for existing in files.keys.sorted() {
+            let candidate = existing.lowercased()
+            if candidate == lowered { return existing }
+            let distance =
+                (candidate as NSString).lastPathComponent == name
+                ? 0 : AgentTextSearch.levenshteinDistance(lowered, candidate)
+            guard distance <= 2, distance < best?.distance ?? .max else { continue }
+            best = (existing, distance)
         }
         return best?.path
+    }
+
+    /// An existing file that a new name probably misspells, such as
+    /// `style.css` next to `styles.css`. Deliberately narrow: `app.css` beside
+    /// `app.js`, `ui.js` beside `db.js` and `app2.js` beside `app.js` are
+    /// ordinary new files.
+    func lookalike(of path: String) -> String? {
+        let lowered = path.lowercased() as NSString
+        let name = (lowered.lastPathComponent as NSString).deletingPathExtension
+        guard name.count >= 5 else { return nil }
+
+        return files.keys.sorted().first { existing in
+            let other = existing.lowercased() as NSString
+            guard other.deletingLastPathComponent == lowered.deletingLastPathComponent,
+                other.pathExtension == lowered.pathExtension
+            else { return false }
+            let otherName = (other.lastPathComponent as NSString).deletingPathExtension
+            guard name.filter(\.isNumber) == otherName.filter(\.isNumber) else { return false }
+            return AgentTextSearch.levenshteinDistance(name, otherName) == 1
+        }
     }
 
     static func extensionIsAllowed(_ path: String) -> Bool {
@@ -182,13 +247,15 @@ nonisolated struct AgentWorkspace: Sendable {
         return AgentRuntimeError.allowedExtensions.contains(ext)
     }
 
-    /// Stricter than `MiniAppFile.normalizedPath`: absolute paths, backslashes,
-    /// empty components and parent traversal are rejected instead of repaired.
+    /// Stricter than `MiniAppFile.normalizedPath`: backslashes, empty
+    /// components and parent traversal are rejected instead of repaired. One
+    /// leading slash is the root of this virtual folder.
     static func validatedPath(_ raw: String) -> String? {
         var path = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !path.isEmpty, path.count <= maxPathLength else { return nil }
 
         while path.hasPrefix("./") { path.removeFirst(2) }
+        if path.hasPrefix("/") { path.removeFirst() }
         guard !path.isEmpty else { return nil }
         guard !path.hasPrefix("/"), !path.contains("\\"), !path.contains("\0")
         else { return nil }
@@ -207,19 +274,7 @@ nonisolated struct AgentWorkspace: Sendable {
         else { return nil }
         return normalized
     }
-
-    private static func occurrenceCount(of needle: String, in text: String) -> Int {
-        guard !needle.isEmpty else { return 0 }
-        var count = 0
-        var searchRange = text.startIndex..<text.endIndex
-        while let found = text.range(of: needle, range: searchRange) {
-            count += 1
-            searchRange = found.upperBound..<text.endIndex
-        }
-        return count
-    }
 }
-import Foundation
 
 /// One row of the project manifest. It deliberately carries no file content:
 /// the prompt gets names and line counts, nothing else.

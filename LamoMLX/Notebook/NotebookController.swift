@@ -557,7 +557,7 @@ final class NotebookController {
                     pendingReasoning += chunk
                 case .info(let value):
                     info = value
-                case .tool:
+                case .tool, .restartText:
                     break
                 }
                 let interval: Duration =

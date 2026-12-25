@@ -8,15 +8,18 @@ import WebKit
 #endif
 
 extension View {
+    /// - Parameter onFix: hands an error of the running page to the agent.
     @ViewBuilder
-    func miniAppPreview(isPresented: Binding<Bool>, page: String) -> some View {
+    func miniAppPreview(
+        isPresented: Binding<Bool>, page: String, onFix: ((String) -> Void)? = nil
+    ) -> some View {
         #if os(iOS)
             fullScreenCover(isPresented: isPresented) {
-                MiniAppPreview(page: page)
+                MiniAppPreview(page: page, onFix: onFix)
             }
         #elseif os(macOS)
             sheet(isPresented: isPresented) {
-                MiniAppPreview(page: page)
+                MiniAppPreview(page: page, onFix: onFix)
             }
         #endif
     }
@@ -27,6 +30,7 @@ extension View {
 /// is the generated app.
 struct MiniAppPreview: View {
     let page: String
+    var onFix: ((String) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     @State private var reloadToken = 0
@@ -34,6 +38,8 @@ struct MiniAppPreview: View {
     @State private var loadProgress: Double = 0
     @State private var isLoading = false
     @State private var loadError: String?
+    /// The first error of the page's scripts; later ones usually follow from it.
+    @State private var scriptError: String?
 
     private var displayTitle: String {
         if let title = pageTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
@@ -54,7 +60,8 @@ struct MiniAppPreview: View {
                     onTitleChange: { pageTitle = $0 },
                     onProgressChange: { loadProgress = $0 },
                     onLoadingChange: { isLoading = $0 },
-                    onError: { loadError = $0 }
+                    onError: { loadError = $0 },
+                    onScriptError: { if scriptError == nil { scriptError = $0 } }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -67,6 +74,13 @@ struct MiniAppPreview: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let scriptError {
+                scriptErrorBar(scriptError)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .lamAnimation(LAMMotion.move, value: scriptError)
         .background(LAMColor.background.ignoresSafeArea())
         #if os(macOS)
             .frame(minWidth: 760, idealWidth: 920, minHeight: 540, idealHeight: 680)
@@ -129,6 +143,41 @@ struct MiniAppPreview: View {
         .background(LAMColor.surface)
     }
 
+    private func scriptErrorBar(_ message: String) -> some View {
+        LAMBannerShell(role: .warning) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Ошибка в приложении"))
+                        .font(LAMFont.label)
+                        .foregroundStyle(LAMColor.textPrimary)
+                    Text(verbatim: message)
+                        .font(LAMFont.caption)
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .lineLimit(3)
+                        .textSelection(.enabled)
+                }
+                Spacer(minLength: 0)
+                if let onFix {
+                    Button(String(localized: "Исправить")) {
+                        dismiss()
+                        onFix(message)
+                    }
+                    .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
+                }
+                LAMIconButton(label: String(localized: "Скрыть")) {
+                    scriptError = nil
+                } icon: {
+                    Image(systemName: "xmark")
+                        .font(LAMFont.icon(.small, .semibold))
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .frame(width: 32, height: 32)
+                }
+            }
+        }
+        .padding(12)
+        .background(LAMColor.background)
+    }
+
     private var progressBar: some View {
         GeometryReader { proxy in
             Rectangle()
@@ -171,6 +220,7 @@ struct MiniAppPreview: View {
 
     private func reload() {
         loadError = nil
+        scriptError = nil
         reloadToken += 1
     }
 }

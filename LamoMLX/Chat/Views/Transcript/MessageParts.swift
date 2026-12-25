@@ -38,18 +38,18 @@ struct UserBubble: View {
 
 // MARK: - Answer states
 
-/// No answer yet: a wave of dots and a label with a highlight.
+/// No answer yet: a wave runs over the dot panel next to a label.
 struct AnswerStatusLine: View {
     let text: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 10) {
-            LAMActivityDots(active: true)
+        HStack(spacing: 12) {
+            LAMDotPanel(content: .wave)
 
             Text(text)
-                .font(LAMFont.caption)
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
                 .shimmering(active: !reduceMotion)
         }

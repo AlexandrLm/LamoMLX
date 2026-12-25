@@ -39,9 +39,11 @@ struct VoiceCallView: View {
         .background(Color.screenBackground.ignoresSafeArea())
         .downloadConsent()
         .task {
+            ScreenAwake.set(true, for: .voiceCall)
             controller.start()
         }
         .onDisappear {
+            ScreenAwake.set(false, for: .voiceCall)
             controller.end()
         }
     }

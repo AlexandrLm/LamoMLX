@@ -26,7 +26,7 @@ nonisolated enum ListFilesTool {
         _ call: ToolCall,
         context: AgentRunContext
     ) -> AgentToolOutcome {
-        let glob = ToolSupport.stringArgument(for: call, key: "glob")
+        let glob = (AgentToolArguments(call: call).optional("glob") ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let entries = context.manifest(glob: glob.isEmpty ? nil : glob)
 
@@ -38,7 +38,7 @@ nonisolated enum ListFilesTool {
                     + "Call list_files without a glob to see all files."
             return output(
                 text,
-                detail: glob.isEmpty ? "project" : glob,
+                detail: glob,
                 context: context)
         }
 
@@ -48,7 +48,7 @@ nonisolated enum ListFilesTool {
             + ["[END FILES]"]
         return output(
             lines.joined(separator: "\n"),
-            detail: glob.isEmpty ? "project" : glob,
+            detail: glob,
             context: context)
     }
 

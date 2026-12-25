@@ -35,7 +35,10 @@ import MLXLMCommon
 /// A tool set owns its schemas and its dispatcher. It has no MLX state and no
 /// engine reference: the engine only calls `execute`.
 nonisolated protocol AgentToolSet: Sendable {
-    nonisolated var schemas: [ToolSpec] { get }
+    /// - Parameter rewritingFiles: files are short and are changed by writing
+    ///   them again.
+    nonisolated func schemas(rewritingFiles: Bool) -> [ToolSpec]
+    nonisolated func names(rewritingFiles: Bool) -> [String]
     nonisolated func execute(
         _ call: ToolCall,
         context: AgentRunContext
@@ -49,15 +52,19 @@ nonisolated struct AgentRuntimeProfile: Sendable {
     let toolSet: any AgentToolSet
     let policy: AgentRunPolicy
     let promptBuilder: AgentPromptBuilder
+    /// Runs the finished project and tells what broke.
+    var pageCheck: (@Sendable (MiniAppProject) async -> [AgentProblem])?
 }
 import Foundation
 
 extension AgentRuntimeSession {
     /// Builds a code-mode turn around the current project. The staging copy is
     /// taken before the model starts, so a stopped turn leaves the project
-    /// exactly as it was.
+    /// exactly as it was. `staged` holds the edits of such a turn when this
+    /// one goes on from them.
     static func code(
         project: MiniAppProject?,
+        resuming staged: AgentRunResult? = nil,
         contextTokens: Int
     ) -> AgentRuntimeSession {
         let policy = AgentRunPolicy.standard
@@ -66,9 +73,11 @@ extension AgentRuntimeSession {
                 mode: .code,
                 toolSet: AgentFileToolSet(),
                 policy: policy,
-                promptBuilder: AgentPromptBuilder()),
+                promptBuilder: AgentPromptBuilder(),
+                pageCheck: { await AgentPageCheck.problems(in: $0) }),
             context: policy.makeContext(
                 project: project,
+                resuming: staged,
                 contextTokens: contextTokens))
     }
 }
@@ -89,26 +98,47 @@ nonisolated struct AgentToolOutcome: Sendable, Equatable {
     let sources: [ToolSource]
     let detailSuffix: String?
     let isError: Bool
+    /// The call moved the task on. Errors, repeats and stops do not, and
+    /// several of them in a row end the turn.
+    let isProductive: Bool
+    /// Short reason for the person watching, when the call failed.
+    let failure: String?
 
     init(
         text: String,
         sources: [ToolSource] = [],
         detailSuffix: String? = nil,
-        isError: Bool = false
+        isError: Bool = false,
+        isProductive: Bool? = nil,
+        failure: String? = nil
     ) {
         self.text = text
         self.sources = sources
         self.detailSuffix = detailSuffix
         self.isError = isError
+        self.isProductive = isProductive ?? !isError
+        self.failure = failure
     }
 
     static func failure(_ error: AgentRuntimeError) -> AgentToolOutcome {
-        AgentToolOutcome(text: error.message, isError: true)
+        AgentToolOutcome(text: error.message, isError: true, failure: error.reason)
     }
 
     /// A budget stop is not a failed tool call: the model did nothing wrong,
     /// it just has to answer now.
     static func stop(_ error: AgentRuntimeError) -> AgentToolOutcome {
-        AgentToolOutcome(text: error.message, isError: false)
+        AgentToolOutcome(
+            text: error.message, isError: false, isProductive: false, failure: error.reason)
+    }
+
+    /// An edit that went through, with what is wrong with the file now. The
+    /// model still remembers what it wrote, so this is the cheapest moment to
+    /// fix a typo.
+    static func edited(_ path: String, text: String, content: String) -> AgentToolOutcome {
+        let problems = AgentCodeCheck.syntaxProblems(path: path, content: content)
+        let warnings = problems.prefix(3).map { "\nWARNING: \($0.text)" }.joined()
+        return AgentToolOutcome(
+            text: text + warnings + (problems.isEmpty ? "" : "\nFix it."),
+            detailSuffix: path)
     }
 }

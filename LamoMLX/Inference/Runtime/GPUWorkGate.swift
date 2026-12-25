@@ -73,6 +73,12 @@ nonisolated final class GPUWorkGate: @unchecked Sendable {
         let task = Task {
             guard self.begin(job) else { throw GPUWorkInterrupted() }
             defer { self.end(job) }
+            #if os(macOS)
+                // macOS naps an app whose windows are covered, and the answer
+                // it is writing takes at least twice as long.
+                let activity = BackgroundActivity.begin(reason: "Running a language model")
+                defer { activity.end() }
+            #endif
             return try await withError { errors in
                 try await body(Work(errors: errors))
             }

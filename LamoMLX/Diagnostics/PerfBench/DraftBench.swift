@@ -346,7 +346,7 @@ enum DraftBench {
                     case .reasoning(let chunk):
                         if first == nil { first = ContinuousClock.now - start }
                         reasoning += chunk
-                    case .tool:
+                    case .tool, .restartText:
                         break
                     }
                 }

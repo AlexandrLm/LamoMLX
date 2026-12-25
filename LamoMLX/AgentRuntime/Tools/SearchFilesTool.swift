@@ -28,11 +28,12 @@ nonisolated enum SearchFilesTool {
         _ call: ToolCall,
         context: AgentRunContext
     ) throws -> AgentToolOutcome {
-        let query = ToolSupport.stringArgument(for: call, key: "query")
+        let arguments = AgentToolArguments(call: call)
+        let query = try arguments.required("query")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { throw AgentRuntimeError.emptyQuery }
 
-        let prefix = ToolSupport.stringArgument(for: call, key: "prefix")
+        let prefix = (arguments.optional("prefix") ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let hits = context.search(
             query, prefix: prefix.isEmpty ? nil : prefix)
@@ -56,7 +57,7 @@ nonisolated enum SearchFilesTool {
         var shown = 0
         var truncated = false
         for hit in hits {
-            let line = "\n" + hit.displayLine
+            let line = "\n" + ToolDataBoundary.neutralizeTemplateTokens(hit.displayLine)
             guard text.count + line.count + 80 <= budget else {
                 truncated = true
                 break

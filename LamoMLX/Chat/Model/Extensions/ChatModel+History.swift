@@ -9,6 +9,8 @@ extension ChatModel {
         var messages: [ChatMessage] = []
         var miniApp: MiniAppProject?
         var agentMode: AgentMode = .chat
+        var agentPending: AgentPendingEdits?
+        var agentUndo: AgentProjectUndo?
         var contextSummary: String?
         var contextStartID: UUID?
     }
@@ -26,9 +28,12 @@ extension ChatModel {
         miniAppProject = chat.miniApp
         agentMode = chat.agentMode
         agentRunNotice = nil
-        agentLastChanges = []
+        agentPending = chat.agentPending
+        agentUndo = chat.agentUndo
+        agentLastChanges =
+            chat.agentPending?.changes
+            ?? chat.messages.last { !$0.fileChanges.isEmpty }?.fileChanges ?? []
         agentLiveProject = nil
-        agentUndo = nil
         expandedReasoningIDs.removeAll()
         lastTurnEnergy = nil
         resetContextState(summary: chat.contextSummary, startID: chat.contextStartID)
@@ -95,6 +100,7 @@ extension ChatModel {
                 },
                 generatedTokens: message.generatedTokens,
                 toolActivities: message.toolActivities ?? [],
+                fileChanges: message.fileChanges ?? [],
                 attachments: message.attachments
                     ?? (message.images ?? []).map {
                         ChatAttachment.image(ChatImage(data: $0))
@@ -102,15 +108,19 @@ extension ChatModel {
             )
         }
 
+        let mode = stored.agentMode.flatMap(AgentMode.init(rawValue:)) ?? .chat
         // Rebuild the live session before swapping the screen. If the rebuild
         // fails, the user keeps the previous, still-consistent conversation
         // instead of sending the next prompt into another chat's context.
         if isReady {
             do {
                 try await rebuildSession(
-                    settings: sessionSettings(settings, summary: stored.contextSummary),
+                    settings: sessionSettings(
+                        settings, summary: stored.contextSummary, mode: mode),
                     history: Self.conversationTurns(
-                        from: Self.visibleToModel(restored, from: stored.contextStartID))
+                        from: Self.modelView(
+                            Self.visibleToModel(restored, from: stored.contextStartID),
+                            mode: mode, hasProject: stored.miniApp != nil))
                 )
             } catch {
                 sessionErrorMessage = error.localizedDescription
@@ -126,7 +136,8 @@ extension ChatModel {
         show(
             OpenChat(
                 id: id, messages: restored, miniApp: stored.miniApp,
-                agentMode: stored.agentMode.flatMap(AgentMode.init(rawValue:)) ?? .chat,
+                agentMode: mode, agentPending: stored.agentPending,
+                agentUndo: stored.agentUndo,
                 contextSummary: boundary == nil ? nil : stored.contextSummary,
                 contextStartID: boundary))
         await flushHistory()
@@ -140,7 +151,9 @@ extension ChatModel {
         guard !isGenerating, !isBusy, agentMode != mode else { return }
         agentMode = mode
         agentRunNotice = nil
-        agentLastChanges = []
+        // Each mode reads the earlier answers in its own way and samples
+        // with its own settings.
+        sessionDirty = true
         persistConversation()
     }
 
@@ -206,7 +219,8 @@ extension ChatModel {
                 stopReason: message.stopReason?.rawValue,
                 generatedTokens: message.generatedTokens,
                 id: message.id,
-                attachments: attachments.isEmpty ? nil : attachments
+                attachments: attachments.isEmpty ? nil : attachments,
+                fileChanges: message.fileChanges.isEmpty ? nil : message.fileChanges
             )
         }
         guard !stored.isEmpty else { return }
@@ -223,12 +237,16 @@ extension ChatModel {
             guard conversations[index].messages != stored
                 || conversations[index].miniApp != miniAppProject
                 || conversations[index].agentMode != agentMode.rawValue
+                || conversations[index].agentPending != agentPending
+                || conversations[index].agentUndo != agentUndo
                 || conversations[index].contextSummary != contextSummary
                 || conversations[index].contextStartID != contextStartID
             else { return }
             conversations[index].messages = stored
             conversations[index].miniApp = miniAppProject
             conversations[index].agentMode = agentMode.rawValue
+            conversations[index].agentPending = agentPending
+            conversations[index].agentUndo = agentUndo
             conversations[index].contextSummary = contextSummary
             conversations[index].contextStartID = contextStartID
             conversations[index].updatedAt = now
@@ -258,7 +276,9 @@ extension ChatModel {
                     agentMode: agentMode.rawValue,
                     contextSummary: contextSummary,
                     contextStartID: contextStartID,
-                    titleIsProvisional: true
+                    titleIsProvisional: true,
+                    agentPending: agentPending,
+                    agentUndo: agentUndo
                 )
             )
             conversationSearchIndex[id] = Self.searchText(

@@ -16,8 +16,9 @@ struct AgentWorkspaceView: View {
     /// swipe dismissal is already blocked.
     @State private var pendingDismiss = false
 
-    init(model: ChatModel) {
-        _workspace = State(initialValue: AgentWorkspaceModel(chat: model))
+    /// - Parameter change: file whose changed lines are open from the start.
+    init(model: ChatModel, change: String? = nil) {
+        _workspace = State(initialValue: AgentWorkspaceModel(chat: model, change: change))
     }
 
     private var isRegular: Bool {
@@ -37,7 +38,13 @@ struct AgentWorkspaceView: View {
             }
         }
         .background(LAMColor.background)
-        .miniAppPreview(isPresented: previewBinding, page: workspace.previewPage)
+        .miniAppPreview(
+            isPresented: previewBinding, page: workspace.previewPage,
+            onFix: workspace.chat.canAskToFix && !workspace.isDirty
+                ? { error in
+                    workspace.chat.askToFix(error)
+                    dismiss()
+                } : nil)
         .interactiveDismissDisabled(workspace.isDirty)
         .alert(
             String(localized: "Несохранённые изменения"),
@@ -90,7 +97,8 @@ struct AgentWorkspaceView: View {
 
     private var compactLayout: some View {
         VStack(spacing: 0) {
-            header
+            // Over an open file the tabs are gone, and the button is the way back.
+            header(showsChangesButton: compactPath != nil)
             LAMDivider()
 
             if compactPath != nil, workspace.selectedFile != nil {
@@ -146,11 +154,12 @@ struct AgentWorkspaceView: View {
                     if !workspace.showsDiscardConfirmation {
                         compactPath = path
                     }
-                })
+                },
+                canDelete: workspace.canDelete,
+                onDelete: workspace.delete)
         case .changes:
             AgentChangesView(
-                changes: workspace.changes,
-                notice: workspace.notice,
+                workspace: workspace,
                 onOpen: { path in
                     workspace.requestOpen(path)
                     if !workspace.showsDiscardConfirmation {
@@ -168,7 +177,7 @@ struct AgentWorkspaceView: View {
 
     private var regularLayout: some View {
         VStack(spacing: 0) {
-            header
+            header(showsChangesButton: true)
             LAMDivider()
 
             NavigationSplitView {
@@ -176,7 +185,9 @@ struct AgentWorkspaceView: View {
                     files: workspace.files,
                     selectedPath: workspace.selectedPath,
                     dirtyPath: workspace.isDirty ? workspace.selectedPath : nil,
-                    onOpen: workspace.requestOpen)
+                    onOpen: workspace.requestOpen,
+                    canDelete: workspace.canDelete,
+                    onDelete: workspace.delete)
                     .navigationSplitViewColumnWidth(
                         min: 190, ideal: 230, max: 320)
             } content: {
@@ -220,10 +231,7 @@ struct AgentWorkspaceView: View {
 
             switch detailSection {
             case .changes:
-                AgentChangesView(
-                    changes: workspace.changes,
-                    notice: workspace.notice,
-                    onOpen: workspace.requestOpen)
+                AgentChangesView(workspace: workspace, onOpen: workspace.requestOpen)
             case .run, .files:
                 AgentRunLogView(
                     activities: workspace.activities,
@@ -235,9 +243,10 @@ struct AgentWorkspaceView: View {
 
     // MARK: - Header
 
-    private var header: some View {
+    private func header(showsChangesButton: Bool) -> some View {
         AgentWorkspaceHeader(
             workspace: workspace,
+            showsChangesButton: showsChangesButton,
             onOpenChanges: openChanges,
             onDone: handleDone)
     }

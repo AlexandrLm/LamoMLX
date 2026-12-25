@@ -19,11 +19,18 @@ LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
 LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
   LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test
 
+# агент: приложение с нуля, правка, вопрос без правок, поиск ошибки в трёх файлах;
+# готовые страницы открываются, кнопки нажимаются
+# (короткие буферы MLX ускоряют отладочную сборку, см. «Тесты» в корневом CLAUDE.md)
+MLX_MAX_OPS_PER_BUFFER=8 LamoMLX.app/Contents/MacOS/LamoMLX --agent-smoke-test
+
 # блокнот: индексация Markdown и PDF, ответы целиком и по фрагментам,
 # переиспользование префикса, проверка цитат и «нет в источниках»
 LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
   LamoMLX.app/Contents/MacOS/LamoMLX --notebook-smoke-test
 ```
+
+`--agent-smoke-test`: `LAMOMLX_AGENT_ONLY=5,6` оставляет только эти задачи, `LAMOMLX_AGENT_FILES=1` печатает готовые файлы, `LAMOMLX_SMOKE_THINKING=0` выключает рассуждения, `LAMOMLX_CONTEXT_TOKENS=4096` заставляет агента сменить окно посреди работы. Модель не скачивается. Результат зависит от модели: LFM3 1.7B 4bit решает не все задачи и от запуска к запуску разные, поэтому после правок сравнивайте несколько запусков на той же модели. Задачи 5–7 не использовались при настройке цикла: не подгоняйте под них подсказки.
 
 `--audio-overview-smoke-test` пишет и озвучивает аудиообзор документа `LAMOMLX_AUDIO_SOURCE` в файл `LAMOMLX_AUDIO_OUT`, рядом кладёт расшифровку. Голос должен быть скачан; `LAMOMLX_VOICE_DIR` (только DEBUG) указывает на другую папку с голосами.
 

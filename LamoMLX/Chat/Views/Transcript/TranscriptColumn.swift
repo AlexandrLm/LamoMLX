@@ -10,10 +10,14 @@ struct TranscriptColumn: View {
     let model: ChatModel
     let columnWidth: CGFloat
     let onEdit: (UUID) -> Void
+    let onAgentAction: (UUID, AgentCardAction) -> Void
 
     /// Measured content width of the transcript, excluding the outer screen
     /// padding. Message media uses it instead of guessing the device width.
     @State private var contentWidth: CGFloat = 0
+    /// Answers whose steps are open. Outside the row, so a recycled row does
+    /// not close them.
+    @State private var expandedSteps: Set<UUID> = []
 
     var body: some View {
         let messages = model.messages
@@ -51,7 +55,11 @@ struct TranscriptColumn: View {
                         isBeingEdited: model.editingMessageID == message.id,
                         isCompactingContext: message.isStreaming && model.isCompactingContext,
                         availableWidth: contentWidth,
-                        suppressesMiniApp: hasRunnableMiniApp
+                        suppressesMiniApp: hasRunnableMiniApp,
+                        areStepsExpanded: expandedSteps.contains(message.id),
+                        onToggleSteps: { expandedSteps.formSymmetricDifference([message.id]) },
+                        agentCard: model.agentCard(for: message),
+                        onAgentAction: { onAgentAction(message.id, $0) }
                     )
                     .equatable()
                     // The answer sits closer to its question than to the next

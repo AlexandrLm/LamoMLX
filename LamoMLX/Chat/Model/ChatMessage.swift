@@ -31,6 +31,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     var draftTokensPerPass: Double?
     /// Tool calls made while producing this answer.
     var toolActivities: [ToolActivity]
+    /// Files of the mini app this answer changed, once the change is applied.
+    var fileChanges: [AgentFileChange]
     /// Files attached to a user message, in the order they were added.
     var attachments: [ChatAttachment]
     /// Cached lengths keep the metrics screen from rescanning every message
@@ -56,6 +58,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         generatedTokens: Int? = nil,
         draftTokensPerPass: Double? = nil,
         toolActivities: [ToolActivity] = [],
+        fileChanges: [AgentFileChange] = [],
         attachments: [ChatAttachment] = []
     ) {
         self.id = id
@@ -72,6 +75,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         self.generatedTokens = generatedTokens
         self.draftTokensPerPass = draftTokensPerPass
         self.toolActivities = toolActivities
+        self.fileChanges = fileChanges
         self.attachments = attachments
     }
 
@@ -79,5 +83,11 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         text += chunk
         textCharacterCount += chunk.count
         textUTF8Count += chunk.utf8.count
+    }
+
+    mutating func clearText() {
+        text = ""
+        textCharacterCount = 0
+        textUTF8Count = 0
     }
 }

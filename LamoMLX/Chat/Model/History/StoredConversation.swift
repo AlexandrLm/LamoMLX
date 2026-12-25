@@ -21,6 +21,8 @@ nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
     /// Text/code, photo and PDF attachments with everything needed to replay
     /// them. Kept after `id` so older memberwise call sites keep compiling.
     var attachments: [ChatAttachment]? = nil
+    /// Files of the mini app the answer changed. Nil in older files.
+    var fileChanges: [AgentFileChange]? = nil
 }
 
 /// One saved chat with everything needed to reopen it.
@@ -46,6 +48,10 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
     var titleIsProvisional: Bool? = nil
     /// Kept above the date groups in the sidebar. Nil in older files.
     var isPinned: Bool? = nil
+    /// Edits of an unfinished agent turn, waiting for a decision.
+    var agentPending: AgentPendingEdits? = nil
+    /// The last agent turn that can still be taken back.
+    var agentUndo: AgentProjectUndo? = nil
 
     init(
         id: UUID = UUID(),
@@ -59,7 +65,9 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         contextSummary: String? = nil,
         contextStartID: UUID? = nil,
         titleIsProvisional: Bool? = nil,
-        isPinned: Bool? = nil
+        isPinned: Bool? = nil,
+        agentPending: AgentPendingEdits? = nil,
+        agentUndo: AgentProjectUndo? = nil
     ) {
         self.id = id
         self.title = title
@@ -73,6 +81,8 @@ nonisolated struct StoredConversation: Codable, Identifiable, Equatable, Sendabl
         self.contextStartID = contextStartID
         self.titleIsProvisional = titleIsProvisional
         self.isPinned = isPinned
+        self.agentPending = agentPending
+        self.agentUndo = agentUndo
     }
 
     /// ChatGPT-style title: the first line of the first prompt, shortened.

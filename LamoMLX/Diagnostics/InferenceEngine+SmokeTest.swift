@@ -57,7 +57,7 @@ extension InferenceEngine {
                         case .info(let info):
                             tokensPerSecond = info.tokensPerSecond
                             draft = info.draft
-                        case .tool:
+                        case .tool, .restartText:
                             break
                         }
                     }
@@ -157,7 +157,7 @@ extension InferenceEngine {
                             answer += chunk
                         case .info(let info):
                             draft = info.draft
-                        case .tool:
+                        case .tool, .restartText:
                             break
                         }
                     }

@@ -2,10 +2,6 @@ import Foundation
 import Observation
 import os
 
-#if os(iOS)
-    import UIKit
-#endif
-
 /// The audio overview of the open notebook: writing, recording, playing.
 /// One overview is made at a time; it goes on when another notebook opens.
 @MainActor
@@ -206,11 +202,8 @@ final class AudioOverviewController {
         }
     }
 
-    /// iOS stops the work once the phone locks itself.
     private func keepScreenOn(_ value: Bool) {
-        #if os(iOS)
-            UIApplication.shared.isIdleTimerDisabled = value
-        #endif
+        ScreenAwake.set(value, for: .audioOverview)
     }
 }
 

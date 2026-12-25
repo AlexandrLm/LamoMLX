@@ -7,15 +7,13 @@ struct SourceChipsRow: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            GlassEffectContainer(spacing: 6) {
-                HStack(spacing: 6) {
-                    ForEach(sources) { source in
-                        if let url = URL(string: source.url) {
-                            Link(destination: url) {
-                                chip(for: source)
-                            }
-                            .buttonStyle(.plain)
+            HStack(spacing: 6) {
+                ForEach(sources) { source in
+                    if let url = URL(string: source.url) {
+                        Link(destination: url) {
+                            chip(for: source)
                         }
+                        .buttonStyle(.lamIcon)
                     }
                 }
             }
@@ -43,7 +41,8 @@ struct SourceChipsRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .frame(maxWidth: 240)
-        .floatingGlass(in: Capsule())
+        .lamSurface(Capsule(), fill: LAMColor.surfaceMuted)
+        .contentShape(Capsule())
         .accessibilityLabel(
             String(localized: "Источник: \(source.title.isEmpty ? domain(for: source.url) : source.title)")
         )

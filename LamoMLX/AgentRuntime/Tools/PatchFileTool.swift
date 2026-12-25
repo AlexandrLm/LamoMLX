@@ -32,24 +32,42 @@ nonisolated enum PatchFileTool {
         _ call: ToolCall,
         context: AgentRunContext
     ) throws -> AgentToolOutcome {
-        let requestedPath = ToolSupport.stringArgument(for: call, key: "path")
-        let old = ToolSupport.stringArgument(for: call, key: "old")
-        let new = ToolSupport.stringArgument(for: call, key: "new")
-        let outcome = try context.patch(
-            requestedPath, old: old, new: new)
-        let path = AgentWorkspace.validatedPath(requestedPath) ?? requestedPath
+        let arguments = AgentToolArguments(call: call)
+        let old = try arguments.required("old")
+        let new = try arguments.required("new")
+        // Small models forget the name of the file; the text names it too.
+        let requestedPath = try arguments.optional("path")
+            ?? context.workspace.onlyFile(containing: old) ?? arguments.required("path")
 
-        let text: String
-        switch outcome {
+        switch try context.patch(requestedPath, old: old, new: new) {
         case .changed:
-            text = "Patched \(path)."
+            let path = context.resolvedPath(requestedPath) ?? requestedPath
+            let content = context.snapshot()[path] ?? ""
+            return .edited(path, text: "Patched \(path).", content: content)
         case .unchanged(let notice):
-            text = notice.message
+            return .stop(notice)
         }
+    }
 
-        guard context.consumeOutput(text.count) else {
-            return .stop(.outputLimitReached)
+    /// A small model answers "not found" with the same call again. The real
+    /// lines right in the answer give it something else to copy.
+    static func mismatch(
+        _ error: AgentRuntimeError, path: String, near line: Int?, context: AgentRunContext
+    ) -> AgentToolOutcome {
+        let lines = AgentFileEntry.lines(in: context.snapshot()[path] ?? "")
+        let range =
+            line.map { max(1, $0 - 4)...max(1, min(lines.count, $0 + 10)) }
+            ?? (1...max(1, min(lines.count, 40)))
+        guard !lines.isEmpty, line != nil || lines.count <= 40 else { return .failure(error) }
+
+        let excerpt = ToolDataBoundary.neutralizeTemplateTokens(
+            lines[(range.lowerBound - 1)..<range.upperBound].joined(separator: "\n"))
+        guard excerpt.count <= 3_000, context.consumeOutput(excerpt.count) else {
+            return .failure(error)
         }
-        return AgentToolOutcome(text: text, detailSuffix: path)
+        return AgentToolOutcome(
+            text: error.message
+                + "\n[LINES \(range.lowerBound)–\(range.upperBound) OF \(path)]\n\(excerpt)\n[END]",
+            isError: true, failure: error.reason)
     }
 }

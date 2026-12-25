@@ -102,21 +102,19 @@ extension InferenceEngine {
             Memory.clearCache()
         }
 
+        if let runtime {
+            try await runAgentTurn(
+                runtime, turn: turn, images: images, work: work, into: continuation)
+            return
+        }
+
         let toolBudget = AgentToolPolicy.makeBudget()
         let loopGuard = AgentToolLoopGuard()
         let searchConfig = searchConfiguration
         let networkToolsEnabled = toolsEnabled
-        let isCodeTurn = runtime != nil
-        session.tools =
-            runtime?.profile.toolSet.schemas
-            ?? PromptComposition.toolSchemas(
-                network: networkToolsEnabled, search: searchConfig.isConfigured)
-        if let runtime {
-            // File tools own their budget and must not be cached by the network
-            // loop guard: local reads are cheap and a patch invalidates a read.
-            session.toolDispatch = Self.runtimeToolDispatch(
-                runtime: runtime, continuation: continuation)
-        } else if networkToolsEnabled {
+        session.tools = PromptComposition.toolSchemas(
+            network: networkToolsEnabled, search: searchConfig.isConfigured)
+        if networkToolsEnabled {
             session.toolDispatch = Self.networkToolDispatch(
                 loopGuard: loopGuard,
                 toolBudget: toolBudget,
@@ -131,7 +129,7 @@ extension InferenceEngine {
         // it never lands after the request. Scan only the typed text, not the
         // attachment or memory blocks, so their URLs are not auto-read.
         var externalLink: PromptComposition.LinkContent?
-        if !isCodeTurn, networkToolsEnabled, autoReadLinksEnabled,
+        if networkToolsEnabled, autoReadLinksEnabled,
             let link = AgentTools.firstURL(in: turn.text)
         {
             let activityID = UUID()
@@ -372,67 +370,6 @@ extension InferenceEngine {
                 )
                 return "Tool failed: \(error.localizedDescription)"
             }
-        }
-    }
-
-    /// Dispatches file tools for a code turn. There is no network loop guard
-    /// here: `AgentRunContext` enforces the per-turn budget, and every call is
-    /// executed against the staging copy.
-    nonisolated private static func runtimeToolDispatch(
-        runtime: AgentRuntimeSession,
-        continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
-    ) -> @concurrent @Sendable (ToolCall) async throws -> String {
-        { call in
-            let activityID = UUID()
-            let detail = AgentFileToolSet.detail(for: call)
-            let trace = AgentToolTrace.begin(
-                name: call.function.name,
-                arguments: AgentFileToolSet.traceArguments(for: call))
-
-            _ = continuation.yield(
-                .tool(
-                    ToolActivity(
-                        id: activityID,
-                        name: call.function.name,
-                        detail: detail,
-                        state: .running
-                    )
-                )
-            )
-
-            let outcome = await runtime.profile.toolSet.execute(
-                call, context: runtime.context)
-
-            let finishedDetail: String
-            if let suffix = outcome.detailSuffix, !suffix.isEmpty,
-                suffix != detail
-            {
-                finishedDetail = ToolSupport.shortened(
-                    "\(detail) · \(suffix)", limit: 110)
-            } else {
-                finishedDetail = detail
-            }
-
-            _ = continuation.yield(
-                .tool(
-                    ToolActivity(
-                        id: activityID,
-                        name: call.function.name,
-                        detail: finishedDetail,
-                        state: outcome.isError ? .failed : .finished,
-                        sources: outcome.sources.isEmpty ? nil : outcome.sources
-                    )
-                )
-            )
-
-            if outcome.isError {
-                AgentToolTrace.finish(
-                    trace, outcome: .error, error: outcome.text)
-            } else {
-                AgentToolTrace.finish(
-                    trace, outcome: .ok, result: outcome.text)
-            }
-            return outcome.text
         }
     }
 

@@ -30,13 +30,20 @@ final class AgentWorkspaceModel {
     var previewPage = ""
     var pendingAction: PendingAction?
     var showsDiscardConfirmation = false
+    /// The changed file whose lines are open.
+    var expandedChange: String?
 
     /// The content the current draft started from. It lets the workspace tell
     /// a user edit apart from a file the agent changed underneath it.
     private var loadedContent = ""
 
-    init(chat: ChatModel) {
+    /// - Parameter change: file to open in the list of changes at once.
+    init(chat: ChatModel, change: String? = nil) {
         self.chat = chat
+        if let change {
+            section = .changes
+            expandedChange = change
+        }
         if let entry = chat.miniAppProject?.entryHTML {
             selectedPath = entry.path
             openPaths = [entry.path]
@@ -71,7 +78,49 @@ final class AgentWorkspaceModel {
         !changes.isEmpty || notice != nil
     }
 
-    var canUndoAgentChanges: Bool { chat.agentUndo != nil }
+    var canUndoAgentChanges: Bool {
+        chat.agentUndo != nil && !hasPendingEdits && !isGenerating && !chat.isBusy
+    }
+
+    var hasPendingEdits: Bool { chat.agentPending != nil }
+    var canDecide: Bool { chat.canDecideOnAgentEdits && !isDirty }
+
+    // MARK: - Changes
+
+    func toggleChange(_ path: String) {
+        expandedChange = expandedChange == path ? nil : path
+    }
+
+    /// Empty for a turn that can no longer be taken back: only its counts are
+    /// saved with the chat.
+    func diff(of path: String) -> [AgentLineDiff.Line] {
+        guard let result = chat.agentPending?.result ?? chat.agentUndo?.result,
+            result.changedPaths.contains(path)
+        else { return [] }
+        return AgentLineDiff.lines(
+            from: result.baseline[path] ?? "", to: result.changed[path] ?? "")
+    }
+
+    /// An unsaved draft must not be replaced behind the editor's back; the
+    /// buttons are disabled for the same reason.
+    func applyPending() {
+        guard canDecide else { return }
+        chat.applyPendingEdits()
+    }
+
+    func discardPending() {
+        guard canDecide else { return }
+        chat.discardPendingEdits()
+    }
+
+    func canDelete(_ path: String) -> Bool {
+        chat.canDeleteMiniAppFile(path)
+    }
+
+    func delete(_ path: String) {
+        chat.deleteMiniAppFile(path)
+        syncProject()
+    }
 
     // MARK: - Files
 

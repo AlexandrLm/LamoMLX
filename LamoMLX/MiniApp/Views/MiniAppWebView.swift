@@ -15,6 +15,8 @@ struct MiniAppWebView {
     let onProgressChange: (Double) -> Void
     let onLoadingChange: (Bool) -> Void
     let onError: (String?) -> Void
+    /// An error of the page's own scripts; the page keeps running.
+    var onScriptError: (String) -> Void = { _ in }
 
     func makeCoordinator() -> MiniAppWebViewCoordinator {
         MiniAppWebViewCoordinator()
@@ -73,6 +75,85 @@ struct MiniAppWebView {
     }
 #endif
 
+/// An error of the page's own scripts.
+struct MiniAppPageError: Hashable, Sendable, CustomStringConvertible {
+    let text: String
+    /// The file it comes from; nil for a script inside the page.
+    let path: String?
+    let line: Int?
+    /// The line of code itself.
+    let source: String?
+
+    var description: String {
+        guard let path, let line else { return text }
+        return "\(text) (\(path):\(line))"
+    }
+}
+
+enum MiniAppPageSupport {
+    static let errorHandler = "lamoError"
+    /// Gives the page an origin of its own. Without one WebKit hides the text
+    /// of every script error and refuses `localStorage`. The name is reserved
+    /// and never resolves; a custom scheme does not finish loading at all.
+    static let baseURL = URL(string: "https://mini-app.invalid/")!
+
+    /// Runs before the page and reports script errors to the app.
+    static let script = """
+        (() => {
+          // What a browser refuses without a real touch is not a mistake.
+          const refusals = ['NotAllowedError', 'AbortError'];
+          const report = (text, line) => {
+            window.webkit.messageHandlers.\(errorHandler).postMessage({
+              text: String(text).slice(0, 300), line: line || 0
+            });
+          };
+          window.addEventListener('error', (event) => {
+            if (event.message) report(event.message, event.lineno);
+          });
+          window.addEventListener('unhandledrejection', (event) => {
+            const reason = event.reason;
+            if (reason && refusals.includes(reason.name)) return;
+            report((reason && reason.message) || reason, reason && reason.line);
+          });
+        })();
+        """
+
+    /// A message of the script above, with the file and line it is about.
+    static func error(from body: Any, page: String) -> MiniAppPageError? {
+        guard let body = body as? [String: Any], let text = body["text"] as? String else {
+            return nil
+        }
+        let line = body["line"] as? Int ?? 0
+        let file = MiniAppDocument.source(ofLine: line, in: page)
+        let lines = page.components(separatedBy: "\n")
+        return MiniAppPageError(
+            text: text, path: file?.path, line: file?.line,
+            source: lines.indices.contains(line - 1) ? lines[line - 1] : nil)
+    }
+
+    /// Whether the address is the page itself and not somewhere else.
+    static func isPage(_ url: URL) -> Bool {
+        url.scheme == "about"
+            || (url.scheme == baseURL.scheme && url.host() == baseURL.host() && url.path() == "/")
+    }
+}
+
+/// The content controller keeps its handler alive; the coordinator must not be
+/// kept alive by its own web view.
+private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
+    weak var target: MiniAppWebViewCoordinator?
+
+    init(_ target: MiniAppWebViewCoordinator) {
+        self.target = target
+    }
+
+    func userContentController(
+        _ controller: WKUserContentController, didReceive message: WKScriptMessage
+    ) {
+        target?.reportScriptError(message.body)
+    }
+}
+
 private enum MiniAppWebViewFactory {
     @MainActor
     static func make() -> WKWebView {
@@ -80,6 +161,10 @@ private enum MiniAppWebViewFactory {
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: MiniAppPageSupport.script, injectionTime: .atDocumentStart,
+                forMainFrameOnly: true))
         #if os(iOS)
             configuration.allowsInlineMediaPlayback = true
         #endif
@@ -104,22 +189,32 @@ final class MiniAppWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
     private var reloadToken: Int?
     private var observations: [NSKeyValueObservation] = []
     private var pendingDialogCancel: (() -> Void)?
+    private var isOpeningPage = false
 
     private var onTitleChange: ((String?) -> Void)?
     private var onProgressChange: ((Double) -> Void)?
     private var onLoadingChange: ((Bool) -> Void)?
     private var onError: ((String?) -> Void)?
+    private var onScriptError: ((String) -> Void)?
 
     func syncCallbacks(from view: MiniAppWebView) {
         onTitleChange = view.onTitleChange
         onProgressChange = view.onProgressChange
         onLoadingChange = view.onLoadingChange
         onError = view.onError
+        onScriptError = view.onScriptError
+    }
+
+    func reportScriptError(_ body: Any) {
+        MiniAppPageSupport.error(from: body, page: loadedPage ?? "")
+            .map { onScriptError?($0.description) }
     }
 
     func attach(to webView: WKWebView) {
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        webView.configuration.userContentController.add(
+            WeakScriptMessageHandler(self), name: MiniAppPageSupport.errorHandler)
 
         observations = [
             webView.observe(\.estimatedProgress, options: [.new]) { [weak self] webView, _ in
@@ -152,7 +247,12 @@ final class MiniAppWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         Task { @MainActor [weak self] in
             self?.onError?(nil)
         }
-        webView.loadHTMLString(page, baseURL: nil)
+        open(page, in: webView)
+    }
+
+    private func open(_ page: String, in webView: WKWebView) {
+        isOpeningPage = true
+        webView.loadHTMLString(page, baseURL: MiniAppPageSupport.baseURL)
     }
 
     func tearDown(_ webView: WKWebView) {
@@ -161,6 +261,8 @@ final class MiniAppWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         observations.forEach { $0.invalidate() }
         observations.removeAll()
         webView.stopLoading()
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: MiniAppPageSupport.errorHandler)
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
     }
@@ -174,9 +276,19 @@ final class MiniAppWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction
     ) async -> WKNavigationActionPolicy {
-        guard navigationAction.targetFrame != nil else { return .cancel }
-        let scheme = navigationAction.request.url?.scheme?.lowercased()
-        return scheme == nil || scheme == "about" ? .allow : .cancel
+        guard navigationAction.targetFrame != nil, let url = navigationAction.request.url,
+            MiniAppPageSupport.isPage(url)
+        else { return .cancel }
+        // An anchor inside the page.
+        if url.scheme == "about" || url.fragment() != nil { return .allow }
+        guard !isOpeningPage else {
+            isOpeningPage = false
+            return .allow
+        }
+        // `location.reload()`, the usual "play again" button: there is no
+        // address to load the page from, so it is opened once more.
+        if let loadedPage { open(loadedPage, in: webView) }
+        return .cancel
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -220,7 +332,17 @@ final class MiniAppWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         }
     }
 
-    // MARK: WKUIDelegate (alert / confirm / prompt)
+    // MARK: WKUIDelegate
+
+    /// The app may use the microphone; a page a model wrote may not.
+    func webView(
+        _ webView: WKWebView,
+        decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+        initiatedBy frame: WKFrameInfo,
+        type: WKMediaCaptureType
+    ) async -> WKPermissionDecision {
+        .deny
+    }
 
     func webView(
         _ webView: WKWebView,

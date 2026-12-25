@@ -29,6 +29,9 @@ extension ChatModel {
                 .map { !$0.toolActivities.isEmpty } ?? false
             let syncHistory =
                 sessionDirty || settingsNeedApply || lastAssistantUsedTools || replacedTurns
+                    // Each code turn carries its own list of files; the lists
+                    // of earlier turns must not stay in the session.
+                    || (agentRuntimeEnabled && agentMode == .code && !messages.isEmpty)
                 ? messages : nil
             draft = ""
             pendingAttachments = []
@@ -88,6 +91,8 @@ extension ChatModel {
         // The failed or replaced answer must leave the live session too: rebuild
         // it from the transcript up to (not including) the prompt being re-sent.
         let syncHistory = Array(messages[..<userIndex])
+        // So must its files, or the task would be done twice over.
+        forgetAgentWork(of: [id])
         messages.remove(at: index)
         expandedReasoningIDs.remove(id)
         startGeneration(
@@ -108,20 +113,25 @@ extension ChatModel {
             agentRuntimeEnabled && agentMode == .code
             ? AgentRuntimeSession.code(
                 project: miniAppProject,
+                resuming: agentPending?.result,
                 contextTokens: settings.contextTokens)
             : nil
-        let projectContext =
-            runtime?.profile.promptBuilder.context(for: miniAppProject)
-            ?? miniAppProject?.promptContext()
+        let projectContext: String? =
+            if let runtime {
+                runtime.profile.promptBuilder.context(
+                    for: runtime.context.workspace,
+                    journal: continuedID == nil
+                        ? [] : agentPending?.changes.map { "Changed \($0.path)" } ?? [],
+                    request: prompt, contextTokens: settings.contextTokens)
+            } else {
+                miniAppProject?.promptContext()
+            }
 
         let runID = UUID()
         currentRunID = runID
         isStopping = false
         agentRunNotice = nil
         agentLiveProject = nil
-        if runtime != nil {
-            agentLastChanges = []
-        }
         lastTurnEnergy = nil
         let energyStart = EnergyProbe.snapshot()
 
@@ -151,13 +161,16 @@ extension ChatModel {
 
             var tokensPerSecond: Double?
             var latestInfo: InferenceInfo?
+            // A turn with tools is several generations; the engine reports
+            // each of them on its own.
+            var generatedTokens = 0
             var wasCancelled = false
             var wasInterrupted = false
             var history = history
 
             // A chat about to outgrow the window drops its oldest turns into
             // a summary first; the session is then rebuilt without them.
-            if continuedID == nil, runtime == nil,
+            if continuedID == nil,
                 let answerIndex = self.messageIndex(assistantID), answerIndex > 0,
                 await self.compactContextIfNeeded(before: answerIndex - 1)
             {
@@ -221,6 +234,10 @@ extension ChatModel {
             // grapheme clusters is O(n), and the flush interval is consulted
             // for every streamed chunk.
             var visibleCharacters = 0
+            // Text before and after a tool call are two paragraphs. The blank
+            // lines models put around their calls are not part of the answer.
+            // An answer that was cut off goes on in the middle of a line.
+            var startsParagraph = runtime != nil || !self.hasText(assistantID)
 
             /// A chat-mode answer can create the first project before the turn
             /// ends. Rebuild only when the fence set changes: while the same
@@ -308,13 +325,28 @@ extension ChatModel {
                         pendingReasoning += chunk
                         flushIfNeeded()
                     case .text(let chunk):
-                        pendingText += chunk
+                        if startsParagraph {
+                            let start = chunk.drop(while: \.isWhitespace)
+                            guard !start.isEmpty else { continue }
+                            startsParagraph = false
+                            if self.hasText(assistantID) { pendingText += "\n\n" }
+                            pendingText += start
+                        } else {
+                            pendingText += chunk
+                        }
                         flushIfNeeded()
                     case .info(let info):
                         latestInfo = info
+                        generatedTokens += info.generatedTokens
                         tokensPerSecond = info.tokensPerSecond
                     case .tool(let activity):
+                        flush()
+                        startsParagraph = true
                         self.updateToolActivity(activity, in: assistantID)
+                    case .restartText:
+                        flush()
+                        startsParagraph = true
+                        self.removeText(of: assistantID)
                     }
                 }
             } catch is CancellationError {
@@ -342,6 +374,7 @@ extension ChatModel {
                 tokensPerSecond: tokensPerSecond,
                 energyStart: energyStart,
                 info: latestInfo,
+                generatedTokens: latestInfo == nil ? nil : generatedTokens,
                 runtime: runtime,
                 interrupted: wasInterrupted
             )
@@ -384,9 +417,18 @@ extension ChatModel {
         return messages.firstIndex(where: { $0.id == id })
     }
 
+    private func hasText(_ id: UUID) -> Bool {
+        messageIndex(id).map { !messages[$0].text.isEmpty } ?? false
+    }
+
     func append(_ chunk: String, to id: UUID) {
         guard let index = messageIndex(id) else { return }
         messages[index].appendText(chunk)
+    }
+
+    private func removeText(of id: UUID) {
+        guard let index = messageIndex(id) else { return }
+        messages[index].clearText()
     }
 
     func setErrorMessage(_ message: String, for id: UUID) {
@@ -417,6 +459,7 @@ extension ChatModel {
         tokensPerSecond: Double?,
         energyStart: EnergySnapshot,
         info: InferenceInfo? = nil,
+        generatedTokens: Int? = nil,
         runtime: AgentRuntimeSession? = nil,
         interrupted: Bool = false
     ) async {
@@ -445,7 +488,7 @@ extension ChatModel {
             messages[index].isStreaming = false
             messages[index].tokensPerSecond = info?.tokensPerSecond ?? tokensPerSecond
             messages[index].stopReason = interrupted ? .interrupted : info?.stopReason
-            messages[index].generatedTokens = info?.generatedTokens
+            messages[index].generatedTokens = generatedTokens ?? info?.generatedTokens
             messages[index].draftTokensPerPass = info?.draft?.tokensPerPass
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
@@ -463,7 +506,9 @@ extension ChatModel {
                 messages[index].endedWithoutAnswer = messages[index].text.isEmpty
             } else if messages[index].text.isEmpty, messages[index].reasoning.isEmpty,
                 messages[index].toolActivities.isEmpty,
-                messages[index].errorMessage == nil
+                messages[index].errorMessage == nil,
+                // The card with staged files needs its message.
+                runtime?.context.result().isEmpty ?? true
             {
                 expandedReasoningIDs.remove(assistantID)
                 messages.remove(at: index)
@@ -476,55 +521,19 @@ extension ChatModel {
             }
         }
 
-        // A cancelled or truncated answer may contain half a file. Only a
-        // complete successful answer can change the project folder. The legacy
-        // path merges fenced files; the code runtime commits its staging copy.
         let finishedMessage = messages.first(where: { $0.id == assistantID })
-        let runResult = runtime?.context.result()
+        if let runtime {
+            settleAgentTurn(runtime, messageID: assistantID, wasStopped: cancelled)
+        } else if !cancelled, let finishedMessage, finishedMessage.errorMessage == nil,
+            finishedMessage.stopReason != .length
+        {
+            // A cut answer may contain half a file, so only a complete one
+            // changes the project.
+            adoptPrintedProject(from: finishedMessage)
+        }
         let succeeded =
             !cancelled && finishedMessage?.errorMessage == nil
-            && finishedMessage?.stopReason != .length
-            && ((finishedMessage?.text.isEmpty == false)
-                || (runResult?.isEmpty == false))
-
-        if let runResult {
-            if succeeded {
-                let previousProject = miniAppProject
-                let commit = runResult.committing(into: miniAppProject)
-                agentLastChanges = runResult.changes(conflicts: commit.conflicts)
-                if !runResult.isEmpty {
-                    if let project = commit.project {
-                        miniAppProject = project
-                        if project != previousProject {
-                            agentUndo = AgentProjectUndo(project: previousProject)
-                        }
-                    } else {
-                        agentRunNotice = .changesDiscarded
-                    }
-                }
-                if !commit.conflicts.isEmpty {
-                    agentRunNotice = .conflicts(commit.conflicts)
-                }
-            } else {
-                agentLastChanges = []
-                if !runResult.isEmpty {
-                    agentRunNotice = .changesDiscarded
-                }
-            }
-        } else if succeeded, let finishedMessage,
-            let updated = MiniAppProject.updated(
-                from: finishedMessage.text,
-                existing: miniAppProject),
-            updated != miniAppProject
-        {
-            miniAppProject = updated
-            agentLastChanges = []
-            agentUndo = nil
-            if agentRuntimeEnabled, updated.isRunnable {
-                // The next turn can edit the new project with file tools.
-                agentMode = .code
-            }
-        }
+            && finishedMessage?.text.isEmpty == false
 
         agentLiveProject = nil
         persistConversation()
@@ -535,7 +544,7 @@ extension ChatModel {
         generationTask = nil
         currentRunID = nil
         applySettingsIfNeeded()
-        if succeeded, runtime == nil {
+        if succeeded {
             generateTitleIfNeeded()
         }
     }
@@ -558,7 +567,7 @@ extension ChatModel {
             tokensPerSecond: message.tokensPerSecond, stopReason: message.stopReason,
             generatedTokens: message.generatedTokens,
             draftTokensPerPass: message.draftTokensPerPass, toolActivities: message.toolActivities,
-            attachments: message.attachments)
+            fileChanges: message.fileChanges, attachments: message.attachments)
     }
 
     // MARK: - Continue
@@ -582,6 +591,10 @@ extension ChatModel {
     /// Streams the rest of an answer cut by the token limit into the same
     /// message. The session is rebuilt with the cut answer as the last turn.
     func continueAnswer(_ id: UUID) {
+        if canContinueAgentTurn(id) {
+            continueAgentTurn(id)
+            return
+        }
         guard isReady, !isGenerating, !isBusy, canContinue(id) else { return }
         startGeneration(
             prompt: Self.continuationPrompt, attachments: [],
@@ -624,9 +637,9 @@ extension ChatModel {
         guard let index = messages.firstIndex(where: { $0.id == editingID }) else {
             return false
         }
-        for message in messages[index...] {
-            expandedReasoningIDs.remove(message.id)
-        }
+        let removed = Set(messages[index...].map(\.id))
+        expandedReasoningIDs.subtract(removed)
+        forgetAgentWork(of: removed)
         messages.removeSubrange(index...)
         resetContextIfBoundaryRemoved()
         contextTokensUsed = nil

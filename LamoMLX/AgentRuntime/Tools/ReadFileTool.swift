@@ -32,9 +32,10 @@ nonisolated enum ReadFileTool {
         _ call: ToolCall,
         context: AgentRunContext
     ) throws -> AgentToolOutcome {
-        let requestedPath = ToolSupport.stringArgument(for: call, key: "path")
+        let arguments = AgentToolArguments(call: call)
+        let requestedPath = try arguments.required("path")
         let content = try context.read(requestedPath)
-        let path = AgentWorkspace.validatedPath(requestedPath) ?? requestedPath
+        let path = context.resolvedPath(requestedPath) ?? requestedPath
         let lines = AgentFileEntry.lines(in: content)
 
         guard !lines.isEmpty else {
@@ -43,9 +44,9 @@ nonisolated enum ReadFileTool {
         }
 
         let total = lines.count
-        let start = max(1, intArgument(call, key: "start_line") ?? 1)
+        let start = max(1, arguments.integer("start_line") ?? 1)
         let requestedCount =
-            intArgument(call, key: "line_count")
+            arguments.integer("line_count")
             ?? context.policy.defaultReadLines
         let count = min(max(1, requestedCount), context.policy.maxReadLines)
         let end = min(total, start + count - 1)
@@ -56,6 +57,11 @@ nonisolated enum ReadFileTool {
                 "File \(path) has \(total) lines; start_line \(start) is past the end. "
                 + "Call read_file with a smaller start_line."
             return output(text, path: path, context: context)
+        }
+
+        // Reading the same lines again fills the window and teaches nothing.
+        guard !context.hasShown(path, lines: start...end) else {
+            return .stop(.alreadyRead(path: path, lines: start...end))
         }
 
         let header =
@@ -89,7 +95,7 @@ nonisolated enum ReadFileTool {
                 break
             }
 
-            var line = lines[number - 1]
+            var line = ToolDataBoundary.neutralizeTemplateTokens(lines[number - 1])
             if line.count > available {
                 line = String(line.prefix(max(0, available - 1))) + "…"
                 body += prefix + line + "\n"
@@ -114,16 +120,11 @@ nonisolated enum ReadFileTool {
         }
 
         let text = header + "\n" + body + note + "\n" + footer
-        return output(text, path: path, context: context)
-    }
-
-    private static func intArgument(_ call: ToolCall, key: String) -> Int? {
-        let raw = ToolSupport.stringArgument(for: call, key: key)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty else { return nil }
-        if let value = Int(raw) { return value }
-        if let value = Double(raw) { return Int(value) }
-        return nil
+        let outcome = output(text, path: path, context: context)
+        if outcome.isProductive, last >= start {
+            context.markShown(path, lines: start...last)
+        }
+        return outcome
     }
 
     private static func output(

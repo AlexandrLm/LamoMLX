@@ -30,19 +30,28 @@ nonisolated struct ToolActivity: Identifiable, Equatable, Sendable, Codable {
     /// Pages returned by the tool. Optional so activities written by older
     /// builds still decode.
     let sources: [ToolSource]?
+    /// Why the call failed or was refused, in a few words for the reader.
+    let note: String?
+
+    /// The app's own check of a finished project, listed among the steps.
+    static let projectCheckName = "check_project"
+    /// A call the model wrote so badly that it never reached a tool.
+    static let rejectedCallName = "rejected_call"
 
     init(
         id: UUID,
         name: String,
         detail: String,
         state: State,
-        sources: [ToolSource]? = nil
+        sources: [ToolSource]? = nil,
+        note: String? = nil
     ) {
         self.id = id
         self.name = name
         self.detail = detail
         self.state = state
         self.sources = sources
+        self.note = note
     }
 
     func replacing(state newState: State) -> ToolActivity {
@@ -51,7 +60,8 @@ nonisolated struct ToolActivity: Identifiable, Equatable, Sendable, Codable {
             name: name,
             detail: detail,
             state: newState,
-            sources: sources
+            sources: sources,
+            note: note
         )
     }
 }
@@ -75,6 +85,12 @@ extension ToolActivity {
             return String(localized: "Записываю файл")
         case AgentFileToolName.patchFile.rawValue:
             return String(localized: "Меняю файл")
+        case AgentFileToolName.deleteFile.rawValue:
+            return String(localized: "Удаляю файл")
+        case Self.projectCheckName:
+            return String(localized: "Проверяю приложение")
+        case Self.rejectedCallName:
+            return String(localized: "Повторяю шаг")
         default:
             return String(localized: "Инструмент")
         }
@@ -98,6 +114,12 @@ extension ToolActivity {
             return "doc.badge.plus"
         case AgentFileToolName.patchFile.rawValue:
             return "pencil.line"
+        case AgentFileToolName.deleteFile.rawValue:
+            return "trash"
+        case Self.projectCheckName:
+            return "checklist"
+        case Self.rejectedCallName:
+            return "arrow.clockwise"
         default:
             return "wrench.and.screwdriver"
         }
@@ -165,12 +187,17 @@ nonisolated enum InferenceEvent: Sendable, Equatable {
     case text(String)
     case info(InferenceInfo)
     case tool(ToolActivity)
+    /// The text so far said the work was done, and it was not: the answer is
+    /// written again.
+    case restartText
 }
 
 nonisolated enum InferenceError: LocalizedError, Sendable {
     case notLoaded
     case alreadyLoaded
     case insufficientMemory
+    /// The model kept writing tool calls nobody can parse.
+    case unreadableToolCalls
 
     var errorDescription: String? {
         switch self {
@@ -178,6 +205,11 @@ nonisolated enum InferenceError: LocalizedError, Sendable {
             String(localized: "Модель ещё не загружена.")
         case .alreadyLoaded:
             String(localized: "Уже загружена другая модель. Выгрузите её перед загрузкой новой.")
+        case .unreadableToolCalls:
+            String(
+                localized:
+                    "Модель не смогла правильно вызвать инструменты. Повторите запрос или выберите модель побольше."
+            )
         case .insufficientMemory:
             String(
                 localized:

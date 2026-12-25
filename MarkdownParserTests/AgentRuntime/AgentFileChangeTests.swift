@@ -27,6 +27,14 @@ struct AgentFileChangeTests {
         #expect(added.removedLines == 0)
     }
 
+    @Test func aDeletedFileCountsItsLines() {
+        let result = AgentRunResult(baseline: ["old.js": "one\ntwo\n"], current: [:])
+        #expect(
+            result.changes() == [
+                AgentFileChange(path: "old.js", addedLines: 0, removedLines: 2, status: .deleted)
+            ])
+    }
+
     @Test func aConflictIsLabelledAndKeepsProposedCounts() throws {
         let result = AgentRunResult(
             baseline: ["app.js": "old\n"],

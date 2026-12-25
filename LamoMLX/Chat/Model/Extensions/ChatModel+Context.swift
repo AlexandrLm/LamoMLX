@@ -8,18 +8,19 @@ extension ChatModel {
     // MARK: - Session inputs
 
     /// Settings handed to the engine: the user's own, with the summary of the
-    /// dropped part folded into the system message and the family's drafter.
+    /// dropped part folded into the system message, the family's drafter and,
+    /// in code mode, sampling that suits code.
     /// The stored settings are never changed, so the settings screen still
     /// shows the user's prompt.
     func sessionSettings(_ base: GenerationSettings) -> GenerationSettings {
-        sessionSettings(base, summary: contextSummary)
+        sessionSettings(base, summary: contextSummary, mode: agentMode)
     }
 
     /// The same for a chat that is being opened and has its own summary.
     func sessionSettings(
-        _ base: GenerationSettings, summary: String?
+        _ base: GenerationSettings, summary: String?, mode: AgentMode
     ) -> GenerationSettings {
-        var copy = base
+        var copy = agentRuntimeEnabled && mode == .code ? base.forCode() : base
         copy.draftModelID = draftSelection[variant.familyID]
         if let summary, !summary.isEmpty {
             copy.systemPrompt = ChatContextPlanner.instructions(
@@ -40,7 +41,21 @@ extension ChatModel {
     /// Turns the model replays from `transcript`, a prefix of the open chat
     /// (or a chat being opened). Messages before the boundary are left out.
     func modelTurns(from transcript: [ChatMessage]) -> [ConversationTurn] {
-        Self.conversationTurns(from: Self.visibleToModel(transcript, from: contextStartID))
+        Self.conversationTurns(
+            from: modelView(Self.visibleToModel(transcript, from: contextStartID)))
+    }
+
+    /// The transcript as the current mode reads it: the agent has the files
+    /// themselves and gets old answers without their copies.
+    func modelView(_ transcript: [ChatMessage]) -> [ChatMessage] {
+        Self.modelView(transcript, mode: agentMode, hasProject: miniAppProject != nil)
+    }
+
+    static func modelView(
+        _ transcript: [ChatMessage], mode: AgentMode, hasProject: Bool
+    ) -> [ChatMessage] {
+        guard mode == .code, hasProject else { return transcript }
+        return transcript.map(AgentTranscript.condensed)
     }
 
     /// The part of `transcript` at or after `startID`. A prefix that ends
@@ -84,8 +99,16 @@ extension ChatModel {
     var fixedContextTokens: Int {
         let instructions =
             PromptComposition.instructions(sessionSettings(settings)) ?? ""
-        let tools = PromptComposition.toolSchemaText(
-            network: networkToolsEnabled, search: searchConfiguration.isConfigured)
+        // The agent carries its instruction and file tools instead of the
+        // network ones.
+        let tools =
+            agentRuntimeEnabled && agentMode == .code
+            ? PromptComposition.schemaText(AgentFileToolSet().schemas(rewritingFiles: false))
+                + AgentPromptBuilder().context(
+                    for: AgentWorkspace(project: miniAppProject),
+                    contextTokens: settings.contextTokens)
+            : PromptComposition.toolSchemaText(
+                network: networkToolsEnabled, search: searchConfiguration.isConfigured)
         return PromptComposition.estimatedTokens(instructions)
             + PromptComposition.estimatedTokens(tools)
     }
@@ -115,7 +138,7 @@ extension ChatModel {
     ///   earlier messages can be dropped.
     func compactContextIfNeeded(before userIndex: Int) async -> Bool {
         guard userIndex > 0, userIndex < messages.count else { return false }
-        let earlier = Array(messages[..<userIndex])
+        let earlier = modelView(Array(messages[..<userIndex]))
         let start =
             contextStartID.flatMap { id in earlier.firstIndex { $0.id == id } }
             ?? (contextStartID == nil ? 0 : earlier.count)
@@ -201,14 +224,14 @@ extension ChatModel {
             let conversation = conversations.first(where: { $0.id == id }),
             conversation.titleIsProvisional == true,
             let question = messages.first(where: { $0.role == .user }),
-            let answer = messages.first(where: { $0.role == .assistant && !$0.text.isEmpty }),
-            agentMode == .chat
+            let answer = messages.first(where: { $0.role == .assistant && !$0.text.isEmpty })
         else { return }
 
         let questionText =
             question.text.isEmpty
             ? question.attachments.map(\.name).joined(separator: ", ") : question.text
-        let prompt = ChatContextPlanner.titlePrompt(question: questionText, answer: answer.text)
+        let prompt = ChatContextPlanner.titlePrompt(
+            question: questionText, answer: AgentTranscript.withoutFiles(answer.text))
         let engine = self.engine
         titleTask?.cancel()
         titleTask = Task { [weak self] in

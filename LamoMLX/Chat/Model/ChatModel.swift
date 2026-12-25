@@ -1,12 +1,6 @@
 import Foundation
 import Observation
 
-/// One in-memory undo point for the last agent commit. The optional inside the
-/// wrapper distinguishes "the project did not exist yet" from "no undo".
-nonisolated struct AgentProjectUndo: Equatable, Sendable {
-    let project: MiniAppProject?
-}
-
 /// UI layer: owns the transcript, phases and input. All MLX state lives in
 /// `InferenceEngine`, so this class can be previewed with a fake engine.
 ///
@@ -15,11 +9,12 @@ nonisolated struct AgentProjectUndo: Equatable, Sendable {
 @MainActor
 @Observable
 final class ChatModel {
-    /// Short, localizable reason the code runtime did not apply its staging.
-    /// Stage 3 turns this into text next to the project bar.
+    /// Files where the person's own version won over the agent's.
     enum AgentRunNotice: Equatable, Sendable {
-        case changesDiscarded
+        /// Edited while the agent was working; its version was not applied.
         case conflicts([String])
+        /// Edited after the agent; undo left them alone.
+        case editsKept([String])
     }
 
     enum Phase: Equatable {
@@ -185,7 +180,6 @@ final class ChatModel {
     /// Sticky per-chat mode. The mini-app bar switches it once a project
     /// exists; the first successful project turn also moves the chat to `.code`.
     var agentMode: AgentMode = .chat
-    /// Set when a code turn was stopped or partly conflicted.
     var agentRunNotice: AgentRunNotice?
     /// Line-level summary of the last completed code turn, for the workspace.
     var agentLastChanges: [AgentFileChange] = []
@@ -193,9 +187,11 @@ final class ChatModel {
     /// bar can appear before the turn commits. It is never persisted or
     /// committed directly; `miniAppProject` wins.
     var agentLiveProject: MiniAppProject?
-    /// Project state before the most recent agent commit. Kept in memory only;
-    /// undo is a single step and does not survive relaunching the app.
+    /// The last applied agent turn. Undo is a single step.
     var agentUndo: AgentProjectUndo?
+    /// Edits of a turn that was stopped, failed or left the app broken. The
+    /// next code turn goes on from them unless they are discarded.
+    var agentPending: AgentPendingEdits?
 
     // MARK: - Context window
 

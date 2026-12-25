@@ -76,34 +76,34 @@ struct ReasoningBlock: View {
 
     // MARK: - Header
 
+    /// The line being written right now, without the marks of its formatting.
+    private var currentThought: String {
+        text.suffix(160)
+            .split(separator: "\n").last
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " *#`_-")) } ?? ""
+    }
+
     private var header: some View {
         Button {
             withLAMAnimation(LAMMotion.move) {
                 onToggle()
             }
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                    .font(LAMFont.icon(.regular))
-                    .foregroundStyle(isThinking ? LAMColor.accent : LAMColor.textTertiary)
-                    .symbolEffect(
-                        .variableColor.iterative.reversing,
-                        isActive: isThinking && !reduceMotion
-                    )
+            HStack(spacing: 12) {
+                LAMDotPanel(content: isThinking ? .wave : .diamond)
 
-                Text(String(localized: "Размышления"))
-                    .lamCaption()
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .shimmering(active: isThinking)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isThinking ? String(localized: "Думает") : String(localized: "Размышления"))
+                        .font(LAMFont.label)
+                        .foregroundStyle(LAMColor.textPrimary)
 
-                if isThinking {
-                    LAMActivityDots(
-                        dotCount: 3,
-                        diameter: 2.5,
-                        spacing: 2.5
-                    )
-                    .padding(.leading, 2)
-                    .transition(.opacity)
+                    if isThinking, !isExpanded, !currentThought.isEmpty {
+                        Text(verbatim: currentThought)
+                            .font(LAMFont.caption)
+                            .foregroundStyle(LAMColor.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
                 }
 
                 Spacer(minLength: 8)

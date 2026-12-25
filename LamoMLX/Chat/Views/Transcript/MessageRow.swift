@@ -18,6 +18,11 @@ struct MessageRow: View {
     var availableWidth: CGFloat = 360
     /// A project bar owns the launch action in a chat with a mini-app folder.
     var suppressesMiniApp = false
+    var areStepsExpanded = false
+    var onToggleSteps: () -> Void = {}
+    /// Files this answer changed in the mini app.
+    var agentCard: AgentCardState? = nil
+    var onAgentAction: (AgentCardAction) -> Void = { _ in }
 
     var body: some View {
         if message.role == .user {
@@ -88,11 +93,11 @@ struct MessageRow: View {
             }
 
             if !message.toolActivities.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(message.toolActivities) { activity in
-                        ToolActivityRow(activity: activity)
-                    }
-                }
+                AnswerSteps(
+                    activities: message.toolActivities,
+                    isExpanded: areStepsExpanded,
+                    onToggle: onToggleSteps
+                )
             }
 
             if !message.text.isEmpty {
@@ -101,7 +106,7 @@ struct MessageRow: View {
                     isStreaming: message.isStreaming,
                     suppressesMiniApp: suppressesMiniApp
                 )
-            } else if message.isStreaming {
+            } else if message.isStreaming, !isShowingStep {
                 AnswerStatusLine(text: streamingCaption)
             }
 
@@ -113,7 +118,11 @@ struct MessageRow: View {
                 AnswerErrorNotice(detail: errorMessage, onRetry: onRetry)
             }
 
-            if showsTruncationNotice {
+            if let agentCard {
+                AgentChangesCard(state: agentCard, onAction: onAgentAction)
+            }
+
+            if showsTruncationNotice, !isWaitingForDecision {
                 truncationNotice
             }
 
@@ -141,6 +150,16 @@ struct MessageRow: View {
                 }
             }
         }
+    }
+
+    /// The card of steps already says what is happening.
+    private var isShowingStep: Bool {
+        message.toolActivities.last?.state == .running
+    }
+
+    /// The card with unfinished edits offers to go on by itself.
+    private var isWaitingForDecision: Bool {
+        if case .pending = agentCard?.status { true } else { false }
     }
 
     private var streamingCaption: String {
@@ -268,6 +287,8 @@ extension MessageRow: Equatable {
             && (lhs.onContinue == nil) == (rhs.onContinue == nil)
             && (lhs.onEdit == nil) == (rhs.onEdit == nil)
             && lhs.isBeingEdited == rhs.isBeingEdited
+            && lhs.areStepsExpanded == rhs.areStepsExpanded
+            && lhs.agentCard == rhs.agentCard
             && lhs.isCompactingContext == rhs.isCompactingContext
     }
 }
