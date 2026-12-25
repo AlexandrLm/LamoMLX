@@ -10,15 +10,16 @@ import Foundation
 /// hidden for the whole TTL.
 actor SearchCache {
     private struct Entry {
-        let value: WebSearchTool.SearchOutcome
+        let value: WebSearchTool.Found
         let date: Date
         let ttl: TimeInterval
     }
 
     private var entries: [String: Entry] = [:]
-    private let capacity = 20
+    /// Entries hold whole pages.
+    private let capacity = 8
 
-    func value(for key: String) -> WebSearchTool.SearchOutcome? {
+    func value(for key: String) -> WebSearchTool.Found? {
         guard let entry = entries[key] else { return nil }
         guard Date().timeIntervalSince(entry.date) < entry.ttl else {
             entries[key] = nil
@@ -28,7 +29,7 @@ actor SearchCache {
     }
 
     func store(
-        _ value: WebSearchTool.SearchOutcome,
+        _ value: WebSearchTool.Found,
         for key: String,
         ttl: TimeInterval
     ) {
@@ -44,15 +45,15 @@ actor SearchCache {
 /// Coalesces identical concurrent searches: one model turn and an automatic
 /// retry must not produce two identical requests.
 actor SearchInFlight {
-    private var tasks: [String: (id: UUID, task: Task<WebSearchTool.SearchOutcome, Error>)] =
+    private var tasks: [String: (id: UUID, task: Task<WebSearchTool.Found, Error>)] =
         [:]
 
     /// Returns the running task for `key`, or starts one. `ownerID` is `nil`
     /// for a joiner and set for the caller that started the request.
     func joinOrStart(
         _ key: String,
-        make: @escaping @Sendable () async throws -> WebSearchTool.SearchOutcome
-    ) -> (task: Task<WebSearchTool.SearchOutcome, Error>, ownerID: UUID?) {
+        make: @escaping @Sendable () async throws -> WebSearchTool.Found
+    ) -> (task: Task<WebSearchTool.Found, Error>, ownerID: UUID?) {
         if let running = tasks[key] {
             return (running.task, nil)
         }
@@ -74,16 +75,19 @@ actor SearchThrottle {
     private var timestamps: [Date] = []
     private let limit = 30
     private let window: TimeInterval = 60
-    private var duckDuckGoBlockedUntil: Date?
+    private var pausedUntil: [SearchConfiguration.Provider: Date] = [:]
 
-    func isDuckDuckGoBlocked() -> Bool {
-        if let until = duckDuckGoBlockedUntil, until > Date() { return true }
-        duckDuckGoBlockedUntil = nil
-        return false
+    /// Seconds until the service may be asked again, or nil when it may be now.
+    func pause(of provider: SearchConfiguration.Provider) -> TimeInterval? {
+        guard let left = pausedUntil[provider]?.timeIntervalSinceNow, left > 0 else {
+            pausedUntil[provider] = nil
+            return nil
+        }
+        return left
     }
 
-    func noteDuckDuckGoBlocked(for interval: TimeInterval = 90) {
-        duckDuckGoBlockedUntil = Date().addingTimeInterval(interval)
+    func pause(_ provider: SearchConfiguration.Provider, for interval: TimeInterval) {
+        pausedUntil[provider] = Date().addingTimeInterval(min(interval, 600))
     }
 
     /// Returns the number of seconds to wait, or `nil` when a request is allowed.

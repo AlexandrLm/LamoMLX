@@ -149,7 +149,8 @@ struct WebSearchFallbackTests {
         let json = """
             {
               "results": [
-                {"title": "Первый", "url": "https://example.com/a", "content": "Описание"},
+                {"title": "Первый", "url": "https://example.com/a", "content": "Описание",
+                 "publishedDate": "2026-11-05T09:30:00"},
                 {"title": "Локальный", "url": "http://127.0.0.1/", "content": "Нет"},
                 {"title": "Второй", "url": "https://example.org/b", "content": null}
               ]
@@ -159,6 +160,7 @@ struct WebSearchFallbackTests {
         #expect(hits.count == 2)
         #expect(hits.first?.snippet == "Описание")
         #expect(hits.last?.snippet == "")
+        #expect(hits.map(\.published) == ["2026-11-05", nil])
     }
 
     @Test func duckDuckGoURLIncludesFreshnessSafeSearchAndRegion() throws {

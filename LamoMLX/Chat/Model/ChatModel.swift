@@ -225,6 +225,8 @@ final class ChatModel {
     /// Where the chat keeps its settings. Injected in tests, which run inside
     /// the app and must not touch the settings of its user.
     @ObservationIgnored let defaults: UserDefaults
+    /// Where the key of the search service is kept.
+    @ObservationIgnored let secrets: SecretStore
 
     init(
         engine: (any InferenceEngineProtocol)? = nil,
@@ -236,6 +238,8 @@ final class ChatModel {
         self.engine = resolvedEngine
         self.historyStore = historyStore
         self.defaults = defaults
+        let secrets = SecretStore.matching(defaults)
+        self.secrets = secrets
         self.historyWriter = ChatHistoryWriter(store: historyStore)
         self.agentRuntimeEnabled = agentRuntimeEnabled
         let storedVariant = Self.storedVariant(defaults: defaults)
@@ -247,7 +251,7 @@ final class ChatModel {
         autoReadLinksEnabled =
             (defaults.object(forKey: Self.autoReadLinksDefaultsKey) as? Bool)
             ?? true
-        searchConfiguration = SearchConfiguration.load(defaults: defaults)
+        searchConfiguration = SearchConfiguration.load(defaults: defaults, secrets: secrets)
         draftSelection = DraftSelection.load(defaults: defaults)
         conversations = historyStore.load()
         historyErrorMessage = historyStore.storageError

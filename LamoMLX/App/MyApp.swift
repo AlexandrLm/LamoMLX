@@ -53,6 +53,7 @@ import SwiftUI
                     await AppServices.shared.model.runSmokeTest()
                 }
                 if arguments.contains("--tools-smoke-test") { await AgentTools.runSmokeTest() }
+                if arguments.contains("--search-smoke-test") { await SearchSmokeTest.run() }
                 if arguments.contains("--download-smoke-test") { await DownloadSmokeTest.run() }
                 if arguments.contains("--vl-smoke-test") {
                     await InferenceEngine().runVisionSmokeTest()

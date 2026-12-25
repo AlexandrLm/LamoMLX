@@ -77,6 +77,10 @@ extension InferenceEngine {
                 loopGuard: loopGuard,
                 toolBudget: toolBudget,
                 searchConfig: searchConfig,
+                // A caller is waiting in silence: less text, less waiting.
+                search: WebSearchTool.Request(
+                    question: request.prompt, characterLimit: 1_800,
+                    readingTime: .milliseconds(2_500)),
                 networkToolsEnabled: true,
                 continuation: continuation)
         } else {
@@ -106,7 +110,7 @@ extension InferenceEngine {
 
     private func voiceTools(_ request: VoiceRequest) -> [ToolSpec]? {
         PromptComposition.toolSchemas(
-            network: request.toolsEnabled, search: searchConfiguration.isConfigured)
+            network: request.toolsEnabled, search: searchConfiguration.active)
     }
 
     private func makeVoiceSession(

@@ -108,7 +108,7 @@ extension ChatModel {
                     for: AgentWorkspace(project: miniAppProject),
                     contextTokens: settings.contextTokens)
             : PromptComposition.toolSchemaText(
-                network: networkToolsEnabled, search: searchConfiguration.isConfigured)
+                network: networkToolsEnabled, search: searchConfiguration.active)
         return PromptComposition.estimatedTokens(instructions)
             + PromptComposition.estimatedTokens(tools)
     }

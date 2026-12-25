@@ -203,7 +203,7 @@
         private var attachments: some View {
             let menu = AttachmentSheet(
                 canPickPhoto: true, canPickFile: true, photoSelectionLimit: 4, notice: nil,
-                networkToolsEnabled: true, canSearch: false, onSetNetworkTools: { _ in },
+                networkToolsEnabled: true, searchService: SearchConfiguration.Provider.wikipedia.title, onSetNetworkTools: { _ in },
                 agent: .init(isOn: false, isLocked: false, set: { _ in }),
                 onAction: { _ in }, onAttachPhotos: { _, _ in })
             #if os(iOS)

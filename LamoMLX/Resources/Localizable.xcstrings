@@ -233,6 +233,22 @@
     "%@%@" : {
       "shouldTranslate" : false
     },
+    "%@, %@ не ответил" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ не ответил"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ didn’t respond"
+          }
+        }
+      }
+    },
     "%@, %@, %@" : {
       "localizations" : {
         "ru" : {
@@ -243,6 +259,16 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "%@, страницы и погода" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, pages, and weather"
+          }
+        }
+      }
     },
     "%@. %lld из %lld вариантов проходят фильтры." : {
       "localizations" : {
@@ -948,16 +974,6 @@
         }
       }
     },
-    "SearXNG не настроен. Укажите публичный HTTPS-адрес инстанса в настройках." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SearXNG is not configured. Specify the public HTTPS address of the instance in the settings."
-          }
-        }
-      }
-    },
     "Spark-X2.6-1.7B — 28 слоёв: 21 скользящий с окном 512 и 7 полных. Гейтирование выхода по головам, частичный RoPE 0.25, контекст до 1M. 4-bit весит около 1 ГБ." : {
       "localizations" : {
         "en" : {
@@ -1002,6 +1018,9 @@
       "shouldTranslate" : false
     },
     "https://searx.example.org" : {
+      "shouldTranslate" : false
+    },
+    "tvly-…" : {
       "shouldTranslate" : false
     },
     "«%@» будет удалён с этого устройства." : {
@@ -1267,16 +1286,6 @@
         }
       }
     },
-    "Без адреса сервера модель не сможет искать в интернете." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Without a server address the model can't search the web."
-          }
-        }
-      }
-    },
     "Без аккаунта, сервера и облака. Модель скачивается один раз — дальше всё работает офлайн." : {
       "localizations" : {
         "en" : {
@@ -1307,32 +1316,12 @@
         }
       }
     },
-    "Без настройки и ключей" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No setup or keys"
-          }
-        }
-      }
-    },
     "Без общих знаний модель отвечает только по источникам и честно говорит, если ответа в них нет. С ними она может добавить знания из обучения и прямо сказать, что эта часть ответа не из документов." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Without general knowledge the model answers only from the sources and says so when they have no answer. With it, the model may add knowledge from training and says clearly that this part of the answer is not from the documents."
-          }
-        }
-      }
-    },
-    "Без поиска" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No search"
           }
         }
       }
@@ -1636,6 +1625,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The model understands video too, but the app cannot attach it yet."
+          }
+        }
+      }
+    },
+    "Википедия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipedia"
           }
         }
       }
@@ -2505,22 +2504,12 @@
         }
       }
     },
-    "Если они включены, поисковый запрос уходит в DuckDuckGo или на выбранный вами сервер SearXNG, ссылки открываются напрямую, а город или координаты для погоды получает Open‑Meteo. Выключите их в настройках, и приложение будет отвечать без сети." : {
+    "Если они включены, поисковый запрос уходит в Википедию или в сервис, который вы выбрали. Найденные страницы и ссылки приложение открывает напрямую, а город или координаты для погоды получает Open‑Meteo. Выключите их в настройках, и приложение будет отвечать без сети." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When they’re on, search queries go to DuckDuckGo or to the SearXNG server you chose, links are opened directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app answers without the network."
-          }
-        }
-      }
-    },
-    "Если они включены, поисковый запрос уходит на выбранный вами сервер SearXNG, ссылки открываются напрямую, а город или координаты для погоды получает Open‑Meteo. Выключите их в настройках, и приложение будет отвечать без сети." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When they’re on, search queries go to the SearXNG server you chose, links are opened directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app answers without the network."
+            "value" : "When they’re on, search queries go to Wikipedia or to the service you chose. The app opens found pages and links directly, and Open‑Meteo receives the city or coordinates for the weather. Turn them off in Settings and the app will answer without a network."
           }
         }
       }
@@ -2912,6 +2901,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Run mini app"
+          }
+        }
+      }
+    },
+    "Зарегистрируйтесь на tavily.com, скопируйте ключ и вставьте его сюда. Он хранится в связке ключей этого устройства и уходит только в Tavily. Сервис видит ваши запросы и может использовать их, чтобы улучшать поиск." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign up at tavily.com, copy the key, and paste it here. It’s kept in this device’s keychain and sent only to Tavily. The service sees your queries and may use them to improve its search."
           }
         }
       }
@@ -3314,6 +3313,36 @@
         }
       }
     },
+    "Ищет по всему интернету без настройки. Есть только в отладочной сборке." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searches the whole web with no setup. Available only in debug builds."
+          }
+        }
+      }
+    },
+    "Ищет по всему интернету через сервер, которому вы доверяете. Нужен адрес HTTPS с включённым JSON API." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searches the whole web through a server you trust. You need an HTTPS address with the JSON API turned on."
+          }
+        }
+      }
+    },
+    "Ищет по всему интернету. Нужен ваш ключ с tavily.com: 1000 поисков в месяц бесплатно, карта не нужна." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searches the whole web. You need your own key from tavily.com: 1,000 searches a month are free, no card required."
+          }
+        }
+      }
+    },
     "Ищу в источниках…" : {
       "localizations" : {
         "en" : {
@@ -3420,6 +3449,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quantization"
+          }
+        }
+      }
+    },
+    "Ключ Tavily" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tavily Key"
+          }
+        }
+      }
+    },
+    "Ключ не подошёл. Проверьте, что он скопирован целиком." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key didn’t work. Check that you copied all of it."
           }
         }
       }
@@ -5070,16 +5119,6 @@
         }
       }
     },
-    "Нужен публичный HTTPS-инстанс" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A public HTTPS instance is required"
-          }
-        }
-      }
-    },
     "Нужна скачанная модель LFM3-1.7B. Скачайте её в настройках." : {
       "localizations" : {
         "en" : {
@@ -6519,12 +6558,12 @@
         }
       }
     },
-    "Поиск, страницы и погода" : {
+    "Поиск работает." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search, pages, and weather"
+            "value" : "Search works."
           }
         }
       }
@@ -6539,6 +6578,16 @@
         }
       }
     },
+    "Поиски по этому ключу закончились. Они обновятся в начале месяца." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This key has no searches left. They renew at the start of the month."
+          }
+        }
+      }
+    },
     "Поисковик временно не отвечает на автоматические запросы. Попробуйте позже." : {
       "localizations" : {
         "en" : {
@@ -6549,12 +6598,12 @@
         }
       }
     },
-    "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. " : {
+    "Поисковый запрос уходит выбранному сервису, а найденные страницы приложение открывает само." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search queries and opened page addresses are sent to the selected service. "
+            "value" : "The search query goes to the service you chose, and the app opens the pages it finds directly."
           }
         }
       }
@@ -6565,6 +6614,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The search service returned an unexpected response."
+          }
+        }
+      }
+    },
+    "Пока адреса нет, поиск идёт по Википедии." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until you add an address, the model searches Wikipedia."
+          }
+        }
+      }
+    },
+    "Пока ключа нет, поиск идёт по Википедии." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until you add a key, the model searches Wikipedia."
           }
         }
       }
@@ -6645,6 +6714,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Steps"
+          }
+        }
+      }
+    },
+    "Получить ключ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a Key"
           }
         }
       }
@@ -7021,12 +7100,32 @@
         }
       }
     },
+    "Проверить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
     "Проверьте, есть ли на устройстве свободное место, и перезапустите приложение. Ошибка: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the device has free space and restart the app. Error: %@"
+          }
+        }
+      }
+    },
+    "Проверяем поиск" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking search"
           }
         }
       }
@@ -7121,16 +7220,6 @@
         }
       }
     },
-    "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Public HTTPS instance with JSON API enabled. Local addresses are blocked by network security."
-          }
-        }
-      }
-    },
     "Работа офлайн" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7148,6 +7237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Works offline"
+          }
+        }
+      }
+    },
+    "Работает сразу, без ключей и регистрации. Хватает для фактов, людей, мест и событий, но цен и местных новостей там нет." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works right away, with no keys or sign-up. It’s enough for facts, people, places, and events, but it has no prices or local news."
           }
         }
       }
@@ -7576,6 +7675,26 @@
         }
       }
     },
+    "Сервер SearXNG с адресом HTTPS, у которого включён формат JSON. Адреса домашней сети приложение не открывает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A SearXNG server with an HTTPS address and the JSON format turned on. The app doesn’t open home network addresses."
+          }
+        }
+      }
+    },
+    "Сервер не отдаёт результаты приложениям: в его настройках выключен формат JSON." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server doesn’t give results to apps: the JSON format is turned off in its settings."
+          }
+        }
+      }
+    },
     "Сервер ответил кодом %lld." : {
       "localizations" : {
         "en" : {
@@ -7592,6 +7711,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Service"
+          }
+        }
+      }
+    },
+    "Сервис ответил, но ничего не нашёл." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service responded but found nothing."
           }
         }
       }
@@ -8601,16 +8730,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Web page"
-          }
-        }
-      }
-    },
-    "Страницы и погода" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pages and weather"
           }
         }
       }

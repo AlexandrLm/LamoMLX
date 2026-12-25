@@ -8,7 +8,10 @@
             var failed = false
 
             do {
-                let results = try await WebSearchTool.search(query: "погода Москва")
+                let results = try await WebSearchTool.perform(
+                    query: .init(query: "Большой театр"), configuration: .load(),
+                    request: .init()
+                ).text
                 print("TOOLS SEARCH:\n\(String(results.prefix(700)))")
                 if !results.contains("http") {
                     failed = true

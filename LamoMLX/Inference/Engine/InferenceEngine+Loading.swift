@@ -156,7 +156,7 @@ extension InferenceEngine {
     private func refreshSessionTools() {
         guard !isGenerating else { return }
         session?.tools = PromptComposition.toolSchemas(
-            network: toolsEnabled, search: searchConfiguration.isConfigured)
+            network: toolsEnabled, search: searchConfiguration.active)
     }
 
     func setAutoReadLinksEnabled(_ enabled: Bool) async {
@@ -190,7 +190,7 @@ extension InferenceEngine {
                 maxPixels: PromptComposition.imageMaxPixels),
             additionalContext: additionalContext,
             tools: PromptComposition.toolSchemas(
-                network: toolsEnabled, search: searchConfiguration.isConfigured)
+                network: toolsEnabled, search: searchConfiguration.active)
         )
     }
 
@@ -218,6 +218,12 @@ extension InferenceEngine {
     /// context; the exact tradeoff is characters, not tokens.
     var autoLinkCharacterLimit: Int {
         max(1_000, min(3_500, contextTokens * 2 / 3))
+    }
+
+    /// Room for the text of the found pages. A model may search again, so one
+    /// search takes no more than a sixth of a small window.
+    var searchCharacterLimit: Int {
+        max(1_200, min(6_000, contextTokens * 2 / 5))
     }
 
     /// Maps the MLX completion report into the app's own value type so the

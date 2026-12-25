@@ -67,7 +67,7 @@ extension ChatModel {
         let sanitized = configuration.sanitized
         guard sanitized != searchConfiguration else { return }
         searchConfiguration = sanitized
-        sanitized.save(defaults: defaults)
+        sanitized.save(defaults: defaults, secrets: secrets)
         let engine = engine
         enqueueNetworkSettings { await engine.setSearchConfiguration(sanitized) }
     }

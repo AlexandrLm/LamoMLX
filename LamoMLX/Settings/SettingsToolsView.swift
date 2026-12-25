@@ -6,12 +6,29 @@ import SwiftUI
 @MainActor
 struct SettingsToolsView: View {
     let model: ChatModel
-    @State private var searxngDraft: String
+    /// What the person types; saved after a short pause.
+    @State private var draft: SearchDraft
     @State private var saveTask: Task<Void, Never>?
+    @State private var check = SearchCheck.idle
+
+    private struct SearchDraft: Equatable {
+        var searXNGBaseURL: String
+        var tavilyKey: String
+    }
+
+    private enum SearchCheck: Equatable {
+        case idle
+        case running
+        case works
+        case failed(String)
+    }
 
     init(model: ChatModel) {
         self.model = model
-        _searxngDraft = State(initialValue: model.searchConfiguration.searXNGBaseURL)
+        _draft = State(
+            initialValue: SearchDraft(
+                searXNGBaseURL: model.searchConfiguration.searXNGBaseURL,
+                tavilyKey: model.searchConfiguration.tavilyKey))
     }
 
     var body: some View {
@@ -24,7 +41,8 @@ struct SettingsToolsView: View {
                 privacyNote
             }
         }
-        .onChange(of: searxngDraft) { _, value in
+        .onChange(of: draft) { _, value in
+            check = .idle
             saveTask?.cancel()
             saveTask = Task {
                 try? await Task.sleep(for: .milliseconds(350))
@@ -35,14 +53,34 @@ struct SettingsToolsView: View {
         .onDisappear {
             saveTask?.cancel()
             saveTask = nil
-            persistDraft(searxngDraft)
+            persistDraft(draft)
         }
     }
 
-    private func persistDraft(_ value: String) {
+    private func persistDraft(_ value: SearchDraft) {
         var configuration = model.searchConfiguration
-        configuration.searXNGBaseURL = value
+        configuration.searXNGBaseURL = value.searXNGBaseURL
+        configuration.tavilyKey = value.tavilyKey
         model.updateSearchConfiguration(configuration)
+    }
+
+    private func runCheck() {
+        persistDraft(draft)
+        check = .running
+        let checked = draft
+        let configuration = model.searchConfiguration
+        Task {
+            let result: SearchCheck
+            do {
+                let count = try await WebSearchTool.check(configuration)
+                result = count > 0
+                    ? .works : .failed(String(localized: "Сервис ответил, но ничего не нашёл."))
+            } catch {
+                result = .failed(error.localizedDescription)
+            }
+            // The answer is about what was checked, not what is typed now.
+            if draft == checked, configuration == model.searchConfiguration { check = result }
+        }
     }
 
     private var header: some View {
@@ -98,19 +136,101 @@ struct SettingsToolsView: View {
             }
         }
 
-        if model.searchConfiguration.provider == .searXNG {
-            serverRow
+        switch model.searchConfiguration.provider {
+        case .tavily: keyRow
+        case .searXNG: serverRow
+        case .wikipedia, .duckDuckGo: EmptyView()
         }
 
-        SettingsToggleRow(
-            title: String(localized: "Строгая фильтрация выдачи"),
-            isOn: safeSearchBinding,
-            help: SettingsHelp(
+        if model.searchConfiguration.provider.filtersResults {
+            SettingsToggleRow(
                 title: String(localized: "Строгая фильтрация выдачи"),
-                text: String(localized: "Скрывает взрослые результаты в выдаче поисковика.")
-            ),
-            isEnabled: model.networkToolsEnabled
-        )
+                isOn: safeSearchBinding,
+                help: SettingsHelp(
+                    title: String(localized: "Строгая фильтрация выдачи"),
+                    text: String(localized: "Скрывает взрослые результаты в выдаче поисковика.")
+                ),
+                isEnabled: model.networkToolsEnabled
+            )
+        }
+    }
+
+    private var keyRow: some View {
+        SettingsRow {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    SettingsRowLabel(
+                        title: String(localized: "Ключ Tavily"),
+                        help: SettingsHelp(
+                            title: String(localized: "Ключ Tavily"),
+                            text: String(
+                                localized: "Зарегистрируйтесь на tavily.com, скопируйте ключ и вставьте его сюда. Он хранится в связке ключей этого устройства и уходит только в Tavily. Сервис видит ваши запросы и может использовать их, чтобы улучшать поиск."
+                            )
+                        )
+                    )
+                    Spacer(minLength: 8)
+                    Link(String(localized: "Получить ключ"), destination: TavilySearch.signUpURL)
+                        .font(LAMFont.label)
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .underline()
+                        .buttonStyle(.lamText)
+                }
+
+                SecureField("tvly-…", text: $draft.tavilyKey)
+                    .textFieldStyle(.plain)
+                    .font(LAMFont.code)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                    #endif
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .lamField()
+                    .accessibilityLabel(String(localized: "Ключ Tavily"))
+
+                if draft.tavilyKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    LAMBanner(
+                        role: .info,
+                        message: String(localized: "Пока ключа нет, поиск идёт по Википедии."),
+                        style: .inline)
+                } else {
+                    checkRow
+                }
+            }
+            .opacity(model.networkToolsEnabled ? 1 : LAMOpacity.disabled)
+            .disabled(!model.networkToolsEnabled)
+        }
+    }
+
+    /// One real search, so a wrong key or a closed server shows here and not
+    /// in the middle of an answer.
+    private var checkRow: some View {
+        LAMAdaptiveStack(alignment: .center) {
+            switch check {
+            case .idle, .running:
+                EmptyView()
+            case .works:
+                LAMBanner(
+                    role: .success, message: String(localized: "Поиск работает."), style: .inline)
+            case .failed(let message):
+                LAMBanner(role: .warning, message: message, style: .inline)
+            }
+            Spacer(minLength: 0)
+            Button {
+                runCheck()
+            } label: {
+                if check == .running {
+                    LAMActivityDots(
+                        dotCount: 3, diameter: 2.5, spacing: 2.5, active: true,
+                        tint: LAMColor.textSecondary)
+                    .accessibilityLabel(String(localized: "Проверяем поиск"))
+                } else {
+                    Text(String(localized: "Проверить"))
+                }
+            }
+            .buttonStyle(LAMSecondaryButtonStyle())
+            .disabled(check == .running)
+        }
     }
 
     private var serverRow: some View {
@@ -121,12 +241,12 @@ struct SettingsToolsView: View {
                     help: SettingsHelp(
                         title: String(localized: "Адрес инстанса"),
                         text: String(
-                            localized: "Публичный HTTPS-инстанс с включённым JSON API. Локальные адреса блокируются защитой сети."
+                            localized: "Сервер SearXNG с адресом HTTPS, у которого включён формат JSON. Адреса домашней сети приложение не открывает."
                         )
                     )
                 )
 
-                TextField("https://searx.example.org", text: $searxngDraft)
+                TextField("https://searx.example.org", text: $draft.searXNGBaseURL)
                     .textFieldStyle(.plain)
                     .font(LAMFont.code)
                     .autocorrectionDisabled()
@@ -141,6 +261,8 @@ struct SettingsToolsView: View {
 
                 if let searxngValidation {
                     LAMBanner(role: .warning, message: searxngValidation, style: .inline)
+                } else {
+                    checkRow
                 }
             }
             .opacity(model.networkToolsEnabled ? 1 : LAMOpacity.disabled)
@@ -150,8 +272,9 @@ struct SettingsToolsView: View {
 
     private var privacyNote: some View {
         SettingsFootnote(
-            text: String(localized: "Поисковые запросы и адреса открытых страниц уходят выбранному сервису. ")
-                + String(localized: "Модель, история и изображения остаются на устройстве.")
+            text: String(
+                localized: "Поисковый запрос уходит выбранному сервису, а найденные страницы приложение открывает само."
+            ) + " " + String(localized: "Модель, история и изображения остаются на устройстве.")
         )
     }
 
@@ -187,13 +310,14 @@ struct SettingsToolsView: View {
                 var configuration = model.searchConfiguration
                 configuration.provider = provider
                 model.updateSearchConfiguration(configuration)
+                check = .idle
             }
         )
     }
 
     private var searxngValidation: String? {
-        let trimmed = searxngDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return String(localized: "Без адреса сервера модель не сможет искать в интернете.") }
+        let trimmed = draft.searXNGBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return String(localized: "Пока адреса нет, поиск идёт по Википедии.") }
         guard let url = URL(string: trimmed), url.scheme?.lowercased() == "https" else {
             return String(localized: "Нужен адрес вида https://…")
         }
@@ -209,5 +333,14 @@ struct SettingsToolsView: View {
         NavigationStack {
             SettingsToolsView(model: .preview())
         }
+    }
+
+    #Preview("Сеть, ключ Tavily") {
+        let model = ChatModel.preview()
+        // Set directly: `updateSearchConfiguration` would save it.
+        model.searchConfiguration.provider = .tavily
+        model.searchConfiguration.tavilyKey = "tvly-preview"
+        return NavigationStack { SettingsToolsView(model: model) }
+            .frame(width: 600, height: 720)
     }
 #endif

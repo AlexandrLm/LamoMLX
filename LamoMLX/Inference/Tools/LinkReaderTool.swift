@@ -61,7 +61,8 @@ nonisolated enum LinkReaderTool {
         }
     }
 
-    private static let maxStoredCharacters = 12_000
+    /// The model sees an excerpt; the rest is there to pick passages from.
+    private static let maxStoredCharacters = 40_000
     private static let cache = LinkPageCache()
 
     static let definition = Tool<Input, String>(
@@ -222,25 +223,12 @@ nonisolated enum LinkReaderTool {
     private static func publishedDate(in html: String) -> String? {
         for pattern in publishedPatterns {
             if let raw = WebText.captures(in: html, pattern: pattern).first?.first,
-                let date = normalizedDate(raw)
+                let date = WebText.day(from: raw)
             {
                 return date
             }
         }
         return nil
-    }
-
-    /// `2026-11-05T09:30:00+03:00` becomes `2026-11-05`; anything else is kept
-    /// short, as the page wrote it.
-    private static func normalizedDate(_ raw: String) -> String? {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-
-        let day = trimmed.prefix(10)
-        if day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil {
-            return String(day)
-        }
-        return String(trimmed.prefix(32))
     }
 }
 
@@ -272,7 +260,12 @@ private actor LinkPageCache {
         inFlight[key] = task
         defer { inFlight[key] = nil }
 
-        let page = try await task.value
+        // A search stops waiting for a slow page, and Stop stops everything.
+        let page = try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
         store(page, for: key)
         return page
     }

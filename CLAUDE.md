@@ -41,7 +41,7 @@ xcodebuild test \
 
 Линтера нет. CI (`.github/workflows/ci.yml`, образ GitHub `xcode-27`) гоняет `MarkdownParserTests` на macOS, собирает Release для iOS и проверяет набор вопросов блокнота.
 
-Smoke-тесты и замеры из собранного приложения (`--smoke-test`, `--notebook-smoke-test`, `--perf-bench`, `--notebook-eval` и другие) описаны в `LamoMLX/Diagnostics/CLAUDE.md`. Запускайте их после правок движка, блокнота и инструментов: юнит-тесты модель не загружают.
+Smoke-тесты и замеры из собранного приложения (`--smoke-test`, `--search-smoke-test`, `--notebook-smoke-test`, `--perf-bench`, `--notebook-eval` и другие) описаны в `LamoMLX/Diagnostics/CLAUDE.md`. Запускайте их после правок движка, блокнота и инструментов: юнит-тесты модель не загружают.
 
 ### Benchmarks (Python)
 

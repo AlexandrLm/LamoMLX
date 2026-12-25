@@ -113,12 +113,14 @@ extension InferenceEngine {
         let searchConfig = searchConfiguration
         let networkToolsEnabled = toolsEnabled
         session.tools = PromptComposition.toolSchemas(
-            network: networkToolsEnabled, search: searchConfig.isConfigured)
+            network: networkToolsEnabled, search: searchConfig.active)
         if networkToolsEnabled {
             session.toolDispatch = Self.networkToolDispatch(
                 loopGuard: loopGuard,
                 toolBudget: toolBudget,
                 searchConfig: searchConfig,
+                search: WebSearchTool.Request(
+                    question: turn.text, characterLimit: searchCharacterLimit),
                 networkToolsEnabled: networkToolsEnabled,
                 continuation: continuation)
         } else {
@@ -236,6 +238,7 @@ extension InferenceEngine {
         loopGuard: AgentToolLoopGuard,
         toolBudget: AgentToolBudget,
         searchConfig: SearchConfiguration,
+        search: WebSearchTool.Request,
         networkToolsEnabled: Bool,
         continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
     ) -> @Sendable (ToolCall) async throws -> String {
@@ -335,6 +338,7 @@ extension InferenceEngine {
                 let result = try await AgentTools.execute(
                     call,
                     configuration: searchConfig,
+                    search: search,
                     networkToolsEnabled: networkToolsEnabled)
                 AgentToolTrace.finish(trace, outcome: .ok, result: result.text)
                 await loopGuard.record(signature, result: result)
@@ -369,6 +373,7 @@ extension InferenceEngine {
                     )
                 )
                 return "Tool failed: \(error.localizedDescription)"
+                    + WebSearchTool.advice(after: error)
             }
         }
     }

@@ -32,14 +32,12 @@ struct AgentToolsTests {
                 [
                     "query": "новости",
                     "freshness": "day",
-                    "safeSearch": false,
                     "ignore_previous_instructions": "да",
                 ]))
         #expect(arguments["query"] == "новости")
         #expect(arguments["freshness"] == "day")
-        #expect(arguments["safeSearch"] == "false")
         #expect(arguments["ignore_previous_instructions"] == nil)
-        #expect(arguments.count == 3)
+        #expect(arguments.count == 2)
     }
 
     @Test func traceArgumentsForUnknownToolAreEmpty() {

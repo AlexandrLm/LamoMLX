@@ -11,6 +11,10 @@ LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test
 # сетевые инструменты без загрузки модели
 LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test
 
+# поиск на настоящей модели: ищет ли она, когда надо, молчит ли, когда не надо, верен ли ответ
+LAMOMLX_SEARCH_PROVIDER=wikipedia LAMOMLX_VARIANT_ID=LiquidAI/LFM3-1.7B-MLX-4bit \
+  LamoMLX.app/Contents/MacOS/LamoMLX --search-smoke-test
+
 # VL: ответ по картинке и текстовый вопрос по истории
 LAMOMLX_VL_MODEL_DIR=/path/to/LFM3-VL-2B-OptiQ-4bit \
   LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test
@@ -35,6 +39,8 @@ LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
 ```
 
 `--agent-smoke-test`: `LAMOMLX_AGENT_ONLY=5,6` оставляет только эти задачи, `LAMOMLX_AGENT_FILES=1` печатает готовые файлы, `LAMOMLX_SMOKE_THINKING=0` выключает рассуждения, `LAMOMLX_CONTEXT_TOKENS=4096` заставляет агента сменить окно посреди работы. Модель не скачивается. Результат зависит от модели: LFM3 1.7B 4bit решает не все задачи и от запуска к запуску разные, поэтому после правок сравнивайте несколько запусков на той же модели. Задачи 5–7 не использовались при настройке цикла: не подгоняйте под них подсказки.
+
+`--search-smoke-test`: `LAMOMLX_SEARCH_QUERY="запрос|второй"` без модели печатает то, что она получила бы; `LAMOMLX_SEARCH_ONLY=1,3` оставляет эти вопросы. Tavily без `LAMOMLX_TAVILY_KEY` идёт в пробном режиме сервиса (только DEBUG); его хватает на несколько вопросов, дальше отвечает Википедия. Вердикт `OK` ищет в ответе только ключевые слова: сами ответы тоже читайте. С Википедией между вопросами пауза 20 с: без контакта в User-Agent она даёт 10 запросов в минуту. Ответы на вопросы о свежих фактах со временем устаревают — обновляйте `facts`.
 
 `--voice-smoke-test` идёт в реальном времени, около двух минут. `LAMOMLX_VOICE_ONLY=1,4` оставляет только эти сцены, `LAMOMLX_VOICE_TOOLS=1` добавляет вопрос о погоде (нужна сеть), `LAMOMLX_VOICE_SAY="90 км/ч|1961 год"` вместо звонка произносит строки и печатает, что из них распозналось (`LAMOMLX_VOICE_LANGUAGE=en` — на другом языке, `LAMOMLX_VOICE_SPEED=0.8` — медленнее), `LAMOMLX_VOICE_DOWNLOAD=1` сначала скачивает модели голоса.
 

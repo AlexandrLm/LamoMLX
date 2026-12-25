@@ -85,8 +85,8 @@ models read photos and scanned pages through on-device Vision OCR.
 <td valign="top">
 
 **Tools without keys**<br>
-Web search (your own SearXNG; DuckDuckGo in debug builds), reading links and weather from
-Open-Meteo. External text reaches the model as data, never as instructions.
+Web search (Wikipedia, or the whole web with your own Tavily key or SearXNG
+server), reading links and weather from Open-Meteo. External text reaches the model as data, never as instructions.
 
 </td>
 </tr>
@@ -220,9 +220,12 @@ reports stay on the device until you share them. The app uses the network to:
 
 | Tool | Source |
 | :-- | :-- |
-| `web_search` | A public SearXNG instance (JSON API). Debug builds can also read DuckDuckGo's HTML results; Release builds are compiled with `APP_STORE`, which leaves them out |
+| `web_search` | Wikipedia's API, with no setup. The whole web through [Tavily](https://tavily.com) with your own key or a SearXNG server (JSON API). Debug builds can also read DuckDuckGo's HTML results; Release builds are compiled with `APP_STORE`, which leaves them out |
 | `open_link` | Readable text of a page from a URL |
 | `get_weather` | [Open-Meteo](https://open-meteo.com/) geocoding and a 3-day forecast. Without a city, it uses your current location. |
+
+The app reads the best pages itself and gives the model only the paragraphs that
+match the question, so one search is usually enough even for a small model.
 
 The tools work under these rules:
 
@@ -347,6 +350,7 @@ against the real thing:
 ```bash
 LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test               # load a model, answer twice
 LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test         # search, weather, links; no model
+LamoMLX.app/Contents/MacOS/LamoMLX --search-smoke-test        # does a model search and answer right
 LamoMLX.app/Contents/MacOS/LamoMLX --vl-smoke-test            # answer about an image
 LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test  # fill 4K, summarise, recall
 LamoMLX.app/Contents/MacOS/LamoMLX --notebook-smoke-test      # index, answer, verify citations

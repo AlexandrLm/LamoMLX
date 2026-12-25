@@ -1,6 +1,6 @@
 # Политика конфиденциальности lam
 
-Дата: 24 декабря 2026 г. · [English version](#lam-privacy-policy)
+Дата: 26 декабря 2026 г. · [English version](#lam-privacy-policy)
 
 lam запускает языковые модели на вашем устройстве. У приложения нет сервера,
 учётных записей, рекламы и аналитики. Разработчик не получает и не хранит ваши
@@ -18,7 +18,8 @@ lam запускает языковые модели на вашем устро�
 | Когда | Куда | Что передаётся |
 | :-- | :-- | :-- |
 | Вы скачиваете модель или открываете её страницу | Hugging Face | Имя файла; адрес сети виден сервису, как при любом запросе |
-| Модель ищет в интернете: вы указали сервер SearXNG, инструменты включены | Этот сервер | Поисковый запрос, который составила модель |
+| Модель ищет в интернете, инструменты включены | Википедия или сервис, который вы выбрали: Tavily по вашему ключу либо ваш сервер SearXNG. Если Tavily не ответил — Википедия | Поисковый запрос, который составила модель; в Tavily — ещё и ваш ключ |
+| Приложение читает найденные страницы | Сайты из результатов. Tavily обычно присылает текст сам, тогда страница не открывается | Обычный запрос страницы, без cookies |
 | Модель читает ссылку или вы добавляете страницу в блокнот | Сайт из ссылки | Обычный запрос страницы, без cookies |
 | Вы спрашиваете о погоде | Open‑Meteo | Город или координаты |
 | Погода по геопозиции | Apple (MapKit) | Координаты, чтобы узнать название места |
@@ -27,11 +28,16 @@ lam запускает языковые модели на вашем устро�
 приложение обращается к сети, только когда вы скачиваете модель, открываете её
 страницу или добавляете ссылку в блокнот.
 
+Ключ Tavily хранится в связке ключей устройства. Tavily может использовать запросы,
+чтобы улучшать поиск, и передавать их поставщикам поискового индекса.
+
 В отладочной сборке из исходного кода поиск по умолчанию идёт через
 [DuckDuckGo](https://duckduckgo.com/privacy). В версии из App Store его нет.
 
 Эти сервисы работают по своим правилам:
 [Hugging Face](https://huggingface.co/privacy),
+[Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy),
+[Tavily](https://www.tavily.com/privacy),
 [Open‑Meteo](https://open-meteo.com/en/terms),
 [Apple](https://www.apple.com/legal/privacy/).
 
@@ -70,7 +76,7 @@ lam запускает языковые модели на вашем устро�
 
 # lam Privacy Policy
 
-Date: December 24, 2026
+Date: December 26, 2026
 
 lam runs language models on your device. The app has no server, accounts, ads
 or analytics. The developer doesn't receive or store your data.
@@ -87,7 +93,8 @@ chat; you can turn this off in the voice settings.
 | When | Where | What is sent |
 | :-- | :-- | :-- |
 | You download a model or open its page | Hugging Face | The file name; the service sees your IP address, as with any request |
-| The model searches the web: you set a SearXNG server and tools are on | That server | The search query written by the model |
+| The model searches the web and tools are on | Wikipedia or the service you chose: Tavily with your key, or your SearXNG server. If Tavily does not respond, Wikipedia | The search query written by the model; Tavily also gets your key |
+| The app reads the pages it found | The sites in the results. Tavily usually sends the text itself, and then the page is not opened | An ordinary page request, without cookies |
 | The model reads a link, or you add a page to a notebook | The site in the link | An ordinary page request, without cookies |
 | You ask about the weather | Open‑Meteo | A city or coordinates |
 | Weather by location | Apple (MapKit) | Coordinates, to get the name of the place |
@@ -96,12 +103,17 @@ You can turn the network tools off in Settings → Network. Without them, the ap
 uses the network only when you download a model, open its page or add a link to
 a notebook.
 
+The Tavily key is kept in the device keychain. Tavily may use queries to improve its
+search and share them with search index providers.
+
 A debug build made from the source code searches through
 [DuckDuckGo](https://duckduckgo.com/privacy) by default. The App Store version
 doesn't include it.
 
 These services have their own policies:
 [Hugging Face](https://huggingface.co/privacy),
+[Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy),
+[Tavily](https://www.tavily.com/privacy),
 [Open‑Meteo](https://open-meteo.com/en/terms),
 [Apple](https://www.apple.com/legal/privacy/).
 

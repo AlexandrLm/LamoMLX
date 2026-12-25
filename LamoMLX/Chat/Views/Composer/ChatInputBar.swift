@@ -271,7 +271,7 @@ struct ChatInputBar: View {
             photoSelectionLimit: policy.photoSelectionLimit,
             notice: policy.menuNotice,
             networkToolsEnabled: model.networkToolsEnabled,
-            canSearch: model.searchConfiguration.isConfigured,
+            searchService: model.searchConfiguration.active.title,
             onSetNetworkTools: { model.setNetworkToolsEnabled($0) },
             agent: model.agentRuntimeEnabled
                 ? .init(

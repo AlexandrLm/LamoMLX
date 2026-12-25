@@ -43,15 +43,10 @@ nonisolated enum VoicePrompt {
     static func instructions(
         language: VoiceLanguage? = nil,
         now: Date = Date(),
-        toolsEnabled: Bool = true,
-        searchEnabled: Bool = true
+        toolsEnabled: Bool = true
     ) -> String {
         var ruleLines = [languageRule(for: language)]
-        if toolsEnabled {
-            ruleLines.append(
-                searchEnabled
-                    ? toolsRule : toolsRule.replacingOccurrences(of: "web search, ", with: ""))
-        }
+        if toolsEnabled { ruleLines.append(toolsRule) }
         let rules = coreInstructions.replacingOccurrences(
             of: "Rules:\n",
             with: "Rules:\n" + ruleLines.joined(separator: "\n") + "\n")

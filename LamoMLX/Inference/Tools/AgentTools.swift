@@ -54,17 +54,22 @@ nonisolated enum AgentTools {
         schemas(network: true)
     }
 
-    /// Without a search service the model does not get the search tool: it
-    /// would only spend calls on an error.
-    static func schemas(network: Bool, search: Bool = true) -> [ToolSpec] {
+    /// The description of the search tool tells the model what the service
+    /// covers: Wikipedia has no prices, so it is not worth asking.
+    static func schemas(
+        network: Bool, search: SearchConfiguration.Provider = SearchConfiguration.defaults.provider
+    ) -> [ToolSpec] {
         guard network else { return [] }
-        let others = [LinkReaderTool.definition.schema, WeatherTool.definition.schema]
-        return search ? [WebSearchTool.definition.schema] + others : others
+        return [
+            WebSearchTool.definition(for: search).schema, LinkReaderTool.definition.schema,
+            WeatherTool.definition.schema,
+        ]
     }
 
     static func execute(
         _ call: ToolCall,
         configuration: SearchConfiguration,
+        search: WebSearchTool.Request = WebSearchTool.Request(),
         networkToolsEnabled: Bool = true
     ) async throws -> ToolExecutionResult {
         if !networkToolsEnabled, let name = AgentToolName(rawValue: call.function.name) {
@@ -73,7 +78,7 @@ nonisolated enum AgentTools {
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
             let outcome = try await WebSearchTool.perform(
-                call, configuration: configuration)
+                call, configuration: configuration, request: search)
             return ToolExecutionResult(
                 text: outcome.text,
                 sources: outcome.hits.map {
@@ -135,7 +140,7 @@ nonisolated enum AgentTools {
         let keys: [String]
         switch call.function.name {
         case AgentToolName.webSearch.rawValue:
-            keys = ["query", "freshness", "safeSearch"]
+            keys = ["query", "freshness"]
         case AgentToolName.openLink.rawValue:
             keys = ["url"]
         case AgentToolName.weather.rawValue:
@@ -162,9 +167,7 @@ nonisolated enum AgentTools {
                 forWebSearch:
                     ToolSupport.stringArgument(for: call, key: "query"),
                 freshness:
-                    ToolSupport.stringArgument(for: call, key: "freshness"),
-                safeSearch:
-                    ToolSupport.stringArgument(for: call, key: "safeSearch")
+                    ToolSupport.stringArgument(for: call, key: "freshness")
             )
         case AgentToolName.openLink.rawValue:
             return signature(
@@ -184,15 +187,10 @@ nonisolated enum AgentTools {
 
     static func signature(
         forWebSearch query: String,
-        freshness: String?,
-        safeSearch: String?
+        freshness: String?
     ) -> String {
-        let normalizedQuery = normalizedText(query)
-        let normalizedFreshness = normalizedText(freshness ?? "")
-        let normalizedSafeSearch = normalizedText(safeSearch ?? "")
-        return
-            "\(AgentToolName.webSearch.rawValue)|\(normalizedQuery)|"
-            + "\(normalizedFreshness)|\(normalizedSafeSearch)"
+        "\(AgentToolName.webSearch.rawValue)|\(normalizedText(query))|"
+            + normalizedText(freshness ?? "")
     }
 
     static func signature(forOpenLink rawURL: String) -> String {

@@ -15,13 +15,11 @@ struct AgentToolLoopGuardTests {
     @Test func searchSignaturesNormalizeCaseAndWhitespace() {
         let first = AgentTools.signature(
             forWebSearch: "  Новости  ",
-            freshness: nil,
-            safeSearch: nil
+            freshness: nil
         )
         let second = AgentTools.signature(
             forWebSearch: "новости",
-            freshness: nil,
-            safeSearch: nil
+            freshness: nil
         )
         #expect(first == second)
     }

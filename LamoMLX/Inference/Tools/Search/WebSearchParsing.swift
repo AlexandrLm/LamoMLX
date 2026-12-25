@@ -1,6 +1,6 @@
 import Foundation
 
-/// Result parsing for both providers. Kept apart from the request
+/// Result parsing for DuckDuckGo and SearXNG. Kept apart from the request
 /// orchestration so the HTML and JSON shapes can change independently.
 nonisolated extension WebSearchTool {
     // MARK: - DuckDuckGo parsing
@@ -11,12 +11,12 @@ nonisolated extension WebSearchTool {
     /// Parses results by blocks, so the title and snippet always belong to the
     /// same result and ads are discarded. Attribute order and extra CSS classes
     /// are accepted; DuckDuckGo changes both without notice.
-    static func parseResults(_ html: String) -> [SearchHit] {
+    static func parseResults(_ html: String) -> [FoundPage] {
         let html = WebText.removingNonContent(html)
         let starts = WebText.ranges(in: html, pattern: resultBlockPattern)
         guard !starts.isEmpty else { return fallbackResults(html) }
 
-        var candidates: [SearchHit] = []
+        var candidates: [FoundPage] = []
         var seen = Set<String>()
         let limit = min(starts.count, maxParsedBlocks)
 
@@ -47,19 +47,19 @@ nonisolated extension WebSearchTool {
                 .map { ToolSupport.shortened($0, limit: 280) } ?? ""
 
             candidates.append(
-                SearchHit(title: title, url: url.absoluteString, snippet: snippet))
+                FoundPage(title: title, url: url.absoluteString, snippet: snippet))
         }
 
-        if !candidates.isEmpty { return selectHits(candidates) }
+        if !candidates.isEmpty { return selectPages(candidates) }
         return fallbackResults(html)
     }
 
-    private static func fallbackResults(_ html: String) -> [SearchHit] {
+    private static func fallbackResults(_ html: String) -> [FoundPage] {
         // A challenge page is not "no results"; surfacing an empty list lets
         // the caller distinguish the two.
         if isChallengePage(html) || html.contains("no-results") { return [] }
 
-        var candidates: [SearchHit] = []
+        var candidates: [FoundPage] = []
         var seen = Set<String>()
         for anchor in WebText.anchors(in: html) {
             guard let href = WebText.attribute("href", in: anchor.attributes),
@@ -71,9 +71,9 @@ nonisolated extension WebSearchTool {
                 WebText.clean(anchor.innerHTML), limit: 180)
             guard !title.isEmpty else { continue }
 
-            candidates.append(SearchHit(title: title, url: url.absoluteString, snippet: ""))
+            candidates.append(FoundPage(title: title, url: url.absoluteString, snippet: ""))
         }
-        return selectHits(candidates)
+        return selectPages(candidates)
     }
 
     private static func classTokens(of anchor: WebText.Anchor) -> Set<String> {
@@ -85,9 +85,9 @@ nonisolated extension WebSearchTool {
 
     /// Keeps the first two hits per domain, then fills the remaining slots from
     /// the overflow. Four snippets from one site are rarely useful.
-    private static func selectHits(_ candidates: [SearchHit]) -> [SearchHit] {
-        var selected: [SearchHit] = []
-        var overflow: [SearchHit] = []
+    static func selectPages(_ candidates: [FoundPage]) -> [FoundPage] {
+        var selected: [FoundPage] = []
+        var overflow: [FoundPage] = []
         var perDomain: [String: Int] = [:]
 
         for hit in candidates {
@@ -142,12 +142,13 @@ nonisolated extension WebSearchTool {
 
     // MARK: - SearXNG parsing
 
-    static func parseSearXNG(_ data: Data) throws -> [SearchHit] {
+    static func parseSearXNG(_ data: Data) throws -> [FoundPage] {
         struct Response: Decodable {
             struct Item: Decodable {
                 let title: String?
                 let url: String?
                 let content: String?
+                let publishedDate: String?
             }
 
             let results: [Item]?
@@ -160,7 +161,7 @@ nonisolated extension WebSearchTool {
             throw SearchFailure.invalidResponse
         }
 
-        var candidates: [SearchHit] = []
+        var candidates: [FoundPage] = []
         var seen = Set<String>()
         for item in response.results ?? [] {
             guard let rawURL = item.url,
@@ -175,8 +176,10 @@ nonisolated extension WebSearchTool {
             let snippet = ToolSupport.shortened(
                 WebText.clean(item.content ?? ""), limit: 280)
             candidates.append(
-                SearchHit(title: title, url: url.absoluteString, snippet: snippet))
+                FoundPage(
+                    title: title, url: url.absoluteString, snippet: snippet,
+                    published: item.publishedDate.flatMap(WebText.day)))
         }
-        return selectHits(candidates)
+        return selectPages(candidates)
     }
 }

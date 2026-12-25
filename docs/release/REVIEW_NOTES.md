@@ -30,8 +30,9 @@ models need.
   It runs in a sandboxed WKWebView without access to the app's data or to
   native features, and is not a catalog or a store.
 - *Network tools.* Link reading and weather can be turned off with one switch.
-  Web search works only after the user enters the address of a SearXNG server;
-  the app has no built-in search service. The app identifies in the interface which service is used.
+  Web search uses Wikipedia's public API by default. The user can switch to
+  Tavily with their own API key, or to their own SearXNG server. The interface
+  shows which service answered and links to every page used.
 - *Generated content.* Answers come from third-party open models. The user can
   stop, delete or regenerate any answer; the app has no feed, sharing between
   users or public content.

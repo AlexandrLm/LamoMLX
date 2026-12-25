@@ -150,7 +150,9 @@ nonisolated enum PromptComposition {
     }
 
     /// Tools exposed to the model.
-    static func toolSchemas(network: Bool, search: Bool = true) -> [ToolSpec] {
+    static func toolSchemas(
+        network: Bool, search: SearchConfiguration.Provider = SearchConfiguration.defaults.provider
+    ) -> [ToolSpec] {
         AgentTools.schemas(network: network, search: search)
     }
 
@@ -161,7 +163,9 @@ nonisolated enum PromptComposition {
 
     /// Compact JSON of the tool schemas. This is what the chat template
     /// inserts into the session prompt, so its size is the tool overhead.
-    static func toolSchemaText(network: Bool, search: Bool = true) -> String {
+    static func toolSchemaText(
+        network: Bool, search: SearchConfiguration.Provider = SearchConfiguration.defaults.provider
+    ) -> String {
         schemaText(toolSchemas(network: network, search: search))
     }
 

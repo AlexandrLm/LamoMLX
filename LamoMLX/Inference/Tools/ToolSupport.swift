@@ -23,14 +23,30 @@ nonisolated enum ToolSupport {
         maxBytes: Int = maxResponseBytes,
         timeout: TimeInterval = 15
     ) async throws -> (Data, URLResponse) {
+        try await fetch(URLRequest(url: url), maxBytes: maxBytes, timeout: timeout)
+    }
+
+    /// `followsRedirects` is off for a request that carries the user's key: it
+    /// must not reach another server.
+    static func fetch(
+        _ request: URLRequest,
+        maxBytes: Int = maxResponseBytes,
+        timeout: TimeInterval = 15,
+        followsRedirects: Bool = true
+    ) async throws -> (Data, URLResponse) {
+        let longestWait: TimeInterval = 3
         var attempt = 0
         while true {
             do {
-                return try await fetchOnce(url, maxBytes: maxBytes, timeout: timeout)
+                return try await fetchOnce(
+                    request, maxBytes: maxBytes, timeout: timeout,
+                    followsRedirects: followsRedirects)
             } catch let failure as ToolFailure
-                where failure.isRetryable && attempt == 0 {
+                where failure.isRetryable && attempt == 0
+                && (failure.retryDelay ?? 0) <= longestWait
+            {
                 attempt += 1
-                let delay = min(max(0, failure.retryDelay ?? 0.6), 3)
+                let delay = max(0, failure.retryDelay ?? 0.6)
                 try await Task.sleep(
                     nanoseconds: UInt64(delay * 1_000_000_000))
             } catch let error as URLError
@@ -54,19 +70,20 @@ nonisolated enum ToolSupport {
     }
 
     private static func fetchOnce(
-        _ url: URL,
+        _ original: URLRequest,
         maxBytes: Int,
-        timeout: TimeInterval
+        timeout: TimeInterval,
+        followsRedirects: Bool
     ) async throws -> (Data, URLResponse) {
         // Validate both the URL syntax and every resolved address before the
         // request leaves the device. URLSession resolves the name again, so a
         // DNS-rebinding race remains a residual risk; closing it would require
         // connecting to the validated address with a custom TLS stack.
-        guard NetworkSafety.isAllowed(url), let host = url.host,
+        guard let url = original.url, NetworkSafety.isAllowed(url), let host = url.host,
             await NetworkSafety.isPublicHost(host)
         else { throw ToolFailure.blockedURL }
 
-        var request = URLRequest(url: url)
+        var request = original
         request.timeoutInterval = timeout
         request.setValue("MLXChat/1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("ru,en;q=0.8", forHTTPHeaderField: "Accept-Language")
@@ -74,7 +91,8 @@ nonisolated enum ToolSupport {
             "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
             forHTTPHeaderField: "Accept")
 
-        let delegate = SafeFetchDelegate(maxBytes: maxBytes)
+        let delegate = SafeFetchDelegate(
+            maxBytes: maxBytes, redirects: followsRedirects ? 5 : 0)
         let data: Data
         let response: URLResponse
         do {
@@ -193,12 +211,13 @@ nonisolated private final class RedirectCompletion: @unchecked Sendable {
 private final class SafeFetchDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let maxBytes: Int
     private let lock = NSLock()
-    private var redirectsLeft = 5
+    private var redirectsLeft: Int
     private var receivedBytes = 0
     private var exceeded = false
 
-    init(maxBytes: Int) {
+    init(maxBytes: Int, redirects: Int) {
         self.maxBytes = maxBytes
+        redirectsLeft = redirects
     }
 
     var exceededLimit: Bool {

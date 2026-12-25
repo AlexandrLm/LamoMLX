@@ -23,8 +23,8 @@ struct AttachmentSheet: View {
     /// Why some sources are off right now (a running answer, limits).
     let notice: String?
     let networkToolsEnabled: Bool
-    /// Whether a search service is set up; links and weather work without it.
-    let canSearch: Bool
+    /// Where the model searches: "Wikipedia" says what it can and cannot find.
+    let searchService: String
     let onSetNetworkTools: (Bool) -> Void
     /// Nil when the agent is switched off for the whole app.
     var agent: AgentSwitch?
@@ -166,12 +166,8 @@ struct AttachmentSheet: View {
     private var webCard: some View {
         switchCard(
             icon: .globe,
-            title: canSearch
-                ? String(localized: "Поиск в интернете")
-                : String(localized: "Сетевые инструменты"),
-            subtitle: canSearch
-                ? String(localized: "Поиск, страницы и погода")
-                : String(localized: "Страницы и погода"),
+            title: String(localized: "Поиск в интернете"),
+            subtitle: String(localized: "\(searchService), страницы и погода"),
             isOn: networkToolsEnabled,
             set: onSetNetworkTools)
     }

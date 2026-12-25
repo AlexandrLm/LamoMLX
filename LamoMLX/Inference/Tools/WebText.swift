@@ -39,7 +39,10 @@ nonisolated enum WebText {
         )
         result = replacing(result, pattern: #"(?s)<[^>]+>"#, with: " ")
         result = decodeEntities(result)
-        result = replacing(result, pattern: #"[\t\u{00A0} ]+"#, with: " ")
+        result = replacing(result, pattern: #"[\t\x{00A0} ]+"#, with: " ")
+        // Tags became spaces: "Spain , France" and "( 2026 )".
+        result = replacing(result, pattern: #" +([,.;:!?)\]»])"#, with: "$1")
+        result = replacing(result, pattern: #"([(\[«]) +"#, with: "$1")
         result = replacing(result, pattern: #"\n[ \t]*\n+"#, with: "\n\n")
         result = replacing(result, pattern: #"[ \t]+\n"#, with: "\n")
         return result.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -74,6 +77,10 @@ nonisolated enum WebText {
             with: " "
         )
         return result
+    }
+
+    static func removing(_ patterns: [String], from html: String) -> String {
+        patterns.reduce(html) { replacing($0, pattern: $1, with: " ") }
     }
 
     // MARK: - Anchors and attributes
@@ -179,6 +186,29 @@ nonisolated enum WebText {
         #endif
     }
 
+    // MARK: - Dates
+
+    private static let months = [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ]
+
+    /// `2026-11-05T09:30:00+03:00` and `Thu, 05 Nov 2026 06:30:00 GMT` become
+    /// `2026-11-05`, so a model can tell which page is newer. Anything else is
+    /// kept short, as the page wrote it.
+    static func day(from raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let day = captures(in: trimmed, pattern: #"^(\d{4}-\d{2}-\d{2})(?!\d)"#).first?.first {
+            return day
+        }
+        if let parts = captures(in: trimmed, pattern: #"(?<!\d)(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})(?!\d)"#).first,
+            let day = Int(parts[0]), let month = months.firstIndex(of: parts[1].lowercased())
+        {
+            return String(format: "%@-%02d-%02d", parts[2], month + 1, day)
+        }
+        return String(trimmed.prefix(32))
+    }
+
     // MARK: - Regex helpers
 
     private static let regexes = RegexCache()
@@ -192,45 +222,44 @@ nonisolated enum WebText {
             in: text, range: range, withTemplate: template)
     }
 
+    /// `&amp;` comes last: `&amp;lt;` is the text "&lt;", not a tag.
+    private static let namedEntities = [
+        ("&quot;", "\""), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "),
+        ("&laquo;", "«"), ("&raquo;", "»"), ("&ldquo;", "“"), ("&rdquo;", "”"),
+        ("&lsquo;", "‘"), ("&rsquo;", "’"), ("&mdash;", "—"), ("&ndash;", "–"),
+        ("&hellip;", "…"), ("&deg;", "°"), ("&times;", "×"), ("&amp;", "&"),
+    ]
+
     private static func decodeEntities(_ text: String) -> String {
-        let named = [
-            "&amp;": "&",
-            "&quot;": "\"",
-            "&#39;": "'",
-            "&#x27;": "'",
-            "&apos;": "'",
-            "&lt;": "<",
-            "&gt;": ">",
-            "&nbsp;": " ",
-        ]
-        var result = text
-        for (entity, replacement) in named {
+        guard text.contains("&") else { return text }
+        var result = decodeNumericEntities(text)
+        for (entity, replacement) in namedEntities {
             result = result.replacingOccurrences(of: entity, with: replacement)
         }
-
-        guard let regex = regexes.regex("&#(x[0-9A-Fa-f]+|[0-9]+);") else {
-            return result
-        }
-
-        let source = result as NSString
-        let matches = regex.matches(
-            in: result,
-            range: NSRange(location: 0, length: source.length)
-        )
-        for match in matches.reversed() {
-            guard match.numberOfRanges > 1 else { continue }
-            let raw = source.substring(with: match.range(at: 1))
-            let value: UInt32?
-            if raw.hasPrefix("x") {
-                value = UInt32(raw.dropFirst(), radix: 16)
-            } else {
-                value = UInt32(raw, radix: 10)
-            }
-            guard let value, let scalar = UnicodeScalar(value) else { continue }
-            guard let range = Range(match.range, in: result) else { continue }
-            result.replaceSubrange(range, with: String(Character(scalar)))
-        }
         return result
+    }
+
+    /// One pass: a long article has thousands of these, and replacing them in
+    /// place moved the rest of the text every time.
+    private static func decodeNumericEntities(_ text: String) -> String {
+        guard let regex = regexes.regex("&#(x[0-9A-Fa-f]+|[0-9]+);") else { return text }
+        let source = text as NSString
+        let result = NSMutableString()
+        var position = 0
+        for match in regex.matches(
+            in: text, range: NSRange(location: 0, length: source.length))
+        {
+            let raw = source.substring(with: match.range(at: 1)).lowercased()
+            let value = raw.hasPrefix("x") ? UInt32(raw.dropFirst(), radix: 16) : UInt32(raw)
+            guard let value, let scalar = UnicodeScalar(value) else { continue }
+            result.append(
+                source.substring(
+                    with: NSRange(location: position, length: match.range.location - position)))
+            result.append(String(Character(scalar)))
+            position = match.range.upperBound
+        }
+        result.append(source.substring(from: position))
+        return result as String
     }
 }
 

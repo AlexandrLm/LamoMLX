@@ -208,8 +208,7 @@ final class VoiceCallController {
         listener.patience = preferences.patience
         toolsEnabled = chat.networkToolsEnabled
         instructions = VoicePrompt.instructions(
-            language: preferences.language, toolsEnabled: toolsEnabled,
-            searchEnabled: chat.searchConfiguration.isConfigured)
+            language: preferences.language, toolsEnabled: toolsEnabled)
         beginPreparation()
     }
 

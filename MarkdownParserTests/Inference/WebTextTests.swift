@@ -104,4 +104,17 @@ struct WebTextTests {
         #expect(WebText.attribute("href", in: attributes) == "https://example.com/a")
         #expect(WebText.attribute("missing", in: attributes) == nil)
     }
+
+    @Test(arguments: [
+        ("2026-11-05T09:30:00+03:00", "2026-11-05"), (" 2026-11-05 ", "2026-11-05"),
+        ("Mon, 08 Jun 2026 09:00:00 GMT", "2026-06-08"), ("5 November 2026", "2026-11-05"),
+        ("вчера", "вчера"),
+    ])
+    func datesBecomeComparable(raw: String, day: String) {
+        #expect(WebText.day(from: raw) == day)
+    }
+
+    @Test func anEmptyDateIsNoDate() {
+        #expect(WebText.day(from: "  ") == nil)
+    }
 }

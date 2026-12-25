@@ -13,7 +13,7 @@ struct SearchConfigurationTests {
 
         #expect(configuration.searXNGBaseURL == "https://searx.example.org/")
         #expect(configuration.searXNGURL?.absoluteString == "https://searx.example.org/")
-        #expect(configuration.isConfigured)
+        #expect(configuration.active == .searXNG)
     }
 
     @Test func localOrPlaintextInstancesAreRejected() {
@@ -30,29 +30,67 @@ struct SearchConfigurationTests {
 
         #expect(plaintext.searXNGURL == nil)
         #expect(local.searXNGURL == nil)
-        #expect(!plaintext.isConfigured)
-        #expect(!local.isConfigured)
+        #expect(plaintext.active == .wikipedia)
+        #expect(local.active == .wikipedia)
     }
 
-    /// The App Store build: a saved DuckDuckGo choice turns into SearXNG, and
-    /// without an address the model gets no search tool.
-    @Test func withoutDuckDuckGoSearchNeedsAnEndpoint() {
+    /// The App Store build has no DuckDuckGo: a saved choice turns into
+    /// Wikipedia, and the model still has search.
+    @Test func withoutDuckDuckGoSearchGoesToWikipedia() {
         let saved = SearchConfiguration(provider: .duckDuckGo, searXNGBaseURL: "", safeSearch: true)
         let configuration = saved.sanitized(offersDuckDuckGo: false)
-        #expect(configuration.provider == .searXNG)
+        #expect(configuration.provider == .wikipedia)
         #expect(configuration.safeSearch)
-        #expect(!configuration.isConfigured)
+        #expect(configuration.isComplete)
         #expect(saved.sanitized(offersDuckDuckGo: true) == saved)
-
-        let text = PromptComposition.toolSchemaText(network: true, search: false)
-        #expect(!text.contains(AgentToolName.webSearch.rawValue))
-        #expect(text.contains(AgentToolName.openLink.rawValue))
-        #expect(PromptComposition.toolSchemas(network: true, search: false).count == 2)
-        #expect(PromptComposition.toolSchemas(network: false, search: true).isEmpty)
     }
 
-    @Test func duckDuckGoNeedsNoEndpoint() {
-        #expect(SearchConfiguration.defaults.isConfigured)
-        #expect(SearchConfiguration.defaults.provider == .duckDuckGo)
+    @Test func untilTheKeyIsTypedSearchGoesToWikipedia() {
+        var configuration = SearchConfiguration(
+            provider: .tavily, searXNGBaseURL: "", safeSearch: false)
+        #expect(!configuration.isComplete)
+        #expect(configuration.active == .wikipedia)
+
+        configuration.tavilyKey = " tvly-1 \n"
+        #expect(configuration.sanitized.tavilyKey == "tvly-1")
+        #expect(configuration.active == .tavily)
+    }
+
+    /// The key goes to the secret store and nowhere else.
+    @Test func theKeyIsKeptOutOfTheSettings() throws {
+        let defaults = UserDefaults.scratch()
+        let secrets = SecretStore.memory()
+        var configuration = SearchConfiguration(
+            provider: .tavily, searXNGBaseURL: "", safeSearch: true)
+        configuration.tavilyKey = "tvly-secret"
+        configuration.save(defaults: defaults, secrets: secrets)
+
+        let stored = try #require(defaults.data(forKey: SearchConfiguration.storageKey))
+        #expect(!String(decoding: stored, as: UTF8.self).contains("tvly-secret"))
+        #expect(SearchConfiguration.load(defaults: defaults, secrets: secrets) == configuration)
+
+        configuration.tavilyKey = ""
+        configuration.save(defaults: defaults, secrets: secrets)
+        #expect(secrets.read(SearchConfiguration.tavilyKeyName) == nil)
+    }
+
+    /// Tests run inside the real app: other settings must not reach the
+    /// user's keychain.
+    @Test func scratchSettingsKeepKeysInMemory() {
+        let name = "test-\(UUID().uuidString)"
+        let first = SecretStore.matching(.scratch())
+        first.write("value", name)
+        #expect(first.read(name) == "value")
+        #expect(SecretStore.matching(.scratch()).read(name) == nil)
+    }
+
+    @Test func theModelIsToldWhatTheServiceCovers() {
+        let wikipedia = PromptComposition.toolSchemaText(network: true, search: .wikipedia)
+        #expect(wikipedia.contains("Wikipedia articles"))
+        #expect(!wikipedia.contains("freshness"))
+        let web = PromptComposition.toolSchemaText(network: true, search: .tavily)
+        #expect(!web.contains("Wikipedia"))
+        #expect(web.contains("freshness"))
+        #expect(PromptComposition.toolSchemas(network: false, search: .tavily).isEmpty)
     }
 }
