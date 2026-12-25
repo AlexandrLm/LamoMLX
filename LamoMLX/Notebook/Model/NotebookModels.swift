@@ -71,6 +71,8 @@ nonisolated struct NotebookSource: Identifiable, Hashable, Codable, Sendable {
     let notebookID: UUID
     var kind: SourceKind
     var title: String
+    /// The user typed the title; the pipeline leaves it alone.
+    var hasOwnTitle: Bool
     /// File name inside the notebook's `sources/` folder, when there is one.
     var fileName: String?
     /// Original address of a web source.
@@ -100,6 +102,7 @@ nonisolated struct NotebookSource: Identifiable, Hashable, Codable, Sendable {
         notebookID: UUID,
         kind: SourceKind,
         title: String,
+        hasOwnTitle: Bool = false,
         fileName: String? = nil,
         url: String? = nil,
         sha256: String,
@@ -122,6 +125,7 @@ nonisolated struct NotebookSource: Identifiable, Hashable, Codable, Sendable {
         self.notebookID = notebookID
         self.kind = kind
         self.title = title
+        self.hasOwnTitle = hasOwnTitle
         self.fileName = fileName
         self.url = url
         self.sha256 = sha256
@@ -153,7 +157,7 @@ nonisolated enum OCRMode: String, Codable, Sendable {
 /// Bumped when extraction, cleaning or chunking changes. A source indexed by
 /// an older pipeline is processed again lazily.
 nonisolated enum NotebookPipeline {
-    static let version = 1
+    static let version = 2
 }
 
 // MARK: - Document model
@@ -257,6 +261,25 @@ nonisolated struct OutlineEntry: Hashable, Sendable {
     var title: String
     var level: Int
     var page: Int
+}
+
+nonisolated extension NotebookSource {
+    /// Its passages are in the index, so it takes part in answers. That is
+    /// before the vectors are ready, and also while a document is read again:
+    /// the old text stays until the new one replaces it.
+    var isSearchable: Bool { tokenCount > 0 && status != .failed }
+
+    /// Tables, slides and books are all text to the pipeline; in the list they
+    /// are told apart at a glance.
+    var symbolName: String {
+        let ext = fileName.map { ($0 as NSString).pathExtension.lowercased() } ?? ""
+        switch ext {
+        case "csv", "tsv", "xlsx": return "tablecells"
+        case "pptx": return "rectangle.on.rectangle"
+        case "epub": return "book.closed"
+        default: return kind.symbolName
+        }
+    }
 }
 
 // MARK: - Structure and chunks

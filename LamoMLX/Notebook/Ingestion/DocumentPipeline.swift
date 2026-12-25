@@ -320,7 +320,8 @@ nonisolated enum Chunker {
 
                 if tokens > maxTokens {
                     emit()
-                    let parts = splitLong(block.text)
+                    let parts =
+                        block.kind == .code ? splitLines(block.text) : splitLong(block.text)
                     for part in parts {
                         pending = [(index, part)]
                         pendingTokens = NotebookTokens.estimate(part)
@@ -381,6 +382,30 @@ nonisolated enum Chunker {
             }
         }
         return parts
+    }
+
+    /// Code is cut between lines: joined into sentences it would lose the line
+    /// breaks and the indentation.
+    static func splitLines(_ text: String) -> [String] {
+        var parts: [String] = []
+        var current: [String] = []
+        var tokens = 0
+        for line in text.components(separatedBy: "\n") {
+            let size = NotebookTokens.estimate(line)
+            if tokens + size > targetTokens, !current.isEmpty {
+                parts.append(current.joined(separator: "\n"))
+                current = []
+                tokens = 0
+            }
+            if size > maxTokens {
+                parts.append(contentsOf: hardSplit(line))
+            } else {
+                current.append(line)
+                tokens += size
+            }
+        }
+        if !current.isEmpty { parts.append(current.joined(separator: "\n")) }
+        return parts.filter { !$0.allSatisfy(\.isWhitespace) }
     }
 
     private static func hardSplit(_ text: String) -> [String] {

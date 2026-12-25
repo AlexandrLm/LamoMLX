@@ -1,6 +1,6 @@
 # Notebook questions
 
-145 questions about ten invented documents, asked through the app's own
+199 questions about ten invented documents, asked through the app's own
 pipeline. They answer three things: does search find the passage, does the gate
 stop questions about something else, and does the model answer from the sources.
 
@@ -12,9 +12,13 @@ training, so a right answer came from the source.
 | `fact` | 49 | A fact in the words of the document |
 | `paraphrase` | 45 | The same in other words |
 | `cross` | 9 | A question in one language, the document in the other |
-| `followup` | 5 | A short question that needs the previous one |
+| `followup` | 13 | A short question that needs the previous one |
+| `shift` | 6 | A new subject right after another question |
+| `list` | 12 | Every item of something: people, codes, rules |
+| `compare` | 8 | Two years, two parties, two kinds |
+| `trap` | 10 | One fact in the words of an overview: "the main result", "in short" |
 | `table` | 4 | A cell of a table |
-| `negative` | 25 | Close to the topic, but the sources have no answer |
+| `negative` | 35 | Close to the topic, but the sources have no answer |
 | `offtopic` | 8 | About something else entirely |
 
 Two of the documents are reports of the same company for different years, so a
@@ -37,8 +41,8 @@ Models are not downloaded unless you pass `--download`.
 
 ## Search
 
-The right passage among the first 1, 3 and 5 of 112 answerable questions
-(December 23, 2026):
+The right passage among the first 1, 3 and 5 of the first 112 answerable
+questions (December 23, 2026):
 
 | Configuration | Top 1 | Top 3 | Top 5 |
 | :-- | --: | --: | --: |
@@ -75,21 +79,31 @@ model's job.
 
 ## Answers
 
-December 23, 2026, EmbeddingGemma and the reranker, Release build on a Mac:
+December 25, 2026, Release build on a Mac, no reranker, before and after the
+search was reworked. One script counted both versions.
 
-| | Qwen3.5-2B 4-bit | LFM3-1.7B 6-bit | LFM3-1.7B 4-bit |
+| | LFM3-1.7B 4-bit, EmbeddingGemma | LFM3-1.7B 4-bit, system vectors | Qwen3.5-2B 4-bit, EmbeddingGemma |
 | :-- | --: | --: | --: |
-| Correct | 99 of 112 | 109 of 112 | 105 of 112 |
-| Correct in the first 160 characters | 96 | 99 | 94 |
-| Cites the right document | 100 | 110 | 108 |
-| Says "not in the sources" though it is | 3 | 1 | 5 |
-| Refuses near-topic questions | 12 of 25 | 16 of 25 | 15 of 25 |
-| Refuses off-topic questions | 8 of 8 | 8 of 8 | 8 of 8 |
+| Correct, of 156 | 133 → **144** | 119 → **134** | 135 → **140** |
+| … lists, of 12 | 5 → 10 | 6 → 8 | 8 → 8 |
+| … comparisons, of 8 | 6 → 8 | 6 → 8 | 6 → 8 |
+| … facts in the words of an overview, of 10 | 4 → 9 | 5 → 8 | 8 → 10 |
+| … another language, of 9 | 7 → 8 | 0 → 8 | 6 → 7 |
+| The passage is in the prompt | 141 → 154 | 128 → 145 | 146 → 152 |
+| Cites the right document | 149 → 153 | 133 → 149 | 141 → 141 |
+| Says "not in the sources" though it is | 12 → 8 | 25 → 13 | 5 → 5 |
+| Refuses off-topic questions, of 8 | 8 → 8 | 8 → 8 | 8 → 8 |
+| Seconds per answer, median | 1.7 → 1.3 | 1.6 → 1.2 | 0.7 → 0.8 |
+| Seconds per answer, slowest tenth | 24.1 → 2.7 | 5.7 → 2.1 | 2.8 → 1.6 |
+
+Near-topic questions, 35 asked three times each, EmbeddingGemma: LFM3-1.7B
+refuses 88 → 92 of 105, Qwen3.5-2B 57 → 61. Ask them several times: one run of
+35 differs from the next by up to six.
 
 Sampling is random: the same model differs by two or three questions between
-runs. The weak point of all three is the near-topic question. They answer about
-a third to a half of them with something related instead of saying that the
-sources have no answer.
+runs. The weak point is still the near-topic question. Qwen3.5-2B answers four
+in ten of them with something related instead of saying that the sources have no
+answer.
 
 "Correct" looks for the right words anywhere in the answer. A model that
 retells whole passages passes even with a wrong figure beside the right one, so
@@ -97,6 +111,23 @@ the start of the answer is counted separately. Read a sample of answers before
 trusting a difference of a few questions.
 
 ## What we learned from it
+
+**Dropped: naming the words of the question that the documents never use**
+(LFM3-1.7B 4-bit). The model then looked for the word itself and refused
+paraphrased questions: 32 of 45 right instead of 42, with nothing gained on
+near-topic questions.
+
+**Fixed: overviews from summaries only for whole documents.** "The main
+achievement of 2023" or "in short, what power does it have" went to the section
+summaries, where the figure is not. Lists and comparisons did too.
+
+**Fixed: a question in one language, the document in another.** Without
+EmbeddingGemma the search is by words, so it found nothing. The model now
+translates the question when its words are not in the sources.
+
+**Fixed: the marker as a word.** Small models write "[1] says", "in [2]". The
+verifier moves markers to the end of the sentence and left "in , the pump":
+18 of 199 answers of LFM3-1.7B, now none.
 
 **Dropped: "Say so if the passages do not contain the answer"** as an extra line of the
 prompt for ordinary questions (Qwen3.5-2B 4-bit). Near-topic refusals rose from

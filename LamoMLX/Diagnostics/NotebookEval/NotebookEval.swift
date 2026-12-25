@@ -62,7 +62,10 @@ enum NotebookEval {
         /// evidence, for tuning the mix without another run.
         var passages: [[Double]]
         // With `--generate`
+        var intent: String?
         var mode: String?
+        /// Search, reading and writing together.
+        var answerSeconds: Double?
         var evidenceInPrompt: Bool?
         var correct: Bool?
         var refused: Bool?
@@ -110,9 +113,12 @@ enum NotebookEval {
         let activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .latencyCritical], reason: "Benchmark")
         defer { ProcessInfo.processInfo.endActivity(activity) }
-        let data =
-            options.bundle.map { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
-            ?? FileHandle.standardInput.readDataToEndOfFile()
+        let data: Data?
+        if let path = options.bundle, path != "-" {
+            data = try? Data(contentsOf: URL(fileURLWithPath: path))
+        } else {
+            data = FileHandle.standardInput.readDataToEndOfFile()
+        }
         guard let data else { throw Failure("cannot read the bundle") }
         let bundle = try JSONDecoder().decode(Bundle.self, from: data)
         let questions = Self.shard(bundle.questions, options.shard)
@@ -154,7 +160,18 @@ enum NotebookEval {
             engine = nil
         }
 
-        var records: [Record] = []
+        // Written one by one: a run that is stopped keeps what it has.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        var output: FileHandle?
+        if let path = options.output {
+            guard FileManager.default.createFile(atPath: path, contents: nil) else {
+                throw Failure("cannot write to \(path)")
+            }
+            output = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        }
+        defer { try? output?.close() }
+
         var indexes: [Bool: Index] = [:]
         for configuration in configurations {
             if configuration.usesGemma, !TextEmbeddingService.isDownloaded() {
@@ -186,17 +203,9 @@ enum NotebookEval {
                         variant: variant, into: &record)
                 }
                 batch.append(record)
+                try output?.write(contentsOf: encoder.encode(record) + Data("\n".utf8))
             }
             NotebookEvalReport.print(batch, title: configuration.name)
-            records += batch
-        }
-
-        if let output = options.output {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-            let lines = try records.map { String(decoding: try encoder.encode($0), as: UTF8.self) }
-            try (lines.joined(separator: "\n") + "\n").write(
-                to: URL(fileURLWithPath: output), atomically: true, encoding: .utf8)
         }
     }
 
@@ -294,34 +303,56 @@ enum NotebookEval {
     ) async {
         let answerer = NotebookAnswerer(
             database: index.database, retriever: retriever, engine: engine)
-        let history = question.previous.map {
-            [NotebookMessage(notebookID: index.notebook.id, role: .user, text: $0)]
-        }
-        let plan = await answerer.plan(
-            question: question.question, notebook: index.notebook, sources: index.sources,
-            messages: history ?? [], variant: variant, extraResidentBytes: 0,
-            allowsFullMode: false)
-        record.mode = plan.mode.rawValue
-        record.evidenceInPrompt = question.evidence.map { evidence in
-            plan.passages.contains { contains($0.text, evidence) }
-        }
-        guard let request = plan.request else {
-            record.refused = true
-            record.correct = question.document == nil
-            return
-        }
-        var text = ""
-        do {
+
+        func ask(
+            _ text: String, after history: [NotebookMessage]
+        ) async throws -> (plan: NotebookAnswerPlan, answer: VerifiedAnswer?) {
+            let plan = await answerer.plan(
+                question: text, notebook: index.notebook, sources: index.sources,
+                messages: history, variant: variant, extraResidentBytes: 0,
+                allowsFullMode: false)
+            guard let request = plan.request else { return (plan, nil) }
+            var output = ""
             for try await event in engine.stream(grounded: request) {
-                if case .text(let chunk) = event { text += chunk }
+                if case .text(let chunk) = event { output += chunk }
             }
+            output = AnswerCleanup.splitReasoning(output).answer
+            return (plan, CitationVerifier.verify(answer: output, passages: plan.passages))
+        }
+
+        let plan: NotebookAnswerPlan
+        let answer: VerifiedAnswer?
+        do {
+            // A follow-up is asked after a real answer, as in the app.
+            var history: [NotebookMessage] = []
+            if let previous = question.previous {
+                let first = try await ask(previous, after: [])
+                history = [
+                    NotebookMessage(notebookID: index.notebook.id, role: .user, text: previous),
+                    NotebookMessage(
+                        notebookID: index.notebook.id, role: .assistant,
+                        text: first.answer?.text ?? "The sources do not say.",
+                        citations: first.answer?.citations ?? [], mode: first.plan.mode),
+                ]
+            }
+            let started = Date.now
+            (plan, answer) = try await ask(question.question, after: history)
+            record.answerSeconds = Date.now.timeIntervalSince(started)
         } catch {
             record.answer = "error: \(error)"
             record.correct = false
             return
         }
-        text = AnswerCleanup.splitReasoning(text).answer
-        let verified = CitationVerifier.verify(answer: text, passages: plan.passages)
+        record.intent = "\(plan.query.intent)"
+        record.mode = plan.mode.rawValue
+        record.evidenceInPrompt = question.evidence.map { evidence in
+            plan.passages.contains { contains($0.text, evidence) }
+        }
+        guard let verified = answer else {
+            record.refused = true
+            record.correct = question.document == nil
+            return
+        }
         record.answer = verified.text
         record.refused = verified.saysNotFound
         if question.document == nil {
@@ -364,7 +395,11 @@ nonisolated enum NotebookEvalReport {
         }
         for kind in Array(Set(answerable.map(\.kind))).sorted() {
             let rows = answerable.filter { $0.kind == kind }
-            Swift.print("    \(kind): top 3 \(share(recall(3, rows), rows.count))")
+            let correct = rows.filter { $0.correct == true }.count
+            Swift.print(
+                "    \(kind): top 3 \(share(recall(3, rows), rows.count))"
+                    + (rows.contains { $0.correct != nil }
+                        ? ", correct \(share(correct, rows.count))" : ""))
         }
         Swift.print("  wrongly refused: \(share(answerable.filter { !$0.passedGate }.count, answerable.count))")
         for kind in ["negative", "offtopic"] {

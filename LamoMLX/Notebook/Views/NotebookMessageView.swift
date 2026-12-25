@@ -64,7 +64,8 @@ struct NotebookMessageView: View {
             }
 
             if !message.citations.isEmpty, !isStreaming {
-                citationList(message.citations)
+                NotebookCitationList(citations: message.citations, onOpen: onCitation)
+                    .padding(.top, 4)
             }
 
             if !message.fallbackPassages.isEmpty, !isStreaming {
@@ -89,43 +90,6 @@ struct NotebookMessageView: View {
             }
             if let onRegenerate {
                 Button("Ответить заново", systemImage: "arrow.clockwise", action: onRegenerate)
-            }
-        }
-    }
-
-    private func citationList(_ citations: [NotebookCitation]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(citations) { citation in
-                Button {
-                    onCitation(citation)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(citation.number)")
-                            .font(LAMFont.badge)
-                            .foregroundStyle(LAMColor.onSignal)
-                            .frame(minWidth: 18, minHeight: 18)
-                            .background(Circle().fill(LAMColor.signal))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(citation.sourceTitle)
-                                .font(LAMFont.label)
-                                .foregroundStyle(LAMColor.textPrimary)
-                                .lineLimit(1)
-                            Text(Self.location(citation))
-                                .font(LAMFont.caption)
-                                .foregroundStyle(LAMColor.textTertiary)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        LAMDisclosureIndicator()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .lamPanel(fill: LAMColor.surface)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.lamCard)
-                .accessibilityLabel(
-                    String(localized: "Источник \(citation.number): \(citation.sourceTitle)"))
             }
         }
     }

@@ -179,7 +179,45 @@ struct NotebookPipelineTests {
             "А почему?", previousQuestion: "Как изменилась выручка в 2024 году")
         #expect(query.isFollowUp)
         #expect(query.searchText.contains("выручка"))
-        #expect(query.ftsExpression.contains("\"выручка\"*"))
+        #expect(query.searchTexts == ["А почему?", query.searchText])
+    }
+
+    /// "Главное", "кратко" and "разница" used to turn a question about one
+    /// fact into an overview of everything.
+    @Test(arguments: [
+        "Какое главное достижение 2023 года?", "Кратко: какая мощность у кофемашины?",
+        "Какая разница во времени подъёма сбивает часы?", "Когда вернут платёж, если все долги погашены?",
+        "What grade does the summary give the bridge?",
+    ])
+    func aQuestionAboutOneFactIsALookup(question: String) {
+        let query = QueryAnalyzer.analyze(question)
+        #expect(query.intent == .lookup)
+        #expect(!query.isAboutWholeDocuments)
+    }
+
+    @Test func onlyQuestionsWithoutASubjectAreAboutWholeDocuments() {
+        #expect(QueryAnalyzer.analyze("Перескажи кратко").isAboutWholeDocuments)
+        #expect(QueryAnalyzer.analyze("Сравни эти отчёты").isAboutWholeDocuments)
+        #expect(
+            QueryAnalyzer.analyze("Перескажи договор аренды", titles: ["Договор аренды", "Отчёт"])
+                .isAboutWholeDocuments)
+        #expect(!QueryAnalyzer.analyze("Перечисли участников экспедиции").isAboutWholeDocuments)
+        #expect(!QueryAnalyzer.analyze("Сравни прибыль за 2023 и 2024 годы").isAboutWholeDocuments)
+    }
+
+    @Test func aQuestionAboutASectionIsAnsweredAndNotDescribed() {
+        #expect(QueryAnalyzer.analyze("Что на странице 12?").describesPlace)
+        #expect(!QueryAnalyzer.analyze("Какая пеня указана в пункте 4.2?").describesPlace)
+    }
+
+    @Test func aNewSubjectIsNotAFollowUp() {
+        let previous = "Какой срок гарантии на кофемашину?"
+        #expect(
+            !QueryAnalyzer.analyze(
+                "Сколько человек участвовало в экспедиции и когда она началась?",
+                previousQuestion: previous
+            ).isFollowUp)
+        #expect(QueryAnalyzer.analyze("А ремонта?", previousQuestion: previous).isFollowUp)
     }
 
     // MARK: - Citations
@@ -228,6 +266,29 @@ struct NotebookPipelineTests {
         #expect(!verified.needsFallback)
     }
 
+    /// A marker that stands for a word leaves a hole when it is moved.
+    @Test(arguments: [
+        ("В [1] сказано, что пеня равна 0,1 %.", "В источнике [1] сказано, что пеня равна 0,1 %."),
+        ("Однако в [3] и [6] упоминается залог.", "Однако в источниках [3][6] упоминается залог."),
+        ("Согласно [2], залог вернут.", "Согласно источнику [2], залог вернут."),
+        ("Пеня есть. [2] предлагает рассрочку.", "Пеня есть. Источник [2] предлагает рассрочку."),
+        ("[1], [2] не упоминают пеню.", "Источники [1][2] не упоминают пеню."),
+        (
+            "According to passage [1], you can work abroad.",
+            "According to the source [1], you can work abroad."
+        ),
+        ("It is late. Passage [4] states that.", "It is late. The source [4] states that."),
+        ("Costs grew, but [2] gives no date.", "Costs grew, but the source [2] gives no date."),
+        // Ordinary citations stay as they are.
+        ("Пеня равна 0,1 % [1]. Залог вернут [2].", "Пеня равна 0,1 % [1]. Залог вернут [2]."),
+        ("Пеня равна 0,1 %. [1] Залог вернут.", "Пеня равна 0,1 %. [1] Залог вернут."),
+        ("Costs grew by 5 % [1] and [3].", "Costs grew by 5 % [1][3]."),
+        ("Цена выросла в 2 раза [1].", "Цена выросла в 2 раза [1]."),
+    ])
+    func markersUsedAsWordsAreNamed(answer: String, expected: String) {
+        #expect(AnswerCleanup.namingInlineReferences(answer) == expected)
+    }
+
     @Test func verifierFlagsUnsupportedAnswers() {
         let passages = [passage(1, "Документ описывает правила хранения образцов в лаборатории.")]
         let verified = CitationVerifier.verify(
@@ -249,7 +310,16 @@ struct NotebookPipelineTests {
         "The provided documents do not state the colour of the bridge.",
         "Информация в документах не содержит указания на цвет корпуса.",
         "В договоре об этом не сказано.",
+        "Нет в предоставленных материалах информации о высоте мачты.",
+        "Tidepool stores readings [1]. None of the provided passages mention a database.",
+        "Tidepool stores readings from water sensors [1]. "
+            + String(repeating: "Every request goes to version 2 of the interface [1]. ", count: 8)
+            + "Therefore, based on the passages, there is no information about MQTT.",
         "Based on the documents, there is no mention of a client library.",
+        "Помещение передаётся дизайн-студии, но в документе нет указания конкретного телефона [1].",
+        "Недостаточно информации в предоставленных материалах для ответа на вопрос.",
+        "I cannot answer the question \"How many vehicles cross the bridge?\" from the passages. "
+            + String(repeating: "The documents discuss inspection reports. ", count: 12),
     ])
     func verifierRecognizesOtherRefusals(answer: String) {
         #expect(CitationVerifier.saysNotFound(answer))
@@ -257,6 +327,19 @@ struct NotebookPipelineTests {
 
     @Test func anAnswerIsNotARefusal() {
         #expect(!CitationVerifier.saysNotFound("Залог составляет полторы суммы аренды [1]."))
+        #expect(
+            !CitationVerifier.saysNotFound(
+                "You can work from another country [1]. Spain is not mentioned by name, but the "
+                    + "policy allows 25 days a year [1]."))
+        #expect(
+            !CitationVerifier.saysNotFound(
+                "Залог возвращают за 10 дней [1]. "
+                    + String(repeating: "Плата вносится до пятого числа [2]. ", count: 12)
+                    + "Телефон арендодателя не указан."))
+        #expect(
+            !CitationVerifier.saysNotFound(
+                "Ставить капучинатор в посудомоечную машину нельзя [1]. Источник также советует "
+                    + "промывать его, но не упоминает посудомойку [2]."))
     }
 
     @Test func markersArePlacedBeforeFinalPunctuation() {

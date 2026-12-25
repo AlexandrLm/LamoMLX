@@ -77,7 +77,7 @@ struct NotebookNotesView: View {
             }
             .sheetCloseToolbar()
             .sheet(item: $editing) { note in
-                NotebookNoteEditor(note: note) { updated in
+                NotebookNoteEditor(notebooks: notebooks, note: note) { updated in
                     if notebooks.notes.contains(where: { $0.id == updated.id }) {
                         notebooks.updateNote(updated)
                     } else {
@@ -96,6 +96,9 @@ struct NotebookNotesView: View {
         Button("Копировать", systemImage: "doc.on.doc") {
             Clipboard.copy(CitationParser.strippingMarkers(note.body))
         }
+        ShareLink(item: note.title + "\n\n" + CitationParser.strippingMarkers(note.body)) {
+            Label("Поделиться", systemImage: "square.and.arrow.up")
+        }
         Button("Добавить как источник", systemImage: "books.vertical") {
             notebooks.addNoteAsSource(note)
         }
@@ -107,10 +110,12 @@ struct NotebookNotesView: View {
 }
 
 struct NotebookNoteEditor: View {
+    let notebooks: NotebookController
     @State var note: NotebookNote
     let onSave: (NotebookNote) -> Void
     let onAddAsSource: (NotebookNote) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var opened: NotebookCitation?
 
     var body: some View {
         NavigationStack {
@@ -120,11 +125,7 @@ struct NotebookNoteEditor: View {
                 if !note.citations.isEmpty {
                     CardSectionLabel(title: String(localized: "Источники ответа"))
                         .padding(.top, 12)
-                    ForEach(note.citations) { citation in
-                        Text("[\(citation.number)] \(NotebookMessageView.location(citation, includeTitle: true))")
-                            .font(LAMFont.note)
-                            .foregroundStyle(LAMColor.textSecondary)
-                    }
+                    NotebookCitationList(citations: note.citations) { opened = $0 }
                 }
                 Button("Добавить как источник") {
                     onSave(note)
@@ -135,6 +136,10 @@ struct NotebookNoteEditor: View {
                 .disabled(note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .navigationTitle("Заметка")
+            .sheet(item: $opened) { citation in
+                NotebookCitationSheet(notebooks: notebooks, citation: citation)
+                    .largeSheetChrome()
+            }
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif

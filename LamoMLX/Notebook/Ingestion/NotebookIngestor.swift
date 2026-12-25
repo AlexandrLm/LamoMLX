@@ -148,13 +148,9 @@ actor NotebookIngestor {
             guard !chunks.isEmpty else { throw NotebookIngestionError.empty(source.title) }
             try checkCancelled(id)
 
-            if source.kind == .web || source.title.isEmpty {
-                source.title = cleaned.title
-            } else if source.kind == .pdf, source.title != cleaned.title {
-                // The extractor falls back to the current title, so a
-                // different one came from the document's metadata or heading.
-                source.title = cleaned.title
-            }
+            // The extractor falls back to the current title, so a different
+            // one came from the page or the metadata of the document.
+            if !cleaned.title.isEmpty { source.title = cleaned.title }
             source.pageCount = cleaned.pages.count
             source.tokenCount = chunks.reduce(0) { $0 + $1.tokens }
             source.language = NotebookText.language(
@@ -165,7 +161,7 @@ actor NotebookIngestor {
                 sourceID: id, sourceTitle: source.title, pages: cleaned.pages,
                 blocks: structure.blocks, sections: structure.sections, chunks: chunks)
             // Ready for full-text search right away; vectors follow.
-            save(source)
+            source = save(source)
             await vectorIndex.invalidate(sourceID: id)
 
             try await embed(&source)
@@ -174,8 +170,7 @@ actor NotebookIngestor {
             source.status = .ready
             source.progress = 1
             source.pipelineVersion = NotebookPipeline.version
-            save(source)
-            handler?(.ready(source))
+            handler?(.ready(save(source)))
         } catch is CancellationError {
             return
         } catch NotebookIngestionError.duplicate {
@@ -185,8 +180,7 @@ actor NotebookIngestor {
             AppLog.notebook.error("Source failed: \(error, privacy: .public)")
             source.status = .failed
             source.error = error.localizedDescription
-            save(source)
-            handler?(.failed(source))
+            handler?(.failed(save(source)))
         }
     }
 
@@ -195,11 +189,37 @@ actor NotebookIngestor {
         source.status = .indexing
         source.progress = 0
         save(source)
-        try? await embed(&source)
+        do {
+            try await embed(&source)
+        } catch is CancellationError {
+        } catch {
+            // The source stays searchable by its words.
+            AppLog.notebook.error("Vectors were not updated: \(error, privacy: .public)")
+        }
         source.status = .ready
         source.progress = 1
         save(source)
-        handler?(.updated(source))
+    }
+
+    /// Downloads a page again and reads it. Throws while the old text is still
+    /// in place.
+    func refreshPage(_ id: UUID) async throws {
+        guard let source = try database.fetchSource(id), source.kind == .web,
+            let url = source.url.flatMap({ URL(string: $0) })
+        else { return }
+        let result = try await WebSourceExtractor.extract(url: url)
+        guard try database.fetchSource(id) != nil else { return }
+        _ = try savePage(result.html, of: source)
+        try database.updateStatus(id, status: .queued)
+        enqueue(id)
+    }
+
+    private func savePage(_ html: Data, of source: NotebookSource) throws -> String {
+        let folder = database.sourcesDirectory(for: source.notebookID)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let fileName = source.id.uuidString + ".html"
+        try html.write(to: folder.appendingPathComponent(fileName), options: .atomic)
+        return fileName
     }
 
     private func extract(_ source: inout NotebookSource) async throws -> ExtractedDocument {
@@ -222,11 +242,7 @@ actor NotebookIngestor {
                     blocks: TextStructureParser.parse(text, isMarkdown: true))
             }
             let result = try await WebSourceExtractor.extract(url: url)
-            let folder = database.sourcesDirectory(for: source.notebookID)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let fileName = source.id.uuidString + ".html"
-            try? result.html.write(to: folder.appendingPathComponent(fileName))
-            source.fileName = fileName
+            source.fileName = try savePage(result.html, of: source)
             source.url = result.finalURL
             return result.document
 
@@ -327,10 +343,15 @@ actor NotebookIngestor {
         if cancelled.contains(id) || Task.isCancelled { throw CancellationError() }
     }
 
-    private func save(_ source: NotebookSource) {
-        guard !cancelled.contains(source.id) else { return }
-        database.attempt { try $0.update(source) }
-        handler?(.updated(source))
+    /// Returns the source as it is stored: with the title, the checkbox and
+    /// the guide the pipeline does not own.
+    @discardableResult
+    private func save(_ source: NotebookSource) -> NotebookSource {
+        guard !cancelled.contains(source.id) else { return source }
+        database.attempt { try $0.updatePipelineState(source) }
+        let stored = database.attempt { try $0.fetchSource(source.id) } ?? source
+        handler?(.updated(stored))
+        return stored
     }
 }
 

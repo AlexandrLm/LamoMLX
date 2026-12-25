@@ -75,14 +75,7 @@ struct NotebookView: View {
         } message: {
             Text("Источники и заметки останутся.")
         }
-        .overlay(alignment: .top) {
-            if let notice = notebooks.notice {
-                NotebookNoticeBanner(text: notice) { notebooks.dismissNotice() }
-                    .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .lamAnimation(LAMMotion.move, value: notebooks.notice)
+        .notebookNotice(notebooks)
     }
 
     private var conversation: some View {
@@ -138,6 +131,7 @@ struct NotebookView: View {
                         self.sheet = .source(source.id)
                     }
                 }
+                .notebookNotice(notebooks)
                 .navigationTitle("Источники")
                 #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
@@ -184,6 +178,21 @@ enum NotebookSheet: Identifiable, Equatable {
         case .citation(let citation): "citation-\(citation.chunkID)-\(citation.number)"
         case .source(let id): "source-\(id)"
         }
+    }
+}
+
+extension View {
+    /// Shows the notices of the notebook on top of this screen. A sheet covers
+    /// the notebook, so a sheet that can cause a notice needs its own.
+    func notebookNotice(_ notebooks: NotebookController) -> some View {
+        overlay(alignment: .top) {
+            if let notice = notebooks.notice {
+                NotebookNoticeBanner(text: notice) { notebooks.dismissNotice() }
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .lamAnimation(LAMMotion.move, value: notebooks.notice)
     }
 }
 

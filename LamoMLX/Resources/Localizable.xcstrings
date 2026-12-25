@@ -1036,17 +1036,6 @@
         }
       }
     },
-    "[%lld] %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "[%1$lld] %2$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "https://" : {
       "shouldTranslate" : false
     },
@@ -2352,12 +2341,12 @@
         }
       }
     },
-    "Добавьте PDF, документы, ссылки или текст. Всё обрабатывается на устройстве." : {
+    "Добавьте документы, фото, ссылки или текст. Всё обрабатывается на устройстве." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add PDFs, documents, links or text. Everything is processed on this device."
+            "value" : "Add documents, photos, links or text. Everything is processed on this device."
           }
         }
       }
@@ -2821,6 +2810,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "Заметки к слайду: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide notes: %@"
           }
         }
       }
@@ -3722,6 +3721,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token limit"
+          }
+        }
+      }
+    },
+    "Лист" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sheet"
           }
         }
       }
@@ -5180,6 +5189,16 @@
         }
       }
     },
+    "Обновить страницу" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Page"
+          }
+        }
+      }
+    },
     "Обрабатываем вложения…" : {
       "localizations" : {
         "en" : {
@@ -6240,6 +6259,16 @@
         }
       }
     },
+    "Переименовать источник" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename Source"
+          }
+        }
+      }
+    },
     "Переименовать чат" : {
       "localizations" : {
         "en" : {
@@ -6926,6 +6955,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App"
+          }
+        }
+      }
+    },
+    "Приложение закрылось раньше, чем пришёл ответ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app was closed before the answer arrived."
           }
         }
       }
@@ -7656,6 +7695,26 @@
         }
       }
     },
+    "Скан %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan %@"
+          }
+        }
+      }
+    },
+    "Сканировать…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan…"
+          }
+        }
+      }
+    },
     "Скачается при первом звонке" : {
       "localizations" : {
         "en" : {
@@ -7964,6 +8023,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide Steps"
+          }
+        }
+      }
+    },
+    "Слайд %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide %lld"
           }
         }
       }
@@ -8368,6 +8437,16 @@
         }
       }
     },
+    "Спрашивать только по нему" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask Only This Source"
+          }
+        }
+      }
+    },
     "Спросить ${prompt}" : {
       "localizations" : {
         "en" : {
@@ -8490,6 +8569,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The page is downloaded once and saved in the notebook."
+          }
+        }
+      }
+    },
+    "Страница не обновилась: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page was not refreshed: %@"
           }
         }
       }
@@ -9201,6 +9290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo, %@"
+          }
+        }
+      }
+    },
+    "Фото…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos…"
           }
         }
       }

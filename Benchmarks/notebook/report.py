@@ -21,7 +21,7 @@ def normalized(text):
 
 
 def answers_at_once(row, answers):
-    start = normalized(row["answer"][:START])
+    start = normalized((row.get("answer") or "")[:START])
     return not row.get("refused") and all(
         any(normalized(variant) in start for variant in group) for group in answers[row["id"]])
 

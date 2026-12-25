@@ -29,7 +29,7 @@ lam запускает языковые модели на вашем устро�
 • Длинный разговор сжимается сам, чтобы модель не забывала начало.
 
 БЛОКНОТЫ ПО ДОКУМЕНТАМ
-• Соберите PDF, DOCX, веб‑страницы, фото и сканы в блокнот и задавайте вопросы.
+• Соберите PDF, документы Word, таблицы Excel, презентации, книги EPUB, веб‑страницы, фото и сканы в блокнот и задавайте вопросы.
 • Каждый ответ ссылается на источник. Нажмите на номер — откроется нужное место на странице.
 • Если ответа в источниках нет, блокнот так и скажет.
 • Аудиообзор: два голоса расскажут о главном в источниках.
@@ -83,7 +83,7 @@ CHAT
 • Long conversations condense themselves, so the model doesn't lose the beginning.
 
 NOTEBOOKS OVER YOUR DOCUMENTS
-• Collect PDFs, DOCX files, web pages, photos and scans in a notebook and ask questions.
+• Collect PDFs, Word documents, Excel sheets, presentations, EPUB books, web pages, photos and scans in a notebook and ask questions.
 • Every answer cites its source. Tap a number to open the exact place on the page.
 • When the sources have no answer, the notebook says so.
 • Audio overview: two voices talk through the main points.

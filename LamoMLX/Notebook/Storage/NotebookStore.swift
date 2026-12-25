@@ -109,13 +109,45 @@ nonisolated extension NotebookDatabase {
 
     func insert(_ source: NotebookSource) throws {
         try pool.write { db in
-            try Self.writeSource(source, insert: true, db: db)
+            try Self.insertSource(source, db: db)
         }
     }
 
-    func update(_ source: NotebookSource) throws {
+    /// Writes what the pipeline finds out about a source. The checkbox, the
+    /// user's own title and the guide have other owners: the snapshot of a
+    /// source that has been indexing for a minute would undo their changes.
+    func updatePipelineState(_ source: NotebookSource) throws {
         try pool.write { db in
-            try Self.writeSource(source, insert: false, db: db)
+            try db.execute(
+                sql: """
+                    UPDATE sources SET kind = ?,
+                        title = CASE WHEN has_own_title THEN title ELSE ? END,
+                        file_name = ?, url = ?, sha256 = ?, status = ?, progress = ?,
+                        pipeline_version = ?, language = ?, page_count = ?, token_count = ?,
+                        error = ?, ocr_mode = ?
+                    WHERE id = ?
+                    """,
+                arguments: [
+                    source.kind.rawValue, source.title, source.fileName, source.url,
+                    source.sha256, source.status.rawValue, source.progress,
+                    source.pipelineVersion, source.language, source.pageCount, source.tokenCount,
+                    source.error, source.ocrMode.rawValue, source.id.uuidString,
+                ])
+        }
+    }
+
+    /// The title is also searched, so the index gets it too.
+    func renameSource(_ id: UUID, to title: String) throws {
+        try pool.write { db in
+            try db.execute(
+                sql: "UPDATE sources SET title = ?, has_own_title = 1 WHERE id = ?",
+                arguments: [title, id.uuidString])
+            try db.execute(
+                sql: """
+                    UPDATE chunks_fts SET title = ?
+                    WHERE rowid IN (SELECT id FROM chunks WHERE source_id = ?)
+                    """,
+                arguments: [title, id.uuidString])
         }
     }
 
@@ -180,7 +212,8 @@ nonisolated extension NotebookDatabase {
     // MARK: - Document
 
     /// Replaces the whole structure of a source in one transaction and returns
-    /// the ids of the new chunks in chunk order.
+    /// the ids of the new chunks in chunk order. The guide was written from the
+    /// old text and goes with it.
     @discardableResult
     func replaceDocument(
         sourceID: UUID,
@@ -201,6 +234,16 @@ nonisolated extension NotebookDatabase {
             }
             try db.execute(
                 sql: "DELETE FROM vectors WHERE source_id = ?", arguments: [id])
+            try db.execute(
+                sql: """
+                    UPDATE sources SET summary = NULL, summary_model_id = NULL,
+                        topics_json = '[]', questions_json = '[]'
+                    WHERE id = ?
+                    """, arguments: [id])
+            let title =
+                try String.fetchOne(
+                    db, sql: "SELECT title FROM sources WHERE id = ? AND has_own_title",
+                    arguments: [id]) ?? sourceTitle
 
             for page in pages {
                 try db.execute(
@@ -255,7 +298,7 @@ nonisolated extension NotebookDatabase {
                 ids.append(rowID)
                 try db.execute(
                     sql: "INSERT INTO chunks_fts (rowid, text, heading, title) VALUES (?, ?, ?, ?)",
-                    arguments: [rowID, chunk.text, chunk.headingPath, sourceTitle])
+                    arguments: [rowID, chunk.text, chunk.headingPath, title])
             }
             return ids
         }
@@ -428,6 +471,39 @@ nonisolated extension NotebookDatabase {
                 arguments: StatementArguments(arguments))
             // bm25() is negative; smaller is better. Flip the sign.
             return rows.map { (id: $0["id"], score: -($0["score"] as Double)) }
+        }
+    }
+
+    /// In how many passages of the sources every word occurs, in any form.
+    func passageCounts(of words: [String], sourceIDs: [UUID]) throws -> [String: Int] {
+        guard !words.isEmpty, !sourceIDs.isEmpty else { return [:] }
+        return try pool.read { db in
+            let placeholders = Array(repeating: "?", count: sourceIDs.count)
+                .joined(separator: ",")
+            let statement = try db.cachedStatement(
+                sql: """
+                    SELECT COUNT(*) FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid
+                    WHERE chunks_fts MATCH ? AND c.source_id IN (\(placeholders))
+                    """)
+            var counts: [String: Int] = [:]
+            for word in words {
+                counts[word] = try Int.fetchOne(
+                    statement,
+                    arguments: StatementArguments(
+                        [NotebookQuery.ftsTerm(word)] + sourceIDs.map(\.uuidString)))
+            }
+            return counts
+        }
+    }
+
+    func passageCount(sourceIDs: [UUID]) throws -> Int {
+        guard !sourceIDs.isEmpty else { return 0 }
+        return try pool.read { db in
+            let placeholders = Array(repeating: "?", count: sourceIDs.count)
+                .joined(separator: ",")
+            return try Int.fetchOne(
+                db, sql: "SELECT COUNT(*) FROM chunks WHERE source_id IN (\(placeholders))",
+                arguments: StatementArguments(sourceIDs.map(\.uuidString))) ?? 0
         }
     }
 
@@ -655,7 +731,7 @@ nonisolated extension NotebookDatabase {
         else { return nil }
         return NotebookSource(
             id: id, notebookID: notebook, kind: kind, title: row["title"],
-            fileName: row["file_name"], url: row["url"], sha256: row["sha256"],
+            hasOwnTitle: row["has_own_title"], fileName: row["file_name"], url: row["url"], sha256: row["sha256"],
             status: status, progress: row["progress"],
             pipelineVersion: row["pipeline_version"], language: row["language"],
             pageCount: row["page_count"], tokenCount: row["token_count"],
@@ -667,23 +743,7 @@ nonisolated extension NotebookDatabase {
             createdAt: Date(timeIntervalSince1970: row["created_at"]))
     }
 
-    private static func writeSource(_ source: NotebookSource, insert: Bool, db: Database) throws {
-        // An upsert, never REPLACE: REPLACE deletes the row first, and the
-        // ON DELETE CASCADE would wipe the source's pages, blocks and chunks.
-        let conflict =
-            insert
-            ? ""
-            : """
-            ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, title = excluded.title,
-                file_name = excluded.file_name, url = excluded.url, sha256 = excluded.sha256,
-                status = excluded.status, progress = excluded.progress,
-                pipeline_version = excluded.pipeline_version, language = excluded.language,
-                page_count = excluded.page_count, token_count = excluded.token_count,
-                summary = excluded.summary, summary_model_id = excluded.summary_model_id,
-                topics_json = excluded.topics_json, questions_json = excluded.questions_json,
-                error = excluded.error, is_selected = excluded.is_selected,
-                ocr_mode = excluded.ocr_mode
-            """
+    private static func insertSource(_ source: NotebookSource, db: Database) throws {
         try db.execute(
             sql: """
                 INSERT INTO sources (id, notebook_id, kind, title, file_name, url, sha256, status,
@@ -691,7 +751,6 @@ nonisolated extension NotebookDatabase {
                     summary_model_id, topics_json, questions_json, error, is_selected, created_at,
                     ocr_mode)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                \(conflict)
                 """,
             arguments: [
                 source.id.uuidString, source.notebookID.uuidString, source.kind.rawValue,

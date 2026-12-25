@@ -13,8 +13,11 @@ actor NotebookEnricher {
     private var language: [UUID: String] = [:]
     private var handler: (@Sendable (UUID) -> Void)?
 
-    /// Section text sent per summary; long sections are cut at the start.
+    /// Text sent per summary.
     static let sectionInputTokens = 1_800
+    /// A document without headings is one long section. It is read in this
+    /// many places, spread evenly, instead of only at its start.
+    static let maxSectionParts = 4
     /// Sections shorter than this are summarized by their own text.
     static let minimumSectionTokens = 60
 
@@ -97,16 +100,21 @@ actor NotebookEnricher {
                 summary = text
             } else {
                 let path = StructureBuilder.headingPath(for: section, in: sections)
-                let prompt = NotebookPromptBuilder.sectionSummaryPrompt(
-                    title: source.title, path: path,
-                    text: Self.truncate(text, tokens: Self.sectionInputTokens),
-                    language: source.language)
+                var parts: [String] = []
                 do {
-                    summary = try await engine.complete(
-                        UtilityRequest(prompt: prompt, maxTokens: 220, contextTokens: 4_096))
+                    for part in Self.parts(of: text) {
+                        let prompt = NotebookPromptBuilder.sectionSummaryPrompt(
+                            title: source.title, path: path, text: part, language: source.language)
+                        parts.append(
+                            Self.clean(
+                                try await engine.complete(
+                                    UtilityRequest(
+                                        prompt: prompt, maxTokens: 220, contextTokens: 4_096))))
+                    }
                 } catch {
                     return false
                 }
+                summary = parts.filter { !$0.isEmpty }.joined(separator: " ")
             }
             let cleaned = Self.clean(summary)
             guard !cleaned.isEmpty else { continue }
@@ -116,8 +124,13 @@ actor NotebookEnricher {
         }
 
         guard !summaries.isEmpty else { return true }
-        var digest = summaries.map { "\($0.title): \($0.summary)" }.joined(separator: "\n")
-        digest = Self.truncate(digest, tokens: 3_000)
+        // Every section gets the same share, or the guide of a long document
+        // would tell only about its beginning.
+        let share = max(40, 3_000 / summaries.count)
+        let digest = Self.truncate(
+            summaries.map { Self.truncate("\($0.title): \($0.summary)", tokens: share) }
+                .joined(separator: "\n"),
+            tokens: 3_000)
         let prompt = NotebookPromptBuilder.sourceGuidePrompt(
             title: source.title, summaries: digest, language: source.language)
         do {
@@ -143,6 +156,20 @@ actor NotebookEnricher {
             .filter { !($0.kind == .heading && $0.text == section.title) }
             .map(\.text)
             .joined(separator: "\n\n")
+    }
+
+    /// Pieces of a long text to summarize: whole when it fits, otherwise up to
+    /// `maxSectionParts` windows from the start to the end.
+    static func parts(of text: String) -> [String] {
+        let size = sectionInputTokens * 3 * 100 / 115
+        guard text.count > size else { return [text] }
+        let count = min(maxSectionParts, (text.count + size - 1) / size)
+        let step = Double(text.count - size) / Double(count - 1)
+        return (0..<count).map { index in
+            let start = text.index(text.startIndex, offsetBy: Int(Double(index) * step))
+            let end = text.index(start, offsetBy: size, limitedBy: text.endIndex) ?? text.endIndex
+            return String(text[start..<end])
+        }
     }
 
     static func truncate(_ text: String, tokens: Int) -> String {

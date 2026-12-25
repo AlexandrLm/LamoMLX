@@ -77,6 +77,18 @@ nonisolated enum CitationVerifier {
         var cited: [Int]
     }
 
+    /// The answer without copied headers and with readable references.
+    /// Vectors must be made of the sentences of this text: the raw answer can
+    /// have more of them.
+    static func cleaned(_ answer: String, passages: [NotebookPassage]) -> String {
+        AnswerCleanup.leadingNotFound(
+            AnswerCleanup.namingInlineReferences(
+                AnswerCleanup.strippingCopiedLabels(
+                    AnswerCleanup.strippingBoundaryLines(answer),
+                    titles: Set(passages.map(\.sourceTitle)), labels: Set(passages.map(\.label))))
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// `sentenceVectors` and `passageVectors` are optional Gemma vectors; the
     /// lexical check alone is used without them.
     static func verify(
@@ -85,11 +97,7 @@ nonisolated enum CitationVerifier {
         sentenceVectors: [[Float]]? = nil,
         passageVectors: [Int: [Float]] = [:]
     ) -> VerifiedAnswer {
-        let trimmed = AnswerCleanup.leadingNotFound(
-            AnswerCleanup.strippingCopiedLabels(
-                AnswerCleanup.strippingBoundaryLines(answer),
-                titles: Set(passages.map(\.sourceTitle)), labels: Set(passages.map(\.label)))
-        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = cleaned(answer, passages: passages)
         let byNumber = Dictionary(passages.map { ($0.number, $0) }, uniquingKeysWith: { a, _ in a })
         let notFound = saysNotFound(trimmed)
         guard !trimmed.isEmpty, !passages.isEmpty else {
@@ -357,24 +365,49 @@ nonisolated enum CitationVerifier {
         return []
     }
 
+    /// The answer says that the sources lack the fact. Its first sentence
+    /// decides: small models refuse and then describe at length what they did
+    /// find. A later sentence counts in a short answer, and only without a
+    /// citation: "it also says … but does not mention dishwashers [1]" comes
+    /// after an answer. A long one can end with it: "Therefore, there is no
+    /// information about …".
     static func saysNotFound(_ text: String) -> Bool {
-        let lower = text.lowercased()
-        let phrases = [
-            "нет информации", "нет сведений", "нет упоминани", "не содержат информации", "не содержится",
-            "не указано", "не указан", "не указаны", "не упоминается", "в источниках нет",
-            "в отрывках нет", "отсутствует в", "отсутствуют в", "не приводится",
-            "не могу найти", "не нашёл", "не нашел", "не найдено", "ответа нет",
-            "не содержит информации", "не содержат сведений", "не содержит сведений",
-            "не содержат указани", "не содержит указани", "не содержат данных",
-            "не содержит данных", "не сказано", "не говорится", "не упоминают",
-            "do not contain", "does not contain", "no information", "not mentioned",
-            "not specified", "cannot find", "can't find", "isn't mentioned", "is not mentioned",
-            "not stated", "not provided", "no mention of", "do not state", "does not state", "don't state",
-            "doesn't state", "do not specify", "does not specify", "do not mention",
-            "does not mention", "don't mention", "doesn't mention", "do not say",
-            "does not say", "don't say", "doesn't say", "do not provide", "does not provide",
-        ]
-        return lower.count < 400 && phrases.contains(where: lower.contains)
+        let sentences = NLTokenizerBox.sentences(text).map { text[$0].lowercased() }
+        guard let first = sentences.first else { return false }
+        if isRefusal(first) { return true }
+        let isShort = text.count < 400
+        let later = isShort ? sentences.dropFirst() : sentences.dropFirst().suffix(2)
+        return later.contains { sentence in
+            (isShort || sentence.range(of: conclusionPattern, options: .regularExpression) != nil)
+                && isRefusal(sentence) && CitationParser.numbers(in: sentence).isEmpty
+        }
+    }
+
+    private static let conclusionPattern =
+        #"^[\s*]*(?:therefore|thus|so|based on|таким образом|поэтому|следовательно|итак|итог)\b"#
+
+    private static let refusalPattern = [
+        #"не (?:был[аои]? )?(?:указ|упом|сказ|говор|содерж|привод|привед|найд|наш[её]л|сообщ|уточн|описа)"#,
+        #"\bнет (?:[а-яё]+ ){0,4}(?:информаци|сведени|данных|упоминани|указани|ответа)"#,
+        #"(?:источник|отрывк|фрагмент|документ|текст)[а-я]* (?:этого )?нет\b"#,
+        #"недостаточно (?:информаци|данных|сведени)"#, #"\bотсутству[а-я]+ в\b"#, #"не могу (?:найти|ответить)"#,
+        #"\b(?:do|does|did)(?: not|n['’]t) (?:\w+ )?(?:contain|mention|state|specify|say|provide|include|give|address|indicate)"#,
+        #"(?:\bnot|n['’]t) (?:\w+ )?(?:mentioned|specified|stated|provided|given|included|indicated)\b"#,
+        #"\bno (?:\w+ )?(?:information|mention|indication|data|details)\b"#,
+        #"\bnone of (?:[\w'’]+ ){1,5}(?:contain|mention|state|specify|say|provide|include|give|address|indicate)"#,
+        #"\b(?:can ?not|can['’]t|unable to) (?:answer|find|determine)"#,
+    ].joined(separator: "|")
+
+    /// "Spain is not mentioned by name, but the policy allows 25 days" goes on
+    /// to answer.
+    private static func isRefusal(_ sentence: String) -> Bool {
+        guard let range = sentence.range(of: refusalPattern, options: .regularExpression) else {
+            return false
+        }
+        let rest = sentence[range.upperBound...]
+        let goesOn = rest.range(
+            of: #",? \b(?:but|however|но|однако|зато)\b.*\[\d"#, options: .regularExpression)
+        return goesOn == nil
     }
 }
 
@@ -418,6 +451,88 @@ nonisolated enum AnswerCleanup {
                 return !(body.hasPrefix("[EXTERNAL DATA #") || body.hasPrefix("[END EXTERNAL DATA #"))
             }
             .joined(separator: "\n")
+    }
+
+    /// Small models use a marker as a word: "В [1] сказано, что …", "[2]
+    /// states …". The verifier moves markers to the end of the sentence, so
+    /// the word they stood for is written out: "В источнике [1] сказано …".
+    static func namingInlineReferences(_ text: String) -> String {
+        guard text.contains(where: { $0 == "[" || $0 == "【" }) else { return text }
+        // "[1] и [3]" loses its "и" together with the markers.
+        let joined = replacingMatches(of: neighbours, in: text) { match, text in
+            markers(in: text.substring(with: match.range))
+        }
+        return inlineRules.reduce(joined) { text, rule in
+            replacingMatches(of: rule.regex, in: text) { match, text in
+                let numbers = text.substring(with: match.range(at: 2))
+                let isOne = CitationParser.numbers(in: numbers).count == 1
+                return text.substring(with: match.range(at: 1)) + (isOne ? rule.one : rule.several)
+                    + " " + markers(in: numbers)
+            }
+        }
+    }
+
+    private struct InlineRule {
+        let regex: NSRegularExpression?
+        let one: String
+        let several: String
+
+        init(_ pattern: String, _ one: String, _ several: String) {
+            regex = try? NSRegularExpression(pattern: pattern)
+            self.one = one
+            self.several = several
+        }
+    }
+
+    private static let marker = CitationParser.markerPattern
+        .replacingOccurrences(of: #"(\d{1,3}(?:"#, with: #"(?:\d{1,3}(?:"#)
+    private static let neighbours = try? NSRegularExpression(
+        pattern: marker + #"(?:(?:\s*,\s*|\s+(?:и|или|and|or)\s+|\s*)"# + marker + ")+")
+
+    /// The first group stays, the second holds the markers.
+    private static let inlineRules: [InlineRule] = {
+        let group = "((?:" + marker + ")+)"
+        // The marker is a subject when a sentence begins with it and goes on
+        // in lower case. Before a capital letter it belongs to the sentence
+        // that has just ended.
+        let start = #"((?:^|[.!?:»"”]\s+|\n)[ \t]*(?:[-*•][ \t]+)?)"#
+        let clause = #"(\b(?:что|но|однако|that|but|while|whereas|because)\s+)"#
+        let russian = #"(?=\s+[а-яё])"#
+        let english = #"(?=\s+[a-z])"#
+        let noun = #"(?:[Tt]he\s+)?(?:[Pp]assages?\s+)?"#
+        return [
+            InlineRule(#"(\b[Вв])о?\s+"# + group, " источнике", " источниках"),
+            InlineRule(#"(\b[Ии]з)\s+"# + group, " источника", " источников"),
+            InlineRule(#"(\b(?:[Сс]огласно|[Пп]о))\s+"# + group, " источнику", " источникам"),
+            InlineRule(
+                #"(\b(?:[Ii]n|[Ff]rom|[Pp]er|[Bb]y|[Aa]ccording to|[Bb]ased on))\s+"# + noun
+                    + group, " the source", " the sources"),
+            InlineRule(start + noun + group + english, "The source", "The sources"),
+            InlineRule(start + group + russian, "Источник", "Источники"),
+            InlineRule(clause + noun + group + english, "the source", "the sources"),
+            InlineRule(clause + group + russian, "источник", "источники"),
+        ]
+    }()
+
+    private static func markers(in text: String) -> String {
+        CitationParser.numbers(in: text).map { "[\($0)]" }.joined()
+    }
+
+    private static func replacingMatches(
+        of regex: NSRegularExpression?, in text: String,
+        with replacement: (NSTextCheckingResult, NSString) -> String
+    ) -> String {
+        guard let regex else { return text }
+        let source = text as NSString
+        var result = ""
+        var cursor = 0
+        for match in regex.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+            result += source.substring(
+                with: NSRange(location: cursor, length: match.range.location - cursor))
+            result += replacement(match, source)
+            cursor = match.range.upperBound
+        }
+        return result + source.substring(from: cursor)
     }
 
     /// An answer whose first paragraph says the sources lack the fact, with

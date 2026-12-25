@@ -84,18 +84,24 @@ nonisolated enum NotebookPromptBuilder {
         language: String?,
         intent: NotebookQuery.Intent,
         boundaryToken: String,
-        labels: Bool = true
+        labels: Bool = true,
+        describesPlace: Bool = true
     ) -> String {
         var blocks: [String] = []
         if let passages, !passages.isEmpty {
             blocks.append(passageBlock(passages, token: boundaryToken, labels: labels))
         }
         blocks.append(PromptComposition.questionHeader + "\n" + question)
-        blocks.append(turnInstruction(language: language, intent: intent))
+        blocks.append(
+            turnInstruction(language: language, intent: intent, describesPlace: describesPlace))
         return blocks.joined(separator: "\n\n")
     }
 
-    static func turnInstruction(language: String?, intent: NotebookQuery.Intent) -> String {
+    /// `describesPlace`: "что на странице 12?" asks for a description, "какая
+    /// пеня в пункте 4.2?" for an answer.
+    static func turnInstruction(
+        language: String?, intent: NotebookQuery.Intent, describesPlace: Bool = true
+    ) -> String {
         var parts: [String] = []
         switch intent {
         case .overview:
@@ -106,8 +112,11 @@ nonisolated enum NotebookPromptBuilder {
         case .enumerate:
             parts.append("List every item the passages mention, each with its citation.")
         case .navigation:
-            parts.append("Describe what these passages contain.")
+            if describesPlace { parts.append("Describe what these passages contain.") }
         case .lookup:
+            // Naming the words of the question that the documents never use
+            // was measured too: LFM3 1.7B then looks for the word itself and
+            // refuses paraphrased questions (32 of 45 right instead of 42).
             // Repeating "say so if it is not there" here was measured: Qwen3.5-2B
             // refused 3 more unanswerable questions of 25 and lost 7 correct
             // answers of 112 (Benchmarks/notebook/README.md).
@@ -199,6 +208,15 @@ nonisolated enum NotebookPromptBuilder {
 
             \(ToolDataBoundary.wrap(ToolDataBoundary.neutralizeTemplateTokens(summaries), token: "GUIDE"))
             """
+    }
+
+    static func translationPrompt(_ question: String, language: String) -> String {
+        """
+        Translate the text into \(languageName(language) ?? "English"). Reply with the \
+        translation only.
+
+        \(question)
+        """
     }
 
     static func mapPrompt(question: String, passages: [NotebookPassage], language: String?, token: String)

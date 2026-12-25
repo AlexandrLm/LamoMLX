@@ -4,11 +4,18 @@ import Foundation
 /// plain text gets headings from conservative heuristics (a short line without
 /// final punctuation that stands alone, or a numbered heading like "2.1 Итоги").
 nonisolated enum TextStructureParser {
-    static func parse(_ text: String, isMarkdown: Bool, page: Int? = nil) -> [SourceBlock] {
+    ///
+    /// `linesAreParagraphs`: the text has no wrapped lines. Decided from the
+    /// text itself when it is not known.
+    static func parse(
+        _ text: String, isMarkdown: Bool, page: Int? = nil, linesAreParagraphs: Bool? = nil
+    ) -> [SourceBlock] {
         let lines = text
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
             .components(separatedBy: "\n")
+        let linesAreParagraphs =
+            !isMarkdown && (linesAreParagraphs ?? Self.linesAreParagraphs(lines))
 
         var blocks: [SourceBlock] = []
         var paragraph: [String] = []
@@ -123,9 +130,17 @@ nonisolated enum TextStructureParser {
 
             paragraph.append(line)
             index += 1
+            if linesAreParagraphs { flushParagraph() }
         }
         flushParagraph()
         return blocks
+    }
+
+    /// Wrapped text has lines of about the same, moderate length. A line much
+    /// longer than that was never wrapped, so line breaks end paragraphs.
+    static func linesAreParagraphs(_ lines: [String]) -> Bool {
+        let long = lines.filter { $0.count > 200 }.count
+        return long > 0 && long * 20 >= lines.count
     }
 
     // MARK: - Line classification

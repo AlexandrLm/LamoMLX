@@ -39,13 +39,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The camera is used to attach a photo to a message."
+            "value" : "The camera is used to attach a photo to a message or to scan a document into a notebook."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Камера нужна, чтобы прикрепить снимок к сообщению."
+            "value" : "Камера нужна, чтобы прикрепить снимок к сообщению или добавить скан в блокнот."
           }
         }
       }

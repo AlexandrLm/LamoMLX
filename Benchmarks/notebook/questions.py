@@ -180,6 +180,73 @@ FOLLOW_UPS = [
 ]
 
 
+# --- Second set, December 25, 2026. Written before the changes it measures.
+# `list` and `compare` need several places at once, and every answer group has
+# to be there. `trap` asks for one fact with a word that also asks for an
+# overview ("главное", "summary").
+MORE = [
+    (KOLA, "ru", "list", "Перечисли всех участников экспедиции.", "начальник отряда Олег Рябинин", [["Рябинин", "Олег"], ["Кожина", "Анна"], ["Асланов", "Тимур"], ["Семёныч", "Семеныч"]]),
+    (KOLA, "ru", "list", "Какие вещи советуют взять в следующую поездку?", "Запасной влагомер", [["соль", "соли"], ["влагомер"], ["лодк"], ["сапог"], ["телефон"]]),
+    (LIRA, "ru", "list", "Что лежит в коробке с кофемашиной? Перечисли всё.", "мерная ложка на 7 граммов", [["капучинатор"], ["ложк"], ["полоск"], ["щётк", "щетк"]]),
+    (LIRA, "ru", "list", "Какие есть индикаторы и что они значат?", "Пустой бункер", [["нет воды", "бак"], ["бункер", "зёрн", "зерн"], ["накип"], ["жмых"], ["перегрев"]]),
+    (SLEEP, "ru", "list", "Какие есть гипотезы о том, зачем нужен сон?", "Есть три сильные гипотезы", [["уборк", "вымыва"], ["памят"], ["энерги"]]),
+    (SLEEP, "ru", "list", "Перечисли все советы лектора.", "Спальня прохладная", [["одно время", "одно и то же время"], ["18"], ["восем", "8"], ["20 минут"], ["тускл", "скучн", "встать"]]),
+    (RENT, "ru", "list", "Что арендатору запрещено делать в помещении?", "Держать в помещении животных запрещено", [["торгов", "склад"], ["шум", "22"], ["живот"]]),
+    (W24, "ru", "list", "Какие происшествия были в компании в 2024 году?", "паводок затопил склад", [["паводок", "паводк", "затоп"], ["травм"]]),
+    (BRIDGE, "en", "list", "List all the recommendations from the bridge inspection.", "Clear the drain above girder", [["drain", "flange"], ["rock armour"], ["rivets", "bolts"], ["parapet"], ["underwater", "survey"]]),
+    (TIDE, "en", "list", "List all the error codes and what they mean.", "The key is missing or disabled", [["401"], ["409"], ["422"], ["429"], ["503"]]),
+    (BEES, "en", "list", "How much honey did each hive give?", "31 kilograms from green", [["31"], ["9"], ["nothing", "none", "no honey", "0"]]),
+    (LEAVE, "en", "list", "What types of leave does the policy describe?", "Take up to ten days for a close family member", [["annual"], ["sick"], ["parental"], ["bereavement"], ["sabbatical"]]),
+    (W23, "ru", "compare", "Сравни число сотрудников «Северного ветра» в 2023 и 2024 годах.", "работало 362 человека", [["362"], ["418"]]),
+    (W24, "ru", "compare", "Чем отличается гарантия на турбины в 2023 и 2024 годах?", "Гарантия на турбины увеличена", [["три", "трёх", "трех", "3"], ["пят", "5"]]),
+    (W24, "ru", "compare", "На сколько выросла чистая прибыль по сравнению с 2023 годом?", "Чистая прибыль, млн", [["310", "70"], ["240", "70"]]),
+    (RENT, "ru", "compare", "Сравни сроки предупреждения о расторжении для арендатора и арендодателя.", "предупредив за 45 дней", [["45"], ["90"]]),
+    (SLEEP, "ru", "compare", "Чем глубокий сон отличается от быстрого?", "выделяется гормон роста", [["гормон", "тела", "тело"], ["сновид", "эмоци"]]),
+    (TIDE, "en", "compare", "Compare the rate limits of the free, Reef and Ocean plans.", "free plan allows 60", [["60"], ["600"], ["6,000", "6000"]]),
+    (BEES, "en", "compare", "What is the difference between the green and the blue hive after the winter?", "The blue hive is weak", [["strong", "seven"], ["weak", "two and a half"]]),
+    (BRIDGE, "en", "compare", "How did the condition grade change compared with 2021?", "down from 2 at the previous", [["3"], ["2"]]),
+    (W23, "ru", "trap", "Какое главное достижение 2023 года у «Северного ветра»?", "за девять дней вместо", [["девят", "9 дн", "цех"]]),
+    (KOLA, "ru", "trap", "Какой главный результат экспедиции?", "Главный результат экспедиции", [["38"]]),
+    (SLEEP, "ru", "trap", "Какая разница во времени подъёма сбивает внутренние часы?", "разница больше часа", [["час"]]),
+    (RENT, "ru", "trap", "Когда вернут платёж, если все долги погашены?", "в течение 10 рабочих дней", [["10"]]),
+    (LIRA, "ru", "trap", "Кратко: какая мощность у «Лиры 3»?", "Мощность 1 450 Вт", [["1 450", "1450", "1 450"]]),
+    (W23, "ru", "trap", "Какой в целом была чистая прибыль за 2023 год?", "чистая прибыль — 240 млн", [["240"]]),
+    (SLEEP, "ru", "trap", "В чём суть второй гипотезы о сне?", "Вторая — память", [["памят"]]),
+    (BRIDGE, "en", "trap", "What condition grade does the summary give the bridge?", "3 out of 5", [["3"]]),
+    (TIDE, "en", "trap", "What does the overview say about version 1?", "Version 1 still answers", [["read-only", "2026"]]),
+    (LEAVE, "en", "trap", "When do all the days I carry over expire?", "used by 31 March", [["31 March", "March 31"]]),
+    (None, "ru", "negative", "Какой марки был трактор из Чапомы?", None, []),
+    (None, "ru", "negative", "Можно ли купить кофемашину в рассрочку?", None, []),
+    (None, "ru", "negative", "Какая компания застраховала склад в Кондопоге?", None, []),
+    (None, "ru", "negative", "Есть ли в здании лифт?", None, []),
+    (None, "ru", "negative", "Сколько студентов слушало лекцию о сне?", None, []),
+    (None, "ru", "negative", "Чем кормят полудиких лошадей в Кузомени?", None, []),
+    (None, "en", "negative", "Who pays for the bridge repairs?", None, []),
+    (None, "en", "negative", "How many employees does Marrow & Finch have?", None, []),
+    (None, "en", "negative", "What is Ruth's surname?", None, []),
+    (None, "en", "negative", "Does Tidepool support MQTT?", None, []),
+]
+
+# Asked right after the question before them. `followup` needs it, `shift`
+# changes the subject and must not be dragged back.
+MORE_IN_DIALOGUE = [
+    (W23, "ru", "followup", "Кто был генеральным директором «Северного ветра» в 2024 году?", "А в 2023?", "Павел Лаврентьев", [["Лаврентьев"]]),
+    (SLEEP, "ru", "followup", "Сколько длится один цикл сна?", "А сколько их за ночь?", "от четырёх до шести", [["четыр", "4"], ["шест", "6"]]),
+    (RENT, "ru", "followup", "Можно ли держать в офисе кошку?", "А собаку?", "кроме собак-поводырей", [["поводыр"]]),
+    (LIRA, "ru", "followup", "Что делать, если горит жёлтый круг?", "А если мигает красная капля?", "Красная капля мигает", [["вод", "бак"]]),
+    (SLEEP, "ru", "followup", "Сколько нужно спать подросткам?", "А пожилым?", "После 65 лет", [["сем", "7"]]),
+    (RENT, "ru", "followup", "Сколько парковочных мест у арендатора?", "Какие у них номера?", "номера 7 и 8", [["7"], ["8"]]),
+    (TIDE, "en", "followup", "How many requests per minute does the Reef plan allow?", "And the free one?", "free plan allows 60", [["60"]]),
+    (BEES, "en", "followup", "How much honey did the green hive give?", "And the yellow one?", "9 from yellow", [["9"]]),
+    (LIRA, "ru", "shift", "Какая арендная плата в месяц?", "Какое давление и вес у кофемашины?", "давление помпы 15 бар", [["15"], ["8,2", "8.2"]]),
+    (KOLA, "ru", "shift", "Кто подписал отчёт «Северного ветра» за 2023 год?", "Где жили участники экспедиции?", "Живём в школе", [["школ", "спортзал"]]),
+    (RENT, "ru", "shift", "Какой помол нужен для эспрессо?", "Кто сдаёт помещение и где оно?", "Арендодатель, ООО", [["Каменный мост"], ["Кузнечн", "Ярославл"]]),
+    (SLEEP, "ru", "shift", "Сколько листов в гербарии?", "Зачем нужен быстрый сон?", "связан со сновидениями", [["сновид", "эмоци"]]),
+    (LEAVE, "en", "shift", "How many loose rivets were found?", "How long can a sabbatical be?", "a sabbatical of up to three months", [["three months", "3 months"]]),
+    (BEES, "en", "shift", "When was the bridge built?", "Why did the yellow hive need syrup?", "Yellow had 11", [["11", "stores", "winter"]]),
+]
+
+
 def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
@@ -200,6 +267,15 @@ def build() -> dict:
     for i, (doc, lang, previous, question, evidence, answer) in enumerate(FOLLOW_UPS, 1):
         questions.append(
             {"id": f"f{i:03d}", "document": doc, "language": lang, "kind": "followup",
+             "question": question, "previous": previous, "evidence": evidence, "answer": answer})
+
+    for i, (doc, lang, kind, question, evidence, answer) in enumerate(MORE, 1):
+        questions.append(
+            {"id": f"m{i:03d}", "document": doc, "language": lang, "kind": kind,
+             "question": question, "previous": None, "evidence": evidence, "answer": answer})
+    for i, (doc, lang, kind, previous, question, evidence, answer) in enumerate(MORE_IN_DIALOGUE, 1):
+        questions.append(
+            {"id": f"d{i:03d}", "document": doc, "language": lang, "kind": kind,
              "question": question, "previous": previous, "evidence": evidence, "answer": answer})
 
     problems = [

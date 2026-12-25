@@ -41,11 +41,14 @@ final class NotebookController {
     /// The spoken overview of the open notebook.
     let audio: AudioOverviewController
     @ObservationIgnored let database: NotebookDatabase?
-    @ObservationIgnored private let vectorIndex: NotebookVectorIndex?
-    @ObservationIgnored private let ingestor: NotebookIngestor?
-    @ObservationIgnored private let enricher: NotebookEnricher?
-    @ObservationIgnored private var answerTask: Task<Void, Never>?
-    @ObservationIgnored private var currentRunID: UUID?
+    @ObservationIgnored let vectorIndex: NotebookVectorIndex?
+    @ObservationIgnored let ingestor: NotebookIngestor?
+    @ObservationIgnored let enricher: NotebookEnricher?
+    @ObservationIgnored var answerTask: Task<Void, Never>?
+    @ObservationIgnored var currentRunID: UUID?
+    /// The answer a new attempt replaces: it comes back when the attempt is
+    /// stopped before its first word.
+    @ObservationIgnored var replacedAnswer: NotebookMessage?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
     /// Background summaries on a phone run only while charging; the user can
@@ -120,7 +123,7 @@ final class NotebookController {
     }
 
     var readySelectedSources: [NotebookSource] {
-        sources.filter { $0.isSelected && $0.status == .ready }
+        sources.filter { $0.isSelected && $0.isSearchable }
     }
 
     var isProcessingSources: Bool {
@@ -140,9 +143,33 @@ final class NotebookController {
         sources.first { $0.id == id }
     }
 
-    /// Every chunk of a source in document order, for the text viewer.
-    func chunks(of sourceID: UUID) -> [RetrievedChunk] {
-        database?.attempt { try $0.fetchChunks(sourceID: sourceID) } ?? []
+    /// The text of a source and the place to show in it. A book is megabytes
+    /// of text, so it is read away from the screen.
+    func text(of sourceID: UUID, focus: NotebookDocumentFocus?) async -> NotebookDocumentText {
+        guard let database else { return NotebookDocumentText() }
+        return await Self.readText(sourceID, focus: focus, database: database)
+    }
+
+    @concurrent
+    nonisolated private static func readText(
+        _ sourceID: UUID, focus: NotebookDocumentFocus?, database: NotebookDatabase
+    ) async -> NotebookDocumentText {
+        let blocks = database.attempt { try $0.fetchBlocks(sourceID: sourceID) } ?? []
+        guard let focus else { return NotebookDocumentText(blocks: blocks) }
+        if let id = focus.chunkID {
+            let chunk = database.attempt { try $0.fetchChunks(ids: [id]) }?[id]?.chunk
+            return NotebookDocumentText(blocks: blocks, chunk: chunk, quote: focus.quote)
+        }
+        let section = database.attempt { try $0.fetchSections(sourceID: sourceID) }?
+            .first { $0.ordinal == focus.sectionOrdinal }
+        return NotebookDocumentText(blocks: blocks, start: section?.blockFrom)
+    }
+
+    @concurrent
+    nonisolated static func readSections(
+        _ sourceID: UUID, database: NotebookDatabase
+    ) async -> [SourceSection] {
+        database.attempt { try $0.fetchSections(sourceID: sourceID) } ?? []
     }
 
     /// Questions from the source guides, for the empty chat.
@@ -178,7 +205,8 @@ final class NotebookController {
         stop()
         currentID = id
         sources = database.attempt { try $0.fetchSources(notebookID: id) } ?? []
-        messages = database.attempt { try $0.fetchMessages(notebookID: id) } ?? []
+        messages = Self.withRetry(
+            database.attempt { try $0.fetchMessages(notebookID: id) } ?? [])
         notes = database.attempt { try $0.fetchNotes(notebookID: id) } ?? []
         audio.open(current)
         draft = ""
@@ -232,463 +260,6 @@ final class NotebookController {
             save { try $0.deleteNotebook(id) }
         }
         notebooks.removeAll { $0.id == id }
-    }
-
-    // MARK: - Sources
-
-    /// Adds things that came from outside the window (Shortcuts, the share
-    /// sheet) to any notebook, open or not. What is already there is skipped.
-    /// Returns how many sources were added; throws when none could be.
-    @discardableResult
-    func add(_ items: [SharedItem], to notebookID: UUID) throws -> Int {
-        guard let database, notebooks.contains(where: { $0.id == notebookID }) else {
-            throw NotebookSharingError.missingNotebook
-        }
-        var added = 0
-        var failure: (any Error)?
-        for item in items {
-            do {
-                let source: NotebookSource
-                switch item {
-                case .file(let url):
-                    source = try SourceImporter.importFile(
-                        url, notebookID: notebookID, database: database)
-                case .link(let link):
-                    source = try SourceImporter.importLink(
-                        link, notebookID: notebookID, database: database)
-                case .text(let text):
-                    source = try SourceImporter.importText(
-                        text, title: SharedItem.title(for: text), notebookID: notebookID,
-                        database: database)
-                }
-                added += 1
-                if notebookID == currentID { sources.append(source) }
-                Task { await ingestor?.enqueue(source.id) }
-            } catch {
-                failure = error
-            }
-        }
-        if let failure {
-            guard added > 0 else { throw failure }
-            showNotice(failure.localizedDescription)
-        }
-        if let index = notebooks.firstIndex(where: { $0.id == notebookID }) {
-            notebooks[index].updatedAt = Date()
-            save { try $0.update(notebooks[index]) }
-        }
-        return added
-    }
-
-    func addFiles(_ urls: [URL]) {
-        guard let database, let notebookID = currentID else { return }
-        for url in urls {
-            do {
-                let source = try SourceImporter.importFile(
-                    url, notebookID: notebookID, database: database)
-                sources.append(source)
-                Task { await ingestor?.enqueue(source.id) }
-            } catch {
-                showNotice(error.localizedDescription)
-            }
-        }
-        touch()
-    }
-
-    func addLink(_ string: String) {
-        guard let database, let notebookID = currentID else { return }
-        do {
-            let source = try SourceImporter.importLink(
-                string, notebookID: notebookID, database: database)
-            sources.append(source)
-            Task { await ingestor?.enqueue(source.id) }
-            touch()
-        } catch {
-            showNotice(error.localizedDescription)
-        }
-    }
-
-    func addText(title: String, text: String) {
-        guard let database, let notebookID = currentID else { return }
-        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            let source = try SourceImporter.importText(
-                text, title: name.isEmpty ? String(localized: "Текст") : name,
-                notebookID: notebookID, database: database)
-            sources.append(source)
-            Task { await ingestor?.enqueue(source.id) }
-            touch()
-        } catch {
-            showNotice(error.localizedDescription)
-        }
-    }
-
-    func deleteSource(_ source: NotebookSource) {
-        guard let database else { return }
-        sources.removeAll { $0.id == source.id }
-        Task {
-            await ingestor?.cancel(source.id)
-            await enricher?.cancel(source.id)
-            await vectorIndex?.invalidate(sourceID: source.id)
-            save { try $0.deleteSource(source) }
-            await chat.engine.resetGroundedSession()
-        }
-    }
-
-    func retrySource(_ source: NotebookSource) {
-        guard let index = sources.firstIndex(where: { $0.id == source.id }) else { return }
-        sources[index].status = .queued
-        sources[index].error = nil
-        save { try $0.updateStatus(source.id, status: .queued) }
-        Task { await ingestor?.enqueue(source.id) }
-    }
-
-    func toggleSource(_ id: UUID) {
-        guard let index = sources.firstIndex(where: { $0.id == id }) else { return }
-        sources[index].isSelected.toggle()
-        save { try $0.setSelected(id, sources[index].isSelected) }
-    }
-
-    func selectAllSources(_ selected: Bool) {
-        guard let notebookID = currentID else { return }
-        for index in sources.indices { sources[index].isSelected = selected }
-        save { try $0.setAllSelected(notebookID: notebookID, selected) }
-    }
-
-    func sections(of source: NotebookSource) -> [SourceSection] {
-        database?.attempt { try $0.fetchSections(sourceID: source.id) } ?? []
-    }
-
-    func fileURL(for source: NotebookSource) -> URL? {
-        database?.fileURL(for: source)
-    }
-
-    private func handle(_ event: IngestionEvent) {
-        let source: NotebookSource
-        switch event {
-        case .updated(let value), .failed(let value):
-            source = value
-        case .ready(let value):
-            source = value
-            Task { await chat.engine.resetGroundedSession() }
-            enqueueGuide(for: value)
-        }
-        guard source.notebookID == currentID,
-            let index = sources.firstIndex(where: { $0.id == source.id })
-        else { return }
-        var updated = source
-        // The checkbox is the user's; a pipeline snapshot must not undo it.
-        updated.isSelected = sources[index].isSelected
-        sources[index] = updated
-    }
-
-    // MARK: - Asking
-
-    func send() {
-        let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isAnswering, let notebook = current else { return }
-        guard !readySelectedSources.isEmpty else {
-            showNotice(String(localized: "Отметьте хотя бы один готовый источник."))
-            return
-        }
-        draft = ""
-        ask(question, in: notebook)
-    }
-
-    func ask(_ question: String) {
-        guard !isAnswering, let notebook = current else { return }
-        ask(question, in: notebook)
-    }
-
-    private func ask(_ question: String, in notebook: Notebook) {
-        let history = messages
-        let user = NotebookMessage(notebookID: notebook.id, role: .user, text: question)
-        let assistant = NotebookMessage(
-            notebookID: notebook.id, role: .assistant, text: "", modelID: chat.variant.id)
-        messages.append(user)
-        messages.append(assistant)
-        save { try $0.upsert(user) }
-        touch()
-        start(question: question, notebook: notebook, history: history, assistantID: assistant.id)
-    }
-
-    /// Asks the previous question again, replacing its answer.
-    func regenerate(_ messageID: UUID) {
-        guard !isAnswering, let notebook = current,
-            let index = messages.firstIndex(where: { $0.id == messageID }),
-            messages[index].role == .assistant,
-            let userIndex = messages[..<index].lastIndex(where: { $0.role == .user })
-        else { return }
-        let question = messages[userIndex].text
-        let history = Array(messages[..<userIndex])
-        save { try $0.deleteMessage(messageID) }
-        messages[index] = NotebookMessage(
-            id: messageID, notebookID: notebook.id, role: .assistant, text: "",
-            modelID: chat.variant.id, createdAt: messages[index].createdAt)
-        start(question: question, notebook: notebook, history: history, assistantID: messageID)
-    }
-
-    func stop() {
-        guard answerTask != nil else { return }
-        isStopping = true
-        answerTask?.cancel()
-    }
-
-    func clearConversation() {
-        guard let notebookID = currentID, !isAnswering else { return }
-        save { try $0.deleteMessages(notebookID: notebookID) }
-        messages = []
-        Task { await chat.engine.resetGroundedSession() }
-    }
-
-    private func start(
-        question: String, notebook: Notebook, history: [NotebookMessage], assistantID: UUID
-    ) {
-        let runID = UUID()
-        currentRunID = runID
-        isAnswering = true
-        isStopping = false
-        status = nil
-        let sources = sources
-        answerTask = Task { [weak self] in
-            await self?.answer(
-                question: question, notebook: notebook, sources: sources, history: history,
-                assistantID: assistantID)
-            self?.finish(runID: runID)
-        }
-    }
-
-    private func answer(
-        question: String, notebook: Notebook, sources: [NotebookSource],
-        history: [NotebookMessage], assistantID: UUID
-    ) async {
-        guard let database, let vectorIndex else { return }
-
-        if !chat.isReady {
-            status = String(localized: "Загружаю модель…")
-            await chat.load()
-            guard chat.isReady, !Task.isCancelled else {
-                setError(
-                    chat.phase.failureMessage ?? String(localized: "Модель не загружена."),
-                    for: assistantID)
-                return
-            }
-        }
-        // The chat may still be finishing its own answer.
-        while chat.isGenerating, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(150))
-        }
-        guard !Task.isCancelled else { return }
-
-        let variant = chat.variant
-        let engine = chat.engine
-        let reranker: (any PassageReranking)? =
-            rerankerEnabled && RerankerService.isDownloaded() ? RerankerService.shared : nil
-        let answerer = NotebookAnswerer(
-            database: database,
-            retriever: HybridRetriever(
-                database: database, vectorIndex: vectorIndex, embedder: .shared,
-                reranker: reranker),
-            engine: engine)
-        let resident = await Self.extraResidentBytes()
-
-        status = String(localized: "Ищу в источниках…")
-        let plan = await answerer.plan(
-            question: question, notebook: notebook, sources: sources, messages: history,
-            variant: variant, extraResidentBytes: resident
-        ) { [weak self] text in
-            Task { @MainActor [weak self] in self?.status = text }
-        }
-        guard !Task.isCancelled else { return }
-        update(assistantID) { $0.mode = plan.mode }
-
-        guard let request = plan.request else {
-            // Nothing relevant: answer without the model and show the nearest
-            // places instead.
-            update(assistantID) { message in
-                message.text = String(
-                    localized: "В выбранных источниках ответа на этот вопрос не нашлось.")
-                message.fallbackPassages = CitationVerifier.fallback(from: plan.nearest)
-            }
-            status = nil
-            persist(assistantID)
-            return
-        }
-
-        status = plan.note ?? statusText(for: plan)
-        if plan.note != nil {
-            update(assistantID) { $0.reasoning = "" }
-        }
-
-        var text = ""
-        var reasoning = ""
-        var pendingText = ""
-        var pendingReasoning = ""
-        var lastFlush = ContinuousClock.now
-        var info: InferenceInfo?
-
-        func flush() {
-            if !pendingText.isEmpty {
-                text += pendingText
-                pendingText = ""
-            }
-            if !pendingReasoning.isEmpty {
-                reasoning += pendingReasoning
-                pendingReasoning = ""
-            }
-            let split = AnswerCleanup.splitReasoning(text)
-            let currentText = split.answer
-            let currentReasoning =
-                split.reasoning.isEmpty ? reasoning : reasoning + split.reasoning
-            update(assistantID) { message in
-                message.text = currentText
-                message.reasoning = currentReasoning
-            }
-        }
-
-        do {
-            for try await event in engine.stream(grounded: request) {
-                if Task.isCancelled { break }
-                switch event {
-                case .text(let chunk):
-                    if status != nil, !chunk.isEmpty { status = nil }
-                    pendingText += chunk
-                case .reasoning(let chunk):
-                    if status != nil { status = String(localized: "Думает…") }
-                    pendingReasoning += chunk
-                case .info(let value):
-                    info = value
-                case .tool, .restartText:
-                    break
-                }
-                let interval: Duration =
-                    text.count > 4_000 ? .milliseconds(80) : .milliseconds(40)
-                if lastFlush.duration(to: .now) >= interval {
-                    flush()
-                    lastFlush = .now
-                }
-            }
-        } catch is CancellationError {
-        } catch {
-            setError(error.localizedDescription, for: assistantID)
-        }
-        flush()
-        status = nil
-
-        if let info {
-            PrefillSpeedStore.record(info, variantID: variant.id)
-            update(assistantID) { $0.tokensPerSecond = info.tokensPerSecond }
-        }
-
-        // Verification: markers fixed, missing ones added, weak answers get
-        // the passages that actually exist in the sources.
-        let answer = AnswerCleanup.splitReasoning(text).answer
-        let passages = plan.passages
-        let verified = await Self.verify(answer: answer, passages: passages)
-        let wasStopped = Task.isCancelled
-        update(assistantID) { message in
-            message.text = verified.text
-            message.citations = verified.citations
-            // A model that answers with nothing (Spark-1.7B on an absent
-            // fact) still gets an honest reply and the nearest passages.
-            if verified.text.isEmpty, !wasStopped, message.errorMessage == nil {
-                message.text = String(
-                    localized: "В выбранных источниках ответа на этот вопрос не нашлось.")
-                message.fallbackPassages = CitationVerifier.fallback(from: plan.passages)
-                return
-            }
-            // In full mode every chunk was in the prompt, so "nearest
-            // passages" would be arbitrary; elsewhere they are the retrieved ones.
-            if verified.needsFallback, plan.mode != .full {
-                message.fallbackPassages = CitationVerifier.fallback(from: plan.passages)
-            }
-        }
-        persist(assistantID)
-    }
-
-    /// Verification uses Gemma vectors when the encoder is already loaded;
-    /// otherwise the lexical check alone.
-    nonisolated private static func verify(
-        answer: String, passages: [NotebookPassage]
-    ) async -> VerifiedAnswer {
-        let sentences = CitationVerifier.split(answer).map {
-            CitationParser.strippingMarkers($0.text)
-        }
-        var sentenceVectors: [[Float]]?
-        var passageVectors: [Int: [Float]] = [:]
-        if !sentences.isEmpty, passages.count <= 24,
-            let vectors = await NotebookEmbedder.shared.embedForVerification(
-                sentences + passages.map(\.text))
-        {
-            sentenceVectors = Array(vectors.prefix(sentences.count))
-            for (passage, vector) in zip(passages, vectors.dropFirst(sentences.count)) {
-                passageVectors[passage.number] = vector
-            }
-        }
-        return CitationVerifier.verify(
-            answer: answer, passages: passages, sentenceVectors: sentenceVectors,
-            passageVectors: passageVectors)
-    }
-
-    private func statusText(for plan: NotebookAnswerPlan) -> String {
-        switch plan.mode {
-        case .full:
-            String(localized: "Читаю источники целиком…")
-        case .global:
-            String(localized: "Составляю обзор…")
-        case .navigation:
-            String(localized: "Открываю нужное место…")
-        case .retrieval:
-            String(localized: "Читаю \(plan.passages.count) фрагм.…")
-        case .notFound:
-            String(localized: "Ищу в источниках…")
-        }
-    }
-
-    private func finish(runID: UUID) {
-        guard currentRunID == runID else { return }
-        // A stopped answer keeps what was written; an empty one disappears.
-        if let last = messages.last, last.role == .assistant, last.text.isEmpty,
-            last.errorMessage == nil, last.fallbackPassages.isEmpty
-        {
-            messages.removeLast()
-            save { try $0.deleteMessage(last.id) }
-        }
-        isAnswering = false
-        isStopping = false
-        status = nil
-        answerTask = nil
-        currentRunID = nil
-        refreshEnrichment()
-    }
-
-    private func update(_ id: UUID, _ change: (inout NotebookMessage) -> Void) {
-        guard let index = messages.lastIndex(where: { $0.id == id }) else { return }
-        change(&messages[index])
-    }
-
-    private func setError(_ message: String, for id: UUID) {
-        update(id) { $0.errorMessage = message }
-        persist(id)
-    }
-
-    private func persist(_ id: UUID) {
-        guard let message = messages.last(where: { $0.id == id }) else { return }
-        save { try $0.upsert(message) }
-    }
-
-    private func touch() {
-        guard let index = notebooks.firstIndex(where: { $0.id == currentID }) else { return }
-        notebooks[index].updatedAt = Date()
-        save { try $0.touchNotebook(notebooks[index].id) }
-        let notebook = notebooks.remove(at: index)
-        notebooks.insert(notebook, at: 0)
-    }
-
-    nonisolated private static func extraResidentBytes() async -> Int {
-        var bytes = 0
-        if await TextEmbeddingService.shared.isLoaded { bytes += 350_000_000 }
-        if await RerankerService.shared.isLoaded { bytes += 650_000_000 }
-        return bytes
     }
 
     // MARK: - Notes
@@ -753,7 +324,7 @@ final class NotebookController {
         }
     }
 
-    private func enqueueGuide(for source: NotebookSource) {
+    func enqueueGuide(for source: NotebookSource) {
         guard source.summary == nil, enrichmentAllowed else { return }
         enrichingSourceIDs.insert(source.id)
         Task {
@@ -840,7 +411,7 @@ final class NotebookController {
     /// Every change goes through here: when it does not reach the database,
     /// the screen shows something that will be gone after a restart, and the
     /// user has to know.
-    private func save(_ change: (NotebookDatabase) throws -> Void) {
+    func save(_ change: (NotebookDatabase) throws -> Void) {
         guard let database else { return }
         do {
             try change(database)

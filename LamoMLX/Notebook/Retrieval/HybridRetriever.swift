@@ -46,8 +46,11 @@ nonisolated struct HybridRetriever: Sendable {
     /// 108–109 questions of 112, 0.75 for 105, the reranker alone for 92.
     static let rerankWeight = 0.5
 
+    /// `cited` are the passages of the previous answer: "а сколько из них
+    /// инженеров?" is most often answered right where that answer came from.
     func retrieve(
-        _ query: NotebookQuery, sourceIDs: [UUID], rerankLimit: Int = RerankerService.maxCandidates
+        _ query: NotebookQuery, sourceIDs: [UUID], cited: [Int64] = [],
+        rerankLimit: Int = RerankerService.maxCandidates
     ) async -> RetrievalResult {
         guard !sourceIDs.isEmpty else {
             return RetrievalResult(
@@ -57,38 +60,43 @@ nonisolated struct HybridRetriever: Sendable {
         var rankings: [[Int64]] = []
         var cosines: [Int64: (value: Float, provider: EmbeddingSpace.Provider)] = [:]
 
-        let expression = query.ftsExpression
-        if !expression.isEmpty,
-            let hits = database.attempt({ try $0.searchFullText(
-                match: expression, sourceIDs: sourceIDs, limit: Self.ftsLimit) }),
-            !hits.isEmpty
-        {
-            rankings.append(hits.map(\.id))
+        for text in query.searchTexts {
+            let expression = NotebookQuery.ftsExpression(for: text)
+            if !expression.isEmpty,
+                let hits = database.attempt({
+                    try $0.searchFullText(
+                        match: expression, sourceIDs: sourceIDs, limit: Self.ftsLimit)
+                }),
+                !hits.isEmpty
+            {
+                rankings.append(hits.map(\.id))
+            }
         }
+        if query.isFollowUp, !cited.isEmpty { rankings.append(cited) }
+        let rarity = wordRarity(query, sourceIDs: sourceIDs)
 
         var usedVectors = false
         if usesVectors, let spaces = database.attempt({ try $0.spaces(sourceIDs: sourceIDs, ownerKind: "chunk") }) {
             for entry in spaces {
-                guard
-                    let vector = try? await embedder.embedQuery(
-                        query.searchText, in: entry.space)
-                else { continue }
-                guard
-                    let hits = try? await vectorIndex.search(
-                        query: vector, sourceIDs: entry.sourceIDs, spaceID: entry.id,
-                        dim: entry.space.dimension, limit: Self.vectorLimit),
-                    !hits.isEmpty
-                else { continue }
-                usedVectors = true
-                var ranking: [Int64] = []
-                for hit in hits {
-                    guard let id = Int64(hit.ownerID) else { continue }
-                    ranking.append(id)
-                    if (cosines[id]?.value ?? -1) < hit.score {
-                        cosines[id] = (hit.score, entry.space.provider)
+                for text in query.searchTexts {
+                    guard
+                        let vector = try? await embedder.embedQuery(text, in: entry.space),
+                        let hits = try? await vectorIndex.search(
+                            query: vector, sourceIDs: entry.sourceIDs, spaceID: entry.id,
+                            dim: entry.space.dimension, limit: Self.vectorLimit),
+                        !hits.isEmpty
+                    else { continue }
+                    usedVectors = true
+                    var ranking: [Int64] = []
+                    for hit in hits {
+                        guard let id = Int64(hit.ownerID) else { continue }
+                        ranking.append(id)
+                        if (cosines[id]?.value ?? -1) < hit.score {
+                            cosines[id] = (hit.score, entry.space.provider)
+                        }
                     }
+                    rankings.append(ranking)
                 }
-                rankings.append(ranking)
             }
         }
 
@@ -105,10 +113,12 @@ nonisolated struct HybridRetriever: Sendable {
             guard var chunk = fetched[id] else { return nil }
             let haystack =
                 chunk.chunk.text + " " + chunk.chunk.headingPath + " " + chunk.sourceTitle
-            chunk.coverage = TextTokens.coverage(of: query.stems, in: haystack)
+            chunk.coverage = query.coverage(in: haystack)
             let fusion = (fused[id] ?? 0) / maxFused
             let cosine = Double(cosines[id]?.value ?? 0)
-            chunk.score = 0.6 * fusion + 0.25 * chunk.coverage + 0.15 * max(0, cosine)
+            chunk.score =
+                0.6 * fusion + 0.25 * query.coverage(in: haystack, weights: rarity)
+                + 0.15 * max(0, cosine)
             return chunk
         }
 
@@ -159,6 +169,27 @@ nonisolated struct HybridRetriever: Sendable {
             candidates: candidates, isAnswerable: gate.passes(signals), usedVectors: usedVectors,
             usedReranker: usedReranker, signals: signals, scores: scores)
     }
+
+    /// A word found in one passage says more than a word found in half of
+    /// them: "пеня" in "Какая пеня по договору аренды?".
+    private func wordRarity(
+        _ query: NotebookQuery, sourceIDs: [UUID]
+    ) -> [String: Double] {
+        let words = NotebookQuery.words(
+            in: query.searchText + "\n" + (query.translation ?? ""))
+        guard
+            let counts = database.attempt({
+                try $0.passageCounts(of: words, sourceIDs: sourceIDs)
+            }),
+            let total = database.attempt({ try $0.passageCount(sourceIDs: sourceIDs) }), total > 0
+        else { return [:] }
+        var weights: [String: Double] = [:]
+        for word in words {
+            let count = Double(counts[word] ?? 0)
+            weights[TextTokens.stem(Substring(word))] = log(1 + Double(total) / (count + 0.5))
+        }
+        return weights
+    }
 }
 
 // MARK: - Context assembly
@@ -191,12 +222,18 @@ nonisolated struct NotebookPassage: Sendable, Identifiable, Equatable {
 nonisolated enum ContextAssembler {
     /// Picks passages for the model within `tokenBudget` and `maxPassages`,
     /// merging neighbours and expanding the best hit when budget is left.
+    ///
+    /// `coversStems`: a comparison or a list needs several places at once. A
+    /// passage that brings words of the question the picked ones do not have,
+    /// or another source, goes before one more passage about the same thing.
     static func assemble(
         candidates: [RetrievedChunk],
         maxPassages: Int,
         tokenBudget: Int,
         order: NotebookModelProfile.PassageOrder,
-        database: NotebookDatabase?
+        database: NotebookDatabase?,
+        expandsBest: Int = 1,
+        coversStems stems: Set<String> = []
     ) -> [NotebookPassage] {
         guard !candidates.isEmpty, maxPassages > 0, tokenBudget > 0 else { return [] }
         let best = candidates[0].score
@@ -208,24 +245,44 @@ nonisolated enum ContextAssembler {
         var used = 0
         var perSource: [UUID: Int] = [:]
         let distinctSources = Set(relevant.prefix(maxPassages * 2).map(\.sourceID)).count
+        // Keep room for other sources while they have relevant passages.
+        let sourceLimit = distinctSources > 1 ? max(3, maxPassages - 2) : maxPassages
 
-        for candidate in relevant {
-            guard picked.count < maxPassages else { break }
+        var waiting = relevant
+        var missing = stems
+        while picked.count < maxPassages, !waiting.isEmpty {
+            var next = 0
+            if !stems.isEmpty {
+                func gain(_ chunk: RetrievedChunk) -> Double {
+                    let new = TextTokens.coverage(
+                        of: missing, in: chunk.chunk.text + " " + chunk.chunk.headingPath)
+                    return chunk.score + 0.2 * new * best
+                        + (perSource[chunk.sourceID] == nil ? 0.15 * best : 0)
+                }
+                next = waiting.indices.max { gain(waiting[$0]) < gain(waiting[$1]) } ?? 0
+            }
+            let candidate = waiting.remove(at: next)
             let tokens = candidate.chunk.tokens
             if used + tokens > tokenBudget { continue }
-            // Keep room for other sources while they have relevant passages.
-            if distinctSources > 1, perSource[candidate.sourceID, default: 0] >= 3 { continue }
+            if perSource[candidate.sourceID, default: 0] >= sourceLimit { continue }
             picked.append(candidate)
             used += tokens
             perSource[candidate.sourceID, default: 0] += 1
+            missing.subtract(
+                TextTokens.informativeStems(
+                    candidate.chunk.text + " " + candidate.chunk.headingPath))
         }
 
-        // Expand the best passage with its section neighbours when the budget
-        // allows: an answer often continues in the next paragraph.
-        if let database, let top = picked.first, used < tokenBudget * 6 / 10 {
-            if let siblings = database.attempt({ try $0.fetchChunks(
-                sourceID: top.sourceID, sectionOrdinal: top.chunk.sectionOrdinal) })
-            {
+        // Expand the best passages with their section neighbours when the
+        // budget allows: an answer often continues in the next paragraph.
+        if let database {
+            for top in Array(picked.prefix(expandsBest)) {
+                guard used < tokenBudget * 6 / 10,
+                    let siblings = database.attempt({
+                        try $0.fetchChunks(
+                            sourceID: top.sourceID, sectionOrdinal: top.chunk.sectionOrdinal)
+                    })
+                else { break }
                 let pickedIDs = Set(picked.map(\.id))
                 for sibling in siblings
                 where abs(sibling.chunk.ordinal - top.chunk.ordinal) == 1

@@ -201,7 +201,7 @@ struct NotebookComposer: View {
     }
 
     private var selectionCaption: String? {
-        let ready = notebooks.sources.filter { $0.status == .ready }
+        let ready = notebooks.sources.filter(\.isSearchable)
         guard ready.count > 1 else { return nil }
         let selected = ready.filter(\.isSelected).count
         return selected == ready.count

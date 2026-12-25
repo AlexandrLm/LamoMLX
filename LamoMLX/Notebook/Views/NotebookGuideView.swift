@@ -99,7 +99,7 @@ struct NotebookGuideView: View {
 
     private func sourceGuide(_ source: NotebookSource) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(source.title, systemImage: source.kind.symbolName)
+            Label(source.title, systemImage: source.symbolName)
                 .font(LAMFont.rowTitle)
                 .foregroundStyle(LAMColor.textPrimary)
                 .lineLimit(2)

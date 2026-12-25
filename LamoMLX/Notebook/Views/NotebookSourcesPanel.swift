@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -15,6 +16,13 @@ struct NotebookSourcesPanel: View {
     @State private var showsTextEditor = false
     @State private var pendingDeletion: NotebookSource?
     @State private var isDropTargeted = false
+    @State private var showsPhotos = false
+    @State private var pickedPhotos: [PhotosPickerItem] = []
+    @State private var renamed: NotebookSource?
+    @State private var newTitle = ""
+    #if os(iOS)
+        @State private var showsScanner = false
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,6 +51,35 @@ struct NotebookSourcesPanel: View {
             Button("Отмена", role: .cancel) { linkText = "" }
         } message: {
             Text("Страница будет скачана один раз и сохранена в блокноте.")
+        }
+        .photosPicker(
+            isPresented: $showsPhotos, selection: $pickedPhotos, maxSelectionCount: 10,
+            matching: .images)
+        .onChange(of: pickedPhotos) { _, items in
+            guard !items.isEmpty else { return }
+            pickedPhotos = []
+            Task { await addPhotos(items) }
+        }
+        #if os(iOS)
+            .fullScreenCover(isPresented: $showsScanner) {
+                NotebookDocumentScanner { pdf in
+                    notebooks.addData(
+                        [pdf], name: String(localized: "Скан \(LAMFormat.dayMonth(.now))"),
+                        fileExtension: "pdf")
+                } onClose: {
+                    showsScanner = false
+                }
+                .ignoresSafeArea()
+            }
+        #endif
+        .alert(
+            "Переименовать источник",
+            isPresented: Binding(get: { renamed != nil }, set: { if !$0 { renamed = nil } }),
+            presenting: renamed
+        ) { source in
+            TextField("Название", text: $newTitle)
+            Button("Сохранить") { notebooks.renameSource(source.id, to: newTitle) }
+            Button("Отмена", role: .cancel) {}
         }
         .sheet(isPresented: $showsTextEditor) {
             NotebookTextSourceEditor { title, text in
@@ -81,11 +118,31 @@ struct NotebookSourcesPanel: View {
 
     static let contentTypes: [UTType] = {
         var types: [UTType] = [.pdf, .plainText, .text, .html, .rtf, .image, .commaSeparatedText]
-        for ext in ["md", "markdown", "docx", "doc", "odt", "json", "csv", "swift", "py"] {
+        let extensions =
+            ["md", "markdown", "json", "tsv", "swift", "py"]
+            + OfficeDocument.extensions.sorted()
+            + (FileTextExtractor.isRichText("doc") ? ["doc"] : [])
+        for ext in extensions {
             if let type = UTType(filenameExtension: ext) { types.append(type) }
         }
         return types
     }()
+
+    private func addPhotos(_ items: [PhotosPickerItem]) async {
+        var photos: [Data] = []
+        for item in items {
+            do {
+                if let data = try await item.loadTransferable(type: Data.self) {
+                    photos.append(data)
+                }
+            } catch {
+                notebooks.showNotice(error.localizedDescription)
+            }
+        }
+        guard !photos.isEmpty else { return }
+        // The reader looks at the data itself, so one extension fits all.
+        notebooks.addData(photos, name: String(localized: "Фото"), fileExtension: "jpg")
+    }
 
     // MARK: - Header
 
@@ -121,6 +178,14 @@ struct NotebookSourcesPanel: View {
     private var addMenu: some View {
         Menu {
             Button("Файлы…", systemImage: "doc.badge.plus") { showsImporter = true }
+            Button("Фото…", systemImage: "photo.badge.plus") { showsPhotos = true }
+            #if os(iOS)
+                if NotebookDocumentScanner.isAvailable {
+                    Button("Сканировать…", systemImage: "document.viewfinder") {
+                        showsScanner = true
+                    }
+                }
+            #endif
             Button("Ссылка…", systemImage: "link.badge.plus") { showsLinkPrompt = true }
             Button("Текст…", systemImage: "text.badge.plus") { showsTextEditor = true }
         } label: {
@@ -148,7 +213,7 @@ struct NotebookSourcesPanel: View {
                     title: String(localized: "Нет источников"),
                     message: String(
                         localized:
-                            "Добавьте PDF, документы, ссылки или текст. Всё обрабатывается на устройстве."
+                            "Добавьте документы, фото, ссылки или текст. Всё обрабатывается на устройстве."
                     ),
                     size: .compact
                 )
@@ -207,6 +272,20 @@ struct NotebookSourcesPanel: View {
     @ViewBuilder
     private func menu(for source: NotebookSource) -> some View {
         Button("Открыть", systemImage: "doc.text.magnifyingglass") { onOpen(source) }
+        if notebooks.sources.count > 1, source.isSearchable {
+            Button("Спрашивать только по нему", systemImage: "scope") {
+                notebooks.selectOnly(source.id)
+            }
+        }
+        Button("Переименовать", systemImage: "pencil") {
+            newTitle = source.title
+            renamed = source
+        }
+        if source.kind == .web, !source.status.isProcessing {
+            Button("Обновить страницу", systemImage: "arrow.clockwise") {
+                notebooks.refreshPage(source)
+            }
+        }
         if source.status == .ready {
             Button(
                 source.summary == nil ? "Составить конспект" : "Обновить конспект",
@@ -244,7 +323,7 @@ struct NotebookSourceRow: View {
                 SourceCheckbox(isOn: source.isSelected)
             }
             .buttonStyle(.plain)
-            .disabled(source.status != .ready)
+            .disabled(!source.isSearchable)
             .accessibilityLabel(
                 source.isSelected
                     ? String(localized: "Исключить из ответа")
@@ -252,7 +331,7 @@ struct NotebookSourceRow: View {
 
             Button(action: onOpen) {
                 HStack(spacing: 10) {
-                    LAMIconTile(systemName: source.kind.symbolName, tint: LAMColor.textSecondary)
+                    LAMIconTile(systemName: source.symbolName, tint: LAMColor.textSecondary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(source.title)
                             .font(LAMFont.rowTitle)

@@ -53,9 +53,13 @@ nonisolated enum SourceExtractor {
                 return .text
             }
         }
-        switch url.pathExtension.lowercased() {
+        let ext = url.pathExtension.lowercased()
+        if OfficeDocument.extensions.contains(ext) || FileTextExtractor.isRichText(ext) {
+            return .text
+        }
+        switch ext {
         case "md", "markdown", "mdown": return .markdown
-        case "docx", "doc", "odt": return .text
+        case "csv", "tsv": return .text
         default: break
         }
         if let type, type.conforms(to: .text) || type.conforms(to: .sourceCode) {
@@ -90,27 +94,31 @@ nonisolated enum SourceExtractor {
 nonisolated enum FileTextExtractor {
     static func extract(url: URL, kind: SourceKind, title: String) throws -> ExtractedDocument {
         let ext = url.pathExtension.lowercased()
-        let text: String
-        var isMarkdown = kind == .markdown
-
-        if let rich = try richText(url: url, ext: ext) {
-            text = rich.text
-            isMarkdown = rich.isMarkdown
-        } else {
-            guard let data = try? Data(contentsOf: url) else {
-                throw NotebookIngestionError.unreadable(title)
-            }
-            guard let decoded = decode(data) else {
-                throw NotebookIngestionError.unreadable(title)
-            }
-            text = decoded
+        if OfficeDocument.extensions.contains(ext) {
+            return try OfficeDocument.extract(url: url, title: title)
         }
 
         let blocks: [SourceBlock]
-        if kind == .text, isCode(ext) {
-            blocks = [SourceBlock(kind: .code, text: text)]
+        if ["html", "htm", "xhtml"].contains(ext) {
+            blocks = TextStructureParser.parse(
+                HTMLStructure.markdown(from: try string(url, title: title)), isMarkdown: true)
+        } else if isRichText(ext) {
+            // The text system puts every paragraph on a line of its own.
+            guard
+                let attributed = try? NSAttributedString(
+                    url: url, options: [:], documentAttributes: nil)
+            else { throw NotebookIngestionError.unreadable(title) }
+            blocks = TextStructureParser.parse(
+                attributed.string, isMarkdown: false, linesAreParagraphs: true)
         } else {
-            blocks = TextStructureParser.parse(text, isMarkdown: isMarkdown)
+            let text = try string(url, title: title)
+            if kind == .text, isCode(ext) {
+                blocks = [SourceBlock(kind: .code, text: text)]
+            } else if ["csv", "tsv"].contains(ext), let table = DelimitedTable.blocks(text) {
+                blocks = table
+            } else {
+                blocks = TextStructureParser.parse(text, isMarkdown: kind == .markdown)
+            }
         }
         guard blocks.contains(where: { !$0.text.isEmpty }) else {
             throw NotebookIngestionError.empty(title)
@@ -118,8 +126,26 @@ nonisolated enum FileTextExtractor {
         return ExtractedDocument(title: title, blocks: blocks)
     }
 
+    private static func string(_ url: URL, title: String) throws -> String {
+        guard let data = try? Data(contentsOf: url), let text = decode(data) else {
+            throw NotebookIngestionError.unreadable(title)
+        }
+        return text
+    }
+
+    /// Nil for a file that is not text. Windows-1251 gives a letter to almost
+    /// every byte, so without this check an archive or a photo with a wrong
+    /// extension became a source full of noise.
     static func decode(_ data: Data) -> String? {
-        for encoding in [String.Encoding.utf8, .utf16, .windowsCP1251, .isoLatin1] {
+        let start = data.prefix(4_096)
+        let hasUTF16Mark = start.starts(with: [0xFF, 0xFE]) || start.starts(with: [0xFE, 0xFF])
+        if !hasUTF16Mark {
+            let control = start.filter { $0 < 0x20 && ![0x09, 0x0A, 0x0C, 0x0D, 0x1B].contains($0) }
+            if start.contains(0) || control.count * 50 > start.count { return nil }
+        }
+        let encodings: [String.Encoding] =
+            hasUTF16Mark ? [.utf16] : [.utf8, .windowsCP1251, .isoLatin1]
+        for encoding in encodings {
             if let text = String(data: data, encoding: encoding),
                 !text.isEmpty, !text.contains("\u{FFFD}")
             {
@@ -129,29 +155,14 @@ nonisolated enum FileTextExtractor {
         return nil
     }
 
-    /// RTF, HTML and (on macOS) Word files through the system text system.
-    /// HTML headings and list items are rewritten as Markdown first so the
-    /// structure parser keeps them.
-    private static func richText(url: URL, ext: String) throws -> (text: String, isMarkdown: Bool)? {
-        switch ext {
-        case "html", "htm", "xhtml":
-            guard let data = try? Data(contentsOf: url),
-                let html = FileTextExtractor.decode(data)
-            else { return nil }
-            return (HTMLStructure.markdown(from: html), true)
-        case "rtf", "rtfd":
-            let attributed = try NSAttributedString(
-                url: url, options: [:], documentAttributes: nil)
-            return (attributed.string, false)
+    /// Formats only the system text reader understands. iOS has no reader for
+    /// the old binary `.doc`.
+    static func isRichText(_ ext: String) -> Bool {
         #if os(macOS)
-            case "docx", "doc", "odt":
-                let attributed = try NSAttributedString(
-                    url: url, options: [:], documentAttributes: nil)
-                return (attributed.string, false)
+            ["rtf", "rtfd", "doc"].contains(ext)
+        #else
+            ["rtf", "rtfd"].contains(ext)
         #endif
-        default:
-            return nil
-        }
     }
 
     private static func isCode(_ ext: String) -> Bool {

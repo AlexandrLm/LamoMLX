@@ -38,7 +38,7 @@ lam запускает языковые модели на вашем устро�
 ## Разрешения
 
 - **Микрофон** — для голосового звонка.
-- **Камера и фото** — чтобы прикрепить снимок к сообщению.
+- **Камера и фото** — чтобы прикрепить снимок к сообщению или добавить его в блокнот.
 - **Геопозиция** — для погоды без названия города. Координаты не попадают в
   историю чата.
 
@@ -108,7 +108,7 @@ These services have their own policies:
 ## Permissions
 
 - **Microphone** — for voice calls.
-- **Camera and photos** — to attach a picture to a message.
+- **Camera and photos** — to attach a picture to a message or add it to a notebook.
 - **Location** — for the weather when you don't name a city. Coordinates never
   reach the chat history.
 

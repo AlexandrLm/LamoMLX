@@ -55,12 +55,18 @@ struct NotebookCitationSheet: View {
     }
 
     private var passage: some View {
-        Text(Self.highlighted(citation.passage, quote: citation.quote))
-            .font(LAMFont.body)
-            .lineSpacing(4)
-            .foregroundStyle(LAMColor.textPrimary)
-            .textSelection(.enabled)
-            .lamCard()
+        Group {
+            if citation.passage.contains(/(?m)^\|\s*:?-{3}/) {
+                FormattedText(text: citation.passage, compact: true, suppressesMiniApp: true)
+            } else {
+                Text(Self.highlighted(citation.passage, quote: citation.quote))
+                    .font(LAMFont.body)
+                    .lineSpacing(4)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .textSelection(.enabled)
+            }
+        }
+        .lamCard()
     }
 
     /// The quote is a sentence of the passage; it is tinted so the eye lands
@@ -81,6 +87,7 @@ struct NotebookCitationSheet: View {
 struct NotebookSourceDetailView: View {
     let notebooks: NotebookController
     let sourceID: UUID
+    @State private var sections: [SourceSection] = []
 
     var body: some View {
         if let source = notebooks.source(sourceID) {
@@ -106,7 +113,6 @@ struct NotebookSourceDetailView: View {
                     guide(source)
                 }
 
-                let sections = notebooks.sections(of: source).filter { !$0.title.isEmpty }
                 if sections.count > 1 {
                     SettingsSectionLabel(title: String(localized: "Оглавление"))
                     // A book has hundreds of sections, so the rows stay lazy
@@ -120,12 +126,22 @@ struct NotebookSourceDetailView: View {
                 }
             }
         }
+        .task(id: ContentsKey(status: source.status, summary: source.summary)) {
+            sections = await notebooks.sections(of: source).filter { !$0.title.isEmpty }
+        }
+    }
+
+    /// The contents are read again when the source is, and when the summaries
+    /// under the titles appear.
+    private struct ContentsKey: Hashable {
+        var status: SourceStatus
+        var summary: String?
     }
 
     private func identity(_ source: NotebookSource) -> some View {
         VStack(alignment: .leading, spacing: LAMSpace.cards) {
             HStack(alignment: .top, spacing: 12) {
-                LAMIconTile(systemName: source.kind.symbolName, side: 44)
+                LAMIconTile(systemName: source.symbolName, side: 44)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(source.title)

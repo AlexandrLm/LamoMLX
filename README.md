@@ -69,8 +69,8 @@ TurboQuant cache keeps long chats small in memory.
 <td valign="top">
 
 **Notebooks over your documents**<br>
-Add PDFs, Markdown, DOCX, web pages and scans, and get answers with citations
-that open the exact passage. Everything is indexed and answered locally.
+Add PDFs, Word, Excel, PowerPoint, EPUB, Markdown, web pages, photos and scans,
+and get answers with citations that open the exact passage. Everything is indexed and answered locally.
 
 </td>
 </tr>
@@ -181,7 +181,7 @@ like NotebookLM. The difference is that nothing leaves the device.
 
 ```mermaid
 flowchart LR
-    S["PDF · DOCX · MD · HTML<br/>web page · photo · scan"] --> X["Extract<br/>text layer + Vision OCR"]
+    S["PDF · DOCX · XLSX · PPTX · EPUB<br/>MD · web page · photo · scan"] --> X["Extract<br/>text layer + Vision OCR"]
     X --> C["Clean & structure<br/>headings, TOC, tables"]
     C --> K["Chunk<br/>~320 tokens"]
     K --> F[("FTS5<br/>Russian stemmer")]
@@ -361,7 +361,7 @@ These diagnostics also work in Release builds:
 
 - `--perf-bench` measures prefill, decode, memory and energy; `--draft-bench`
   does the same for the LFM3 accelerators.
-- `--notebook-eval` asks 145 questions about ten documents and reports whether
+- `--notebook-eval` asks 199 questions about ten documents and reports whether
   search found the passage and the model answered from it. See
   [`Benchmarks/notebook`](Benchmarks/notebook).
 - `--parity-check` compares the app's outputs with Python `mlx-lm`.

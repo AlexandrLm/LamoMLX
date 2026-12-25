@@ -270,7 +270,7 @@ enum NotebookSmokeTest {
                         exit(2)
                     }
                     source.ocrMode = .model
-                    try database.update(source)
+                    try database.updatePipelineState(source)
                 }
                 let started = Date()
                 let ready = await ingest([source.id], ingestor: ingestor)

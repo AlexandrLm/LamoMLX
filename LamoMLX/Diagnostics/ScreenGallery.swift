@@ -14,7 +14,8 @@
         enum Screen: String, CaseIterable {
             case chat, answer, empty, error, download, sidebar, picker, attachments
             case onboarding, firstModel, metrics, voice
-            case notebook, guide, sources, citation, source, notes, note, text, audio, recording
+            case notebook, guide, sources, citation, source, document, notes, note, text
+            case audio, recording
             case notebookOptions
             case settings, models, family, generation, prompt, tools, notebooks, voices, storage
             case about
@@ -101,11 +102,21 @@
                             notebooks: notebooks, sourceID: SampleData.sourceID)
                     }
                 }
+            case .document:
+                opened {
+                    NavigationStack {
+                        if let source = notebooks.source(SampleData.tableID) {
+                            NotebookDocumentView(
+                                notebooks: notebooks, source: source,
+                                focus: .init(citation: SampleData.tableCitation))
+                        }
+                    }
+                }
             case .notes:
                 NotebookNotesView(notebooks: notebooks).onAppear { openNotebook() }
             case .note:
                 NotebookNoteEditor(
-                    note: SampleData.notes(in: SampleData.notebookID)[0], onSave: { _ in },
+                    notebooks: notebooks, note: SampleData.notes(in: SampleData.notebookID)[0], onSave: { _ in },
                     onAddAsSource: { _ in })
             case .text:
                 NotebookTextSourceEditor { _, _ in }
@@ -516,6 +527,30 @@
             quote: "Арендатор платит 45 000 рублей в месяц не позднее пятого числа.", boxes: [],
             support: 0.9)
 
+        private static let depositCitation = NotebookCitation(
+            number: 2, chunkID: 2, sourceID: sourceID, sourceTitle: "Договор аренды.pdf", page: 4,
+            headingPath: "Договор аренды.pdf › 5. Окончание договора и возврат залога",
+            passage: citation.passage, quote: "", boxes: [], support: 0.8)
+
+        static let tableID = UUID()
+        private static let tableBlocks = [
+            SourceBlock(kind: .heading, level: 1, text: "Платежи"),
+            SourceBlock(
+                kind: .paragraph,
+                text: "Оплата считается с третьего числа. Квитанции лежат в общей папке."),
+            SourceBlock(
+                kind: .table,
+                text: (["| Месяц | Плата | Коммунальные |", "| --- | --- | --- |"]
+                    + ["Январь", "Февраль", "Март", "Апрель"].enumerated().map {
+                        "| \($1) | 45 000 | \(5_200 + $0 * 310) |"
+                    }).joined(separator: "\n")),
+            SourceBlock(kind: .paragraph, text: "Летом коммунальные ниже: отопления нет."),
+        ]
+        static let tableCitation = NotebookCitation(
+            number: 3, chunkID: 999, sourceID: tableID, sourceTitle: "Платежи.xlsx", page: nil,
+            headingPath: "Платежи", passage: tableBlocks[2].text,
+            quote: "| Март | 45 000 | 5820 |", boxes: [], support: 0.9)
+
         static func notes(in notebookID: UUID) -> [NotebookNote] {
             [
                 NotebookNote(
@@ -543,6 +578,14 @@
                     questions: ["Когда платить за квартиру?", "Как вернуть залог?"]))
             try database.insert(
                 NotebookSource(
+                    id: tableID, notebookID: notebookID, kind: .text, title: "Платежи.xlsx",
+                    fileName: "payments.xlsx", sha256: "4", status: .ready, progress: 1,
+                    language: "ru", tokenCount: 900))
+            try database.replaceDocument(
+                sourceID: tableID, sourceTitle: "Платежи.xlsx", pages: [], blocks: tableBlocks,
+                sections: [], chunks: [])
+            try database.insert(
+                NotebookSource(
                     notebookID: notebookID, kind: .web, title: "Права арендатора",
                     url: "https://example.com", sha256: "2", status: .failed,
                     error: "Сайт не ответил"))
@@ -555,8 +598,9 @@
                 NotebookMessage(
                     notebookID: notebookID, role: .assistant,
                     text:
-                        "Плату вносят не позднее пятого числа каждого месяца, 45 000 рублей [1]. Залог вернут в течение 14 дней после выезда [1].",
-                    reasoning: "Ответ есть в пункте 3.1.", citations: [citation], mode: .full,
+                        "Плату вносят не позднее пятого числа каждого месяца, 45 000 рублей [1]. Залог вернут в течение 14 дней после выезда [2]. Коммунальные платят отдельно, в марте — 5 820 рублей [3].",
+                    reasoning: "Ответ есть в пункте 3.1.",
+                    citations: [citation, depositCitation, tableCitation], mode: .full,
                     tokensPerSecond: 40, createdAt: .now.addingTimeInterval(1)),
                 NotebookMessage(
                     notebookID: notebookID, role: .user, text: "Можно ли завести собаку?",

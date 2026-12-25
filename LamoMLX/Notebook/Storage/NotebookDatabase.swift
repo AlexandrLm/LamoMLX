@@ -221,6 +221,12 @@ nonisolated final class NotebookDatabase: Sendable {
                     )
                     """)
         }
+        migrator.registerMigration("v2-source-title") { db in
+            // A title the user typed; the pipeline must not replace it with
+            // the one from the file.
+            try db.execute(
+                sql: "ALTER TABLE sources ADD COLUMN has_own_title INTEGER NOT NULL DEFAULT 0")
+        }
         return migrator
     }
 }

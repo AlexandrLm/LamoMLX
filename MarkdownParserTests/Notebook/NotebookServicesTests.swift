@@ -30,11 +30,92 @@ struct NotebookServicesTests {
         // would cascade-delete the chunks it just wrote.
         source.status = .ready
         source.ocrMode = .model
-        try database.update(source)
+        try database.updatePipelineState(source)
 
         #expect(try database.fetchChunks(sourceID: source.id).count == 1)
         #expect(try database.fetchSource(source.id)?.ocrMode == .model)
         #expect(try database.fetchSource(source.id)?.status == .ready)
+    }
+
+    /// The pipeline works on a snapshot for a minute or more. What the user
+    /// or the guide changed meanwhile must survive its next write.
+    @Test func thePipelineDoesNotUndoOtherChanges() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let database = try NotebookDatabase(directory: directory)
+        let notebook = Notebook(title: "Тест")
+        try database.insert(notebook)
+        var snapshot = NotebookSource(
+            notebookID: notebook.id, kind: .pdf, title: "scan_0023", sha256: "x")
+        try database.insert(snapshot)
+
+        try database.setSelected(snapshot.id, false)
+        try database.renameSource(snapshot.id, to: "Договор")
+        try database.updateSourceGuide(
+            sourceID: snapshot.id, summary: "Об аренде.", topics: ["аренда"], questions: [],
+            modelID: "m")
+        snapshot.title = "Title from metadata"
+        snapshot.status = .ready
+        try database.updatePipelineState(snapshot)
+
+        let stored = try #require(try database.fetchSource(snapshot.id))
+        #expect(stored.status == .ready)
+        #expect(!stored.isSelected)
+        #expect(stored.title == "Договор")
+        #expect(stored.hasOwnTitle)
+        #expect(stored.summary == "Об аренде.")
+    }
+
+    @Test func aRenamedSourceIsFoundByItsNewTitle() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let database = try NotebookDatabase(directory: directory)
+        let notebook = Notebook(title: "Тест")
+        try database.insert(notebook)
+        let source = NotebookSource(
+            notebookID: notebook.id, kind: .markdown, title: "file", sha256: "x")
+        try database.insert(source)
+        let chunk = SourceChunk(
+            ordinal: 0, sectionOrdinal: 0, kind: .text, text: "Пеня 0,1 %.", headingPath: "",
+            pageFrom: nil, pageTo: nil, blockFrom: 0, blockTo: 1, tokens: 5, boxes: [])
+        func index() throws {
+            try database.replaceDocument(
+                sourceID: source.id, sourceTitle: "file", pages: [], blocks: [], sections: [],
+                chunks: [chunk])
+        }
+        func isFound() throws -> Bool {
+            try !database.searchFullText(
+                match: NotebookQuery.ftsExpression(for: "кузница"), sourceIDs: [source.id],
+                limit: 5
+            ).isEmpty
+        }
+        try index()
+        #expect(try !isFound())
+        try database.renameSource(source.id, to: "Кузница")
+        #expect(try isFound())
+        // Reading the file again keeps the user's title in the index.
+        try index()
+        #expect(try isFound())
+    }
+
+    /// A document without headings used to be summarized by its first pages.
+    @Test func aLongSectionIsReadFromStartToEnd() {
+        let text = (0..<4_000).map { "слово\($0)" }.joined(separator: " ")
+        let parts = NotebookEnricher.parts(of: text)
+        #expect(parts.count == NotebookEnricher.maxSectionParts)
+        #expect(parts.first?.hasPrefix("слово0 ") == true)
+        #expect(parts.last?.hasSuffix("слово3999") == true)
+        #expect(NotebookEnricher.parts(of: "коротко") == ["коротко"])
+    }
+
+    @Test func clausesAreFoundByTheirNumbers() {
+        let text = "4.1. Плата вносится до пятого числа.\n4.2. Пеня 0,1 %."
+        #expect(NotebookAnswerer.clause("4.2", startsIn: text))
+        #expect(!NotebookAnswerer.clause("4.3", startsIn: text))
+        #expect(!NotebookAnswerer.clause("2", startsIn: text))
+        #expect(!NotebookAnswerer.clause("4.2", startsIn: "См. пункт 4.2."))
     }
 
     // MARK: - HTML tables

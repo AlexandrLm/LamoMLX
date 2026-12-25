@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import os
 
 /// Everything decided before the model writes: the mode, the passages it may
 /// read and the request for the engine. `request == nil` means the app
@@ -9,6 +10,8 @@ nonisolated struct NotebookAnswerPlan: Sendable {
     var query: NotebookQuery
     var passages: [NotebookPassage]
     var request: GroundedRequest?
+    /// The model reads summaries or notes instead of the text itself.
+    var readsSummaries = false
     /// Nearest passages to show when the sources do not answer.
     var nearest: [NotebookPassage]
     var budget: NotebookBudget
@@ -28,6 +31,9 @@ nonisolated struct NotebookAnswerer: Sendable {
     /// Status updates while planning ("читаю 6 разделов…").
     typealias Progress = @Sendable (String) -> Void
 
+    /// Reads the database and compares texts, so it never runs on the main
+    /// thread.
+    @concurrent
     func plan(
         question: String,
         notebook: Notebook,
@@ -40,14 +46,15 @@ nonisolated struct NotebookAnswerer: Sendable {
     ) async -> NotebookAnswerPlan {
         let profile = NotebookModelProfile.profile(for: variant)
         let previousQuestion = messages.last(where: { $0.role == .user })?.text
-        let query = QueryAnalyzer.analyze(question, previousQuestion: previousQuestion)
+        let ready = sources.filter { $0.isSelected && $0.isSearchable }
+        var query = QueryAnalyzer.analyze(
+            question, previousQuestion: previousQuestion, titles: ready.map(\.title))
         let thinking = profile.thinksOnGlobalQuestions && query.intent == .compare
         let budget = NotebookBudget.make(
             variant: variant, profile: profile, thinking: thinking,
             prefillTokensPerSecond: PrefillSpeedStore.speed(for: variant.id),
             extraResidentBytes: extraResidentBytes)
 
-        let ready = sources.filter { $0.isSelected && $0.status == .ready }
         let sourceIDs = ready.map(\.id)
         let history = NotebookPromptBuilder.history(
             messages, turns: NotebookPromptBuilder.historyTurns(for: profile.tier))
@@ -105,14 +112,15 @@ nonisolated struct NotebookAnswerer: Sendable {
                 historyTokens: historyTokens,
                 questionTokens: NotebookTokens.estimate(query.text)) - imageReserve)
 
-        func finish(_ passages: [NotebookPassage], mode: NotebookAnswerMode, thinking: Bool)
-            -> NotebookAnswerPlan
-        {
+        func finish(
+            _ passages: [NotebookPassage], mode: NotebookAnswerMode, thinking: Bool
+        ) -> NotebookAnswerPlan {
             var result = plan
             let images = pageImages(for: passages, profile: profile, sources: ready)
             let prompt = NotebookPromptBuilder.turnPrompt(
                 question: query.text, passages: passages, language: query.language,
-                intent: query.intent, boundaryToken: token, labels: profile.labelsPassages)
+                intent: query.intent, boundaryToken: token, labels: profile.labelsPassages,
+                describesPlace: query.describesPlace)
             result.mode = mode
             result.passages = passages
             result.request = request(
@@ -129,20 +137,26 @@ nonisolated struct NotebookAnswerer: Sendable {
             }
         }
 
-        // Global questions over sources that do not fit.
-        if query.intent.isGlobal {
+        // Questions about whole documents that do not fit. A list or a
+        // comparison of something named is searched for instead: a summary
+        // does not hold every item.
+        if query.isAboutWholeDocuments {
             progress(String(localized: "Собираю обзор источников…"))
             if let passages = summaryPassages(
                 ready, query: query, budget: passageBudget, profile: profile)
             {
-                return finish(passages, mode: .global, thinking: thinking)
+                var result = finish(passages, mode: .global, thinking: thinking)
+                result.readsSummaries = true
+                return result
             }
             if profile.mapReduce,
                 let passages = await mapReducePassages(
                     ready, query: query, budget: passageBudget, profile: profile,
                     token: token, progress: progress)
             {
-                return finish(passages, mode: .global, thinking: thinking)
+                var result = finish(passages, mode: .global, thinking: thinking)
+                result.readsSummaries = true
+                return result
             }
             let skim = skimPassages(ready, budget: passageBudget)
             if !skim.isEmpty {
@@ -154,10 +168,24 @@ nonisolated struct NotebookAnswerer: Sendable {
         }
 
         progress(String(localized: "Ищу в источниках…"))
-        let retrieval = await retriever.retrieve(query, sourceIDs: sourceIDs)
+        let cited = messages.last(where: { $0.role == .assistant })?.citations.map(\.chunkID) ?? []
+        var retrieval = await retriever.retrieve(query, sourceIDs: sourceIDs, cited: cited)
+        // The words of the question are not there, and some of the sources are
+        // in another language: search in that one too.
+        if retrieval.signals.coverage < 0.5, let language = Self.otherLanguage(ready, than: query),
+            let translation = await translate(query, into: language)
+        {
+            query.translation = translation
+            plan.query = query
+            retrieval = await retriever.retrieve(query, sourceIDs: sourceIDs, cited: cited)
+        }
+        let needsSeveralPlaces = query.intent == .compare || query.intent == .enumerate
         let passages = ContextAssembler.assemble(
-            candidates: retrieval.candidates, maxPassages: profile.maxPassages,
-            tokenBudget: passageBudget, order: profile.passageOrder, database: database)
+            candidates: retrieval.candidates,
+            maxPassages: needsSeveralPlaces ? profile.maxPassages * 3 / 2 : profile.maxPassages,
+            tokenBudget: passageBudget, order: profile.passageOrder, database: database,
+            expandsBest: needsSeveralPlaces ? 2 : 1,
+            coversStems: needsSeveralPlaces ? query.stems : [])
 
         guard retrieval.isAnswerable, !passages.isEmpty else {
             plan.mode = .notFound
@@ -169,6 +197,36 @@ nonisolated struct NotebookAnswerer: Sendable {
             return plan
         }
         return finish(passages, mode: .retrieval, thinking: thinking)
+    }
+
+    // MARK: - Another language
+
+    private static func otherLanguage(
+        _ sources: [NotebookSource], than query: NotebookQuery
+    ) -> String? {
+        let languages = sources.compactMap(\.language).filter { $0 != query.language }
+        let counts = Dictionary(grouping: languages, by: \.self).mapValues(\.count)
+        return counts.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key
+    }
+
+    /// Nil when the model did something else than translate.
+    private func translate(_ query: NotebookQuery, into language: String) async -> String? {
+        let request = UtilityRequest(
+            prompt: NotebookPromptBuilder.translationPrompt(query.searchText, language: language),
+            maxTokens: 96, contextTokens: 1_024)
+        do {
+            let text = try await engine.complete(request)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty, text.count < query.searchText.count * 3,
+                NotebookText.language(of: text) == language
+            else { return nil }
+            return text
+        } catch is CancellationError {
+            return nil
+        } catch {
+            AppLog.notebook.error("The question was not translated: \(error, privacy: .public)")
+            return nil
+        }
     }
 
     static func boundaryToken(_ notebookID: UUID) -> String {
@@ -204,9 +262,15 @@ nonisolated struct NotebookAnswerer: Sendable {
             }
         } else if let section {
             for source in sources {
-                guard let sections = database.attempt({ try $0.fetchSections(sourceID: source.id) }),
-                    let match = sections.first(where: { Self.title($0.title, matches: section) })
+                guard let sections = database.attempt({ try $0.fetchSections(sourceID: source.id) })
                 else { continue }
+                guard let match = sections.first(where: { Self.title($0.title, matches: section) })
+                else {
+                    // Clauses of a contract are numbered paragraphs, not headings.
+                    let all = database.attempt({ try $0.fetchChunks(sourceID: source.id) }) ?? []
+                    chunks.append(contentsOf: all.filter { Self.clause(section, startsIn: $0.chunk.text) })
+                    continue
+                }
                 // The section and its subsections.
                 var included: Set<Int> = [match.ordinal]
                 for candidate in sections where candidate.ordinal > match.ordinal {
@@ -230,6 +294,13 @@ nonisolated struct NotebookAnswerer: Sendable {
             passages.append(NotebookPassage(number: passages.count + 1, chunks: [chunk], score: 1))
         }
         return passages
+    }
+
+    /// A line that starts with the number: "4.2. Пеня …", "4.2.1 …".
+    static func clause(_ number: String, startsIn text: String) -> Bool {
+        let pattern = #"(?m)^\s*(?:[-•*]\s*)?"# + NSRegularExpression.escapedPattern(for: number)
+            + #"(?:[.)]|\s|$)"#
+        return text.range(of: pattern, options: .regularExpression) != nil
     }
 
     /// "3" matches "3 Итоги", "Глава 3", "Chapter 3. Results", "3.1" does
@@ -264,7 +335,7 @@ nonisolated struct NotebookAnswerer: Sendable {
             if let summary = source.summary, !summary.isEmpty, let first = chunks.first {
                 var synthetic = first
                 synthetic.chunk.text = summary
-                synthetic.chunk.headingPath = String(localized: "Обзор источника")
+                synthetic.chunk.headingPath = Self.overviewTitle
                 items.append((synthetic, sourceIndex * 100_000 - 1, 1))
             }
             for section in sections {
@@ -339,11 +410,17 @@ nonisolated struct NotebookAnswerer: Sendable {
             }
             let prompt = NotebookPromptBuilder.mapPrompt(
                 question: query.text, passages: local, language: query.language, token: token)
-            guard
-                let output = try? await engine.complete(
-                    UtilityRequest(prompt: prompt, maxTokens: 220, contextTokens: 4_096)),
-                !output.isEmpty, !output.uppercased().hasPrefix("NONE")
-            else { continue }
+            let output: String
+            do {
+                output = try await engine.complete(
+                    UtilityRequest(prompt: prompt, maxTokens: 220, contextTokens: 4_096))
+            } catch is CancellationError {
+                return nil
+            } catch {
+                AppLog.notebook.error("A part was not read: \(error, privacy: .public)")
+                continue
+            }
+            guard !output.isEmpty, !output.uppercased().hasPrefix("NONE") else { continue }
             // Each note keeps a link to the chunk it cites, so verification
             // and the citation sheet point at real text.
             let cited = CitationParser.numbers(in: output).compactMap { number in
@@ -361,6 +438,40 @@ nonisolated struct NotebookAnswerer: Sendable {
             return used <= budget
         }
     }
+
+    /// An answer written from summaries cites summaries. The reader wants the
+    /// text of the document, so every citation moves to the passage of the
+    /// same section that says it.
+    func locatingSummaries(
+        _ citations: [NotebookCitation], in passages: [NotebookPassage]
+    ) -> [NotebookCitation] {
+        citations.map { citation in
+            guard
+                let anchor = passages.lazy.flatMap(\.chunks).first(where: {
+                    $0.id == citation.chunkID && $0.chunk.text == citation.passage
+                }),
+                let chunks = database.attempt({ try $0.fetchChunks(sourceID: citation.sourceID) })
+            else { return citation }
+            // The overview of a source stands for all of it.
+            let isOverview = anchor.chunk.headingPath == Self.overviewTitle
+            let section = chunks.filter {
+                isOverview || $0.chunk.sectionOrdinal == anchor.chunk.sectionOrdinal
+            }
+            let stems = TextTokens.informativeStems(citation.quote)
+            guard
+                let best = section.max(by: {
+                    TextTokens.coverage(of: stems, in: $0.chunk.text)
+                        < TextTokens.coverage(of: stems, in: $1.chunk.text)
+                })
+            else { return citation }
+            return CitationVerifier.citation(
+                number: citation.number,
+                passage: NotebookPassage(number: citation.number, chunks: [best], score: 1),
+                claims: [citation.quote], support: citation.support)
+        }
+    }
+
+    private static var overviewTitle: String { String(localized: "Обзор источника") }
 
     /// The start of every section: heading and first passage, spread evenly
     /// over the documents when they do not all fit.
