@@ -22,7 +22,7 @@ struct ContextBoundaryRow: View {
                         .font(LAMFont.icon(.small))
 
                     Text(caption)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .fixedSize()
 
                     if summary != nil {
@@ -139,12 +139,12 @@ struct ComposerContextStrip: View {
                 .font(LAMFont.icon(.regular, .semibold))
                 .foregroundStyle(LAMColor.accent)
             Text(String(localized: "Изменение сообщения: ответы после него будут заменены"))
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(2)
             Spacer(minLength: 6)
             Button(String(localized: "Отмена"), action: onCancelEditing)
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                 .keyboardShortcut(.cancelAction)
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
@@ -172,7 +172,7 @@ struct ComposerContextStrip: View {
                     String(
                         localized:
                             "Контекст \(Int((fill * 100).rounded()))% из \(contextTokens / 1024)K"))
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(tint)
 
                 Spacer(minLength: 0)

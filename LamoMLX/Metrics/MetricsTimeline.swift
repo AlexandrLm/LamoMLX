@@ -46,7 +46,9 @@ nonisolated struct MetricsTimeline: Equatable {
     /// drop to zero between two readings. Buckets before the first sample
     /// stay nil and draw as empty cells.
     func memoryBuckets(count: Int) -> [Int?] {
-        guard count > 0, let end = latestTime else { return [] }
+        guard count > 0 else { return [] }
+        // The chart asks for its columns before the first sample as well.
+        guard let end = latestTime else { return Array(repeating: nil, count: count) }
         let start = end - Self.window
         let width = Self.window / Double(count)
         var buckets = [Int?](repeating: nil, count: count)

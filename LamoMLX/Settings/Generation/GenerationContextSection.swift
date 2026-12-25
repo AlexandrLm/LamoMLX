@@ -15,21 +15,23 @@ struct GenerationContextSection: View {
         VStack(spacing: 0) {
             SettingsSectionLabel(title: String(localized: "Ответ и контекст"))
 
-            contextRow
+            SettingsGroup {
+                contextRow
 
-            if variant.supportsKVCompression {
-                compressionRow
-            }
+                if variant.supportsKVCompression {
+                    compressionRow
+                }
 
-            answerRow
+                answerRow
 
-            SettingsRow(showsDivider: false) {
-                GenerationMemoryPanel(
-                    draft: $draft,
-                    weightsBytes: variant.weightsBytes,
-                    geometry: variant.geometry,
-                    physicalMemory: physicalMemory
-                )
+                SettingsRow {
+                    GenerationMemoryPanel(
+                        draft: $draft,
+                        weightsBytes: variant.weightsBytes,
+                        geometry: variant.geometry,
+                        physicalMemory: physicalMemory
+                    )
+                }
             }
         }
     }
@@ -55,7 +57,7 @@ struct GenerationContextSection: View {
 
                     if let safeNote {
                         Text(safeNote)
-                            .font(LAMFont.mono)
+                            .font(LAMFont.caption)
                             .foregroundStyle(LAMColor.textTertiary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)

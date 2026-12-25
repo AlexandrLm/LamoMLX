@@ -18,37 +18,37 @@ struct SettingsAboutView: View {
                 VStack(spacing: 12) {
                     LAMWordmark(dotSize: 4, spacing: 3.4, animates: true)
                     Text(String(localized: "Версия \(Self.version)"))
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textSecondary)
                         .textSelection(.enabled)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, LAMSpace.section)
 
-                LAMDivider()
-
-                NavigationLink {
-                    PrivacyView()
-                } label: {
-                    SettingsIndexRow(title: String(localized: "Конфиденциальность"))
-                }
-                .settingsLink()
-
-                NavigationLink {
-                    ThirdPartyNoticesView(notices: notices)
-                } label: {
-                    SettingsIndexRow(title: String(localized: "Лицензии"))
-                }
-                .settingsLink()
-
-                Link(destination: Self.supportURL) {
-                    SettingsIndexRow(title: String(localized: "Поддержка")) {
-                        Text(verbatim: "GitHub")
-                    } detail: {
-                        EmptyView()
+                SettingsGroup {
+                    NavigationLink {
+                        PrivacyView()
+                    } label: {
+                        SettingsIndexRow(title: String(localized: "Конфиденциальность"))
                     }
+                    .buttonStyle(.lamRow)
+
+                    NavigationLink {
+                        ThirdPartyNoticesView(notices: notices)
+                    } label: {
+                        SettingsIndexRow(title: String(localized: "Лицензии"))
+                    }
+                    .buttonStyle(.lamRow)
+
+                    Link(destination: Self.supportURL) {
+                        SettingsIndexRow(title: String(localized: "Поддержка")) {
+                            Text(verbatim: "GitHub")
+                        } detail: {
+                            EmptyView()
+                        }
+                    }
+                    .buttonStyle(.lamRow)
                 }
-                .settingsLink()
 
                 if !crashes.reports.isEmpty { crashSection }
             }
@@ -82,8 +82,7 @@ struct SettingsAboutView: View {
             }
             .buttonStyle(LAMSecondaryButtonStyle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 12)
+        .lamCard()
     }
 }
 
@@ -171,19 +170,19 @@ private struct ThirdPartyNoticesView: View {
                 .foregroundStyle(LAMColor.textSecondary)
                 .padding(.bottom, 12)
 
-                LAMDivider()
-
-                ForEach(notices) { notice in
-                    NavigationLink {
-                        NoticeView(notice: notice)
-                    } label: {
-                        SettingsIndexRow(title: notice.name) {
-                            Text(notice.license)
-                        } detail: {
-                            EmptyView()
+                SettingsGroup {
+                    ForEach(notices) { notice in
+                        NavigationLink {
+                            NoticeView(notice: notice)
+                        } label: {
+                            SettingsIndexRow(title: notice.name) {
+                                Text(notice.license)
+                            } detail: {
+                                EmptyView()
+                            }
                         }
+                        .buttonStyle(.lamRow)
                     }
-                    .settingsLink()
                 }
             }
         }
@@ -200,7 +199,7 @@ private struct NoticeView: View {
                     .font(LAMFont.note)
                 ForEach(Array(notice.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(verbatim: paragraph)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textSecondary)
                 }
             }

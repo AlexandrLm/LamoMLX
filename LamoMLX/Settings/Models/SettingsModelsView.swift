@@ -91,7 +91,7 @@ struct SettingsModelsView: View {
         return layout {
             HStack(spacing: 8) {
                 Text(storageLabel)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
@@ -122,7 +122,7 @@ struct SettingsModelsView: View {
     /// The search field itself is the system one (see `librarySearch`), so
     /// only the capability filters live in the content.
     private var searchAndFilters: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 ForEach(FamilyFilter.allCases) { item in
                     Button {
@@ -140,6 +140,7 @@ struct SettingsModelsView: View {
                 }
             }
         }
+        .scrollIndicators(.hidden)
     }
 
     private func chipTitle(for item: FamilyFilter) -> String {

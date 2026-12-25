@@ -92,7 +92,7 @@ struct MiniAppPreview: View {
                     .lineLimit(1)
 
                 Text(verbatim: "HTML · CSS · JS")
-                    .font(LAMFont.micro)
+                    .font(LAMFont.badge)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 

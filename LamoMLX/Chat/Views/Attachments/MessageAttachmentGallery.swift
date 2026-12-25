@@ -162,7 +162,7 @@ private struct MessageFileAttachmentRow: View {
                             .foregroundStyle(LAMColor.warning)
                     }
                 }
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
                 .lineLimit(1)
             }
@@ -174,7 +174,7 @@ private struct MessageFileAttachmentRow: View {
                 pages > 0
             {
                 Text(String(localized: "\(pages) стр."))
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
                     .layoutPriority(1)
             }

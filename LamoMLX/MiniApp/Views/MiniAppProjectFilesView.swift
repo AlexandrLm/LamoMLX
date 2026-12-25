@@ -92,7 +92,7 @@ struct MiniAppProjectFilesView: View {
                     .truncationMode(.middle)
 
                 Text(verbatim: "\(file.languageLabel) · \(ByteSizeFormatter.file(file.content.utf8.count))")
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
@@ -129,14 +129,14 @@ private struct MiniAppFileEditor: View {
                     .font(LAMFont.icon(.small))
 
                 Text(verbatim: file.path)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 Spacer(minLength: 8)
 
                 Text(verbatim: "\(draft.count)")
-                    .font(LAMFont.micro)
+                    .font(LAMFont.badge)
                     .monospacedDigit()
                     .foregroundStyle(LAMColor.textTertiary)
             }

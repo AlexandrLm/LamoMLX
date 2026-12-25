@@ -10,8 +10,10 @@ struct NotebookSettingsView: View {
             SettingsScreen(title: String(localized: "Настройки блокнота")) {
                 VStack(spacing: 0) {
                     header
-                    generalKnowledgeRow
-                    NotebookBehaviourRows(notebooks: notebooks)
+                    SettingsGroup {
+                        generalKnowledgeRow
+                        NotebookBehaviourRows(notebooks: notebooks)
+                    }
                     NotebookModelSection(notebooks: notebooks)
                     CompanionModelsSection(library: notebooks.library)
                     SettingsFootnote(

@@ -18,8 +18,9 @@ struct SettingsToolsView: View {
         SettingsScreen(title: String(localized: "Сеть")) {
             VStack(spacing: 0) {
                 header
-                toolRows
-                searchRows
+                SettingsGroup { toolRows }
+                SettingsSectionLabel(title: String(localized: "Поиск"))
+                SettingsGroup { searchRows }
                 privacyNote
             }
         }
@@ -82,8 +83,6 @@ struct SettingsToolsView: View {
 
     @ViewBuilder
     private var searchRows: some View {
-        SettingsSectionLabel(title: String(localized: "Поиск"))
-
         SettingsMenuRow(
             title: String(localized: "Сервис"),
             help: SettingsHelp(

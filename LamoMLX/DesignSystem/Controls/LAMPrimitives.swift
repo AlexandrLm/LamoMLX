@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The single capsule for facts, counts and states: an optional dot or icon,
-/// uppercase technical text and one of three fills. Interactive pills use the
+/// a word or a number and one of three fills. Interactive pills use the
 /// button styles instead; this one is read-only by design.
 struct LAMBadge: View {
     enum Fill {
@@ -27,8 +27,6 @@ struct LAMBadge: View {
     var fill: Fill = .none
     var leading: Leading = .none
     var size: Size = .compact
-    /// Off for names, numbers and file names.
-    var uppercase = true
 
     /// The word for the object in use or the one to choose.
     static func active(_ text: String) -> LAMBadge {
@@ -36,7 +34,7 @@ struct LAMBadge: View {
     }
 
     static func count(_ text: String) -> LAMBadge {
-        LAMBadge(text: text, fill: .solid(LAMColor.surfaceMuted), uppercase: false)
+        LAMBadge(text: text, fill: .solid(LAMColor.surfaceMuted))
     }
 
     var body: some View {
@@ -44,9 +42,7 @@ struct LAMBadge: View {
             leadingSymbol
 
             Text(text)
-                .font(LAMFont.micro)
-                .tracking(uppercase ? LAMTracking.caption : 0)
-                .textCase(uppercase ? .uppercase : nil)
+                .font(LAMFont.badge)
                 .monospacedDigit()
                 .lineLimit(1)
         }
@@ -98,37 +94,24 @@ struct LAMTag: View {
     }
 }
 
-/// Selectable technical chip for presets and options. Selected fills with the
-/// signal color; idle sits on the muted surface with a hairline. `rounded`
-/// switches between the capsule preset and the grid-cell rectangle.
+/// Selectable chip for filters. The selected one fills with the signal color.
 struct LAMChoiceChip: View {
     let title: String
     let isSelected: Bool
-    var fillsWidth = false
-    var rounded = false
 
     var body: some View {
-        // A circular corner larger than half the height is clamped to a
-        // capsule, so one insettable shape covers both looks.
-        let shape = rounded
-            ? RoundedRectangle(cornerRadius: LAMRadius.chip, style: .continuous)
-            : RoundedRectangle(cornerRadius: 1_000, style: .circular)
-
         Text(title)
-            .font(LAMFont.micro)
+            .font(LAMFont.label)
             .foregroundStyle(isSelected ? LAMColor.onSignal : LAMColor.textSecondary)
             .monospacedDigit()
             .lineLimit(1)
-            .padding(.horizontal, rounded ? 4 : 10)
-            .padding(.vertical, rounded ? 8 : 6)
-            .frame(maxWidth: fillsWidth ? .infinity : nil)
-            .background(isSelected ? LAMColor.signal : LAMColor.surfaceMuted, in: shape)
-            .overlay {
-                if !isSelected {
-                    shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
-                }
-            }
-            .contentShape(shape)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .lamSurface(
+                Capsule(),
+                fill: isSelected ? LAMColor.signal : LAMColor.surface,
+                border: isSelected ? nil : LAMColor.border)
+            .contentShape(Capsule())
     }
 }
 
@@ -149,15 +132,15 @@ struct LAMIconTile: View {
             .accessibilityHidden(true)
     }
 }
-/// Uppercase monospaced status with a presence dot.
+/// A status word with a presence dot.
 struct LAMStatusCaption: View {
     let text: String
-    var isActive = false
+    var dot: Color = LAMColor.textTertiary
 
     var body: some View {
         HStack(spacing: 6) {
             Circle()
-                .fill(isActive ? LAMColor.accent : LAMColor.textTertiary)
+                .fill(dot)
                 .frame(width: 4, height: 4)
 
             Text(text)

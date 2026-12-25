@@ -138,7 +138,7 @@ struct ReasoningBlock: View {
                 .frame(width: 2)
                 .padding(.vertical, 2)
 
-            ScrollView(.vertical, showsIndicators: false) {
+            ScrollView(.vertical) {
                 FormattedText(text: text, compact: true, isStreaming: isStreaming)
                     .foregroundStyle(LAMColor.textSecondary)
                     // Markdown blocks set the text colour themselves, so an outer
@@ -147,6 +147,7 @@ struct ReasoningBlock: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 8)
             }
+            .scrollIndicators(.hidden)
             .frame(maxHeight: maxContentHeight)
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(isStreaming ? .bottom : .top)

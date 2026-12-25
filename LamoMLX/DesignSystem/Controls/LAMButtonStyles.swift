@@ -2,14 +2,22 @@ import SwiftUI
 
 // MARK: - Button styles
 
+enum LAMButtonSize {
+    /// Inside a notice or next to text.
+    case compact
+    case regular
+    /// The way forward on a full-screen page: as wide as the page.
+    case large
+}
+
 struct LAMPrimaryButtonStyle: ButtonStyle {
-    var compact = false
+    var size = LAMButtonSize.regular
 
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .lamButtonLayout(compact: compact)
+            .lamButtonLayout(size)
             .background(
                 LAMColor.signal.opacity(
                     isEnabled ? (configuration.isPressed ? 0.72 : 1) : LAMOpacity.disabled
@@ -115,14 +123,14 @@ struct LAMPressableStyle: ButtonStyle {
 }
 
 struct LAMSecondaryButtonStyle: ButtonStyle {
-    var compact = false
+    var size = LAMButtonSize.regular
 
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(LAMColor.textPrimary)
-            .lamButtonLayout(compact: compact)
+            .lamButtonLayout(size)
             .background(
                 LAMColor.surfaceMuted.opacity(configuration.isPressed ? 0.55 : 1),
                 in: Capsule()
@@ -137,10 +145,19 @@ struct LAMSecondaryButtonStyle: ButtonStyle {
 }
 
 private extension View {
-    /// Shared type and padding for the label-sized buttons.
-    func lamButtonLayout(compact: Bool) -> some View {
-        font(LAMFont.label)
-            .padding(.horizontal, compact ? 12 : 16)
-            .padding(.vertical, compact ? 6 : 10)
+    /// Shared type and padding of the text buttons.
+    @ViewBuilder
+    func lamButtonLayout(_ size: LAMButtonSize) -> some View {
+        switch size {
+        case .compact:
+            font(LAMFont.label).padding(.horizontal, 12).padding(.vertical, 6)
+        case .regular:
+            font(LAMFont.label).padding(.horizontal, 16).padding(.vertical, 10)
+        case .large:
+            font(LAMFont.heading)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity)
+        }
     }
 }

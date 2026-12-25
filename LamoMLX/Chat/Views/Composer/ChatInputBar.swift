@@ -198,7 +198,7 @@ struct ChatInputBar: View {
     // MARK: - Attachments
 
     private var attachmentStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(model.pendingAttachments) { attachment in
                     ChatAttachmentTile(
@@ -212,6 +212,7 @@ struct ChatInputBar: View {
             .padding(.top, 12)
             .padding(.bottom, 2)
         }
+        .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
     }
 

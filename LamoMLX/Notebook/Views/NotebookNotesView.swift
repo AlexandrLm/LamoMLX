@@ -36,7 +36,7 @@ struct NotebookNotesView: View {
                                 .foregroundStyle(LAMColor.textSecondary)
                                 .lineLimit(3)
                             Text(LAMFormat.dayMonth(note.createdAt))
-                                .font(LAMFont.mono)
+                                .font(LAMFont.caption)
                                 .foregroundStyle(LAMColor.textTertiary)
                         }
                         .multilineTextAlignment(.leading)

@@ -24,40 +24,42 @@ struct NotebookModelSection: View {
             )
         )
 
-        NavigationLink {
-            SettingsModelsView(model: notebooks.chat, library: notebooks.library)
-        } label: {
-            HStack(spacing: 12) {
-                if let family = ModelCatalog.family(for: variant) {
-                    HFAvatarBadge(author: family.author, side: 32)
+        SettingsGroup {
+            NavigationLink {
+                SettingsModelsView(model: notebooks.chat, library: notebooks.library)
+            } label: {
+                HStack(spacing: 12) {
+                    if let family = ModelCatalog.family(for: variant) {
+                        HFAvatarBadge(author: family.author, side: 32)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(variant.title)
+                            .font(LAMFont.rowTitle)
+                            .foregroundStyle(LAMColor.textPrimary)
+                        Text(tierLabel(profile.tier))
+                            .font(LAMFont.note)
+                            .foregroundStyle(LAMColor.textSecondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    LAMDisclosureIndicator()
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(variant.title)
-                        .font(LAMFont.rowTitle)
-                        .foregroundStyle(LAMColor.textPrimary)
-                    Text(tierLabel(profile.tier))
-                        .font(LAMFont.note)
-                        .foregroundStyle(LAMColor.textSecondary)
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                LAMDisclosureIndicator()
+                .settingsLinkLabel()
             }
-            .settingsLinkLabel()
-        }
-        .settingsLink()
-        .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
+            .buttonStyle(.lamRow)
+            .accessibilityHint(String(localized: "Открыть библиотеку моделей"))
 
-        SettingsRow {
-            SettingsFigures(items: [
-                .init(label: String(localized: "Окно"), value: tokens(budget.contextTokens)),
-                .init(label: String(localized: "Целиком до"), value: tokens(budget.fullModeTokens)),
-                .init(label: String(localized: "Фрагментов"), value: "\(profile.maxPassages)"),
-                .init(
-                    label: String(localized: "Страницы-картинки"),
-                    value: profile.pageImages > 0
-                        ? "\(profile.pageImages)" : String(localized: "нет")),
-            ])
+            SettingsRow {
+                SettingsFigures(items: [
+                    .init(label: String(localized: "Окно"), value: tokens(budget.contextTokens)),
+                    .init(label: String(localized: "Целиком до"), value: tokens(budget.fullModeTokens)),
+                    .init(label: String(localized: "Фрагментов"), value: "\(profile.maxPassages)"),
+                    .init(
+                        label: String(localized: "Страницы-картинки"),
+                        value: profile.pageImages > 0
+                            ? "\(profile.pageImages)" : String(localized: "нет")),
+                ])
+            }
         }
 
         if profile.limitedRussian {

@@ -50,11 +50,11 @@ struct ChatAttachmentTile: View {
                 .foregroundStyle(LAMColor.textSecondary)
 
             Text(attachment.extensionLabel)
-                .font(LAMFont.micro)
+                .font(LAMFont.badge)
                 .foregroundStyle(LAMColor.textPrimary)
 
             Text(attachment.name)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
                 .truncationMode(.middle)
         }

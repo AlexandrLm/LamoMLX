@@ -127,7 +127,7 @@ import Combine
                     }
 
                     Text(host)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textSecondary)
                         .lineLimit(1)
                 }
@@ -185,7 +185,7 @@ import Combine
                         .foregroundStyle(LAMColor.textPrimary)
 
                     Text(message)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 380)
@@ -195,12 +195,12 @@ import Combine
                     Button(String(localized: "Повторить")) {
                         browser.retry()
                     }
-                    .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+                    .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
 
                     Button(String(localized: "Открыть в Safari")) {
                         browser.openInSafari()
                     }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                 }
             }
             .padding(24)

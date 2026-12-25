@@ -314,15 +314,16 @@ struct ContentView: View {
                         )
                         .transition(.opacity)
                     } else {
-                    // Loading into memory happens behind the chat: the composer,
-                    // transcript and scroll position stay exactly where they are.
-                    ConversationView(
-                        model: model,
-                        isInputFocused: $isInputFocused,
-                        columnWidth: columnWidth,
-                        onOpenVoice: openVoice
-                    )
-                    .transition(.opacity)
+                        // Loading into memory happens behind the chat: the composer,
+                        // transcript and scroll position stay exactly where they are.
+                        ConversationView(
+                            model: model,
+                            isInputFocused: $isInputFocused,
+                            columnWidth: columnWidth,
+                            onOpenVoice: openVoice,
+                            onNewNotebook: { notebooks.createNotebook() }
+                        )
+                        .transition(.opacity)
                     }
                 }
             }

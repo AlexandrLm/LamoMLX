@@ -6,7 +6,7 @@ struct SourceChipsRow: View {
     let sources: [ToolSource]
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             GlassEffectContainer(spacing: 6) {
                 HStack(spacing: 6) {
                     ForEach(sources) { source in
@@ -21,6 +21,7 @@ struct SourceChipsRow: View {
             }
             .padding(.vertical, 2)
         }
+        .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .accessibilityLabel(String(localized: "Источники ответа"))
     }
@@ -37,7 +38,7 @@ struct SourceChipsRow: View {
                 .font(LAMFont.icon(.tiny, .bold))
                 .opacity(0.65)
         }
-        .font(LAMFont.mono)
+        .font(LAMFont.caption)
         .foregroundStyle(LAMColor.textSecondary)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

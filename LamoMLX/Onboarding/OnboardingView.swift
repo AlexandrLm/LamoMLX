@@ -18,12 +18,22 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var step: Step = .welcome
+    @State private var step: Step
     @State private var selectedID = ModelCatalog.suggestedVariant().id
 
-    private enum Step: Int, CaseIterable {
+    enum Step: Int, CaseIterable {
         case welcome
         case model
+    }
+
+    init(
+        model: ChatModel, library: ModelLibrary, step: Step = .welcome,
+        onComplete: @escaping () -> Void
+    ) {
+        self.model = model
+        self.library = library
+        self.onComplete = onComplete
+        _step = State(initialValue: step)
     }
 
     /// One suggested starting checkpoint. Choices point at catalog variants,
@@ -66,12 +76,14 @@ struct OnboardingView: View {
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 20)
-                    .padding(.top, 24)
-                    .padding(.bottom, 24)
+                    .padding(.vertical, 24)
                 }
                 .id(step)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollIndicators(.hidden)
+                // A short page stands in the middle, a long one starts at the top.
+                .defaultScrollAnchor(.center, for: .alignment)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -88,7 +100,7 @@ struct OnboardingView: View {
             // At the largest text sizes there is no room between the buttons.
             if !typeSize.isAccessibilitySize {
                 Text(stepLabel)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
                     .monospacedDigit()
             }
@@ -140,6 +152,65 @@ struct OnboardingView: View {
         String(localized: "Шаг \(step.rawValue + 1) из \(Step.allCases.count)")
     }
 
+    // MARK: - Bottom bar
+
+    /// The way forward stays at the same place on both steps.
+    private var bottomBar: some View {
+        VStack(spacing: 4) {
+            switch step {
+            case .welcome:
+                Button(String(localized: "Продолжить")) { go(to: .model) }
+                    .buttonStyle(LAMPrimaryButtonStyle(size: .large))
+                    .keyboardShortcut(.defaultAction)
+            case .model:
+                startButton
+                laterButton
+            }
+        }
+        .frame(maxWidth: 400)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, step == .welcome ? 16 : 4)
+        .background(LAMColor.background)
+    }
+
+    private var startButton: some View {
+        let selected = selectedVariant
+        let downloaded = library.isDownloaded(selected)
+        let hasRoom = downloaded || ModelLibrary.downloadShortfall(for: selected) == nil
+        let isBlocked = ModelFitNote.make(for: selected)?.isBlocking == true
+
+        return Button(
+            downloaded
+                ? String(localized: "Начать чат")
+                : String(localized: "Скачать и начать")
+        ) {
+            model.startModelFromOnboarding(selected)
+            onComplete()
+        }
+        .buttonStyle(LAMPrimaryButtonStyle(size: .large))
+        .disabled(!hasRoom || isBlocked)
+        .keyboardShortcut(.defaultAction)
+    }
+
+    private var laterButton: some View {
+        Button(String(localized: "Выберу позже")) {
+            onComplete()
+        }
+        .buttonStyle(.plain)
+        .font(LAMFont.label)
+        .foregroundStyle(LAMColor.textSecondary)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityHint(
+            String(
+                localized:
+                    "Открыть чат без скачивания. Модель загрузится при первом сообщении."
+            ))
+    }
+
     // MARK: - Welcome
 
     private var welcomePage: some View {
@@ -154,8 +225,8 @@ struct OnboardingView: View {
             .padding(.top, 8)
 
             Text("Intelligence, locally.")
-                .lamCaption()
-                .foregroundStyle(LAMColor.textTertiary)
+                .font(LAMFont.note)
+                .foregroundStyle(LAMColor.textSecondary)
                 .padding(.top, 20)
 
             Text(String(localized: "Ваш ИИ работает прямо на устройстве"))
@@ -192,13 +263,6 @@ struct OnboardingView: View {
                 }
             }
             .padding(.top, 32)
-
-            Button(String(localized: "Продолжить")) {
-                go(to: .model)
-            }
-            .buttonStyle(LAMPrimaryButtonStyle())
-            .keyboardShortcut(.defaultAction)
-            .padding(.top, 24)
         }
     }
 
@@ -276,8 +340,6 @@ struct OnboardingView: View {
         let selected = selectedVariant
         let downloaded = library.isDownloaded(selected)
         let shortfall = downloaded ? nil : ModelLibrary.downloadShortfall(for: selected)
-        let fit = ModelFitNote.make(for: selected)
-        let canStart = shortfall == nil && fit?.isBlocking != true
 
         return VStack(spacing: 0) {
             Text(String(localized: "Выберите модель для старта"))
@@ -330,39 +392,10 @@ struct OnboardingView: View {
                     String(
                         localized: "Свободно на устройстве: ≈ \(ByteSizeFormatter.file(free))")
                 )
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
                 .padding(.top, 12)
             }
-
-            Button(
-                downloaded
-                    ? String(localized: "Начать чат")
-                    : String(localized: "Скачать и начать")
-            ) {
-                model.startModelFromOnboarding(selected)
-                onComplete()
-            }
-            .buttonStyle(LAMPrimaryButtonStyle())
-            .disabled(!canStart)
-            .keyboardShortcut(.defaultAction)
-            .padding(.top, 24)
-
-            Button(String(localized: "Выберу позже")) {
-                onComplete()
-            }
-            .buttonStyle(.plain)
-            .font(LAMFont.label)
-            .foregroundStyle(LAMColor.textSecondary)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-            .padding(.top, 8)
-            .accessibilityHint(
-                String(
-                    localized:
-                        "Открыть чат без скачивания. Модель загрузится при первом сообщении."
-                ))
         }
     }
 
@@ -387,7 +420,7 @@ struct OnboardingView: View {
                             .lineLimit(1)
 
                         if variant.id == ModelCatalog.suggestedVariant().id {
-                            LAMBadge.active(String(localized: "Рекомендуем"))
+                            LAMBadge(text: String(localized: "Рекомендуем"))
                         }
 
                         if downloaded {
@@ -398,7 +431,7 @@ struct OnboardingView: View {
                     }
 
                     Text(verbatim: "\(variant.title) · \(variant.approximateSize)")
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -417,7 +450,6 @@ struct OnboardingView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? LAMColor.wash(LAMColor.accent, 0.07) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.lamRow)

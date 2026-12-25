@@ -39,7 +39,7 @@ struct AgentCodeEditorView: View {
             } label: {
                 Label(String(localized: "Файлы"), systemImage: "chevron.left")
             }
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
 
             Spacer()
         }
@@ -49,7 +49,7 @@ struct AgentCodeEditorView: View {
     }
 
     private var tabBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 2) {
                 ForEach(workspace.openPaths, id: \.self) { path in
                     tab(path)
@@ -58,6 +58,7 @@ struct AgentCodeEditorView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         }
+        .scrollIndicators(.hidden)
         .background(LAMColor.background)
     }
 
@@ -79,7 +80,7 @@ struct AgentCodeEditorView: View {
                     }
 
                     Text((path as NSString).lastPathComponent)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -124,14 +125,14 @@ struct AgentCodeEditorView: View {
                     .font(LAMFont.icon(.small))
 
                 Text(verbatim: file.path)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 Spacer(minLength: 8)
 
                 Text(verbatim: "\(workspace.draft.count)")
-                    .font(LAMFont.micro)
+                    .font(LAMFont.badge)
                     .monospacedDigit()
                     .foregroundStyle(LAMColor.textTertiary)
 
@@ -142,7 +143,7 @@ struct AgentCodeEditorView: View {
                             .frame(width: 5, height: 5)
 
                         Text(String(localized: "Изменён"))
-                            .font(LAMFont.micro)
+                            .font(LAMFont.badge)
                             .foregroundStyle(LAMColor.accent)
                     }
                     .accessibilityLabel(
@@ -178,7 +179,7 @@ struct AgentCodeEditorView: View {
             Button(String(localized: "Отмена")) {
                 workspace.revert()
             }
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
             .disabled(!workspace.isDirty)
 
             Spacer(minLength: 4)
@@ -188,7 +189,7 @@ struct AgentCodeEditorView: View {
             } label: {
                 Text(String(localized: "Сохранить изменения"))
             }
-            .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+            .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
             .disabled(!workspace.canSave)
 
             LAMIconButton(

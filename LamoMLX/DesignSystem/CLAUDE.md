@@ -4,9 +4,14 @@
 
 Числа и цвета берутся только из `Tokens`: шрифты — `LAMFont` (роли, а не размеры; значки — `LAMFont.icon`), отступы — `LAMSpace`, радиусы — `LAMRadius`, линии — `LAMStroke`, недоступное — `LAMOpacity.disabled`, анимация — `LAMMotion` через `lamAnimation`. Перед новым элементом посмотрите `--screen components`: там все общие части.
 
-- Параметр — строка на фоне страницы (`Settings/Components/SettingsRows.swift`: `SettingsToggleRow`, `SettingsMenuRow`, `SettingsRow`), предмет — карточка (`lamCard()`, для модели `ModelCard`): модель, документ, заметка, цитата.
-- Заголовок раздела в настройках — `SettingsSectionLabel` (точечный), на остальных экранах — `CardSectionLabel`.
-- Кнопки: одна главная на экран (`LAMPrimaryButtonStyle`), остальные `LAMSecondaryButtonStyle`; круглая со значком — `LAMCircleButton`; выбор из 2–6 — `LAMSegments`. Нажатие — один из четырёх стилей: `.lamCard`, `.lamIcon`, `.lamText`, `.lamRow`.
+- **Точки — для знака, одного крупного числа и шкал. Всё, что нужно прочитать, — обычным шрифтом.** Моноширинный `LAMFont.code` — только для кода; подписи — `LAMFont.caption`, бейджи — `LAMFont.badge`, без прописных букв и разрядки.
+- **Зелёный значит одно: «включено» или «используется сейчас»**, плюс одна главная кнопка. `LAMBadge.active` — только для предмета в работе; «Рекомендуем» и размеры — обычный `LAMBadge`. О том, что модель в работе, говорит `LAMInUseLabel`, а не кнопка.
+- Параметр — строка в белой группе: `SettingsGroup { SettingsToggleRow; SettingsMenuRow; SettingsRow }`. Линии между строками рисует группа, строка о соседях не знает. Переход — `NavigationLink` с `.settingsLinkLabel()` и `.buttonStyle(.lamRow)`. Очень длинный список остаётся ленивым и берёт `settingsGroupRow(isFirst:isLast:)`.
+- Предмет — карточка (`lamCard()`, для модели `ModelCard`): модель, документ, заметка, цитата, один показатель. Серых плиток внутри белой карточки не делаем.
+- Заголовок раздела в настройках — `SettingsSectionLabel`, на остальных экранах — `CardSectionLabel`.
+- Нет данных — нет графика: вместо пустой сетки короткая фраза или ничего.
+- Бесконечная анимация — только пока что-то происходит (загрузка, ответ, звонок).
+- Кнопки: одна главная на экран (`LAMPrimaryButtonStyle`; `size: .large` — шаг вперёд на полноэкранной странице), остальные `LAMSecondaryButtonStyle`; круглая со значком — `LAMCircleButton`; выбор из 2–6 — `LAMSegments`. Нажатие — один из четырёх стилей: `.lamCard`, `.lamIcon`, `.lamText`, `.lamRow`.
 - Сообщения: `LAMBanner`, пустой экран — `EmptyStateCard`, ход работы — `LAMProgressBar` и `LAMActivityDots`; системные `.borderedProminent`, `ProgressView`, `ContentUnavailableView` и `Form` не используем.
 - Чат и блокнот собраны из одних частей (`Chat/Views/Transcript/MessageParts.swift`): пузырь вопроса, статус, ошибка, действия под ответом, кнопка отправки.
 - Строка с подписью и значением — `LAMAdaptiveStack`: на крупнейших размерах текста она становится столбцом.

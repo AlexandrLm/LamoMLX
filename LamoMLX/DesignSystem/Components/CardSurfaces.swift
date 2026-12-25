@@ -1,40 +1,5 @@
 import SwiftUI
 
-/// Uppercase caption above a card title: a small status indicator, the label
-/// and an optional trailing pill.
-struct CardEyebrow<Leading: View, Trailing: View>: View {
-    let label: String
-    private let leading: Leading
-    private let trailing: Trailing
-
-    init(
-        label: String,
-        @ViewBuilder leading: () -> Leading,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
-        self.label = label
-        self.leading = leading()
-        self.trailing = trailing()
-    }
-
-    var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                leading
-
-                Text(label)
-                    .lamCaption()
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
-            trailing
-                .layoutPriority(1)
-        }
-    }
-}
 /// One visual language for the settings and metrics sheets: flat panels with
 /// a hairline border. No shadows, gradients or glass.
 struct CardSurface<Content: View>: View {
@@ -100,7 +65,7 @@ struct CardHeader: View {
 
             if let subtitle {
                 Text(subtitle)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -109,14 +74,15 @@ struct CardHeader: View {
     }
 }
 
-/// Small caption that splits a dense card into scannable groups.
+/// The caption of a group of cards or rows outside the settings.
 struct CardSectionLabel: View {
     let title: String
 
     var body: some View {
         Text(title)
-            .lamCaption()
-            .foregroundStyle(LAMColor.textTertiary)
+            .font(LAMFont.section)
+            .foregroundStyle(LAMColor.textSecondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -216,7 +182,7 @@ struct InfoCard<Content: View>: View {
                         LAMDivider()
 
                         Text(footer)
-                            .font(LAMFont.mono)
+                            .font(LAMFont.caption)
                             .foregroundStyle(LAMColor.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

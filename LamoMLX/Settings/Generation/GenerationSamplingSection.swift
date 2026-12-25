@@ -9,8 +9,6 @@ struct GenerationSamplingSection: View {
 
     private var recommended: ModelSamplingPreset { variant.recommendedSampling }
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         let distribution = SamplingDistribution(
             temperature: draft.temperature,
@@ -22,7 +20,7 @@ struct GenerationSamplingSection: View {
             SettingsSectionLabel(title: String(localized: "Сэмплинг")) {
                 HStack(alignment: .bottom, spacing: 10) {
                     Text("\(distribution.retainedCount)/\(distribution.candidateCount)")
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -31,54 +29,56 @@ struct GenerationSamplingSection: View {
                 }
             }
 
-            sliderRow(
-                title: String(localized: "Температура"),
-                help: SettingsHelp(
+            SettingsGroup {
+                sliderRow(
                     title: String(localized: "Температура"),
-                    text: String(
-                        localized:
-                            "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
-                    )
-                ),
-                value: binding(\.temperature),
-                range: 0...2,
-                step: 0.05,
-                recommended: recommended.temperature,
-                reset: { draft.temperature = recommended.temperature }
-            )
+                    help: SettingsHelp(
+                        title: String(localized: "Температура"),
+                        text: String(
+                            localized:
+                                "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
+                        )
+                    ),
+                    value: binding(\.temperature),
+                    range: 0...2,
+                    step: 0.05,
+                    recommended: recommended.temperature,
+                    reset: { draft.temperature = recommended.temperature }
+                )
 
-            sliderRow(
-                title: "Top-p",
-                help: SettingsHelp(
+                sliderRow(
                     title: "Top-p",
-                    text: String(
-                        localized:
-                            "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения."
-                    )
-                ),
-                value: binding(\.topP),
-                range: 0.1...1,
-                step: 0.05,
-                recommended: recommended.topP,
-                reset: { draft.topP = recommended.topP }
-            )
+                    help: SettingsHelp(
+                        title: "Top-p",
+                        text: String(
+                            localized:
+                                "Отсекает маловероятные токены по накопленной вероятности. 1,0 — без отсечения."
+                        )
+                    ),
+                    value: binding(\.topP),
+                    range: 0.1...1,
+                    step: 0.05,
+                    recommended: recommended.topP,
+                    reset: { draft.topP = recommended.topP }
+                )
 
-            sliderRow(
-                title: String(localized: "Повторы"),
-                help: SettingsHelp(
-                    title: String(localized: "Штраф за повторы"),
-                    text: String(
-                        localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво."
-                    )
-                ),
-                value: binding(\.repetitionPenalty),
-                range: 1...1.5,
-                step: 0.05,
-                recommended: recommended.repetitionPenalty,
-                reset: { draft.repetitionPenalty = recommended.repetitionPenalty }
-            )
+                sliderRow(
+                    title: String(localized: "Повторы"),
+                    help: SettingsHelp(
+                        title: String(localized: "Штраф за повторы"),
+                        text: String(
+                            localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво."
+                        )
+                    ),
+                    value: binding(\.repetitionPenalty),
+                    range: 1...1.5,
+                    step: 0.05,
+                    recommended: recommended.repetitionPenalty,
+                    reset: { draft.repetitionPenalty = recommended.repetitionPenalty }
+                )
 
-            topKRow
+                topKRow
+            }
         }
     }
 
@@ -97,12 +97,12 @@ struct GenerationSamplingSection: View {
         let isDefault = GenerationDraft.isSame(Float(value.wrappedValue), recommended)
 
         return SettingsRow {
-            LAMAdaptiveStack {
-                SettingsRowLabel(title: title, help: help)
-                    .frame(width: typeSize.isAccessibilitySize ? nil : 128, alignment: .leading)
-
-                SettingsValue(text: text, isDefault: isDefault, onReset: reset)
-                    .frame(width: typeSize.isAccessibilitySize ? nil : 56, alignment: .trailing)
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    SettingsRowLabel(title: title, help: help)
+                    Spacer(minLength: 8)
+                    SettingsValue(text: text, isDefault: isDefault, onReset: reset)
+                }
 
                 LAMDotSlider(
                     value: value,

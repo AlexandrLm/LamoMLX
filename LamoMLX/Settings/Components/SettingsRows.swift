@@ -1,34 +1,64 @@
 import SwiftUI
 
-// The settings screens are lists of parameters: rows on the page background
-// with a hairline under each. Cards are for objects, such as a model or a
-// document.
+// The settings screens are lists of parameters: rows in a white group with a
+// hairline between them. The group draws the lines, a row does not know its
+// neighbours.
 
-// MARK: - Row
+// MARK: - Group and row
 
-struct SettingsRow<Content: View>: View {
-    var showsDivider = true
-    private let content: Content
+/// Rows that belong together.
+struct SettingsGroup<Content: View>: View {
+    @ViewBuilder let content: Content
 
-    init(showsDivider: Bool = true, @ViewBuilder content: () -> Content) {
-        self.showsDivider = showsDivider
-        self.content = content()
-    }
+    private let shape = RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
 
     var body: some View {
         VStack(spacing: 0) {
-            content
-                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                .padding(.vertical, 12)
-
-            if showsDivider {
-                LAMDivider()
+            Group(subviews: content) { rows in
+                ForEach(rows) { row in
+                    if row.id != rows.first?.id {
+                        LAMDivider().padding(.leading, LAMSpace.card)
+                    }
+                    row
+                }
             }
         }
+        .frame(maxWidth: .infinity)
+        .clipShape(shape)
+        .lamSurface(shape, fill: LAMColor.surface)
     }
 }
 
-// MARK: - First row
+extension View {
+    /// The place of a row in a group that is too long to build at once.
+    func settingsGroupRow(isFirst: Bool, isLast: Bool) -> some View {
+        let top = isFirst ? LAMRadius.card : 0
+        let bottom = isLast ? LAMRadius.card : 0
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: top, bottomLeadingRadius: bottom,
+            bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
+
+        return self
+            .overlay(alignment: .top) {
+                if !isFirst { LAMDivider().padding(.leading, LAMSpace.card) }
+            }
+            .background(LAMColor.surface, in: shape)
+            .clipShape(shape)
+    }
+}
+
+struct SettingsRow<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .padding(.vertical, 12)
+            .padding(.horizontal, LAMSpace.card)
+    }
+}
+
+// MARK: - Head of a screen
 
 /// What a screen is about and its state, before the parameters.
 struct SettingsHeaderRow: View {
@@ -42,36 +72,36 @@ struct SettingsHeaderRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        SettingsRow {
-            LAMAdaptiveStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(LAMFont.heading)
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
+        LAMAdaptiveStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(LAMFont.title)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
-                    Text(subtitle)
-                        .font(LAMFont.note)
+                Text(subtitle)
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let status {
+                HStack(spacing: 6) {
+                    SettingsLight(isOn: isActive)
+                    Text(status)
+                        .font(LAMFont.label)
                         .foregroundStyle(LAMColor.textSecondary)
+                        .contentTransition(.opacity)
+                    if let statusHelp { SettingsInfoButton(help: statusHelp) }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let status {
-                    HStack(spacing: 6) {
-                        SettingsLight(isOn: isActive)
-                        Text(status)
-                            .font(LAMFont.label)
-                            .foregroundStyle(LAMColor.textSecondary)
-                            .contentTransition(.opacity)
-                        if let statusHelp { SettingsInfoButton(help: statusHelp) }
-                    }
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-                    .accessibilityElement(children: .combine)
-                }
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                .accessibilityElement(children: .combine)
             }
         }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 16)
     }
 }
 
@@ -111,7 +141,7 @@ struct SettingsRowLabel: View {
 
             if let detail {
                 Text(detail)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
                     .contentTransition(.opacity)
             }
@@ -195,7 +225,7 @@ struct SettingsMenuRow<Value: Hashable, Options: View>: View {
     }
 }
 
-/// Monospaced value. Off the recommendation it turns signal green and becomes
+/// The value. Off the recommendation it turns signal green and becomes
 /// a button that puts the recommended value back.
 struct SettingsValue: View {
     let text: String
@@ -267,69 +297,38 @@ struct SettingsStepper<Value: View>: View {
 
 // MARK: - Sections
 
-/// Dot-matrix heading of a section. Rows under it start with a hairline;
-/// cards do not need one.
+/// The heading over a group of rows or cards.
 struct SettingsSectionLabel<Trailing: View>: View {
     let title: String
-    let help: SettingsHelp?
-    let showsDivider: Bool
-    private let trailing: Trailing
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    init(
-        title: String, help: SettingsHelp? = nil, showsDivider: Bool = true,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
-        self.title = title
-        self.help = help
-        self.showsDivider = showsDivider
-        self.trailing = trailing()
-    }
+    var help: SettingsHelp?
+    @ViewBuilder let trailing: Trailing
 
     var body: some View {
-        VStack(spacing: 0) {
-            LAMAdaptiveStack(alignment: .bottom, spacing: 8) {
-                HStack(alignment: .bottom, spacing: 8) {
-                    heading.accessibilityAddTraits(.isHeader)
-                    if let help { SettingsInfoButton(help: help) }
-                }
-
-                Spacer(minLength: 0)
-
-                trailing
-                    .font(LAMFont.mono)
-                    .foregroundStyle(LAMColor.textTertiary)
+        LAMAdaptiveStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(LAMFont.heading)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                if let help { SettingsInfoButton(help: help) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, LAMSpace.section)
-            .padding(.bottom, 10)
 
-            if showsDivider { LAMDivider() }
-        }
-    }
+            Spacer(minLength: 0)
 
-    /// Dots are drawn at one size, so the largest text sizes get real text.
-    @ViewBuilder
-    private var heading: some View {
-        if typeSize.isAccessibilitySize {
-            Text(title)
-                .font(LAMFont.heading)
+            trailing
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.textSecondary)
-        } else {
-            DotMatrixText(
-                text: title,
-                dotSize: 1.6,
-                spacing: 0.75,
-                color: LAMColor.textSecondary
-            )
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .padding(.top, 28)
+        .padding(.bottom, 10)
     }
 }
 
 extension SettingsSectionLabel where Trailing == EmptyView {
-    init(title: String, help: SettingsHelp? = nil, showsDivider: Bool = true) {
-        self.init(title: title, help: help, showsDivider: showsDivider) { EmptyView() }
+    init(title: String, help: SettingsHelp? = nil) {
+        self.init(title: title, help: help) { EmptyView() }
     }
 }
 
@@ -339,7 +338,7 @@ struct SettingsFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(LAMColor.textTertiary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -386,9 +385,10 @@ struct SettingsFigures: View {
                 VStack(spacing: 2) {
                     SettingsValue(text: item.value)
                     Text(item.label)
-                        .font(LAMFont.mono)
-                        .foregroundStyle(LAMColor.textTertiary)
+                        .font(LAMFont.caption)
+                        .foregroundStyle(LAMColor.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity)

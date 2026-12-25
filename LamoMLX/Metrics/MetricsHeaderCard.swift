@@ -12,25 +12,19 @@ struct MetricsHeaderCard: View {
     let thermalState: ProcessInfo.ThermalState
     let lowPowerMode: Bool
 
-    var body: some View {
-        CardSurface(cornerRadius: MetricsLayout.heroCornerRadius) {
-            VStack(alignment: .leading, spacing: 8) {
-                eyebrow
-                titleBlock
-                warnings
-                LAMDivider()
-                contextBlock
-            }
-            .padding(MetricsLayout.cardPadding)
-        }
-    }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var eyebrow: some View {
-        CardEyebrow(label: String(localized: "В реальном времени")) {
-            LAMSignalDot(diameter: 5, pulses: phase.isActive)
-        } trailing: {
-            ModelPhasePill(style: phase)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            LAMAdaptiveStack(alignment: .firstTextBaseline) {
+                titleBlock
+                Spacer(minLength: 8)
+                ModelPhasePill(style: phase)
+            }
+            warnings
+            contextBlock
         }
+        .lamCard()
     }
 
     private var titleBlock: some View {
@@ -38,9 +32,6 @@ struct MetricsHeaderCard: View {
             Text(variantTitle)
                 .font(LAMFont.heading)
                 .foregroundStyle(LAMColor.textPrimary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
-                .fixedSize(horizontal: false, vertical: true)
 
             Text(
                 String(
@@ -48,11 +39,10 @@ struct MetricsHeaderCard: View {
                         "\(MetricsFormatter.layers(layers)) · \(bits) бит · \(ByteSizeFormatter.file(weightsBytes)) весов"
                 )
             )
-            .font(LAMFont.mono)
-            .foregroundStyle(LAMColor.textTertiary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .font(LAMFont.caption)
+            .foregroundStyle(LAMColor.textSecondary)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Thermal and power-saving states only earn a row when they can explain
@@ -84,65 +74,56 @@ struct MetricsHeaderCard: View {
         thermalState == .serious || thermalState == .critical
     }
 
+    /// The one big figure of the screen: how full the memory of the chat is.
     private var contextBlock: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "text.alignleft")
-                        .font(LAMFont.label)
-
-                    Text(String(localized: "Контекст"))
-                        .lamCaption()
-                }
-                .foregroundStyle(LAMColor.textSecondary)
+        VStack(alignment: .leading, spacing: 10) {
+            LAMAdaptiveStack(alignment: .bottom) {
+                contextPercent
 
                 Spacer(minLength: 8)
 
-                if stats.pressure == .critical {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(LAMFont.label)
-                        .foregroundStyle(LAMColor.danger)
-                        .accessibilityLabel(String(localized: "Почти заполнен"))
+                VStack(
+                    alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2
+                ) {
+                    HStack(spacing: 4) {
+                        if stats.pressure == .critical {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(LAMColor.danger)
+                                .accessibilityLabel(String(localized: "Почти заполнен"))
+                        }
+                        Text(String(localized: "Контекст"))
+                            .foregroundStyle(LAMColor.textPrimary)
+                    }
+                    .font(LAMFont.label)
+
+                    Text(
+                        "\(LAMFormat.decimal(stats.estimatedContextTokens)) / \(LAMFormat.decimal(stats.contextLimit))"
+                    )
+                    .font(LAMFont.caption)
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .monospacedDigit()
                 }
-
-                contextPercent
-
-                Text(
-                    "\(LAMFormat.decimal(stats.estimatedContextTokens)) / \(LAMFormat.decimal(stats.contextLimit))"
-                )
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
             }
 
             MetricsContextMeter(segments: compositionSegments)
 
-            HStack(spacing: 10) {
-                legend(
-                    String(localized: "Промпт"),
-                    tokens: stats.promptTokens,
-                    color: tint.opacity(0.35)
-                )
-                legend(
-                    String(localized: "Вы"),
-                    tokens: stats.userTokens,
-                    color: tint.opacity(0.62)
-                )
-                legend(
-                    String(localized: "Ответ"),
-                    tokens: stats.assistantTokens,
-                    color: tint
-                )
-                legend(
-                    String(localized: "Свободно"),
-                    tokens: stats.remainingContextTokens,
-                    color: LAMColor.border
-                )
-                Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { legends }
+                VStack(alignment: .leading, spacing: 4) { legends }
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    @ViewBuilder
+    private var legends: some View {
+        legend(
+            String(localized: "Промпт"), tokens: stats.promptTokens, color: tint.opacity(0.35))
+        legend(String(localized: "Вы"), tokens: stats.userTokens, color: tint.opacity(0.62))
+        legend(String(localized: "Ответ"), tokens: stats.assistantTokens, color: tint)
+        legend(
+            String(localized: "Свободно"), tokens: stats.remainingContextTokens,
+            color: LAMColor.borderStrong)
     }
 
     private var tint: Color {
@@ -158,11 +139,10 @@ struct MetricsHeaderCard: View {
 
         return DotMatrixText(
             text: "\(percent)%",
-            dotSize: 1.3,
-            spacing: 1.3,
+            dotSize: 3.4,
+            spacing: 1.4,
             color: color
         )
-        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Text(
@@ -192,23 +172,7 @@ struct MetricsHeaderCard: View {
     }
 
     private func legend(_ title: String, tokens: Int, color: Color) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color)
-                .frame(width: 5, height: 5)
-
-            Text(title)
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-
-            Text(LAMFormat.decimal(tokens))
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textSecondary)
-                .monospacedDigit()
-                .lineLimit(1)
-        }
-        .minimumScaleFactor(0.7)
+        MetricsLegend(title: title, value: LAMFormat.decimal(tokens), color: color)
     }
 
     private func chip(
@@ -220,8 +184,7 @@ struct MetricsHeaderCard: View {
             text: title,
             tint: tint,
             leading: .icon(icon),
-            size: .regular,
-            uppercase: false
+            size: .regular
         )
     }
 }

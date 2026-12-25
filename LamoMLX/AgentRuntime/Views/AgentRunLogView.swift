@@ -87,7 +87,7 @@ struct AgentRunLogView: View {
                     .frame(width: 11)
 
                 Text(verbatim: group.path)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)

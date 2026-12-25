@@ -46,7 +46,7 @@ struct MessageRow: View {
 
                 if isBeingEdited {
                     Label(String(localized: "Редактируется"), systemImage: "pencil")
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.accent)
                 }
             }
@@ -194,9 +194,9 @@ struct MessageRow: View {
     private func speedCaption(_ tokensPerSecond: Double) -> String {
         let speed = LAMFormat.decimal(tokensPerSecond)
         if let generated = message.generatedTokens, generated > 0 {
-            return String(localized: "\(speed) ТОК/С · \(generated) ТОКЕНОВ")
+            return String(localized: "\(speed) ток/с · \(generated) токенов")
         }
-        return String(localized: "\(speed) ТОК/С")
+        return String(localized: "\(speed) ток/с")
     }
 
     // MARK: - Notices
@@ -240,12 +240,12 @@ struct MessageRow: View {
                     Button(String(localized: "Продолжить")) {
                         onContinue()
                     }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                 } else if let onRetry {
                     Button(String(localized: "Повторить")) {
                         onRetry()
                     }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                 }
             }
         }

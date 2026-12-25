@@ -59,7 +59,7 @@ struct NotebookMessageView: View {
 
             if isStreaming, !message.text.isEmpty, let status {
                 Text(status)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
@@ -101,7 +101,7 @@ struct NotebookMessageView: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(citation.number)")
-                            .font(LAMFont.micro)
+                            .font(LAMFont.badge)
                             .foregroundStyle(LAMColor.onSignal)
                             .frame(minWidth: 18, minHeight: 18)
                             .background(Circle().fill(LAMColor.signal))
@@ -111,7 +111,7 @@ struct NotebookMessageView: View {
                                 .foregroundStyle(LAMColor.textPrimary)
                                 .lineLimit(1)
                             Text(Self.location(citation))
-                                .font(LAMFont.mono)
+                                .font(LAMFont.caption)
                                 .foregroundStyle(LAMColor.textTertiary)
                                 .lineLimit(1)
                         }

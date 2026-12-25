@@ -8,6 +8,8 @@ struct ModelFamilyTile: View {
     let library: ModelLibrary
     let activeVariantID: String
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         CardSurface {
             VStack(alignment: .leading, spacing: 8) {
@@ -16,23 +18,15 @@ struct ModelFamilyTile: View {
                 Text(family.tagline)
                     .font(LAMFont.note)
                     .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
 
                 bottomRow
             }
             .padding(LAMSpace.card)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(isActive ? LAMColor.accent.opacity(0.05) : Color.clear)
         }
         .contentShape(
             RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
-                .strokeBorder(
-                    isActive ? LAMColor.accent.opacity(0.55) : Color.clear,
-                    lineWidth: LAMStroke.selected
-                )
         )
         .accessibilityElement(children: .combine)
     }
@@ -40,10 +34,21 @@ struct ModelFamilyTile: View {
     // MARK: - Blocks
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
+        LAMAdaptiveStack {
+            identity
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            HStack(spacing: 12) {
+                trailingBadge
+                LAMDisclosureIndicator()
+            }
+        }
+    }
+
+    private var identity: some View {
+        HStack(spacing: 12) {
             // The publisher's avatar is the family's identity: it tells at a
             // glance who made the model and needs no per-model artwork.
-            HFAvatarBadge(author: family.author, side: 32)
+            HFAvatarBadge(author: family.author, side: 40)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(family.title)
@@ -52,23 +57,17 @@ struct ModelFamilyTile: View {
                     .lineLimit(1)
 
                 Text(family.author)
-                    .lamCaption()
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
                     .lineLimit(1)
             }
-
-            Spacer(minLength: 8)
-
-            trailingBadge
-
-            LAMDisclosureIndicator()
         }
     }
 
     @ViewBuilder
     private var trailingBadge: some View {
         if let activeVariant {
-            LAMBadge.active(activeVariant.shortTitle)
+            LAMBadge.active(String(localized: "Активна · \(activeVariant.shortTitle)"))
         } else if downloadedCount > 0 {
             LAMBadge.count("\(downloadedCount)/\(family.variants.count)")
         }
@@ -84,7 +83,7 @@ struct ModelFamilyTile: View {
                     progress,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(LAMFont.micro)
+                .font(LAMFont.badge)
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
             }
@@ -92,13 +91,13 @@ struct ModelFamilyTile: View {
         } else {
             HStack(spacing: 8) {
                 Text("\(family.parameters) · \(family.context) · \(family.capability)")
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
 
                 Spacer(minLength: 8)
 
-                variantDots
+                if downloadedCount > 0 { variantDots }
             }
             .padding(.top, 2)
         }
@@ -138,10 +137,6 @@ struct ModelFamilyTile: View {
     }
 
     // MARK: - State
-
-    private var isActive: Bool {
-        family.variants.contains { $0.id == activeVariantID }
-    }
 
     private var activeVariant: ModelVariant? {
         family.variants.first { $0.id == activeVariantID }

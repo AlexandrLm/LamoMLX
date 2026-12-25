@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Redesigned model-family detail screen: frameless publisher identity over
-/// the signature dot field, one unified precision selector card with a live
-/// memory bar and single primary action, frameless device metrics, and a
-/// clean editorial "About" section directly on the OLED canvas.
+/// The page of a model family: who made it, one card to choose the precision
+/// and act on it, what it can do on this device, and what is known about it.
 ///
 /// Everything is derived from `ModelFamily`, so new catalog entries work
 /// without per-model layout code.
@@ -75,9 +73,10 @@ struct ModelFamilyDetailView: View {
                 .frame(height: 84)
                 .opacity(0.65)
                 .padding(.horizontal, -16)
+                .padding(.vertical, -12)
 
             HStack(alignment: .center, spacing: 12) {
-                HFAvatarBadge(author: family.author, side: 46)
+                HFAvatarBadge(author: family.author, side: 54)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(family.title)
@@ -88,14 +87,12 @@ struct ModelFamilyDetailView: View {
                     Text(family.tagline)
                         .font(LAMFont.note)
                         .foregroundStyle(LAMColor.textSecondary)
-                        .lineLimit(2)
 
                     Text(heroMetaLine)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 6)
@@ -136,42 +133,37 @@ struct ModelFamilyDetailView: View {
 
         return CardSurface {
             VStack(alignment: .leading, spacing: 12) {
-                // Header: selected bit label + note + size + quantization `?`.
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                LAMAdaptiveStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(variant.shortTitle)
                         .font(LAMFont.heading)
                         .foregroundStyle(LAMColor.textPrimary)
+                        .layoutPriority(1)
 
-                    Text(variant.note)
-                        .font(LAMFont.note)
-                        .foregroundStyle(LAMColor.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                    HStack(spacing: 6) {
+                        Text(variant.note)
+                            .font(LAMFont.note)
+                            .foregroundStyle(LAMColor.textSecondary)
 
-                    SettingsInfoButton(
-                        help: SettingsHelp(
-                            title: String(localized: "Квантование"),
-                            text: String(
-                                localized:
-                                    "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
+                        SettingsInfoButton(
+                            help: SettingsHelp(
+                                title: String(localized: "Квантование"),
+                                text: String(
+                                    localized:
+                                        "Меньше бит — меньше памяти и быстрее загрузка; больше бит — выше точность. Для телефона обычно подходит 4-bit."
+                                )
                             )
                         )
-                    )
-                    .alignmentGuide(.firstTextBaseline) { d in
-                        d[VerticalAlignment.center] + 3
                     }
 
-                    Spacer(minLength: 6)
+                    Spacer(minLength: 0)
 
-                    Text(variant.approximateSize)
-                        .font(LAMFont.data)
-                        .foregroundStyle(variant.isHeavy ? LAMColor.warning : LAMColor.textSecondary)
-                        .monospacedDigit()
+                    if variant.isRecommended {
+                        LAMBadge(text: String(localized: "Рекомендуем"))
+                    }
                 }
 
                 // Segmented precision picker with signature dots.
                 segmentedBar
-                segmentLegend
 
                 // Live memory meter for the selected quantization.
                 VStack(alignment: .leading, spacing: 6) {
@@ -180,32 +172,21 @@ struct ModelFamilyDetailView: View {
                         label: String(localized: "Оценка памяти")
                     )
 
-                    HStack(spacing: 6) {
-                        LAMSignalDot(
-                            color: fits
-                                ? (variant.isHeavy ? LAMColor.warning : LAMColor.accent)
-                                : LAMColor.danger,
-                            diameter: 5,
-                            pulses: isActive
-                        )
-
-                        Text(
-                            fits
-                                ? String(
-                                    localized:
-                                        "Память при \(context / 1024)K: ≈ \(ByteSizeFormatter.label(estimatedBytes)) · помещается"
-                                )
-                                : String(
-                                    localized:
-                                        "Память при \(context / 1024)K: ≈ \(ByteSizeFormatter.label(estimatedBytes)) · не помещается"
-                                )
-                        )
-                        .font(LAMFont.mono)
-                        .foregroundStyle(fits ? LAMColor.textTertiary : LAMColor.danger)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    }
+                    Text(
+                        fits
+                            ? String(
+                                localized:
+                                    "\(variant.approximateSize) на диске · ≈ \(ByteSizeFormatter.label(estimatedBytes)) в памяти"
+                            )
+                            : String(
+                                localized:
+                                    "Нужно ≈ \(ByteSizeFormatter.label(estimatedBytes)) памяти: не поместится"
+                            )
+                    )
+                    .font(LAMFont.caption)
+                    .foregroundStyle(fits ? LAMColor.textSecondary : LAMColor.danger)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
                 }
 
                 // Single contextual primary CTA.
@@ -245,34 +226,10 @@ struct ModelFamilyDetailView: View {
         ) { selectedVariantID = $0 }
     }
 
+    /// One meaning only: the files are on this device. The rest is said in
+    /// words once the precision is chosen.
     private func segmentMark(for variant: ModelVariant) -> Color? {
-        if variant.id == model.variant.id { return LAMColor.accent }
-        if library.isDownloaded(variant) { return LAMColor.textSecondary }
-        return variant.isRecommended ? LAMColor.accent.opacity(0.7) : nil
-    }
-
-    /// Explains the tiny dots that mark non-selected variants.
-    private var segmentLegend: some View {
-        HStack(spacing: 12) {
-            legendDot(LAMColor.accent, String(localized: "Активна"))
-            legendDot(LAMColor.textSecondary, String(localized: "Скачана"))
-            legendDot(LAMColor.accent.opacity(0.7), String(localized: "Рекомендуем"))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityHidden(true)
-    }
-
-    private func legendDot(_ color: Color, _ label: String) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color)
-                .frame(width: 4, height: 4)
-
-            Text(label)
-                .font(LAMFont.label)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-        }
+        library.isDownloaded(variant) ? LAMColor.accent : nil
     }
 
     private func segmentStatus(for variant: ModelVariant) -> String {
@@ -315,10 +272,7 @@ struct ModelFamilyDetailView: View {
                 LAMStateCapsule(progress: nil, label: "")
                 cancelCircleButton(for: variant)
             } else if isActive && (isDownloaded || model.isReady) {
-                LAMStateCapsule(isActive: true) {
-                    LAMSignalDot(color: LAMColor.accent, diameter: 6, pulses: model.isReady)
-                    Text(String(localized: "Активна"))
-                }
+                LAMInUseLabel(text: String(localized: "Используется в чате"))
 
                 if hasCache && interactionEnabled {
                     deleteCircleButton(for: variant)
@@ -387,7 +341,7 @@ struct ModelFamilyDetailView: View {
         }
     }
 
-    // MARK: - Frameless device metrics
+    // MARK: - On this device
 
     private var metricsStrip: some View {
         let variant = selectedVariant
@@ -414,60 +368,33 @@ struct ModelFamilyDetailView: View {
                 )
             )
 
-            HStack(spacing: 0) {
-                metricCell(
-                    ByteSizeFormatter.label(variant.estimatedMemoryBytes(contextTokens: context)),
-                    "RAM · \(context / 1024)K"
-                )
-                verticalDivider
-                metricCell(
-                    safeContext >= 1_048_576 ? "1M" : "\(safeContext / 1024)K",
-                    String(localized: "Контекст")
-                )
-                verticalDivider
-                metricCell(
-                    LAMFormat.compactCount(budget.fullModeTokens),
-                    String(localized: "Блокнот")
-                )
-                verticalDivider
-                metricCell(
-                    "\(profile.maxPassages)",
-                    String(localized: "Фрагменты")
-                )
+            SettingsGroup {
+                SettingsRow {
+                    SettingsFigures(items: [
+                        .init(
+                            label: String(localized: "Память"),
+                            value: ByteSizeFormatter.label(
+                                variant.estimatedMemoryBytes(contextTokens: context))),
+                        .init(
+                            label: String(localized: "Контекст"),
+                            value: safeContext >= 1_048_576 ? "1M" : "\(safeContext / 1024)K"),
+                        .init(
+                            label: String(localized: "Блокнот"),
+                            value: LAMFormat.compactCount(budget.fullModeTokens)),
+                        .init(
+                            label: String(localized: "Фрагменты"),
+                            value: "\(profile.maxPassages)"),
+                    ])
+                }
             }
-            .padding(.vertical, 12)
         }
     }
 
-    private func metricCell(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(LAMFont.figure)
-                .foregroundStyle(LAMColor.textPrimary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-            Text(label)
-                .font(LAMFont.micro)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var verticalDivider: some View {
-        Rectangle()
-            .fill(LAMColor.border)
-            .frame(width: LAMStroke.hairline, height: 24)
-    }
-
-    // MARK: - Editorial About (frameless on OLED black)
+    // MARK: - About
 
     private var editorialAbout: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SettingsSectionLabel(title: String(localized: "О модели"), showsDivider: false)
+            SettingsSectionLabel(title: String(localized: "О модели"))
                 .padding(.bottom, -12)
 
             Text(family.summary)
@@ -475,12 +402,12 @@ struct ModelFamilyDetailView: View {
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
 
             if !family.highlights.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(family.highlights, id: \.self) { highlight in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            // Signature lime dot bullet.
                             Circle()
                                 .fill(LAMColor.accent)
                                 .frame(width: 5, height: 5)
@@ -496,6 +423,7 @@ struct ModelFamilyDetailView: View {
                         }
                     }
                 }
+                .padding(.horizontal, 4)
             }
 
             if let caveat = family.caveat {
@@ -503,28 +431,22 @@ struct ModelFamilyDetailView: View {
             }
 
             if !allFacts.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(Array(allFacts.enumerated()), id: \.element.id) { index, fact in
-                        if index > 0 {
-                            LAMDivider()
+                SettingsGroup {
+                    ForEach(allFacts) { fact in
+                        SettingsRow {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(fact.label)
+                                    .foregroundStyle(LAMColor.textSecondary)
+                                Spacer(minLength: 8)
+                                Text(fact.value)
+                                    .foregroundStyle(LAMColor.textPrimary)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            .font(LAMFont.note)
                         }
-
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(fact.label)
-                                .font(LAMFont.note)
-                                .foregroundStyle(LAMColor.textTertiary)
-
-                            Spacer(minLength: 8)
-
-                            Text(fact.value)
-                                .font(LAMFont.mono)
-                                .foregroundStyle(LAMColor.textPrimary)
-                                .multilineTextAlignment(.trailing)
-                        }
-                        .padding(.vertical, 8)
                     }
                 }
-                .padding(.top, 2)
+                .padding(.top, 4)
             }
 
             ModelReadmeCard(family: family)

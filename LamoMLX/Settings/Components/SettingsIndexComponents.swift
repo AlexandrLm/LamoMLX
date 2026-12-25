@@ -2,10 +2,9 @@ import SwiftUI
 
 // MARK: - Quick modes
 
-/// One-tap mode switch for the settings index: a tile with an icon, the mode
-/// name, a live caption and a signal light. The active tile fills with a
-/// fading dot texture in the signal color, so "on" reads from across the
-/// room without a second colour or a system switch.
+/// One-tap mode switch for the settings index: an icon in a circle, the mode
+/// name and what it does now. The circle fills with the signal color when the
+/// mode is on, like the switches of Control Center.
 struct SettingsModeToggleStyle: ToggleStyle {
     let icon: String
     let caption: String
@@ -41,17 +40,12 @@ private struct SettingsModeTile<Label: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: icon)
-                    .font(LAMFont.icon(.large))
-                    .foregroundStyle(isOn ? LAMColor.accent : LAMColor.textSecondary)
-
-                Spacer(minLength: 8)
-
-                SettingsLight(isOn: isOn)
-            }
-            .frame(height: 20)
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(LAMFont.icon(.large))
+                .foregroundStyle(isOn ? LAMColor.onSignal : LAMColor.textSecondary)
+                .frame(width: 40, height: 40)
+                .background(isOn ? LAMColor.signal : LAMColor.surfaceMuted, in: Circle())
 
             VStack(alignment: .leading, spacing: 2) {
                 label
@@ -59,38 +53,15 @@ private struct SettingsModeTile<Label: View>: View {
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(caption)
-                    .lamCaption()
-                    .foregroundStyle(LAMColor.textTertiary)
+                    .font(LAMFont.caption)
+                    .foregroundStyle(LAMColor.textSecondary)
             }
             .lineLimit(1)
+            .minimumScaleFactor(0.85)
         }
-        .padding(LAMSpace.card)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                shape.fill(isOn ? LAMColor.wash(LAMColor.accent, 0.06) : LAMColor.surface)
-
-                if isOn {
-                    LAMDotGrid(spacing: 5, dotDiameter: 1.2)
-                        .fill(LAMColor.accent.opacity(0.35))
-                        .mask {
-                            LinearGradient(
-                                colors: [.clear, .black.opacity(0.25), .black],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        }
-                        .clipShape(shape)
-                        .transition(.opacity)
-                }
-            }
-        }
-        .overlay {
-            shape.strokeBorder(
-                isOn ? LAMColor.accent.opacity(0.85) : LAMColor.border,
-                lineWidth: isOn ? LAMStroke.selected : LAMStroke.hairline
-            )
-        }
+        .lamSurface(shape, fill: LAMColor.surface)
         .contentShape(shape)
         .lamAnimation(LAMMotion.fade, value: isOn)
     }
@@ -101,7 +72,7 @@ private struct SettingsModeTile<Label: View>: View {
 /// A row that opens another screen: title with a trailing value and an arrow,
 /// a live detail (text, values or a meter) under it. The value lives on the
 /// index so most screens never need to be opened just to check. Goes into a
-/// `NavigationLink` or `Link` with `.settingsLink()`.
+/// `NavigationLink` or `Link` with `.buttonStyle(.lamRow)`.
 struct SettingsIndexRow<Trailing: View, Detail: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
@@ -145,7 +116,7 @@ struct SettingsIndexRow<Trailing: View, Detail: View>: View {
 
     private var styledTrailing: some View {
         trailing
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
     }
@@ -164,23 +135,13 @@ extension SettingsIndexRow where Trailing == EmptyView, Detail == EmptyView {
 }
 
 extension View {
-    /// Insets of a tappable row. The highlight reaches past the text on both
-    /// sides, so the text itself stays on the line of the other rows.
+    /// Insets of a tappable row, the same as `SettingsRow`, inside the area
+    /// that lights up.
     func settingsLinkLabel() -> some View {
         frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
             .padding(.vertical, 12)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, LAMSpace.card)
             .contentShape(Rectangle())
-    }
-
-    /// Press feedback and the hairline under a tappable row.
-    func settingsLink(showsDivider: Bool = true) -> some View {
-        VStack(spacing: 0) {
-            buttonStyle(.lamRow(in: .rounded(LAMRadius.control)))
-                .padding(.horizontal, -8)
-
-            if showsDivider { LAMDivider() }
-        }
     }
 }
 

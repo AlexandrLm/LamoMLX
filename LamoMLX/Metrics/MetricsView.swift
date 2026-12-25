@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Read-only dashboard. The hero answers where the context budget goes, the
-/// resources card charts memory and speed live, and two cards below group
-/// the detail.
+/// cards under it chart memory and speed live, and two cards below group the
+/// detail.
 ///
 /// The body never reads `model.messages`: while an answer streams that array
 /// changes every 40 ms. `MetricsSampler` reads the transcript and the system
@@ -33,7 +33,7 @@ struct MetricsView: View {
 
         NavigationStack {
             SettingsScreen(title: String(localized: "Показатели")) {
-                VStack(spacing: MetricsLayout.cardSpacing) {
+                VStack(spacing: LAMSpace.cards) {
                     MetricsHeaderCard(
                         variantTitle: model.variant.title,
                         layers: model.variant.geometry.layerCount,
@@ -44,7 +44,7 @@ struct MetricsView: View {
                         thermalState: sample.thermalState,
                         lowPowerMode: sample.lowPowerMode
                     )
-                    MetricsVitalsCard(
+                    MetricsVitals(
                         sample: sample,
                         timeline: sampler.timeline,
                         stats: stats,
@@ -52,11 +52,13 @@ struct MetricsView: View {
                         isGenerating: model.isGenerating,
                         turnEnergy: model.lastTurnEnergy
                     )
+                    if stats.messageCount > 0 {
+                        MetricsConversationCard(
+                            stats: stats,
+                            maxOutputTokens: model.settings.maxTokens
+                        )
+                    }
                     MetricsSystemCard(sample: sample)
-                    MetricsConversationCard(
-                        stats: stats,
-                        maxOutputTokens: model.settings.maxTokens
-                    )
                     footnote
                 }
             }
@@ -81,20 +83,10 @@ struct MetricsView: View {
     }
 
     private var footnote: some View {
-        VStack(spacing: 6) {
-            LAMDivider()
-
-            Text(
-                String(
-                    localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев."
-                )
-            )
-            .font(LAMFont.mono)
-            .foregroundStyle(LAMColor.textTertiary)
-            .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 8)
+        SettingsFootnote(
+            text: String(
+                localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев."
+            ))
     }
 }
 

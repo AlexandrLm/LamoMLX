@@ -40,7 +40,7 @@ struct ConversationRow: View {
             }
             .padding(.leading, 10)
             .padding(.trailing, 12)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .background(shape.fill(fill))
             .overlay(
                 shape.strokeBorder(

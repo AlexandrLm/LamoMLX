@@ -14,7 +14,7 @@ struct SettingsNotebooksView: View {
                     subtitle: String(
                         localized: "Ответы по источникам настраиваются в самом блокноте.")
                 )
-                NotebookBehaviourRows(notebooks: notebooks)
+                SettingsGroup { NotebookBehaviourRows(notebooks: notebooks) }
                 NotebookModelSection(notebooks: notebooks)
                 CompanionModelsSection(library: notebooks.library)
             }

@@ -133,83 +133,58 @@ struct MetricsDotChart: View {
 
 // MARK: - Panel
 
-/// A metric with its live chart: title row, prominent value, the chart and
-/// one line of context. Same quiet well as `MetricTile`, so both sit in one
-/// card without nesting borders.
+/// A metric with its live chart on a card of its own: the name, a prominent
+/// value, the chart and one line of context.
 struct MetricsChartPanel<Chart: View>: View {
     let title: String
     let icon: String
     let value: String
     var unit: String?
+    /// What the chart shows, next to the name.
     var caption: String?
     var detail: String?
     var tint: Color = LAMColor.accent
     /// A non-color signal for a critical value, such as a warning triangle.
     var alertIcon: String?
+    /// Without readings there is no chart, not an empty grid.
+    var showsChart = true
     @ViewBuilder let chart: () -> Chart
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 5) {
-                Image(systemName: icon)
-                    .font(LAMFont.label)
-                    .foregroundStyle(tint)
-
-                Text(title)
-                    .lamCaption()
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(1)
-
-                if let alertIcon {
-                    Image(systemName: alertIcon)
-                        .font(LAMFont.label)
-                        .foregroundStyle(tint)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: 8) {
+                MetricTitle(title: title, icon: icon, alertIcon: alertIcon, tint: tint)
 
                 Spacer(minLength: 4)
 
-                if let caption {
+                if showsChart, let caption {
                     Text(caption)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                 }
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value)
-                    .font(LAMFont.figure)
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+            MetricValue(value: value, unit: unit)
 
-                if let unit {
-                    Text(unit)
-                        .font(LAMFont.mono)
-                        .foregroundStyle(LAMColor.textTertiary)
-                        .lineLimit(1)
-                }
+            if showsChart {
+                chart()
+                    .frame(height: 44)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 2)
             }
-            .lamAnimation(LAMMotion.fade, value: value)
-
-            chart()
-                .frame(height: 40)
-                .frame(maxWidth: .infinity)
 
             if let detail {
                 Text(detail)
-                    .font(LAMFont.mono)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .font(LAMFont.caption)
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            Spacer(minLength: 0)
         }
-        .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .lamPanel(cornerRadius: LAMRadius.control, border: nil)
+        .lamCard()
         .accessibilityElement(children: .combine)
     }
 }

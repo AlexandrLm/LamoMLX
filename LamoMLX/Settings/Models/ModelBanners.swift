@@ -10,7 +10,7 @@ struct ModelBusyBanner: View {
                 LAMActivityDots(active: true)
 
                 Text(label)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textSecondary)
             }
         }
@@ -49,7 +49,7 @@ struct WiFiWaitingLine: View {
                     .foregroundStyle(LAMColor.warning)
                 Spacer(minLength: 8)
                 Button(String(localized: "Скачать сейчас")) { library.downloadNow(target) }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
             }
         }
     }
@@ -78,7 +78,7 @@ struct ModelDownloadBanner: View {
                         Text(
                             progress,
                             format: .percent.precision(.fractionLength(0)))
-                            .font(LAMFont.micro)
+                            .font(LAMFont.badge)
                             .foregroundStyle(LAMColor.textSecondary)
                             .monospacedDigit()
                     }
@@ -86,7 +86,7 @@ struct ModelDownloadBanner: View {
                     Button(String(localized: "Отменить")) {
                         library.cancelDownload()
                     }
-                    .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                 }
 
                 if let progress {
@@ -96,7 +96,7 @@ struct ModelDownloadBanner: View {
                 WiFiWaitingLine(target: .variant(variant.id), library: library)
 
                 Text(footnote)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             }

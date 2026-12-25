@@ -1,13 +1,40 @@
 import SwiftUI
 
-/// Empty transcript: the `lam` mark alone on a clean background.
+/// Empty transcript: the `lam` mark on a clean background and a few ways to
+/// begin under it.
 ///
 /// On appear the mark gathers itself: scattered dots fade in around it, light
 /// up signal green, travel to their places left to right and settle white;
 /// then the signal dot pops. Nothing stays behind but the mark, and the
 /// timeline pauses afterwards, so a resting screen does not redraw.
 struct ConversationEmptyView: View {
-    var willLoadModel = false
+    var isLoadingModel = false
+    let onDraft: (String) -> Void
+    let onNewNotebook: () -> Void
+
+    @State private var startersHeight: CGFloat = 0
+
+    var body: some View {
+        VStack(spacing: 16) {
+            EmptyMark(isLoadingModel: isLoadingModel)
+            ConversationStarters(onDraft: onDraft, onNewNotebook: onNewNotebook)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { startersHeight = $0 }
+        }
+        // The transcript's top and bottom padding are outside this view, so
+        // it fills exactly the visible area above the composer. With the
+        // keyboard or a large text there is less room than the view needs,
+        // and the page scrolls.
+        .containerRelativeFrame(.vertical, alignment: .bottom) { [startersHeight] length, _ in
+            max(length - 36, startersHeight + 16 + EmptyMark.minHeight)
+        }
+    }
+}
+
+private struct EmptyMark: View {
+    let isLoadingModel: Bool
+
+    static let minHeight: CGFloat = 120
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startDate: Date?
@@ -28,19 +55,14 @@ struct ConversationEmptyView: View {
                     if time >= EmptyMarkScene.assemblyEnd {
                         LAMSignalDot(
                             diameter: EmptyMarkScene.dotSize * 1.5,
-                            pulses: willLoadModel
+                            pulses: isLoadingModel
                         )
                         .position(scene.signalCenter)
                     }
                 }
             }
         }
-        .frame(maxWidth: .infinity)
-        // The transcript's top and bottom padding are outside this view, so
-        // the matrix fills exactly the visible area above the composer.
-        .containerRelativeFrame(.vertical) { length, _ in
-            max(length - 36, 360)
-        }
+        .frame(maxWidth: .infinity, minHeight: Self.minHeight)
         .task {
             guard !reduceMotion else {
                 isSettled = true

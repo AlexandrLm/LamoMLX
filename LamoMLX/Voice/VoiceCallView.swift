@@ -51,32 +51,32 @@ struct VoiceCallView: View {
     /// Model identity and call state, on one hairline row like the header of a
     /// settings screen.
     private var header: some View {
-        SettingsRow {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(controller.modelVariantTitle)
-                        .font(LAMFont.heading)
-                        .foregroundStyle(LAMColor.textPrimary)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(controller.modelVariantTitle)
+                    .font(LAMFont.heading)
+                    .foregroundStyle(LAMColor.textPrimary)
 
-                    Text(String(localized: "Голосовой режим"))
-                        .font(LAMFont.note)
-                        .foregroundStyle(LAMColor.textSecondary)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-                Spacer(minLength: 8)
-
-                statusBadge
-
-                #if os(macOS)
-                    SheetCloseButton {
-                        controller.end()
-                        dismiss()
-                    }
-                #endif
+                Text(String(localized: "Голосовой режим"))
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textSecondary)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+
+            Spacer(minLength: 8)
+
+            statusBadge
+
+            #if os(macOS)
+                SheetCloseButton {
+                    controller.end()
+                    dismiss()
+                }
+            #endif
         }
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { LAMDivider() }
     }
 
     /// A light that is on while the call works, a ring before it starts, and
@@ -132,7 +132,7 @@ struct VoiceCallView: View {
             VStack(spacing: 8) {
                 if let detail = controller.preparationDetail {
                     Text(verbatim: detail)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .monospacedDigit()
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
@@ -154,12 +154,12 @@ struct VoiceCallView: View {
             }
         } else if controller.canInterruptByVoice {
             Text(String(localized: "Скажите, чтобы перебить"))
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
                 .multilineTextAlignment(.center)
         } else if let notice = controller.voiceNotice, !controller.phase.isFailed {
             Text(verbatim: notice)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -208,12 +208,9 @@ struct VoiceCallView: View {
                 } else if controller.phase == .listening, controller.turns.isEmpty,
                     controller.partialUserText.isEmpty
                 {
-                    DotMatrixText(
-                        text: String(localized: "Скажите что-нибудь"),
-                        dotSize: 1.6,
-                        spacing: 0.75,
-                        color: LAMColor.textTertiary
-                    )
+                    Text(String(localized: "Скажите что-нибудь"))
+                        .font(LAMFont.title)
+                        .foregroundStyle(LAMColor.textTertiary)
                 }
             }
         }
@@ -317,7 +314,7 @@ struct VoiceCallView: View {
 
     private func controlLabel(_ text: String) -> some View {
         Text(text)
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.75)

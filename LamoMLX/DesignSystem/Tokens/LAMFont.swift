@@ -24,16 +24,20 @@ enum LAMFont {
     /// 13 pt: explanations.
     static let note = face(.footnote, 13)
 
-    /// 16 pt monospaced: the value of a parameter, the figure of a tile.
-    static let figure = face(.callout, 16, .semibold, .monospaced)
-    /// 13 pt monospaced: values inside text and progress.
-    static let data = face(.footnote, 13, .medium, .monospaced)
-    /// 13 pt monospaced: code.
+    /// 13 pt semibold: the caption of a group of rows or cards.
+    static let section = face(.footnote, 13, .semibold)
+    /// 12 pt: details under a title, figures in passing.
+    static let caption = face(.caption, 12)
+    /// 11 pt medium: badges.
+    static let badge = face(.caption2, 11, .medium)
+
+    /// 16 pt: the value of a parameter. Digits have one width, so a value that
+    /// changes does not shake.
+    static let figure = face(.callout, 16, .semibold).monospacedDigit()
+    /// 13 pt: values inside text and progress.
+    static let data = face(.footnote, 13, .medium).monospacedDigit()
+    /// 13 pt monospaced: code, and only code.
     static let code = face(.footnote, 13, .regular, .monospaced)
-    /// 11 pt monospaced: technical details under a title.
-    static let mono = face(.caption2, 11, .regular, .monospaced)
-    /// 11 pt monospaced medium: badges and uppercase captions.
-    static let micro = face(.caption2, 11, .medium, .monospaced)
 
     /// Symbols keep their size when the text grows: they sit in fixed frames.
     static func icon(_ size: LAMIconSize, _ weight: Font.Weight = .medium) -> Font {

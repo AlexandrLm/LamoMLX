@@ -48,7 +48,7 @@ struct NotebookCitationSheet: View {
             let location = NotebookMessageView.location(citation)
             if !location.isEmpty {
                 Text(location)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
             }
         }
@@ -102,15 +102,21 @@ struct NotebookSourceDetailView: View {
                 identity(source)
 
                 if source.summary != nil || source.status == .ready {
-                    SettingsSectionLabel(
-                        title: String(localized: "Конспект"), showsDivider: false)
+                    SettingsSectionLabel(title: String(localized: "Конспект"))
                     guide(source)
                 }
 
                 let sections = notebooks.sections(of: source).filter { !$0.title.isEmpty }
                 if sections.count > 1 {
                     SettingsSectionLabel(title: String(localized: "Оглавление"))
-                    ForEach(sections, id: \.ordinal) { sectionRow($0, of: source) }
+                    // A book has hundreds of sections, so the rows stay lazy
+                    // and each draws its own part of the group.
+                    ForEach(sections, id: \.ordinal) { section in
+                        sectionRow(section, of: source)
+                            .settingsGroupRow(
+                                isFirst: section.ordinal == sections.first?.ordinal,
+                                isLast: section.ordinal == sections.last?.ordinal)
+                    }
                 }
             }
         }
@@ -126,7 +132,7 @@ struct NotebookSourceDetailView: View {
                         .font(LAMFont.heading)
                         .foregroundStyle(LAMColor.textPrimary)
                     Text(details(source))
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
                     if let url = source.url, let link = URL(string: url) {
                         Link(url, destination: link)
@@ -169,7 +175,7 @@ struct NotebookSourceDetailView: View {
                 }
                 if let model = source.summaryModelID {
                     Text("Составлен моделью \(Self.modelName(model))")
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
                 }
             }
@@ -207,7 +213,7 @@ struct NotebookSourceDetailView: View {
             }
             .settingsLinkLabel()
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
     }
 
     private func details(_ source: NotebookSource) -> String {

@@ -12,16 +12,12 @@ struct MetricsSummaryCard: View {
     let isGenerating: Bool
     let onTap: () -> Void
 
-    private static let valueHeight: CGFloat = 20
-    private static let detailHeight: CGFloat = 15
-
     var body: some View {
         CardSurface {
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 12) {
                     header
-                    LAMDivider()
-                    HStack(alignment: .top, spacing: 12) {
+                    LAMAdaptiveStack(alignment: .top) {
                         contextCell
                         speedCell
                         memoryCell
@@ -42,38 +38,28 @@ struct MetricsSummaryCard: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "gauge.with.dots.needle.67percent")
-                .font(LAMFont.icon(.regular))
-                .foregroundStyle(LAMColor.textSecondary)
-                .frame(width: 16)
-
+        LAMAdaptiveStack(spacing: 8) {
             Text(String(localized: "Показатели"))
                 .font(LAMFont.rowTitle)
                 .foregroundStyle(LAMColor.textPrimary)
-                .lineLimit(1)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
 
-            ModelPhasePill(style: phase)
-
-            LAMDisclosureIndicator()
+            HStack(spacing: 8) {
+                ModelPhasePill(style: phase)
+                LAMDisclosureIndicator()
+            }
         }
     }
 
     // MARK: - Cells
 
     private var contextCell: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            cellLabel(String(localized: "Контекст"))
-
+        cell(String(localized: "Контекст")) {
             HStack(spacing: 4) {
-                DotMatrixText(
-                    text: "\(contextPercent)%",
-                    dotSize: 1.1,
-                    spacing: 1.1,
-                    color: contextPercentColor
-                )
+                Text(stats.contextFraction, format: .percent.precision(.fractionLength(0)))
+                    .foregroundStyle(
+                        stats.pressure == .critical ? LAMColor.danger : LAMColor.textPrimary)
 
                 if stats.pressure == .critical {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -81,80 +67,42 @@ struct MetricsSummaryCard: View {
                         .foregroundStyle(LAMColor.danger)
                 }
             }
-            .frame(minHeight: Self.valueHeight, alignment: .leading)
-
-            LAMDotMeter(
-                value: stats.contextFraction,
-                tint: stats.pressure.tint,
-                dotDiameter: 3,
-                dotSpacing: 2.6
-            )
-            .frame(minHeight: Self.detailHeight, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var speedCell: some View {
-        let value = speedValue
-
-        return VStack(alignment: .leading, spacing: 2) {
-            cellLabel(String(localized: "Скорость"))
-
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(MetricsFormatter.speed(value))
-                    .font(LAMFont.figure)
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-
-                if value != nil {
+        cell(String(localized: "Скорость")) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(MetricsFormatter.speed(speedValue))
+                if speedValue != nil {
                     Text(String(localized: "ток/с"))
-                        .font(LAMFont.mono)
-                        .foregroundStyle(LAMColor.textTertiary)
+                        .font(LAMFont.caption)
+                        .foregroundStyle(LAMColor.textSecondary)
                 }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(minHeight: Self.valueHeight, alignment: .leading)
-
-            Text(speedDetail)
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(minHeight: Self.detailHeight, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var memoryCell: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            cellLabel(String(localized: "Память"))
-
+        cell(String(localized: "Память")) {
             Text(MetricsFormatter.bytes(sample.footprint))
-                .font(LAMFont.figure)
-                .foregroundStyle(LAMColor.textPrimary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(minHeight: Self.valueHeight, alignment: .leading)
-
-            Text(String(localized: "процесс"))
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-                .frame(minHeight: Self.detailHeight, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func cellLabel(_ title: String) -> some View {
-        Text(title)
-            .font(LAMFont.mono)
-            .foregroundStyle(LAMColor.textTertiary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+    private func cell(_ title: String, @ViewBuilder value: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            value()
+                .font(LAMFont.figure)
+                .foregroundStyle(LAMColor.textPrimary)
+                .contentTransition(.numericText())
+
+            Text(title)
+                .font(LAMFont.caption)
+                .foregroundStyle(LAMColor.textSecondary)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Values
@@ -163,25 +111,8 @@ struct MetricsSummaryCard: View {
         Int((stats.contextFraction * 100).rounded())
     }
 
-    private var contextPercentColor: Color {
-        stats.pressure == .critical ? LAMColor.danger : LAMColor.textPrimary
-    }
-
     private var speedValue: Double? {
         (isGenerating ? liveSpeed : nil) ?? stats.lastAnswerSpeed
-    }
-
-    private var speedDetail: String {
-        if isGenerating, liveSpeed == nil {
-            return String(localized: "готовит ответ…")
-        }
-        if isGenerating {
-            return String(localized: "сейчас")
-        }
-        if let average = stats.averageSpeed {
-            return String(localized: "средняя \(MetricsFormatter.speed(average))")
-        }
-        return String(localized: "пока нет данных")
     }
 
     private var accessibilityLabelText: String {

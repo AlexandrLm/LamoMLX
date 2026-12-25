@@ -12,10 +12,10 @@ struct MediaBadge: View {
             Image(systemName: icon)
                 .font(LAMFont.icon(.tiny, .semibold))
             Text(title)
-                .font(LAMFont.micro)
+                .font(LAMFont.badge)
             if let detail {
                 Text(detail)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
             }
         }
         .lineLimit(1)

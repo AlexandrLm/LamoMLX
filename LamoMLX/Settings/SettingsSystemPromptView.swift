@@ -30,8 +30,7 @@ struct SettingsSystemPromptView: View {
                 )
 
                 SettingsSectionLabel(
-                    title: String(localized: "Текст инструкции"), help: writingHelp,
-                    showsDivider: false)
+                    title: String(localized: "Текст инструкции"), help: writingHelp)
 
                 VStack(spacing: 12) {
                     editor
@@ -91,7 +90,7 @@ struct SettingsSystemPromptView: View {
     /// keyboard hides everything above, and this is the number people watch.
     private var counter: some View {
         Text(counterText)
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(LAMColor.textTertiary)
             .monospacedDigit()
             .contentTransition(.numericText())
@@ -110,14 +109,14 @@ struct SettingsSystemPromptView: View {
             Button(String(localized: "Очистить")) {
                 draft.systemPrompt = ""
             }
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
             .disabled(prompt.isEmpty)
             .help(String(localized: "Убрать системную инструкцию"))
 
             Button(String(localized: "Стандартный")) {
                 draft.systemPrompt = defaultPrompt
             }
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
             .disabled(isDefault)
             .help(String(localized: "Вернуть стандартный системный промпт"))
         }

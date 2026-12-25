@@ -49,7 +49,7 @@ struct GenerationMemoryPanel: View {
                             "\(LAMFormat.percent(usedShare)) из \(ByteSizeFormatter.label(physicalMemory))"
                     )
             )
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(usedShare > 0.5 ? LAMColor.warning : LAMColor.textSecondary)
             .monospacedDigit()
             .contentTransition(.numericText())
@@ -100,11 +100,11 @@ struct GenerationMemoryPanel: View {
                 .frame(width: 5, height: 5)
 
             Text(title)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
 
             Text(ByteSizeFormatter.label(value))
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textSecondary)
         }
         .lineLimit(1)

@@ -14,8 +14,10 @@ struct SettingsStorageView: View {
     var body: some View {
         SettingsScreen(title: String(localized: "Хранилище")) {
             VStack(spacing: 0) {
-                summary
-                meteredRow
+                SettingsGroup {
+                    summary
+                    meteredRow
+                }
 
                 if library.activeDownload != nil || !library.queue.isEmpty {
                     downloadsSection
@@ -108,7 +110,7 @@ struct SettingsStorageView: View {
                             .foregroundStyle(isLow ? LAMColor.warning : LAMColor.textTertiary)
                     }
                 }
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textTertiary)
             }
         }
@@ -152,11 +154,13 @@ struct SettingsStorageView: View {
                         "Модели скачиваются по очереди. Закрыть экран можно — загрузка продолжится."))
         )
 
-        if let active = library.activeDownload {
-            downloadRow(active, isActive: true)
-        }
-        ForEach(library.queue, id: \.self) { target in
-            downloadRow(target, isActive: false)
+        SettingsGroup {
+            if let active = library.activeDownload {
+                downloadRow(active, isActive: true)
+            }
+            ForEach(library.queue, id: \.self) { target in
+                downloadRow(target, isActive: false)
+            }
         }
     }
 
@@ -204,7 +208,7 @@ struct SettingsStorageView: View {
         }
 
         SettingsSectionLabel(
-            title: String(localized: "Модели чата"), showsDivider: variants.isEmpty
+            title: String(localized: "Модели чата")
         ) {
             if !variants.isEmpty {
                 Text(ByteSizeFormatter.file(variants.reduce(0) { $0 + library.diskBytes(for: $1) }))
@@ -214,14 +218,16 @@ struct SettingsStorageView: View {
         ModelCardGrid { ForEach(variants) { chatModelCard($0) } }
 
         if variants.isEmpty {
-            NavigationLink {
-                SettingsModelsView(model: model, library: library)
-            } label: {
-                SettingsIndexRow(title: String(localized: "Ни одна модель не скачана")) {
-                    SettingsIndexCaption(text: String(localized: "Выбрать модель в каталоге"))
+            SettingsGroup {
+                NavigationLink {
+                    SettingsModelsView(model: model, library: library)
+                } label: {
+                    SettingsIndexRow(title: String(localized: "Ни одна модель не скачана")) {
+                        SettingsIndexCaption(text: String(localized: "Выбрать модель в каталоге"))
+                    }
                 }
+                .buttonStyle(.lamRow)
             }
-            .settingsLink()
         }
     }
 
@@ -294,7 +300,7 @@ struct SettingsStorageView: View {
 
     private var draftsSection: some View {
         VStack(spacing: 0) {
-            SettingsSectionLabel(title: String(localized: "Ускорители"), showsDivider: false) {
+            SettingsSectionLabel(title: String(localized: "Ускорители")) {
                 Text(
                     ByteSizeFormatter.file(
                         storedDrafts.reduce(0) { $0 + library.diskBytes(for: $1) }))
@@ -347,13 +353,15 @@ struct SettingsStorageView: View {
                 text: String(localized: "Можно докачать из библиотеки или удалить."))
         )
 
-        ForEach(library.partialTargets, id: \.self) { target in
-            SettingsRow {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(title: target.title)
-                    Spacer(minLength: 8)
-                    if let bytes = library.diskUsage[target.repositoryID] {
-                        SettingsValue(text: ByteSizeFormatter.file(bytes))
+        SettingsGroup {
+            ForEach(library.partialTargets, id: \.self) { target in
+                SettingsRow {
+                    HStack(spacing: 8) {
+                        SettingsRowLabel(title: target.title)
+                        Spacer(minLength: 8)
+                        if let bytes = library.diskUsage[target.repositoryID] {
+                            SettingsValue(text: ByteSizeFormatter.file(bytes))
+                        }
                     }
                 }
             }
@@ -389,10 +397,10 @@ private struct StoredModelCard<Icon: View>: View {
                         .font(LAMFont.rowTitle)
                         .foregroundStyle(LAMColor.textPrimary)
                         .minimumScaleFactor(0.85)
-                    LAMBadge(text: size, uppercase: false)
+                    LAMBadge(text: size)
                 }
                 LAMAdaptiveStack(spacing: 6) {
-                    if let state { LAMStatusCaption(text: state, isActive: true) }
+                    if let state { LAMStatusCaption(text: state, dot: LAMColor.accent) }
                     Text(detail)
                         .font(LAMFont.note)
                         .foregroundStyle(isStale ? LAMColor.warning : LAMColor.textSecondary)

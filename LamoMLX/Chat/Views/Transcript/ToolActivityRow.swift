@@ -38,7 +38,7 @@ struct ToolActivityRow: View {
 
                 if !activity.detail.isEmpty {
                     Text(activity.detail)
-                        .font(LAMFont.mono)
+                        .font(LAMFont.caption)
                         .foregroundStyle(LAMColor.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)

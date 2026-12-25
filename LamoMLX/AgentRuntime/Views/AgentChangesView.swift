@@ -68,7 +68,7 @@ struct AgentChangesView: View {
             Text(verbatim: "−\(removedLines)")
                 .foregroundStyle(LAMColor.danger)
         }
-        .font(LAMFont.micro)
+        .font(LAMFont.badge)
         .monospacedDigit()
         .accessibilityHidden(true)
     }
@@ -122,7 +122,7 @@ struct AgentChangesView: View {
                 Text(verbatim: "−\(change.removedLines)")
                     .foregroundStyle(LAMColor.danger)
             }
-            .font(LAMFont.micro)
+            .font(LAMFont.badge)
             .monospacedDigit()
             .fixedSize()
         }

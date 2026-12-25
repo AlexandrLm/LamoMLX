@@ -30,7 +30,7 @@ struct ModelDownloadView: View {
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(String(localized: "Один раз · \(approximateSize)"))
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
             }
             .padding(.top, 24)

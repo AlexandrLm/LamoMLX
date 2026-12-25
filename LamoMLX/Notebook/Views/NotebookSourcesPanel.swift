@@ -98,7 +98,7 @@ struct NotebookSourcesPanel: View {
                         .foregroundStyle(LAMColor.textPrimary)
                 }
                 Text(summary)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
             }
             Spacer(minLength: 0)
@@ -275,7 +275,7 @@ struct NotebookSourceRow: View {
         switch source.status {
         case .failed:
             Text(source.error ?? String(localized: "Не удалось обработать"))
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.danger)
                 .lineLimit(2)
         case .ready:
@@ -285,13 +285,13 @@ struct NotebookSourceRow: View {
                     Text("· конспект…")
                 }
             }
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(LAMColor.textTertiary)
             .lineLimit(1)
         default:
             VStack(alignment: .leading, spacing: 4) {
                 Text(statusText)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textSecondary)
                 LAMProgressBar(value: max(0.02, min(source.progress, 1)), label: statusText)
             }

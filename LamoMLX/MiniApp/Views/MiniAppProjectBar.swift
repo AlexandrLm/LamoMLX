@@ -38,7 +38,7 @@ struct MiniAppProjectBar: View {
                     // Only where there is room, as in the Mac window.
                     ViewThatFits(in: .horizontal) {
                         Text(verbatim: project.fileList)
-                            .font(LAMFont.mono)
+                            .font(LAMFont.caption)
                             .foregroundStyle(LAMColor.textTertiary)
                             .lineLimit(1)
                         Color.clear.frame(width: 0, height: 0)
@@ -66,7 +66,7 @@ struct MiniAppProjectBar: View {
                     .labelStyle(.iconOnly)
             }
             .help(String(localized: "Запустить мини-приложение"))
-            .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+            .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
             .disabled(isStaged || !project.isRunnable)
             .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }

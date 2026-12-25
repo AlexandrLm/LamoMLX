@@ -104,7 +104,7 @@ struct ModelCard<Subtitle: View, Trailing: View>: View {
     }
 
     private var sizeChip: some View {
-        LAMBadge(text: sizeLabel, uppercase: false)
+        LAMBadge(text: sizeLabel)
     }
 }
 

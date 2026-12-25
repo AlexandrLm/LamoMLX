@@ -48,6 +48,11 @@ struct ModelPhaseStyle {
     }
 }
 
+extension ModelPhaseStyle {
+    /// The colour of the light on a plain background, without the pill.
+    var statusDot: Color { fill == LAMColor.signal ? LAMColor.accent : dot }
+}
+
 /// Compact status capsule used wherever the live model is shown.
 struct ModelPhasePill: View {
     let style: ModelPhaseStyle

@@ -2,17 +2,10 @@ import SwiftUI
 
 // MARK: - Text
 
-enum LAMTracking {
-    /// Uppercase monospaced captions.
-    static let caption: CGFloat = 0.8
-}
-
 extension View {
-    /// Uppercase technical caption: section labels, live states, tile names.
+    /// A quiet label over or beside a value: a tile name, a live state.
     func lamCaption() -> some View {
-        font(LAMFont.micro)
-            .tracking(LAMTracking.caption)
-            .textCase(.uppercase)
+        font(LAMFont.caption.weight(.medium))
     }
 }
 
@@ -250,9 +243,8 @@ struct LAMCircleButton: View {
 }
 
 /// Stands where the wide button would be while there is nothing to press:
-/// a download, a queue, the object in use.
+/// a download or a queue.
 struct LAMStateCapsule<Content: View>: View {
-    var isActive = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -261,10 +253,26 @@ struct LAMStateCapsule<Content: View>: View {
             .foregroundStyle(LAMColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 36)
             .padding(.horizontal, 12)
-            .lamSurface(
-                Capsule(),
-                fill: isActive ? LAMColor.wash(LAMColor.accent, 0.14) : LAMColor.surfaceMuted,
-                border: isActive ? LAMColor.accent.opacity(0.35) : LAMColor.border)
+            .lamSurface(Capsule(), fill: LAMColor.surfaceMuted)
+    }
+}
+
+/// Says that the object is in use. Plain text, so it is not taken for a button.
+struct LAMInUseLabel: View {
+    let text: String
+    /// Chosen, but something keeps it from working.
+    var isBlocked = false
+
+    var body: some View {
+        Label {
+            Text(text).foregroundStyle(LAMColor.textPrimary)
+        } icon: {
+            Image(systemName: isBlocked ? "exclamationmark.circle" : "checkmark.circle.fill")
+                .foregroundStyle(isBlocked ? LAMColor.warning : LAMColor.accent)
+        }
+        .labelStyle(.titleAndIcon)
+        .font(LAMFont.rowTitle)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
     }
 }
 

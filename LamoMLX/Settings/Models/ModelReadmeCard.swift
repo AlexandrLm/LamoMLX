@@ -61,7 +61,7 @@ struct ModelReadmeCard: View {
                     .foregroundStyle(LAMColor.textPrimary)
 
                 Text(String(localized: "С карточки Hugging Face"))
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
             }
 
@@ -73,7 +73,7 @@ struct ModelReadmeCard: View {
                 } label: {
                     Text(String(localized: "Читать"))
                 }
-                .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                 .accessibilityHint(String(localized: "Открыть README модели"))
             }
         }
@@ -119,7 +119,7 @@ struct ModelReadmeCard: View {
                     await load(refresh: true)
                 }
             }
-            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+            .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
         }
     }
 

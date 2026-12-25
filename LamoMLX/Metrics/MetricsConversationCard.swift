@@ -11,20 +11,16 @@ struct MetricsConversationCard: View {
     var body: some View {
         InfoCard(
             title: String(localized: "Диалог"),
-            icon: "bubble.left.and.bubble.right",
-            padding: MetricsLayout.cardPadding,
-            headerSpacing: MetricsLayout.cardHeaderSpacing,
-            contentSpacing: MetricsLayout.cardContentSpacing
+            icon: "bubble.left.and.bubble.right"
         ) {
-            HStack(alignment: .top, spacing: 8) {
-                cell(String(localized: "Сообщений"), stats.messageCount)
-                separator
-                cell(String(localized: "Сгенерировано"), stats.generatedTokens)
-                separator
-                cell(lastAnswerLabel, stats.lastAnswerTokens)
-                separator
-                cell(String(localized: "Инструменты"), stats.toolCallCount)
-            }
+            SettingsFigures(items: [
+                .init(
+                    label: String(localized: "Сообщений"), value: LAMFormat.decimal(stats.messageCount)
+                ),
+                .init(label: String(localized: "Токенов"), value: figure(stats.generatedTokens)),
+                .init(label: lastAnswerLabel, value: figure(stats.lastAnswerTokens)),
+                .init(label: String(localized: "Инструменты"), value: figure(stats.toolCallCount)),
+            ])
 
             LAMDivider()
 
@@ -54,7 +50,7 @@ struct MetricsConversationCard: View {
                     String(localized: "Ответ оборван по лимиту токенов"),
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                .font(LAMFont.mono)
+                .font(LAMFont.note)
                 .foregroundStyle(LAMColor.warning)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -64,35 +60,11 @@ struct MetricsConversationCard: View {
 
     private var lastAnswerLabel: String {
         stats.lastAnswerTokensAreExact || stats.lastAnswerTokens == nil
-            ? String(localized: "Последний ответ")
-            : String(localized: "Последний ответ ≈")
+            ? String(localized: "Ответ")
+            : String(localized: "Ответ ≈")
     }
 
-    private func cell(_ label: String, _ value: Int?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-
-            Text(value.map { LAMFormat.decimal($0) } ?? "—")
-                .font(LAMFont.figure)
-                .foregroundStyle(LAMColor.textPrimary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var separator: some View {
-        Rectangle()
-            .fill(LAMColor.border)
-            .frame(width: 0.75, height: 22)
-            .padding(.top, 2)
-            .accessibilityHidden(true)
+    private func figure(_ value: Int?) -> String {
+        value.map { LAMFormat.decimal($0) } ?? "—"
     }
 }

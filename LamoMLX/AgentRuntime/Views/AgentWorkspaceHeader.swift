@@ -20,7 +20,7 @@ struct AgentWorkspaceHeader: View {
 
                 LAMStatusCaption(
                     text: statusText,
-                    isActive: workspace.isGenerating)
+                    dot: workspace.isGenerating ? LAMColor.accent : LAMColor.textTertiary)
             }
 
             Spacer(minLength: 8)
@@ -44,7 +44,7 @@ struct AgentWorkspaceHeader: View {
 
     private var statusText: String {
         if workspace.isGenerating {
-            return String(localized: "выполняется")
+            return String(localized: "Выполняется")
         }
         if let summary = workspace.project?.summary, !summary.isEmpty {
             return summary
@@ -80,7 +80,7 @@ struct AgentWorkspaceHeader: View {
 
                 if !workspace.changes.isEmpty {
                     Text(verbatim: "\(workspace.changes.count)")
-                        .font(LAMFont.micro)
+                        .font(LAMFont.badge)
                         .monospacedDigit()
                 }
             }
@@ -107,7 +107,7 @@ struct AgentWorkspaceHeader: View {
                 Image(systemName: "play.fill")
             }
         }
-        .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+        .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
         .disabled(workspace.project?.isRunnable != true)
         .help(String(localized: "Запустить мини-приложение"))
         .accessibilityLabel(String(localized: "Запустить мини-приложение"))

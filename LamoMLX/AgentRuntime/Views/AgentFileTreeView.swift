@@ -219,7 +219,7 @@ private struct AgentTreeRow: View {
             }
 
             Text(node.name)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(
                     isSelected ? LAMColor.textPrimary : LAMColor.textSecondary)
                 .lineLimit(1)

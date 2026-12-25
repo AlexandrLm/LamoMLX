@@ -131,7 +131,7 @@ struct DraftModelCard: View {
 
     private var summaryLine: some View {
         Text(draft.architecture.summary)
-            .font(LAMFont.mono)
+            .font(LAMFont.caption)
             .foregroundStyle(LAMColor.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -145,7 +145,7 @@ struct DraftModelCard: View {
                 .lineLimit(1)
 
             if draft.isRecommended {
-                LAMBadge.active(String(localized: "Рекомендуем"))
+                LAMBadge(text: String(localized: "Рекомендуем"))
             }
 
             Spacer(minLength: 6)
@@ -188,15 +188,10 @@ struct DraftModelCard: View {
                 cancelButton
             case .downloaded:
                 if enabled == draft {
-                    LAMStateCapsule(isActive: warning == nil) {
-                        LAMSignalDot(
-                            color: warning == nil ? LAMColor.accent : LAMColor.warning,
-                            diameter: 6, pulses: isRunning)
-                        Text(
-                            warning == nil
-                                ? String(localized: "Включён") : String(localized: "Не запущен")
-                        )
-                    }
+                    LAMInUseLabel(
+                        text: warning == nil
+                            ? String(localized: "Включён") : String(localized: "Не запущен"),
+                        isBlocked: warning != nil)
                 } else {
                     Button {
                         model.selectDraft(draft, familyID: family.id)

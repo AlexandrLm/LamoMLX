@@ -30,7 +30,7 @@ struct MiniAppLaunchCard: View {
 
                     if !bundle.summary.isEmpty {
                         Text(verbatim: bundle.summary)
-                            .font(LAMFont.mono)
+                            .font(LAMFont.caption)
                             .foregroundStyle(LAMColor.textTertiary)
                             .lineLimit(1)
                     }

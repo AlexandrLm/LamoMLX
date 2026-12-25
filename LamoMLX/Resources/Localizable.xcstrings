@@ -123,26 +123,6 @@
         }
       }
     },
-    "%@ ТОК/С" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ TOK/S"
-          }
-        }
-      }
-    },
-    "%@ ТОК/С · %lld ТОКЕНОВ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ TOK/S · %lld TOKENS"
-          }
-        }
-      }
-    },
     "%@ займёт ≈ %@ трафика." : {
       "localizations" : {
         "en" : {
@@ -179,6 +159,22 @@
         }
       }
     },
+    "%@ на диске · ≈ %@ в памяти" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ on disk · ≈ %2$@ in memory"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ на диске · ≈ %2$@ в памяти"
+          }
+        }
+      }
+    },
     "%@ скачана не полностью. Действия" : {
       "localizations" : {
         "en" : {
@@ -205,6 +201,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tok."
+          }
+        }
+      }
+    },
+    "%@ ток/с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tok/s"
+          }
+        }
+      }
+    },
+    "%@ ток/с · %lld токенов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tok/s · %2$lld tokens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ ток/с · %2$lld токенов"
           }
         }
       }
@@ -1202,6 +1224,16 @@
         }
       }
     },
+    "Активна · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active · %@"
+          }
+        }
+      }
+    },
     "Архитектура" : {
       "localizations" : {
         "en" : {
@@ -1449,16 +1481,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Queued for download…"
-          }
-        }
-      }
-    },
-    "В реальном времени" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Real-time"
           }
         }
       }
@@ -1893,6 +1915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passed"
+          }
+        }
+      }
+    },
+    "Выполняется" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running"
           }
         }
       }
@@ -2969,6 +3001,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use in answers"
+          }
+        }
+      }
+    },
+    "Используется в чате" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In use in the chat"
           }
         }
       }
@@ -4164,6 +4206,26 @@
         }
       }
     },
+    "Написать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write"
+          }
+        }
+      }
+    },
+    "Напиши вежливое письмо: " : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a polite letter: "
+          }
+        }
+      }
+    },
     "Например: отвечай кратко, дружелюбно и только по-русски." : {
       "localizations" : {
         "en" : {
@@ -4745,6 +4807,16 @@
         }
       }
     },
+    "Нужно ≈ %@ памяти: не поместится" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs ≈ %@ of memory: will not fit"
+          }
+        }
+      }
+    },
     "Нужно ≈ %@ — может не хватить памяти" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4863,6 +4935,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "General chat, tool calls, and agents — recommendation from the LFM3 model card."
+          }
+        }
+      }
+    },
+    "Объясни простыми словами: " : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain in simple words: "
+          }
+        }
+      }
+    },
+    "Объяснить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain"
           }
         }
       }
@@ -5181,6 +5273,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The answer was interrupted: the app went to the background, and iOS doesn’t allow GPU work there."
+          }
+        }
+      }
+    },
+    "Ответ ≈" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer ≈"
           }
         }
       }
@@ -5721,38 +5823,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memory"
-          }
-        }
-      }
-    },
-    "Память при %lldK: ≈ %@ · не помещается" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory at %1$lldK: ≈ %2$@ · does not fit"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Память при %1$lldK: ≈ %2$@ · не помещается"
-          }
-        }
-      }
-    },
-    "Память при %lldK: ≈ %@ · помещается" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory at %1$lldK: ≈ %2$@ · fits"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Память при %1$lldK: ≈ %2$@ · помещается"
           }
         }
       }
@@ -6307,26 +6377,6 @@
         }
       }
     },
-    "Последний ответ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last response"
-          }
-        }
-      }
-    },
-    "Последний ответ ≈" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last response ≈"
-          }
-        }
-      }
-    },
     "Послушайте источники" : {
       "localizations" : {
         "en" : {
@@ -6363,6 +6413,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Almost full"
+          }
+        }
+      }
+    },
+    "Появится после первого ответа" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appears after the first answer"
           }
         }
       }
@@ -6905,16 +6965,6 @@
         }
       }
     },
-    "Ресурсы" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resources"
-          }
-        }
-      }
-    },
     "Референс, много памяти" : {
       "localizations" : {
         "en" : {
@@ -7063,12 +7113,12 @@
         }
       }
     },
-    "Сгенерировано" : {
+    "Сделай приложение на одной HTML-странице: " : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Generated"
+            "value" : "Make an app on a single HTML page: "
           }
         }
       }
@@ -7230,16 +7280,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloads on the first call"
-          }
-        }
-      }
-    },
-    "Скачана" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded"
           }
         }
       }
@@ -7706,6 +7746,16 @@
         }
       }
     },
+    "Собрать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build"
+          }
+        }
+      }
+    },
     "Совет" : {
       "localizations" : {
         "en" : {
@@ -7872,6 +7922,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Domain, format, and tool specialization through fine-tuning on a single GPU."
+          }
+        }
+      }
+    },
+    "Спросить" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
           }
         }
       }
@@ -8178,6 +8238,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fair"
+          }
+        }
+      }
+    },
+    "Токенов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens"
           }
         }
       }
@@ -9092,16 +9162,6 @@
         }
       }
     },
-    "готова" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ready"
-          }
-        }
-      }
-    },
     "готовит ответ…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9159,16 +9219,6 @@
         }
       }
     },
-    "думает" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "thinking"
-          }
-        }
-      }
-    },
     "ещё в очереди: %lld" : {
       "localizations" : {
         "en" : {
@@ -9185,26 +9235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "never loaded"
-          }
-        }
-      }
-    },
-    "загрузка" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loading"
-          }
-        }
-      }
-    },
-    "загрузка %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loading %@"
           }
         }
       }
@@ -9282,12 +9312,12 @@
         }
       }
     },
-    "на устройстве" : {
+    "мини-приложение" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "on device"
+            "value" : "a mini-app"
           }
         }
       }
@@ -9354,16 +9384,6 @@
         }
       }
     },
-    "ожидание" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "idle"
-          }
-        }
-      }
-    },
     "ошибка" : {
       "localizations" : {
         "en" : {
@@ -9380,6 +9400,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "peak %@"
+          }
+        }
+      }
+    },
+    "письмо или заметку" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a letter or a note"
           }
         }
       }
@@ -9415,6 +9445,16 @@
         }
       }
     },
+    "по своим документам" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about your documents"
+          }
+        }
+      }
+    },
     "по указанному месту" : {
       "localizations" : {
         "en" : {
@@ -9431,16 +9471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "repeated call declined"
-          }
-        }
-      }
-    },
-    "пока нет данных" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no data yet"
           }
         }
       }
@@ -9573,6 +9603,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "downloading"
+          }
+        }
+      }
+    },
+    "сложную тему просто" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a hard topic simply"
           }
         }
       }

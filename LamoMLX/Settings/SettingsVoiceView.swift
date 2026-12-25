@@ -9,7 +9,7 @@ struct SettingsVoiceView: View {
         SettingsScreen(title: String(localized: "Голос")) {
             VStack(spacing: 0) {
                 header
-                languageRow
+                SettingsGroup { languageRow }
                 VoiceModelsSection(title: String(localized: "Модели"), library: library)
             }
         }

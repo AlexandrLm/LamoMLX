@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Sampling, output length and context budget for the next answers, as one
-/// flat list on the page background: hairlines instead of cards, dot sliders
-/// instead of system tracks, every value readable without opening anything.
+/// Sampling, output length and context budget for the next answers: dot
+/// sliders instead of system tracks, every value readable without opening
+/// anything.
 ///
 /// The screen composes the sections; each section receives the draft it
 /// edits.
@@ -15,7 +15,7 @@ struct SettingsGenerationView: View {
         SettingsScreen(title: String(localized: "Генерация")) {
             VStack(spacing: 0) {
                 header
-                reasoningRow
+                SettingsGroup { reasoningRow }
 
                 GenerationSamplingSection(draft: $draft, variant: variant)
 
@@ -30,19 +30,16 @@ struct SettingsGenerationView: View {
             .lamAnimation(LAMMotion.fade, value: isCustomized)
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    reset()
-                } label: {
-                    Text(String(localized: "Сбросить"))
+            if isCustomized {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(String(localized: "Сбросить")) { reset() }
+                        .help(
+                            String(
+                                localized:
+                                    "Вернуть рекомендованные для модели параметры, сохранив системный промпт"
+                            )
+                        )
                 }
-                .disabled(!isCustomized)
-                .help(
-                    String(
-                        localized:
-                            "Вернуть рекомендованные для модели параметры, сохранив системный промпт"
-                    )
-                )
             }
         }
     }

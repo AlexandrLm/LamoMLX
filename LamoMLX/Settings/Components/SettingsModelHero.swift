@@ -56,7 +56,7 @@ struct SettingsModelHero: View {
                 .minimumScaleFactor(0.75)
 
             Text(variant.shortTitle)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, 8)
@@ -89,7 +89,7 @@ struct SettingsModelHero: View {
                 }
             }
         }
-        .lamCaption()
+        .font(LAMFont.note)
         .foregroundStyle(LAMColor.textSecondary)
         .lineLimit(1)
         .minimumScaleFactor(0.7)

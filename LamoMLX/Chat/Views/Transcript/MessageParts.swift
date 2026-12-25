@@ -49,7 +49,7 @@ struct AnswerStatusLine: View {
             LAMActivityDots(active: true)
 
             Text(text)
-                .font(LAMFont.mono)
+                .font(LAMFont.caption)
                 .foregroundStyle(LAMColor.textSecondary)
                 .shimmering(active: !reduceMotion)
         }
@@ -86,7 +86,7 @@ struct AnswerErrorNotice: View {
                         Button(String(localized: "Повторить")) {
                             onRetry()
                         }
-                        .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                        .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                     }
                 }
             }
@@ -118,7 +118,8 @@ struct AnswerFooter<Actions: View>: View {
 
             if let caption {
                 Text(caption)
-                    .lamCaption()
+                    .font(LAMFont.caption)
+                    .monospacedDigit()
                     .foregroundStyle(LAMColor.textTertiary)
                     .padding(.leading, 6)
             }

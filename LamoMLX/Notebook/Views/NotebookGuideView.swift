@@ -110,17 +110,18 @@ struct NotebookGuideView: View {
                     .textSelection(.enabled)
             }
             if !source.topics.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(source.topics, id: \.self) { topic in
                             Button(topic) {
                                 onAsk(String(localized: "Что источники говорят о теме «\(topic)»?"))
                             }
-                            .buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                            .buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                             .disabled(!notebooks.canAsk)
                         }
                     }
                 }
+                .scrollIndicators(.hidden)
             }
         }
         .lamCard()

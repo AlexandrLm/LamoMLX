@@ -29,8 +29,7 @@ struct VoiceModelsSection: View {
             help: SettingsHelp(
                 title: title,
                 text: String(localized: "Скачиваются при первом звонке и работают офлайн")
-            ),
-            showsDivider: false
+            )
         )
 
         ModelCardGrid {
@@ -55,8 +54,7 @@ struct CompanionModelsSection: View {
                     localized:
                         "Помогают блокнотам искать и распознавать документы. Без них всё работает на системном поиске и OCR Apple."
                 )
-            ),
-            showsDivider: false
+            )
         )
 
         ModelCardGrid {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings index: the current model on a dot field, the two modes people
-/// flip most as one-tap tiles, then rows that show their live values. Every
+/// flip most as one-tap tiles, then groups of rows that show their live values. Every
 /// control lives one level deep, so this page answers "what is the state right
 /// now" without opening anything.
 struct SettingsView: View {
@@ -42,10 +42,10 @@ struct SettingsView: View {
                     modes
 
                     SettingsSectionLabel(title: String(localized: "Ответы"))
-                    answerRows
+                    SettingsGroup { answerRows }
 
                     SettingsSectionLabel(title: String(localized: "Данные и сеть"))
-                    dataRows
+                    SettingsGroup { dataRows }
 
                     footer
                         .padding(.top, LAMSpace.section)
@@ -154,7 +154,7 @@ struct SettingsView: View {
                 SettingsIndexCaption(text: promptPreview)
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
 
         NavigationLink {
             SettingsGenerationView(draft: $draft, variant: model.variant)
@@ -167,7 +167,7 @@ struct SettingsView: View {
                 SettingsValueLine(items: generationValues)
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
 
         NavigationLink {
             SettingsVoiceView(languageCode: $voiceLanguageCode, library: library)
@@ -176,7 +176,7 @@ struct SettingsView: View {
                 SettingsIndexCaption(text: voiceSubtitle)
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
     }
 
     // MARK: - Data and network
@@ -192,7 +192,7 @@ struct SettingsView: View {
                 storageDetail
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
 
         NavigationLink {
             SettingsNotebooksView(notebooks: notebooks)
@@ -201,7 +201,7 @@ struct SettingsView: View {
                 SettingsIndexCaption(text: notebooksSubtitle)
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
 
         NavigationLink {
             SettingsToolsView(model: model)
@@ -210,7 +210,7 @@ struct SettingsView: View {
                 SettingsIndexCaption(text: toolsSubtitle)
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
 
         NavigationLink {
             SettingsAboutView()
@@ -219,7 +219,7 @@ struct SettingsView: View {
                 SettingsIndexCaption(text: SettingsAboutView.version)
             }
         }
-        .settingsLink()
+        .buttonStyle(.lamRow)
     }
 
     @ViewBuilder

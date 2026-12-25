@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The sidebar: the dotted identity, a soft `signal` glow behind the logo and
-/// a few glass elements (Liquid Glass on iOS/macOS 26, a material on older
-/// systems). There is a single accent, the open chat.
+/// The sidebar: the mark with the state of the model, settings and a new chat,
+/// then notebooks and chats in one list. The open one is the only raised row.
 struct ChatSidebarView: View {
     let model: ChatModel
     let notebooks: NotebookController
@@ -19,11 +18,9 @@ struct ChatSidebarView: View {
     @State private var activeQuery = ""
     @State private var pendingDeletion: StoredConversation?
     @State private var pendingNotebookDeletion: Notebook?
-    @State private var showsNotebooks = true
-    @State private var showsDeleteConfirmation = false
     @State private var pendingRename: StoredConversation?
     @State private var pendingNotebookRename: Notebook?
-    @State private var renameText = ""
+    @State private var showsNotebooks = true
     @FocusState private var isSearchFocused: Bool
     /// The floating search is expanded into a field; collapsed, it is a button.
     @State private var isSearching = false
@@ -33,8 +30,9 @@ struct ChatSidebarView: View {
         // empty-state check and the ForEach.
         let groups = groups
         VStack(spacing: 0) {
-            header
-            actions
+            SidebarHeader(model: model, onClose: onClose)
+            SidebarActions(
+                model: model, onOpenSettings: onOpenSettings, onNewChat: onNewChat)
             chatList(groups)
         }
         #if os(iOS)
@@ -61,186 +59,38 @@ struct ChatSidebarView: View {
             guard !Task.isCancelled else { return }
             activeQuery = query
         }
-        .confirmationDialog(
-            "Удалить чат?",
-            isPresented: $showsDeleteConfirmation,
-            titleVisibility: .visible,
-            presenting: pendingDeletion
-        ) { conversation in
-            Button("Удалить", role: .destructive) {
-                Task {
-                    await model.deleteConversation(conversation.id)
-                }
-            }
-            Button("Отмена", role: .cancel) {}
-        } message: { conversation in
-            Text("«\(conversation.title)» будет удалён с этого устройства.")
-        }
-        .confirmationDialog(
-            "Удалить блокнот?",
-            isPresented: Binding(
-                get: { pendingNotebookDeletion != nil },
-                set: { if !$0 { pendingNotebookDeletion = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingNotebookDeletion
-        ) { notebook in
-            Button("Удалить", role: .destructive) {
-                notebooks.deleteNotebook(notebook.id)
-            }
-            Button("Отмена", role: .cancel) {}
-        } message: { notebook in
-            Text("«\(notebook.title)», его источники, чат и заметки будут удалены с этого устройства.")
-        }
-        .alert(
-            String(localized: "Переименовать блокнот"),
-            isPresented: Binding(
-                get: { pendingNotebookRename != nil },
-                set: { if !$0 { pendingNotebookRename = nil } })
-        ) {
-            TextField(String(localized: "Название"), text: $renameText)
-            Button(String(localized: "Сохранить")) {
-                if let notebook = pendingNotebookRename {
-                    notebooks.rename(notebook.id, to: renameText)
-                }
-            }
-            Button(String(localized: "Отмена"), role: .cancel) {}
-        }
-        .alert(
-            String(localized: "Переименовать чат"),
-            isPresented: Binding(
-                get: { pendingRename != nil },
-                set: { if !$0 { pendingRename = nil } })
-        ) {
-            TextField(String(localized: "Название"), text: $renameText)
-            Button(String(localized: "Сохранить")) {
-                if let conversation = pendingRename {
-                    model.renameConversation(conversation.id, to: renameText)
-                }
-                pendingRename = nil
-            }
-            Button(String(localized: "Отмена"), role: .cancel) { pendingRename = nil }
-        }
-        .onChange(of: showsDeleteConfirmation) { _, isPresented in
-            if !isPresented {
-                pendingDeletion = nil
-            }
-        }
+        .modifier(
+            SidebarDialogs(
+                renaming: $pendingRename, deleting: $pendingDeletion,
+                texts: .init(
+                    rename: String(localized: "Переименовать чат"),
+                    delete: String(localized: "Удалить чат?"),
+                    deleteMessage: {
+                        String(localized: "«\($0)» будет удалён с этого устройства.")
+                    }),
+                title: \.title,
+                onRename: { model.renameConversation($0, to: $1) },
+                onDelete: { id in Task { await model.deleteConversation(id) } }))
+        .modifier(
+            SidebarDialogs(
+                renaming: $pendingNotebookRename, deleting: $pendingNotebookDeletion,
+                texts: .init(
+                    rename: String(localized: "Переименовать блокнот"),
+                    delete: String(localized: "Удалить блокнот?"),
+                    deleteMessage: {
+                        String(
+                            localized:
+                                "«\($0)», его источники, чат и заметки будут удалены с этого устройства."
+                        )
+                    }),
+                title: \.title,
+                onRename: { notebooks.rename($0, to: $1) },
+                onDelete: { notebooks.deleteNotebook($0) }))
     }
 
     /// A plain panel background without a gradient.
     private var backdrop: some View {
         LAMColor.sidebar
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 10) {
-                LAMWordmark(
-                    dotSize: 3.1,
-                    spacing: 2.6,
-                    isLive: model.isGenerating
-                )
-
-                LAMStatusCaption(text: statusText, isActive: isActive)
-            }
-
-            Spacer(minLength: 8)
-
-            Button(action: onClose) {
-                Image(systemName: closeIcon)
-                    .font(LAMFont.icon(.regular, .semibold))
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .frame(width: 34, height: 34)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .floatingGlass(in: Circle(), interactive: true)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityLabel(String(localized: "Закрыть меню"))
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
-    }
-
-    private var statusText: String {
-        switch model.phase {
-        case .idle:
-            return String(localized: "ожидание")
-        case .downloading(let progress):
-            return String(
-                localized:
-                    "загрузка \(LAMFormat.percent(progress))"
-            )
-        case .loading:
-            return String(localized: "загрузка")
-        case .failed:
-            return String(localized: "ошибка")
-        case .ready:
-            return model.isGenerating
-                ? String(localized: "думает") : String(localized: "готова")
-        }
-    }
-
-    private var isActive: Bool {
-        if case .ready = model.phase {
-            return true
-        }
-        return false
-    }
-
-    // MARK: - Top controls
-
-    /// Settings on the left, the green new-chat button on the right.
-    private var actions: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                settingsButton
-                newChatButton
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 10)
-    }
-
-    private var settingsButton: some View {
-        Button(action: onOpenSettings) {
-            Image(systemName: "gearshape")
-                .font(LAMFont.icon(.large, .regular))
-                .foregroundStyle(LAMColor.textPrimary)
-                .frame(width: 46, height: 46)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .floatingGlass(in: Circle(), interactive: true)
-        .accessibilityLabel(String(localized: "Настройки"))
-    }
-
-    private var newChatButton: some View {
-        Button(action: onNewChat) {
-            HStack(spacing: 8) {
-                Image(systemName: "square.and.pencil")
-                    .font(LAMFont.icon(.medium, .semibold))
-
-                Text("Новый чат")
-                    .font(LAMFont.rowTitle)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            }
-            .foregroundStyle(LAMColor.onSignal)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .floatingGlass(in: Capsule(), tint: LAMColor.signal, interactive: true)
-        .disabled(model.isBusy)
-        .opacity(model.isBusy ? 0.4 : 1)
-        .lamAnimation(LAMMotion.fade, value: model.isBusy)
-        .accessibilityLabel(String(localized: "Новый чат"))
     }
 
     // MARK: - List
@@ -262,7 +112,7 @@ struct ChatSidebarView: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(
-                                EdgeInsets(top: 12, leading: 18, bottom: 4, trailing: 8)
+                                EdgeInsets(top: 18, leading: 18, bottom: 6, trailing: 8)
                             )
 
                         ForEach(group.conversations) { conversation in
@@ -270,7 +120,7 @@ struct ChatSidebarView: View {
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)
                                 .listRowInsets(
-                                    EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8)
+                                    EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)
                                 )
                         }
                     }
@@ -279,6 +129,11 @@ struct ChatSidebarView: View {
             }
         }
         .listStyle(.plain)
+        // The rows bring their own height; the list would stretch the titles.
+        .environment(\.defaultMinListRowHeight, 0)
+        #if os(iOS)
+            .listSectionSpacing(0)
+        #endif
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
@@ -312,7 +167,7 @@ struct ChatSidebarView: View {
                         notebookRow(notebook)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
+                            .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
                     }
                 }
             }
@@ -332,15 +187,12 @@ struct ChatSidebarView: View {
                 withLAMAnimation(LAMMotion.move) { showsNotebooks.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Text("Блокноты")
-                        .lamCaption()
-                        .foregroundStyle(LAMColor.textTertiary)
+                    CardSectionLabel(title: String(localized: "Блокноты"))
                     LAMDisclosureIndicator(isExpanded: showsNotebooks)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
             .accessibilityValue(
                 showsNotebooks ? String(localized: "развёрнуто") : String(localized: "свёрнуто"))
 
@@ -366,7 +218,6 @@ struct ChatSidebarView: View {
         .disabled(model.isBusy)
         .contextMenu {
             Button {
-                renameText = notebook.title
                 pendingNotebookRename = notebook
             } label: {
                 Label("Переименовать", systemImage: "pencil")
@@ -393,11 +244,8 @@ struct ChatSidebarView: View {
     }
 
     private func groupTitleRow(_ title: String) -> some View {
-        Text(title)
-            .lamCaption()
-            .foregroundStyle(LAMColor.textTertiary)
+        CardSectionLabel(title: title)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
     }
 
     private func row(_ conversation: StoredConversation) -> some View {
@@ -415,7 +263,6 @@ struct ChatSidebarView: View {
             pinButton(conversation)
 
             Button {
-                renameText = conversation.title
                 pendingRename = conversation
             } label: {
                 Label(String(localized: "Переименовать"), systemImage: "pencil")
@@ -431,7 +278,7 @@ struct ChatSidebarView: View {
             Divider()
 
             Button(role: .destructive) {
-                askToDelete(conversation)
+                pendingDeletion = conversation
             } label: {
                 Label("Удалить", systemImage: "trash")
             }
@@ -439,7 +286,7 @@ struct ChatSidebarView: View {
         #if os(iOS)
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(role: .destructive) {
-                    askToDelete(conversation)
+                    pendingDeletion = conversation
                 } label: {
                     Label("Удалить", systemImage: "trash")
                 }
@@ -521,18 +368,5 @@ struct ChatSidebarView: View {
             let text = LAMFormat.monthYear(date)
             return text.prefix(1).uppercased() + text.dropFirst()
         }
-    }
-
-    private func askToDelete(_ conversation: StoredConversation) {
-        pendingDeletion = conversation
-        showsDeleteConfirmation = true
-    }
-
-    private var closeIcon: String {
-        #if os(iOS)
-            "xmark"
-        #else
-            "sidebar.left"
-        #endif
     }
 }

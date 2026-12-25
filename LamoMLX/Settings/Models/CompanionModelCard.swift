@@ -37,7 +37,7 @@ struct CompanionModelCard: View {
                     progress,
                     format: .percent.precision(.fractionLength(0))
                 )
-                .font(LAMFont.micro)
+                .font(LAMFont.badge)
                 .foregroundStyle(LAMColor.textSecondary)
                 .monospacedDigit()
                 .frame(minWidth: 26, alignment: .trailing)

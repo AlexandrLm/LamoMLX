@@ -49,7 +49,7 @@ struct NotebookConversationView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollPosition($position)
-        .defaultScrollAnchor(.bottom)
+        .defaultScrollAnchor(notebooks.messages.isEmpty ? .top : .bottom)
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .all)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -147,7 +147,7 @@ struct NotebookComposer: View {
         VStack(spacing: 6) {
             if let caption = selectionCaption {
                 Text(caption)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)

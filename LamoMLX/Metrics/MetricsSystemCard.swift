@@ -14,10 +14,7 @@ struct MetricsSystemCard: View {
             icon: "cpu",
             subtitle: sample.physicalMemory > 0
                 ? String(localized: "из \(MetricsFormatter.bytes(sample.physicalMemory))")
-                : nil,
-            padding: MetricsLayout.cardPadding,
-            headerSpacing: MetricsLayout.cardHeaderSpacing,
-            contentSpacing: MetricsLayout.cardContentSpacing
+                : nil
         ) {
             if let split = memorySplit {
                 memoryComposition(split)
@@ -26,10 +23,10 @@ struct MetricsSystemCard: View {
 
             LazyVGrid(
                 columns: [
-                    GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .leading)
+                    GridItem(.adaptive(minimum: 200), spacing: 24, alignment: .leading)
                 ],
                 alignment: .leading,
-                spacing: 6
+                spacing: 8
             ) {
                 if let available = sample.availableMemory {
                     MetricRow(
@@ -124,26 +121,11 @@ struct MetricsSystemCard: View {
     private func legends(_ split: MemorySplit) -> some View {
         legend(String(localized: "Приложение"), split.app, LAMColor.accent)
         legend(String(localized: "Другие"), split.other, LAMColor.textSecondary.opacity(0.7))
-        legend(String(localized: "Свободно"), split.free, LAMColor.border)
+        legend(String(localized: "Свободно"), split.free, LAMColor.borderStrong)
     }
 
     private func legend(_ title: String, _ bytes: Int, _ color: Color) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color)
-                .frame(width: 5, height: 5)
-
-            Text(title)
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-
-            Text(MetricsFormatter.bytes(bytes))
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textSecondary)
-                .monospacedDigit()
-        }
-        .lineLimit(1)
-        .fixedSize()
+        MetricsLegend(title: title, value: MetricsFormatter.bytes(bytes), color: color)
     }
 
     // MARK: - Tints

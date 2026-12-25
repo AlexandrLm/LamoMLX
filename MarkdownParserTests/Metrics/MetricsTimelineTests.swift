@@ -39,6 +39,11 @@ struct MetricsTimelineTests {
         #expect(timeline.memoryBuckets(count: 0).isEmpty)
     }
 
+    /// The chart draws one column per entry, also before the first sample.
+    @Test func aTimelineWithoutSamplesStillFillsEveryColumn() {
+        #expect(MetricsTimeline().memoryBuckets(count: 3) == [nil, nil, nil])
+    }
+
     @Test func emptyBucketsCarryThePreviousReading() {
         var timeline = MetricsTimeline()
         timeline.append(.init(time: 11, memory: 10))

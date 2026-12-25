@@ -10,6 +10,8 @@ struct TranscriptColumn: View {
     let model: ChatModel
     let columnWidth: CGFloat
     let onEdit: (UUID) -> Void
+    let onDraft: (String) -> Void
+    let onNewNotebook: () -> Void
 
     /// Measured content width of the transcript, excluding the outer screen
     /// padding. Message media uses it instead of guessing the device width.
@@ -28,8 +30,11 @@ struct TranscriptColumn: View {
             // slid to the left, on iPad by half of the empty space.
             Group {
                 if showsEmptyState {
-                    ConversationEmptyView(willLoadModel: !model.isReady)
-                        .transition(.opacity)
+                    ConversationEmptyView(
+                        isLoadingModel: model.isBusy, onDraft: onDraft,
+                        onNewNotebook: onNewNotebook
+                    )
+                    .transition(.opacity)
                 }
 
                 ForEach(messages.enumerated(), id: \.element.id) { index, message in

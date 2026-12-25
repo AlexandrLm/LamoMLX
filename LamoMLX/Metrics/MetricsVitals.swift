@@ -3,8 +3,8 @@ import SwiftUI
 // MARK: - Vitals
 
 /// The numbers users watch most: memory and speed with their live charts,
-/// then KV cache and energy as compact tiles.
-struct MetricsVitalsCard: View {
+/// then KV cache and energy, each on a card of its own.
+struct MetricsVitals: View {
     let sample: MetricsSample
     let timeline: MetricsTimeline
     let stats: ConversationStats
@@ -15,20 +15,15 @@ struct MetricsVitalsCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        InfoCard(
-            title: String(localized: "Ресурсы"),
-            icon: "gauge.with.dots.needle.50percent",
-            subtitle: String(localized: "на устройстве"),
-            padding: MetricsLayout.cardPadding,
-            headerSpacing: MetricsLayout.cardHeaderSpacing,
-            contentSpacing: MetricsLayout.cardContentSpacing
-        ) {
-            LazyVGrid(columns: columns(minimum: MetricsLayout.chartMinimumWidth), spacing: 8) {
+        VStack(spacing: LAMSpace.cards) {
+            LazyVGrid(
+                columns: columns(minimum: MetricsLayout.chartMinimumWidth), spacing: LAMSpace.cards
+            ) {
                 memoryPanel
                 speedPanel
             }
 
-            LazyVGrid(columns: tileColumns, spacing: 8) {
+            LazyVGrid(columns: tileColumns, spacing: LAMSpace.cards) {
                 MetricTile(
                     title: String(localized: "KV-кэш"),
                     value: "≈ \(MetricsFormatter.bytes(stats.estimatedKVCacheBytes))",
@@ -42,12 +37,14 @@ struct MetricsVitalsCard: View {
                     )
                 )
 
-                MetricTile(
-                    title: String(localized: "Энергия"),
-                    value: MetricsFormatter.energy(turnEnergy?.joules),
-                    icon: "bolt.fill",
-                    detail: energyDetail
-                )
+                if let energyDetail {
+                    MetricTile(
+                        title: String(localized: "Энергия"),
+                        value: MetricsFormatter.energy(turnEnergy?.joules),
+                        icon: "bolt",
+                        detail: energyDetail
+                    )
+                }
             }
         }
     }
@@ -58,17 +55,18 @@ struct MetricsVitalsCard: View {
         [
             GridItem(
                 .adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 260 : minimum),
-                spacing: 8,
+                spacing: LAMSpace.cards,
                 alignment: .top
             ),
         ]
     }
 
-    /// Exactly two tiles, so they always share the row instead of leaving
-    /// an adaptive grid's empty slots on a wide sheet.
+    /// As many columns as tiles, so they share the row instead of leaving an
+    /// empty slot.
     private var tileColumns: [GridItem] {
-        let column = GridItem(.flexible(), spacing: 8, alignment: .top)
-        return dynamicTypeSize.isAccessibilitySize ? [column] : [column, column]
+        let column = GridItem(.flexible(), spacing: LAMSpace.cards, alignment: .top)
+        return dynamicTypeSize.isAccessibilitySize || energyDetail == nil
+            ? [column] : [column, column]
     }
 
     // MARK: - Memory
@@ -82,7 +80,8 @@ struct MetricsVitalsCard: View {
             caption: String(localized: "90 с"),
             detail: memoryDetail,
             tint: memoryTint,
-            alertIcon: memoryIsTight ? "exclamationmark.triangle.fill" : nil
+            alertIcon: memoryIsTight ? "exclamationmark.triangle.fill" : nil,
+            showsChart: timeline.latestTime != nil
         ) {
             MetricsDotChart(source: .timeline(timeline), tint: memoryTint)
         }
@@ -132,7 +131,8 @@ struct MetricsVitalsCard: View {
                 ?? MetricsFormatter.speed(stats.lastAnswerSpeed),
             unit: (live ?? stats.lastAnswerSpeed) == nil ? nil : String(localized: "ток/с"),
             caption: String(localized: "по ответам"),
-            detail: speedDetail(live: live)
+            detail: speedDetail(live: live),
+            showsChart: !values.isEmpty
         ) {
             MetricsDotChart(
                 source: .series(values),
@@ -148,7 +148,7 @@ struct MetricsVitalsCard: View {
         }
         guard let average = stats.averageSpeed else {
             return live == nil
-                ? String(localized: "пока нет данных")
+                ? String(localized: "Появится после первого ответа")
                 : String(localized: "сейчас")
         }
         let averageText = String(localized: "средняя \(MetricsFormatter.speed(average))")
@@ -157,10 +157,9 @@ struct MetricsVitalsCard: View {
 
     // MARK: - Energy
 
-    private var energyDetail: String {
-        guard let turnEnergy else {
-            return String(localized: "пока нет данных")
-        }
+    /// Nil without a reading: some devices have no energy counter.
+    private var energyDetail: String? {
+        guard let turnEnergy else { return nil }
         #if os(iOS)
             if turnEnergy.batteryDeltaPoints != nil {
                 return String(
@@ -169,8 +168,6 @@ struct MetricsVitalsCard: View {
                 )
             }
         #endif
-        return turnEnergy.joules != nil
-            ? String(localized: "последний ответ")
-            : String(localized: "пока нет данных")
+        return turnEnergy.joules != nil ? String(localized: "последний ответ") : nil
     }
 }

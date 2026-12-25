@@ -229,21 +229,22 @@ struct ModelPickerView: View {
         let family = section.family
 
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                // The publisher avatar matches the library tiles in Settings,
-                // so the same model is recognisable on both screens.
-                HFAvatarBadge(author: family.author, side: 18)
+            LAMAdaptiveStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    // The publisher avatar matches the library tiles in Settings,
+                    // so the same model is recognisable on both screens.
+                    HFAvatarBadge(author: family.author, side: 22)
 
-                Text(family.title)
-                    .font(LAMFont.rowTitle)
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
+                    Text(family.title)
+                        .font(LAMFont.rowTitle)
+                        .foregroundStyle(LAMColor.textPrimary)
+                }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 0)
 
                 Text(verbatim: "\(family.context) · \(family.capability)")
-                    .font(LAMFont.micro)
-                    .foregroundStyle(LAMColor.textTertiary)
+                    .font(LAMFont.caption)
+                    .foregroundStyle(LAMColor.textSecondary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 4)
@@ -310,13 +311,6 @@ struct ModelPickerView: View {
     /// switches, so the next step for a missing model is always one tap away.
     private func footer(installed: [ModelVariant]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(storageSummary(installed))
-                .font(LAMFont.mono)
-                .foregroundStyle(LAMColor.textTertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .padding(.horizontal, 4)
-
             CardSurface {
                 Button {
                     openLibrary()
@@ -324,11 +318,11 @@ struct ModelPickerView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "square.and.arrow.down")
                             .font(LAMFont.icon(.medium))
-                            .foregroundStyle(LAMColor.accent)
+                            .foregroundStyle(LAMColor.textSecondary)
                             .frame(width: ModelPickerRow.indicatorSize)
 
                         Text(String(localized: "Библиотека моделей"))
-                            .font(LAMFont.label)
+                            .font(LAMFont.rowTitle)
                             .foregroundStyle(LAMColor.textPrimary)
 
                         Spacer(minLength: 8)
@@ -336,11 +330,18 @@ struct ModelPickerView: View {
                         LAMDisclosureIndicator()
                     }
                     .padding(.horizontal, ModelPickerRow.horizontalPadding)
-                    .frame(minHeight: 44)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 48)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.lamRow)
             }
+
+            Text(storageSummary(installed))
+                .font(LAMFont.caption)
+                .foregroundStyle(LAMColor.textTertiary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
         }
         .padding(.top, 4)
     }
@@ -487,22 +488,20 @@ private struct ModelPickerRow: View {
             LAMRadioMark(isSelected: isActive)
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+                LAMAdaptiveStack(spacing: 6) {
                     Text(variant.shortTitle)
                         .font(LAMFont.rowTitle)
                         .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
 
                     if variant.isRecommended {
-                        LAMBadge.active(String(localized: "Рекомендуем"))
+                        LAMBadge(text: String(localized: "Рекомендуем"))
                     }
                 }
 
                 Text(verbatim: "\(variant.note) · \(variant.approximateSize)")
-                    .font(LAMFont.mono)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .font(LAMFont.caption)
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let warning {
                     LAMBanner(role: .warning, message: warning, style: .inline)
@@ -515,7 +514,6 @@ private struct ModelPickerRow: View {
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, 10)
         .frame(minHeight: 52)
-        .background(isActive ? LAMColor.wash(LAMColor.accent, 0.07) : Color.clear)
         .contentShape(Rectangle())
     }
 }
@@ -545,19 +543,12 @@ private extension View {
         }
     }
 
-    /// A short list fits in half of the screen, a long one expands. On iOS 26 the
-    /// sheet stays glass; only older systems get a solid background.
+    /// A short list fits in half of the screen, a long one expands.
     @ViewBuilder
     func pickerSheetChrome() -> some View {
         #if os(iOS)
-            if #available(iOS 26.0, *) {
-                presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-            } else {
-                presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(LAMColor.background)
-            }
+            presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         #else
             self
         #endif

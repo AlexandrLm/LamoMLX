@@ -13,7 +13,7 @@
 
         enum Screen: String, CaseIterable {
             case chat, answer, empty, error, download, sidebar, picker, attachments
-            case onboarding, metrics, voice
+            case onboarding, firstModel, metrics, voice
             case notebook, guide, sources, citation, source, notes, note, text, audio, recording
             case notebookOptions
             case settings, models, family, generation, prompt, tools, notebooks, voices, storage
@@ -67,8 +67,14 @@
                     onAction: { _ in }, onAttachPhotos: { _, _ in })
             case .onboarding:
                 OnboardingView(model: model, library: library) {}
+            case .firstModel:
+                OnboardingView(model: model, library: library, step: .model) {}
             case .metrics:
-                MetricsView(model: model).onAppear { model.messages = SampleData.longChat }
+                ZStack {
+                    if !model.messages.isEmpty { MetricsView(model: model) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onAppear { model.messages = SampleData.longChat }
             case .voice:
                 VoiceCallView(controller: services.voice)
             case .notebook:
@@ -189,30 +195,32 @@
                 VStack(alignment: .leading, spacing: 0) {
                     SettingsHeaderRow(
                         title: "SettingsHeaderRow", subtitle: "SettingsScreen", status: "On")
-                    SettingsToggleRow(
-                        title: "SettingsToggleRow", isOn: $isOn,
-                        help: SettingsHelp(title: "Help", text: "Text"), detail: "detail")
-                    SettingsMenuRow(title: "SettingsMenuRow", value: "\(choice)", selection: $choice) {
-                        ForEach([4, 8], id: \.self) { Text(verbatim: "\($0)").tag($0) }
-                    }
-                    SettingsRow {
-                        HStack {
-                            SettingsRowLabel(title: "SettingsValue")
-                            Spacer()
-                            SettingsValue(text: "0,80", isDefault: false) {}
+                    SettingsGroup {
+                        SettingsToggleRow(
+                            title: "SettingsToggleRow", isOn: $isOn,
+                            help: SettingsHelp(title: "Help", text: "Text"), detail: "detail")
+                        SettingsMenuRow(title: "SettingsMenuRow", value: "\(choice)", selection: $choice) {
+                            ForEach([4, 8], id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                        }
+                        SettingsRow {
+                            HStack {
+                                SettingsRowLabel(title: "SettingsValue")
+                                Spacer()
+                                SettingsValue(text: "0,80", isDefault: false) {}
+                            }
                         }
                     }
 
-                    SettingsSectionLabel(title: "Type", showsDivider: false)
+                    SettingsSectionLabel(title: "Type")
                     type
 
-                    SettingsSectionLabel(title: "Buttons", showsDivider: false)
+                    SettingsSectionLabel(title: "Buttons")
                     buttons
 
-                    SettingsSectionLabel(title: "States", showsDivider: false)
+                    SettingsSectionLabel(title: "States")
                     states
 
-                    SettingsSectionLabel(title: "Conversation", showsDivider: false)
+                    SettingsSectionLabel(title: "Conversation")
                     conversation
                 }
             }
@@ -230,8 +238,11 @@
                 Text(verbatim: "note 13").font(LAMFont.note)
                 Text(verbatim: "figure 16").font(LAMFont.figure)
                 Text(verbatim: "data 13").font(LAMFont.data)
-                Text(verbatim: "mono 11").font(LAMFont.mono)
-                Text(verbatim: "lamCaption 11").lamCaption()
+                Text(verbatim: "section 13").font(LAMFont.section)
+                Text(verbatim: "caption 12").font(LAMFont.caption)
+                Text(verbatim: "lamCaption 12").lamCaption()
+                Text(verbatim: "badge 11").font(LAMFont.badge)
+                Text(verbatim: "code 13").font(LAMFont.code)
             }
             .foregroundStyle(LAMColor.textPrimary)
         }
@@ -244,8 +255,8 @@
                     Button(String("Primary")) {}.buttonStyle(LAMPrimaryButtonStyle()).disabled(true)
                 }
                 HStack(spacing: 8) {
-                    Button(String("Compact")) {}.buttonStyle(LAMPrimaryButtonStyle(compact: true))
-                    Button(String("Compact")) {}.buttonStyle(LAMSecondaryButtonStyle(compact: true))
+                    Button(String("Compact")) {}.buttonStyle(LAMPrimaryButtonStyle(size: .compact))
+                    Button(String("Compact")) {}.buttonStyle(LAMSecondaryButtonStyle(size: .compact))
                     LAMCircleButton(systemName: "trash", label: "Delete") {}
                     LAMDisclosureIndicator()
                     LAMDisclosureIndicator(isExpanded: isOn)
@@ -269,6 +280,7 @@
                     LAMChoiceChip(title: "Chip", isSelected: true)
                     LAMChoiceChip(title: "Chip", isSelected: false)
                 }
+                LAMInUseLabel(text: "LAMInUseLabel")
                 LAMStateCapsule(progress: 0.4, label: "Progress")
                 LAMStateCapsule(progress: nil, label: "")
                 LAMBanner(role: .info, message: "LAMBanner info")

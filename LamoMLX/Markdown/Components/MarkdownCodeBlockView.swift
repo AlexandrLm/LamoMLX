@@ -79,7 +79,7 @@ struct MarkdownCodeBlockView: View {
                 .fill(LAMColor.border.opacity(0.7))
                 .frame(height: 0.5)
 
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
                     if lineCount >= lineNumberThreshold {
                         Text(lineNumbers)
@@ -106,6 +106,7 @@ struct MarkdownCodeBlockView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
+            .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(LAMColor.codeSurface)
@@ -123,7 +124,7 @@ struct MarkdownCodeBlockView: View {
 
             if let filePath, !filePath.isEmpty {
                 Text(verbatim: filePath)
-                    .font(LAMFont.mono)
+                    .font(LAMFont.caption)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .layoutPriority(1)
@@ -168,7 +169,7 @@ struct MarkdownCodeBlockView: View {
         } label: {
             Label(String(localized: "Запустить"), systemImage: "play.fill")
         }
-        .buttonStyle(LAMPrimaryButtonStyle(compact: true))
+        .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
         .help(String(localized: "Запустить мини-приложение"))
         .accessibilityLabel(String(localized: "Запустить мини-приложение"))
     }

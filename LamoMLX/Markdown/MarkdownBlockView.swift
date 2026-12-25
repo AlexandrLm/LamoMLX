@@ -339,9 +339,10 @@ struct MarkdownBlockView: View {
             formula
                 .frame(maxWidth: .infinity)
 
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 formula.padding(.horizontal, 2)
             }
+            .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
         .accessibilityLabel(Text(verbatim: rendered))
