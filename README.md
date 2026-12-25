@@ -204,8 +204,8 @@ flowchart LR
   opens the exact sentence, highlighted on the PDF page.
 - **No answer in the sources?** The notebook says so without calling the model
   and shows the closest passages.
-- **Helper models are optional.** EmbeddingGemma 2 (~320 MB),
-  Qwen3-Reranker-0.6B (~330 MB) and OvisOCR3 (~0.8 GB, for scans, tables and
+- **Helper models are optional.** EmbeddingGemma 2 (~200 MB),
+  Qwen3-Reranker-0.6B (~330 MB) and OvisOCR3 (~0.6 GB, for scans, tables and
   formulas) download only when you tap the button.
 
 ## Privacy & tools

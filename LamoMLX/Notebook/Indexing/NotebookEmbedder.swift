@@ -24,9 +24,13 @@ actor NotebookEmbedder {
     /// MTEB and saves a third of the memory and the dot products.
     static let gemmaDimension = 512
 
-    static let gemmaSpace = EmbeddingSpace(
-        provider: .gemma, modelID: TextEmbeddingModel.repositoryID,
-        dimension: gemmaDimension, recipe: TextEmbeddingRecipe.version)
+    /// Follows the build on the device: after another one is downloaded the
+    /// sources are indexed again.
+    static var gemmaSpace: EmbeddingSpace {
+        EmbeddingSpace(
+            provider: .gemma, modelID: TextEmbeddingModel.repositoryID,
+            dimension: gemmaDimension, recipe: TextEmbeddingRecipe.version)
+    }
 
     /// False only in the eval, to measure the system embeddings.
     private let usesGemma: Bool
@@ -106,7 +110,10 @@ actor NotebookEmbedder {
     func embedQuery(_ text: String, in space: EmbeddingSpace) async throws -> [Float]? {
         switch space.provider {
         case .gemma:
-            guard await gemmaReady() else { return nil }
+            // Vectors of another build may still be stored for the source.
+            guard space.modelID == TextEmbeddingModel.repositoryID, await gemmaReady() else {
+                return nil
+            }
             return try await TextEmbeddingService.shared.embed(
                 [text], as: .question, dimension: space.dimension
             ).first

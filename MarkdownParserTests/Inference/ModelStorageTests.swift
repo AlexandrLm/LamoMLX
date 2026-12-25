@@ -84,6 +84,40 @@ struct ModelStorageTests {
         #expect(repositories.isDisjoint(with: Set(ModelCatalog.variants.map(\.id))))
     }
 
+    @Test func aBuildOnTheDeviceIsUsedInsteadOfANewDownload() {
+        let builds = ["new", "old"].map { ModelBuild(repositoryID: $0, revision: "r", bytes: 1) }
+        #expect(ModelBuild.active(of: builds) { _ in false }.repositoryID == "new")
+        #expect(ModelBuild.active(of: builds) { $0.repositoryID == "old" }.repositoryID == "old")
+        #expect(ModelBuild.active(of: builds) { _ in true }.repositoryID == "new")
+    }
+
+    /// Deleting a model has to find the files of every build.
+    @Test func companionsNameEveryBuild() {
+        for companion in CompanionModel.allCases {
+            #expect(companion.repositoryIDs.contains(companion.repositoryID))
+            #expect(
+                ModelLibrary.DownloadTarget.companion(companion).repositoryIDs
+                    == companion.repositoryIDs)
+        }
+        for builds in [TextEmbeddingModel.builds, DocumentOCREngine.builds] {
+            #expect(Set(builds.map(\.repositoryID)).count == builds.count)
+            #expect(builds.allSatisfy { $0.revision.count == 40 })
+            #expect(builds[0].bytes < builds[1].bytes)
+        }
+        let draft = DraftModel.all[0]
+        #expect(ModelLibrary.DownloadTarget.draft(draft).repositoryIDs == [draft.repositoryID])
+    }
+
+    /// Vectors of two builds are close but not equal, so a question is never
+    /// compared with the vectors of another build.
+    @Test func aQuestionIsNotEmbeddedForAnotherBuild() async throws {
+        let space = EmbeddingSpace(
+            provider: .gemma, modelID: "someone/another-build",
+            dimension: NotebookEmbedder.gemmaDimension, recipe: 1)
+        #expect(NotebookEmbedder.gemmaSpace.modelID == TextEmbeddingModel.repositoryID)
+        #expect(try await NotebookEmbedder().embedQuery("Вопрос", in: space) == nil)
+    }
+
     @Test func downloadTargetsNameTheirRepository() {
         let variant = ModelCatalog.defaultVariant
         #expect(ModelLibrary.DownloadTarget.variant(variant.id).repositoryID == variant.id)

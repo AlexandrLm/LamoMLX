@@ -359,7 +359,7 @@ struct SettingsStorageView: View {
                     HStack(spacing: 8) {
                         SettingsRowLabel(title: target.title)
                         Spacer(minLength: 8)
-                        if let bytes = library.diskUsage[target.repositoryID] {
+                        if let bytes = library.partialBytes(of: target) {
                             SettingsValue(text: ByteSizeFormatter.file(bytes))
                         }
                     }

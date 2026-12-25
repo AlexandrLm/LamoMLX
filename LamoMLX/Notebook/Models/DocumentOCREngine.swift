@@ -9,20 +9,31 @@ import UniformTypeIdentifiers
 import os
 
 /// Optional document OCR model for scans: OvisOCR3 (Qwen3.5 architecture,
-/// 0.9B, Apache-2.0) on MLXVLM in a 6-bit affine MLX quantization. It reads
-/// tables, formulas and multi-column layouts better than Vision, but costs
-/// ~0.8 GB on disk and seconds per page, so it runs only for sources the
-/// user marks as "recognize accurately". Vision stays the default recognizer.
+/// 0.9B, Apache-2.0) on MLXVLM. It reads tables, formulas and multi-column
+/// layouts better than Vision, but costs ~0.6 GB on disk and seconds per page,
+/// so it runs only for sources the user marks as "recognize accurately".
+/// Vision stays the default recognizer.
 actor DocumentOCREngine {
     static let shared = DocumentOCREngine()
 
-    /// 6-bit (group size 64) MLX conversion of ATH-MaaS/OvisOCR3, made from
-    /// pinned revision 5836ee09721235682afe7229595b688e7ba750bb and published
-    /// as alexLam03/OvisOCR3-6bit-mlx. The vision tower stays in BF16.
-    nonisolated static let repositoryID = "alexLam03/OvisOCR3-6bit-mlx"
-    /// Pinned: the prompt and post-processing below follow the source card.
-    nonisolated static let revision = "aefa9c9d5655bc62105b0d7d3567ba816ccb82e5"
-    nonisolated static let approximateBytes: Int64 = 833_000_000
+    /// MLX conversions of ATH-MaaS/OvisOCR3, revision
+    /// 5836ee09721235682afe7229595b688e7ba750bb; the prompt and post-processing
+    /// below follow its card. The first has the language model in 5 bits and
+    /// the vision tower in 8, the second 6 bits and BF16. Both found 99.6% of
+    /// the text on 70 test pages.
+    nonisolated static let builds = [
+        ModelBuild(
+            repositoryID: "alexLam03/OvisOCR3-5bit-mlx",
+            revision: "71fad3a37b18109238fd2f9eefeffc31ec19e035", bytes: 637_000_000),
+        ModelBuild(
+            repositoryID: "alexLam03/OvisOCR3-6bit-mlx",
+            revision: "aefa9c9d5655bc62105b0d7d3567ba816ccb82e5", bytes: 833_000_000),
+    ]
+    nonisolated static var active: ModelBuild {
+        ModelBuild.active(of: builds) { cachedDirectory(of: $0) != nil }
+    }
+    nonisolated static var repositoryID: String { active.repositoryID }
+    nonisolated static var approximateBytes: Int64 { active.bytes }
     nonisolated static let requiredFiles = [
         "config.json", "tokenizer.json", "tokenizer_config.json", "preprocessor_config.json",
         "model.safetensors",
@@ -47,10 +58,10 @@ actor DocumentOCREngine {
     private var container: ModelContainer?
     private var idleUnload: Task<Void, Never>?
 
-    nonisolated static func cachedDirectory() -> URL? {
-        guard let repo = Repo.ID(rawValue: repositoryID),
+    nonisolated static func cachedDirectory(of build: ModelBuild) -> URL? {
+        guard let repo = Repo.ID(rawValue: build.repositoryID),
             let directory = try? HubCache.default.snapshotPath(
-                repo: repo, kind: .model, commitHash: revision)
+                repo: repo, kind: .model, commitHash: build.revision)
         else { return nil }
         let manager = FileManager.default
         let complete = requiredFiles.allSatisfy {
@@ -60,12 +71,13 @@ actor DocumentOCREngine {
     }
 
     nonisolated static func isDownloaded() -> Bool {
-        cachedDirectory() != nil
+        cachedDirectory(of: active) != nil
     }
 
     func download(progress: @Sendable @escaping (Double) -> Void) async throws {
+        let build = Self.active
         _ = try await HubDownloader().download(
-            id: Self.repositoryID, revision: Self.revision, matching: Self.downloadPatterns,
+            id: build.repositoryID, revision: build.revision, matching: Self.downloadPatterns,
             useLatest: false,
             progressHandler: { update in progress(min(max(update.fractionCompleted, 0), 1)) })
         guard Self.isDownloaded() else { throw RetrievalError.modelNotDownloaded }
@@ -190,7 +202,7 @@ actor DocumentOCREngine {
     private func loadIfNeeded() async throws -> ModelContainer {
         MLXMemoryPolicy.apply()
         if let container { return container }
-        guard let directory = Self.cachedDirectory() else {
+        guard let directory = Self.cachedDirectory(of: Self.active) else {
             throw RetrievalError.modelNotDownloaded
         }
         #if os(iOS)

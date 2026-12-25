@@ -19,6 +19,15 @@ nonisolated enum CompanionModel: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Every build the app has ever downloaded, the newest first.
+    var repositoryIDs: [String] {
+        switch self {
+        case .embedding: TextEmbeddingModel.builds.map(\.repositoryID)
+        case .reranker: [RerankerService.repositoryID]
+        case .documentOCR: DocumentOCREngine.builds.map(\.repositoryID)
+        }
+    }
+
     var approximateBytes: Int {
         switch self {
         case .embedding: Int(TextEmbeddingModel.approximateBytes)

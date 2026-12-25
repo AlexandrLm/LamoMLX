@@ -64,12 +64,12 @@ NotebookLM опирается на модель с огромным контек
 | Роль | Модель | Размер | Обязательна | Где выполняется |
 | --- | --- | --- | --- | --- |
 | Ответы, конспекты | чатовая модель пользователя (любое из 9 семейств) | 0,6–5 ГБ | да | `InferenceEngine` |
-| Эмбеддинги | EmbeddingGemma 2, только текстовая часть | ~320 МБ на диске, ~0,3 ГБ в RAM | нет, рекомендуется | `TextEmbeddingService` |
+| Эмбеддинги | EmbeddingGemma 2, только текстовая часть | ~200 МБ на диске (5-bit), ~0,2 ГБ в RAM | нет, рекомендуется | `TextEmbeddingService` |
 | Запасные эмбеддинги | NaturalLanguage (системные, по письменностям) | 0 (в составе ОС) | — | `NaturalLanguageEmbedder` |
 | Ключевой поиск | SQLite FTS5 + русский стеммер | 0 | — | `LamoTokenizer` |
 | Переранжирование | bge-reranker-v2-m3 (568M, XLM-R); для сравнения jina-reranker-v3 (0,6B) | ~0,6–1,1 ГБ (замерить) | нет | новый `RerankerService` |
 | OCR по умолчанию | Apple Vision `RecognizeDocumentsRequest` | 0 (в составе ОС) | — | `ChatTextRecognizer` |
-| Точный OCR | OvisOCR3 0.8B (архитектура `qwen3_5`) | ~0,8 ГБ в 6-bit | нет | `DocumentOCREngine` |
+| Точный OCR | OvisOCR3 0.8B (архитектура `qwen3_5`) | ~0,64 ГБ (язык 5-bit, зрение 8-bit) | нет | `DocumentOCREngine` |
 | Картинки страниц | сама чатовая модель, если она VL (LFM3-VL, Qwen3.5) | — | — | `InferenceEngine` |
 
 Всё, кроме весов OvisOCR3 и reranker'а, уже поддерживается закреплёнными

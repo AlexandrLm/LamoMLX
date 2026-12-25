@@ -1,6 +1,7 @@
 import Foundation
 import HuggingFace
 import Observation
+import os
 
 /// Tracks which models are already on device and owns downloads started from
 /// Settings. The active chat model itself lives in `ChatModel`; this type
@@ -32,6 +33,13 @@ final class ModelLibrary {
             case .companion(let companion): companion.repositoryID
             case .draft(let draft): draft.repositoryID
             }
+        }
+
+        /// Every repository that may hold files of the target: a companion can
+        /// have an older build.
+        var repositoryIDs: [String] {
+            if case .companion(let companion) = self { return companion.repositoryIDs }
+            return [repositoryID]
         }
 
         var title: String {
@@ -260,8 +268,15 @@ final class ModelLibrary {
     }
 
     func diskBytes(for companion: CompanionModel) -> Int {
-        diskUsage[companion.repositoryID]
-            ?? (isDownloaded(companion) ? companion.approximateBytes : 0)
+        let measured = companion.repositoryIDs.compactMap { diskUsage[$0] }
+        guard measured.isEmpty else { return measured.reduce(0, +) }
+        return isDownloaded(companion) ? companion.approximateBytes : 0
+    }
+
+    /// Bytes an unfinished download takes, once measured.
+    func partialBytes(of target: DownloadTarget) -> Int? {
+        let measured = target.repositoryIDs.compactMap { diskUsage[$0] }
+        return measured.isEmpty ? nil : measured.reduce(0, +)
     }
 
     func diskBytes(for draft: DraftModel) -> Int {
@@ -327,7 +342,7 @@ final class ModelLibrary {
             models.filter { hasCachedData($0) }.map(\.id)
             + CompanionModel.allCases.filter {
                 status(for: $0) == .downloaded || status(for: $0) == .partial
-            }.map(\.repositoryID)
+            }.flatMap(\.repositoryIDs)
             + DraftModel.all.filter { hasCachedData($0) }.map(\.repositoryID)
         let voiceModels = VoiceModel.allCases
         let cacheRoot = cache.cacheDirectory
@@ -473,6 +488,7 @@ final class ModelLibrary {
                         localized:
                             "Скачивание завершилось, но не все файлы модели на месте. Попробуйте ещё раз.")
                 } else if case .companion(let companion) = target {
+                    removeOtherBuilds(of: companion)
                     notifyCompanion(companion, downloaded: true)
                 } else if case .draft(let draft) = target {
                     onDraftDownloaded?(draft)
@@ -558,11 +574,30 @@ final class ModelLibrary {
         guard activeDownload != target else { return }
         queue.removeAll { $0 == target }
         await companion.unload()
-        try removeCache(repositoryID: companion.repositoryID)
+        try removeFiles(of: target)
         companionStates[companion] = .notDownloaded
-        diskUsage[companion.repositoryID] = nil
         notifyCompanion(companion, downloaded: false)
         refreshDiskUsage()
+    }
+
+    /// Frees what an interrupted download of an older build left behind.
+    private func removeOtherBuilds(of companion: CompanionModel) {
+        let active = companion.repositoryID
+        for id in companion.repositoryIDs where id != active {
+            do {
+                try removeCache(repositoryID: id)
+                diskUsage[id] = nil
+            } catch {
+                AppLog.downloads.error("Older build stays: \(error, privacy: .public)")
+            }
+        }
+    }
+
+    private func removeFiles(of target: DownloadTarget) throws {
+        for id in target.repositoryIDs {
+            try removeCache(repositoryID: id)
+            diskUsage[id] = nil
+        }
     }
 
     /// Removes a drafter's files. `ChatModel.removeDraft` also takes it out
@@ -592,9 +627,8 @@ final class ModelLibrary {
     /// Removes files left by interrupted downloads.
     func deletePartialDownloads() throws {
         for target in partialTargets {
-            try removeCache(repositoryID: target.repositoryID)
+            try removeFiles(of: target)
             setState(.notDownloaded, for: target)
-            diskUsage[target.repositoryID] = nil
         }
         refreshDiskUsage()
     }
@@ -661,7 +695,9 @@ final class ModelLibrary {
     }
 
     nonisolated private static func cacheStatus(for companion: CompanionModel) -> ModelState {
-        companion.isDownloaded ? .downloaded : partialStatus(companion.repositoryID)
+        if companion.isDownloaded { return .downloaded }
+        return companion.repositoryIDs.contains { partialStatus($0) == .partial }
+            ? .partial : .notDownloaded
     }
 
     nonisolated private static func cacheStatus(for draft: DraftModel) -> ModelState {
