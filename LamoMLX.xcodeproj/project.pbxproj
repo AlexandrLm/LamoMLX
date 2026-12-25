@@ -60,6 +60,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Chat/CLAUDE.md,
+				DesignSystem/CLAUDE.md,
 				Diagnostics/CLAUDE.md,
 				Inference/CLAUDE.md,
 				Info.plist,

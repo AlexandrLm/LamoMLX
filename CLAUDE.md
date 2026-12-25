@@ -45,7 +45,7 @@ Smoke-тесты и замеры из собранного приложения 
 
 ### Benchmarks (Python)
 
-`Benchmarks/eval` — отдельный Python-проект (`uv`, пакет `lamobench`) для оценки качества чекпойнтов через `mlx-lm` на Mac; протокол, датасеты и parity с Swift описаны в `Benchmarks/README.md`, открытые задачи — в `TODO_BENCHMARKS.md`.
+`Benchmarks/eval` — отдельный Python-проект (`uv`, пакет `lamobench`) для оценки качества чекпойнтов через `mlx-lm` на Mac; протокол, датасеты и parity с Swift описаны в `Benchmarks/README.md`, открытые задачи — в `Benchmarks/TODO.md`.
 
 ```bash
 cd Benchmarks/eval && uv sync && uv run pytest
@@ -62,7 +62,11 @@ cd Benchmarks/eval && uv sync && uv run pytest
 | Папка | Что внутри | Правила |
 | :-- | :-- | :-- |
 | `LamoMLX/App` | Точка входа, `AppServices`, команды меню, App Intents | ниже |
-| `LamoMLX/Chat` | Экраны, `ChatModel`, история, Markdown, мини-приложения | `LamoMLX/Chat/CLAUDE.md` |
+| `LamoMLX/Shell`, `LamoMLX/Onboarding` | Главное окно, боковая панель, диалоги, знакомство | — |
+| `LamoMLX/DesignSystem` | Цвета, шрифты, кнопки, карточки, точечная графика | `LamoMLX/DesignSystem/CLAUDE.md` |
+| `LamoMLX/Chat` | Экран чата, `ChatModel`, история, вложения | `LamoMLX/Chat/CLAUDE.md` |
+| `LamoMLX/Markdown`, `LamoMLX/MiniApp` | Разбор и показ ответа, мини-приложения | `LamoMLX/Chat/CLAUDE.md` |
+| `LamoMLX/Settings`, `LamoMLX/Metrics` | Настройки, библиотека моделей, показатели | `LamoMLX/DesignSystem/CLAUDE.md` |
 | `LamoMLX/Inference` | Движок, каталог, загрузки, ускорители, инструменты | `LamoMLX/Inference/CLAUDE.md` |
 | `LamoMLX/Notebook`, `LamoMLX/Retrieval` | Блокноты по документам, локальный поиск | `LamoMLX/Notebook/CLAUDE.md` |
 | `LamoMLX/Voice` | Голосовой звонок | `LamoMLX/Voice/CLAUDE.md` |
@@ -92,7 +96,7 @@ cd Benchmarks/eval && uv sync && uv run pytest
 
 ## Тесты
 
-Тестовая цель `MarkdownParserTests` (папки по слоям: `AgentRuntime`, `Chat`, `Inference`, `Markdown`, `Notebook`, `Retrieval`) использует **Swift Testing** (`import Testing`, `@Test`, `#expect`), а не XCTest, и хостится в приложении. MLX inference, реальная загрузка EmbeddingGemma, reranker и OvisOCR3 и сетевые инструменты юнит-тестами не покрыты — для inference, блокнота и инструментов есть smoke-тесты выше.
+Тестовая цель `MarkdownParserTests` (папки повторяют папки приложения) использует **Swift Testing** (`import Testing`, `@Test`, `#expect`), а не XCTest, и хостится в приложении. MLX inference, реальная загрузка EmbeddingGemma, reranker и OvisOCR3 и сетевые инструменты юнит-тестами не покрыты — для inference, блокнота и инструментов есть smoke-тесты выше.
 
 - **Тесты идут внутри настоящего приложения**, поэтому `UserDefaults.standard` и `ChatHistoryStore()` — это настройки и чаты пользователя этого Mac. Готовый набор сервисов во временной папке — `AppServices.isolated()`. `ChatModel` в тестах создавайте с `historyStore` во временной папке и `defaults: .scratch()` (`Chat/ScratchDefaults.swift`).
 - **Main actor общий.** Цель собрана с изоляцией `MainActor` по умолчанию, и синхронный тест держит остальные. Наборы, которые гоняют MLX, помечайте `nonisolated` и `.serialized`: MLX планирует работу под одной блокировкой, параллельные случаи только мешают друг другу. Веса создавайте в `withRandomState`: общий `MLXRandom.seed` делят все тесты.

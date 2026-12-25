@@ -304,13 +304,17 @@ A few rules keep this simple:
 | :-- | :-- |
 | `LamoMLX/App` | Entry point, `AppServices`, menu commands, App Intents |
 | `LamoMLX/Chat/Model` | `ChatModel` and its extensions: settings, lifecycle, generation, history, context |
-| `LamoMLX/Chat/Views` | Screens by feature: chat, sidebar, settings, metrics, notebook, mini-app, design system |
-| `LamoMLX/Chat/Markdown` | Custom block parser, inline markup, incremental streaming cache, renderer |
+| `LamoMLX/Chat/Views` | The chat screen: transcript, composer, attachments, toolbar |
+| `LamoMLX/Shell` | Main window, sidebar and dialogs; the first launch is in `LamoMLX/Onboarding` |
+| `LamoMLX/DesignSystem` | Colours, type, spacing, buttons, cards and dot-matrix graphics |
+| `LamoMLX/Markdown` | Custom block parser, inline markup, incremental streaming cache, renderer |
+| `LamoMLX/MiniApp` | Mini-app projects built from an answer, their preview and files |
+| `LamoMLX/Settings`, `LamoMLX/Metrics` | Settings, the model library and live metrics |
 | `LamoMLX/Inference` | Engine, prompt composition, model catalog, downloads, tools, custom architectures |
-| `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment, audio overviews |
+| `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment, audio overviews and their screens |
 | `LamoMLX/Voice` | Voice calls: recognition, synthesis, interruption |
 | `LamoMLX/Retrieval` | Embeddings, FTS5 tokenizer with a Russian stemmer, rank fusion |
-| `LamoMLX/AgentRuntime` | Code mode: staging workspace, file tools, budgets, commit and undo |
+| `LamoMLX/AgentRuntime` | Code mode: staging workspace, file tools, budgets, commit, undo and the workspace screen |
 | `LamoMLX/Diagnostics` | Smoke tests, performance bench, parity check, notebook evaluation, crash reports |
 | `LamoShareExtension` | Share sheet: hands files, links and text to a notebook |
 | `MarkdownParserTests` | The project's single test target, using Swift Testing |

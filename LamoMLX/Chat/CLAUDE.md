@@ -1,17 +1,6 @@
 # Chat
 
-`Views` — экраны по фичам, `Model` — всё UI-состояние (`ChatModel` и тематические расширения), `Markdown` — свой парсер, `MiniApp` — сборка мини-приложений. Новые методы `ChatModel` кладите в расширение, а не в базовый файл.
-
-**Вид интерфейса.** Числа и цвета берутся только из `Views/DesignSystem`: шрифты — `LAMFont` (роли, а не размеры; значки — `LAMFont.icon`), отступы — `LAMSpace`, радиусы — `LAMRadius`, линии — `LAMStroke`, недоступное — `LAMOpacity.disabled`, анимация — `LAMMotion` через `lamAnimation`. Перед новым элементом посмотрите `--screen components`: там все общие части.
-
-- Параметр — строка на фоне страницы (`Settings/Components/SettingsRows.swift`: `SettingsToggleRow`, `SettingsMenuRow`, `SettingsRow`), предмет — карточка (`lamCard()`, для модели `ModelCard`): модель, документ, заметка, цитата.
-- Заголовок раздела в настройках — `SettingsSectionLabel` (точечный), на остальных экранах — `CardSectionLabel`.
-- Кнопки: одна главная на экран (`LAMPrimaryButtonStyle`), остальные `LAMSecondaryButtonStyle`; круглая со значком — `LAMCircleButton`; выбор из 2–6 — `LAMSegments`. Нажатие — один из четырёх стилей: `.lamCard`, `.lamIcon`, `.lamText`, `.lamRow`.
-- Сообщения: `LAMBanner`, пустой экран — `EmptyStateCard`, ход работы — `LAMProgressBar` и `LAMActivityDots`; системные `.borderedProminent`, `ProgressView`, `ContentUnavailableView` и `Form` не используем.
-- Чат и блокнот собраны из одних частей (`Views/Chat/MessageParts.swift`): пузырь вопроса, статус, ошибка, действия под ответом, кнопка отправки.
-- Строка с подписью и значением — `LAMAdaptiveStack`: на крупнейших размерах текста она становится столбцом.
-- Числа — `LAMFormat`, размеры — `ByteSizeFormatter`; оба следуют языку интерфейса (`Locale.interface`), а не региону. Файлы, загрузки и свободное место — `file` (десятичные, как в «Настройках» iOS), память — `label` (двоичные). `.formatted()` без локали в интерфейсе не используем.
-- К пользователю — на «вы»; о модели — в третьем лице («Думает…», «Слушает»). Прервать работу — «Отменить», закрыть диалог — «Отмена».
+`Model` — всё UI-состояние (`ChatModel` и тематические расширения в `Extensions`, вложения, история), `Views` — экран чата: `Transcript`, `Composer`, `Attachments`, `Toolbar`. Новые методы `ChatModel` кладите в расширение, а не в базовый файл. Markdown, мини-приложения, настройки, показатели и оболочка окна лежат рядом, в папках верхнего уровня; вид интерфейса описан в `DesignSystem/CLAUDE.md`.
 
 **История.** SQLite: `Application Support/LamoMLX/chats.sqlite` (`Model/History`, GRDB). Строка на чат, картинки — файлами в `ChatMediaStore`, на загрузке отображаются в память. Пишет `ChatHistoryWriter`: правки копятся 500 мс, каждый ход переписывает только свой чат. При сворачивании и выходе вызывайте `flushHistory()`. Прежний `conversations.json` читается один раз (`ChatHistoryJSONArchive`) и 30 дней лежит как `conversations.imported.json`. Если база не открылась, `storageError` показывает предупреждение, а чаты живут в памяти. Открытый чат реплеится в новую `ChatSession` через `ConversationTurn`; reasoning в контекст не попадает. Название нового чата временное (`titleIsProvisional`): после первого ответа модель пишет короткое через `complete(UtilityRequest)`; прерванная попытка повторяется после следующего ответа, ручное переименование её отменяет.
 
@@ -31,8 +20,8 @@
 
 **Code mode — профиль, не второй движок.** Флаг `AgentRuntimeSettings` (`agentRuntime.v1`, default true) и липкий `ChatModel.agentMode` (`chat`/`code`, сохраняется в `StoredConversation.agentMode`) выбирают профиль; переключатель появляется в панели мини-приложения вместе с валидным HTML. В code mode промпт получает манифест и вопрос последним, доступны только файловые инструменты (`list_files`, `read_file`, `search_files`, `write_file`, `patch_file`); авто-чтение ссылки отключено, loop guard сетевых инструментов не применяется. Бюджет и read-before-write ведёт `AgentRunContext`. Правки идут в staging и коммитятся только после успешного непустого ответа с `stopReason != .length`; ручные правки конфликтных путей сохраняются, `agentRunNotice` показывает причину, `agentUndo` хранит снимок до последнего коммита в памяти.
 
-**Markdown.** `MarkdownParseCache` перепарсивает только «живой хвост» после последней пустой строки вне code fence. Не вызывайте полный `MarkdownParser.parse` на каждом стриминговом обновлении.
+**Markdown** (`LamoMLX/Markdown`). `MarkdownParseCache` перепарсивает только «живой хвост» после последней пустой строки вне code fence. Не вызывайте полный `MarkdownParser.parse` на каждом стриминговом обновлении.
 
-**Диалоги.** Общие для окна — `Shell/ContentDialogs.swift`. Вопрос про мобильную сеть показывает верхний экран (`View.downloadConsent()`): iOS не показывает alert с экрана, закрытого листом. На каждый новый лист, из которого можно начать загрузку, вешайте этот модификатор.
+**Диалоги.** Общие для окна — `LamoMLX/Shell/ContentDialogs.swift`. Вопрос про мобильную сеть показывает верхний экран (`View.downloadConsent()`): iOS не показывает alert с экрана, закрытого листом. На каждый новый лист, из которого можно начать загрузку, вешайте этот модификатор.
 
-**О приложении** (`Settings/About`): версия, краткая политика, лицензии пакетов из `ThirdPartyNotices.json` (после смены пакета запустите `Scripts/third_party_notices.py`) и отчёты о сбоях из `CrashReportStore`. Полный текст политики — `docs/release/PRIVACY.md`, держите их согласованными.
+**О приложении** (`LamoMLX/Settings/About`): версия, краткая политика, лицензии пакетов из `ThirdPartyNotices.json` (после смены пакета запустите `Scripts/third_party_notices.py`) и отчёты о сбоях из `CrashReportStore`. Полный текст политики — `docs/release/PRIVACY.md`, держите их согласованными.

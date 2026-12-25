@@ -270,7 +270,7 @@ MarkdownParserTests/Inference/PerfProtocolTests.swift   # Swift Testing
 - [ ] **Батарея:** только для 10-минутного теста. Писать уровень, `isLowPowerModeEnabled` и состояние зарядки.
 
 ### P0 — headless-запуск
-- [ ] Флаг запуска `--perf-bench <config.json>` по образцу smoke-тестов из `LamoMLX/Diagnostics` (флаги разбираются в `App/MyApp.swift` и `Chat/Views/Shell/ContentView.swift`). Запуск без UI чата, по завершении `exit()` (macOS), как у `--smoke-test`.
+- [ ] Флаг запуска `--perf-bench <config.json>` по образцу smoke-тестов из `LamoMLX/Diagnostics` (флаги разбираются в `App/MyApp.swift` и `Shell/ContentView.swift`). Запуск без UI чата, по завершении `exit()` (macOS), как у `--smoke-test`.
 - [ ] Список вариантов брать из `ModelCatalog.variants`. Для одиночного прогона можно переиспользовать `LAMOMLX_VARIANT_ID`. Перед стартом проверять полноту загрузки через `ModelLibrary` и **не качать веса внутри замера**.
 - [ ] iOS: тот же флаг через Arguments в схеме Xcode. Если UI нужен, то это минимальный экран «прогресс + отмена».
 - [ ] Перед стартом прогона проверять: авиарежим (предупреждение), яркость, Low Power Mode выключен, устройство на зарядке или нет — **одинаково для всех прогонов**.

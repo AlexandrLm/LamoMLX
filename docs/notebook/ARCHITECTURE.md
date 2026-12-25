@@ -566,7 +566,7 @@ LamoMLX/Notebook/
 LamoMLX/Inference/
   Engine/PrefixCache          снимок и восстановление кэша внутри InferenceEngine
   OCR/DocumentOCREngine       актор OvisOCR3 на MLXVLM
-LamoMLX/Chat/Views/Notebook/  блокноты, панель источников, гид по источнику,
+LamoMLX/Notebook/Views/       блокноты, панель источников, гид по источнику,
                               шторка сноски, PDF с подсветкой
 ```
 
