@@ -1,8 +1,8 @@
 import Foundation
 
 /// One block of Markdown parsed from a model answer.
-struct MarkdownBlock: Identifiable {
-    struct Item {
+struct MarkdownBlock: Identifiable, Equatable {
+    struct Item: Equatable {
         var text: String
         let depth: Int
         /// The item's own number. A list can mix kinds when nested, e.g.
@@ -20,7 +20,7 @@ struct MarkdownBlock: Identifiable {
         }
     }
 
-    enum Kind {
+    enum Kind: Equatable {
         case paragraph(String)
         case heading(level: Int, text: String)
         case bulletList([Item])

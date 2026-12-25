@@ -13,6 +13,8 @@ final class MarkdownParseCache {
     }
 
     private var source = ""
+    /// In UTF-8 bytes: the string finds such an offset at once, while counting
+    /// characters walks the whole answer again on every update.
     private var stableEndOffset = 0
     private var blocks: [MarkdownBlock] = []
     private var tailCount = 0
@@ -22,8 +24,8 @@ final class MarkdownParseCache {
             return blocks
         }
 
-        if newSource.hasPrefix(source) {
-            let stableStart = newSource.index(
+        if newSource.continues(source) {
+            let stableStart = newSource.utf8.index(
                 newSource.startIndex, offsetBy: stableEndOffset)
             let newEnd = Self.stableEnd(in: newSource, from: stableStart)
 
@@ -38,7 +40,7 @@ final class MarkdownParseCache {
                         startingAt: blocks.count
                     )
                 )
-                stableEndOffset += newSource.distance(from: stableStart, to: newEnd)
+                stableEndOffset += newSource.utf8.distance(from: stableStart, to: newEnd)
             }
 
             let tail = MarkdownParser.parse(
@@ -56,7 +58,7 @@ final class MarkdownParseCache {
     private func reset(to newSource: String) {
         let stableStart = newSource.startIndex
         let stableEnd = Self.stableEnd(in: newSource, from: stableStart)
-        stableEndOffset = newSource.distance(from: newSource.startIndex, to: stableEnd)
+        stableEndOffset = newSource.utf8.distance(from: newSource.startIndex, to: stableEnd)
         blocks = MarkdownParser.parse(String(newSource[stableStart..<stableEnd]))
 
         let tail = MarkdownParser.parse(
@@ -151,5 +153,22 @@ final class MarkdownParseCache {
         }
 
         return candidate
+    }
+}
+
+private extension String {
+    /// `hasPrefix` by bytes. The standard one compares characters by Unicode
+    /// rules, which for Cyrillic text means one by one.
+    func continues(_ prefix: String) -> Bool {
+        let bytes: Bool? = utf8.withContiguousStorageIfAvailable { text in
+            prefix.utf8.withContiguousStorageIfAvailable { start in
+                guard start.count <= text.count else { return false }
+                guard let textBase = text.baseAddress, let startBase = start.baseAddress else {
+                    return start.isEmpty
+                }
+                return memcmp(textBase, startBase, start.count) == 0
+            }
+        } ?? nil
+        return bytes ?? hasPrefix(prefix)
     }
 }

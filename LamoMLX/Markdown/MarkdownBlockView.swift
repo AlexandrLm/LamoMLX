@@ -112,8 +112,14 @@ struct MarkdownBlockView: View {
         codeSize: CGFloat? = nil,
         color: Color? = nil
     ) -> some View {
-        let source = isLive ? MarkdownInlineSource.closingOpenDelimiters(text) : text
-        return Text(MarkdownInlineCache.attributed(source, codeSize: codeSize))
+        // The growing end of an answer is different on every update: caching it
+        // would only push finished paragraphs out of the cache.
+        let content =
+            isLive
+            ? MarkdownInline.attributed(
+                MarkdownInlineSource.closingOpenDelimiters(text), codeSize: codeSize)
+            : MarkdownInlineCache.attributed(text, codeSize: codeSize)
+        return Text(content)
             .font(font)
             .foregroundStyle(color ?? textColor)
             .lineSpacing(compact ? 2.5 : 4)
@@ -397,5 +403,18 @@ enum MarkdownNestedCache {
             order.removeFirst(60)
         }
         return blocks
+    }
+}
+
+/// Finished blocks of a streaming answer stay as they are: only the last one
+/// is evaluated again.
+extension MarkdownBlockView: Equatable {
+    static func == (lhs: MarkdownBlockView, rhs: MarkdownBlockView) -> Bool {
+        lhs.block == rhs.block
+            && lhs.compact == rhs.compact
+            && lhs.isSelectable == rhs.isSelectable
+            && lhs.suppressesMiniApp == rhs.suppressesMiniApp
+            && lhs.isLive == rhs.isLive
+            && lhs.textColor == rhs.textColor
     }
 }

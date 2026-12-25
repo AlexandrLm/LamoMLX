@@ -33,6 +33,7 @@ struct FormattedText: View {
                     suppressesMiniApp: suppressesMiniApp || inlineMiniApp != nil,
                     isLive: isStreaming && block.id == blocks.last?.id
                 )
+                .equatable()
             }
         }
         .foregroundStyle(LAMColor.textPrimary)

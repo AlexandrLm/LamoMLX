@@ -6,6 +6,9 @@ import SwiftUI
 /// content keeps the bottom edge in place. A streaming answer is shown from
 /// its first line: `answerAnchorID` holds its top until the reader scrolls.
 /// Any gesture of the user releases both.
+///
+/// The body must not read `model.messages`: a streaming answer changes them many
+/// times a second. Everything that needs them is a view of its own.
 struct ConversationView: View {
     @Bindable var model: ChatModel
     var isInputFocused: FocusState<Bool>.Binding
@@ -27,15 +30,9 @@ struct ConversationView: View {
     /// An animated programmatic scroll is running. The geometry watcher must
     /// not restart it on every streamed token; it pins once when it ends.
     @State private var isAnimatingScroll = false
-    /// The newest user turn, used to tell a sent prompt apart from a streamed
-    /// answer: both change the message count, only one should scroll.
-    @State private var lastUserMessageID: UUID?
     /// The answer whose top edge should stay visible while it streams. Cleared
     /// as soon as the reader scrolls, so they can move through the text.
     @State private var answerAnchorID: UUID?
-    /// Measured content width of the transcript, excluding the outer screen
-    /// padding. Message media uses it instead of guessing the device width.
-    @State private var transcriptWidth: CGFloat = 0
     /// Links tapped inside the answer stay in the app, so sources remain easy
     /// to check without losing the conversation.
     @State private var browserDestination: BrowserDestination?
@@ -52,83 +49,11 @@ struct ConversationView: View {
         var bottomInset: CGFloat
     }
 
-    private var showsEmptyState: Bool {
-        model.messages.isEmpty && model.pendingPrompt == nil
-    }
-
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                // Every row spans the whole width and centers its own column.
-                // Scrolling to the bottom aligns the view with the leading edge
-                // of the rows: with the margins outside of them the transcript
-                // slid to the left, on iPad by half of the empty space.
-                Group {
-                    if showsEmptyState {
-                        ConversationEmptyView(willLoadModel: !model.isReady)
-                            .transition(.opacity)
-                    }
-
-                    ForEach(Array(model.messages.enumerated()), id: \.element.id) { index, message in
-                        if message.id == model.contextStartID, index > 0 {
-                            ContextBoundaryRow(
-                                summary: model.contextSummary,
-                                hiddenCount: index
-                            )
-                            .padding(.top, LAMSpace.turn)
-                        }
-
-                        MessageRow(
-                            message: message,
-                            isReasoningExpanded: model.isReasoningExpanded(message.id),
-                            onToggleReasoning: { model.toggleReasoning(message.id) },
-                            onRetry: retryAction(for: message),
-                            onContinue: continueAction(for: message),
-                            onEdit: editAction(for: message),
-                            isBeingEdited: model.editingMessageID == message.id,
-                            isCompactingContext: message.isStreaming && model.isCompactingContext,
-                            availableWidth: transcriptWidth,
-                            suppressesMiniApp: hasRunnableMiniApp
-                        )
-                        .equatable()
-                        // The answer sits closer to its question than to the next
-                        // turn: the transcript reads as pairs, not an even column.
-                        .padding(.top, turnSpacing(before: index, message: message))
-                        .id(message.id)
-                    }
-
-                    // The first prompt is kept out of the transcript until the
-                    // checkpoint is ready. Showing it here makes sending feel
-                    // instant instead of swapping in a loading screen.
-                    if let pendingPrompt = model.pendingPrompt {
-                        MessageRow(
-                            message: ChatMessage(
-                                role: .user,
-                                text: pendingPrompt,
-                                attachments: model.pendingPromptAttachments
-                            ),
-                            isReasoningExpanded: false,
-                            availableWidth: transcriptWidth
-                        )
-                        .padding(.top, model.messages.isEmpty ? 0 : LAMSpace.turn)
-                        .transition(.opacity)
-
-                        ModelPreparingRow()
-                            .padding(.top, LAMSpace.answer)
-                            .transition(.opacity)
-                    }
-                }
-                .frame(maxWidth: columnWidth)
-                .padding(.horizontal, LAMSpace.transcript)
-                .frame(maxWidth: .infinity)
-            }
-            .lamAnimation(LAMMotion.fade, value: showsEmptyState)
-            .lamAnimation(LAMMotion.fade, value: model.pendingPrompt != nil)
-            .scrollTargetLayout()
-            .onGeometryChange(for: CGFloat.self) { geometry in
-                geometry.size.width
-            } action: { width in
-                transcriptWidth = min(columnWidth, width - 2 * LAMSpace.transcript)
+            TranscriptColumn(model: model, columnWidth: columnWidth) { messageID in
+                model.beginEditing(messageID)
+                isInputFocused.wrappedValue = true
             }
             .padding(.top, 24)
             .padding(.bottom, 12)
@@ -158,18 +83,13 @@ struct ConversationView: View {
             }
         }
         .lamAnimation(LAMMotion.move, value: showsJumpButton)
-        .onChange(of: model.messages.count) { _, _ in
-            // A sent turn appends the user message and the empty assistant
-            // placeholder together. The assistant streaming into it must not
-            // yank a reader who scrolled up, so compare user turns instead of
-            // the last role.
-            let newestUserID = model.messages.last(where: { $0.role == .user })?.id
-            guard newestUserID != lastUserMessageID else { return }
-            lastUserMessageID = newestUserID
-            // Generation appends the answer in the same update; its anchor
-            // already chooses the reading position.
-            guard !model.isGenerating else { return }
-            followOutput()
+        .background {
+            NewQuestionObserver(model: model) {
+                // Generation appends the answer in the same update; its anchor
+                // already chooses the reading position.
+                guard !model.isGenerating else { return }
+                followOutput()
+            }
         }
         .onChange(of: model.pendingPrompt) { _, prompt in
             guard prompt != nil else { return }
@@ -216,13 +136,7 @@ struct ConversationView: View {
                     .padding(.top, 8)
                 }
 
-                ComposerContextStrip(
-                    isEditing: model.editingMessageID != nil,
-                    fill: model.contextFill,
-                    contextTokens: model.settings.contextTokens,
-                    summarizedCount: model.summarizedMessageCount,
-                    onCancelEditing: { model.cancelEditing() }
-                )
+                ChatContextStrip(model: model)
                 .frame(maxWidth: columnWidth)
                 .padding(.horizontal, 20)
                 .padding(.top, 6)
@@ -267,53 +181,11 @@ struct ConversationView: View {
         return .handled
     }
 
-    // MARK: - Spacing
-
-    /// Distance between turns and inside a "question — answer" pair.
-    private func turnSpacing(before index: Int, message: ChatMessage) -> CGFloat {
-        guard index > 0 else { return 0 }
-        let previous = model.messages[index - 1]
-        return previous.role == .user && message.role == .assistant
-            ? LAMSpace.answer : LAMSpace.turn
-    }
-
-    private var hasRunnableMiniApp: Bool {
-        model.visibleMiniAppProject?.isRunnable == true
-    }
-
     private enum ProjectSheet: String, Identifiable {
         case files
         case workspace
 
         var id: String { rawValue }
-    }
-
-    private func continueAction(for message: ChatMessage) -> (() -> Void)? {
-        guard model.isReady, !model.isGenerating, model.canContinue(message.id) else {
-            return nil
-        }
-        return { model.continueAnswer(message.id) }
-    }
-
-    /// Any sent question can be edited while nothing is generating; sending
-    /// the edit drops the turns after it.
-    private func editAction(for message: ChatMessage) -> (() -> Void)? {
-        guard message.role == .user, !model.isGenerating, model.pendingPrompt == nil else {
-            return nil
-        }
-        return {
-            model.beginEditing(message.id)
-            isInputFocused.wrappedValue = true
-        }
-    }
-
-    private func retryAction(for message: ChatMessage) -> (() -> Void)? {
-        guard message.role == .assistant,
-            message.id == model.messages.last?.id,
-            !message.isStreaming
-        else { return nil }
-
-        return { model.retry(message.id) }
     }
 
     // MARK: - Jump button

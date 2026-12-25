@@ -53,13 +53,17 @@ extension ChatModel {
 
     // MARK: - Meter
 
+    /// Share of the window by the engine's own count; nil before the first
+    /// answer and after the session was rebuilt.
+    var measuredContextFill: Double? {
+        contextTokensUsed.map { min(1, Double($0) / Double(max(1, settings.contextTokens))) }
+    }
+
     /// Share of the window the next turn starts with, from the engine's count
     /// when there is one, otherwise from the estimate.
     var contextFill: Double {
+        if let measuredContextFill { return measuredContextFill }
         let window = max(1, settings.contextTokens)
-        if let contextTokensUsed {
-            return min(1, Double(contextTokensUsed) / Double(window))
-        }
         let visible = Self.visibleToModel(messages, from: contextStartID)
         guard !visible.isEmpty else { return 0 }
         let estimate = fixedContextTokens + visible.reduce(0) {

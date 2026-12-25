@@ -69,6 +69,44 @@ struct ContextBoundaryRow: View {
     }
 }
 
+/// Feeds the strip from the open chat. Until the engine has counted the tokens
+/// the fill is an estimate over the whole transcript, so it is made when a turn
+/// starts or ends and not on every piece of an answer.
+struct ChatContextStrip: View {
+    let model: ChatModel
+
+    @State private var estimatedFill = 0.0
+    @State private var summarizedCount = 0
+
+    private struct EstimateKey: Equatable {
+        let conversationID: UUID?
+        let isGenerating: Bool
+        let window: Int
+        let startID: UUID?
+    }
+
+    var body: some View {
+        ComposerContextStrip(
+            isEditing: model.editingMessageID != nil,
+            fill: model.measuredContextFill ?? estimatedFill,
+            contextTokens: model.settings.contextTokens,
+            summarizedCount: summarizedCount,
+            onCancelEditing: { model.cancelEditing() }
+        )
+        .onChange(
+            of: EstimateKey(
+                conversationID: model.currentConversationID,
+                isGenerating: model.isGenerating,
+                window: model.settings.contextTokens,
+                startID: model.contextStartID),
+            initial: true
+        ) {
+            estimatedFill = model.contextFill
+            summarizedCount = model.summarizedMessageCount
+        }
+    }
+}
+
 /// A thin line above the input: message editing, or how full the context
 /// window is. It takes no space while the window is less than half full and
 /// nothing is being edited.
