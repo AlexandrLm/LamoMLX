@@ -320,8 +320,7 @@ struct ContentView: View {
                             model: model,
                             isInputFocused: $isInputFocused,
                             columnWidth: columnWidth,
-                            onOpenVoice: openVoice,
-                            onNewNotebook: { notebooks.createNotebook() }
+                            onOpenVoice: openVoice
                         )
                         .transition(.opacity)
                     }

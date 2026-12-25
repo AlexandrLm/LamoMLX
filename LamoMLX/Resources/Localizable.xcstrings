@@ -4206,26 +4206,6 @@
         }
       }
     },
-    "Написать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Write"
-          }
-        }
-      }
-    },
-    "Напиши вежливое письмо: " : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Write a polite letter: "
-          }
-        }
-      }
-    },
     "Например: отвечай кратко, дружелюбно и только по-русски." : {
       "localizations" : {
         "en" : {
@@ -4935,26 +4915,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "General chat, tool calls, and agents — recommendation from the LFM3 model card."
-          }
-        }
-      }
-    },
-    "Объясни простыми словами: " : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explain in simple words: "
-          }
-        }
-      }
-    },
-    "Объяснить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explain"
           }
         }
       }
@@ -7113,16 +7073,6 @@
         }
       }
     },
-    "Сделай приложение на одной HTML-странице: " : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make an app on a single HTML page: "
-          }
-        }
-      }
-    },
     "Сегодня" : {
       "localizations" : {
         "en" : {
@@ -7746,16 +7696,6 @@
         }
       }
     },
-    "Собрать" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Build"
-          }
-        }
-      }
-    },
     "Совет" : {
       "localizations" : {
         "en" : {
@@ -7922,16 +7862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Domain, format, and tool specialization through fine-tuning on a single GPU."
-          }
-        }
-      }
-    },
-    "Спросить" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask"
           }
         }
       }
@@ -9312,16 +9242,6 @@
         }
       }
     },
-    "мини-приложение" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a mini-app"
-          }
-        }
-      }
-    },
     "не использовалась %lld дн." : {
       "localizations" : {
         "en" : {
@@ -9404,16 +9324,6 @@
         }
       }
     },
-    "письмо или заметку" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a letter or a note"
-          }
-        }
-      }
-    },
     "по источникам целиком" : {
       "localizations" : {
         "en" : {
@@ -9441,16 +9351,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "per answer"
-          }
-        }
-      }
-    },
-    "по своим документам" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "about your documents"
           }
         }
       }
@@ -9603,16 +9503,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "downloading"
-          }
-        }
-      }
-    },
-    "сложную тему просто" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a hard topic simply"
           }
         }
       }

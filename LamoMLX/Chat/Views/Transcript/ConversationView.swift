@@ -14,7 +14,6 @@ struct ConversationView: View {
     var isInputFocused: FocusState<Bool>.Binding
     let columnWidth: CGFloat
     let onOpenVoice: () -> Void
-    let onNewNotebook: () -> Void
 
     /// The transcript position. The geometry watcher below re-pins it to the
     /// bottom whenever content grows and following is on; a user gesture
@@ -52,19 +51,10 @@ struct ConversationView: View {
 
     var body: some View {
         ScrollView {
-            TranscriptColumn(
-                model: model,
-                columnWidth: columnWidth,
-                onEdit: { messageID in
-                    model.beginEditing(messageID)
-                    isInputFocused.wrappedValue = true
-                },
-                onDraft: { prompt in
-                    model.draft = ConversationStarters.draft(model.draft, startingWith: prompt)
-                    isInputFocused.wrappedValue = true
-                },
-                onNewNotebook: onNewNotebook
-            )
+            TranscriptColumn(model: model, columnWidth: columnWidth) { messageID in
+                model.beginEditing(messageID)
+                isInputFocused.wrappedValue = true
+            }
             .padding(.top, 24)
             .padding(.bottom, 12)
         }
