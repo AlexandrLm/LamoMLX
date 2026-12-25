@@ -101,21 +101,19 @@ struct NotebookMessageView: View {
                 Button {
                     onCitation(citation)
                 } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(Self.location(citation, includeTitle: true))
-                            .font(LAMFont.label)
-                            .foregroundStyle(LAMColor.textSecondary)
-                            .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 8) {
                         Text(citation.quote.isEmpty ? citation.passage : citation.quote)
                             .font(LAMFont.row)
+                            .lineSpacing(3)
                             .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(4)
                             .multilineTextAlignment(.leading)
+                        Text(Self.location(citation, includeTitle: true))
+                            .font(LAMFont.caption)
+                            .foregroundStyle(LAMColor.textTertiary)
+                            .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .lamPanel(fill: LAMColor.surface)
-                    .contentShape(Rectangle())
+                    .lamCard()
                 }
                 .buttonStyle(.lamCard)
             }

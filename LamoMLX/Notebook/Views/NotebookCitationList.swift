@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The sources under an answer: one block per source, one small button per
 /// cited place. Ten citations of two documents take four lines and not ten
-/// cards.
+/// cards. The numbers look like the marks in the text.
 struct NotebookCitationList: View {
     let citations: [NotebookCitation]
     let onOpen: (NotebookCitation) -> Void
@@ -57,6 +57,20 @@ struct NotebookCitationList: View {
     }
 }
 
+struct NotebookCitationNumber: View {
+    let number: Int
+
+    var body: some View {
+        Text("\(number)")
+            .font(LAMFont.badge.weight(.bold))
+            .monospacedDigit()
+            .foregroundStyle(LAMColor.onAccent)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 20, minHeight: 20)
+            .background(Capsule().fill(LAMColor.accent))
+    }
+}
+
 private struct NotebookCitationChip: View {
     let citation: NotebookCitation
 
@@ -74,13 +88,7 @@ private struct NotebookCitationChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("\(citation.number)")
-                .font(LAMFont.badge)
-                .monospacedDigit()
-                .foregroundStyle(LAMColor.onSignal)
-                .padding(.horizontal, 5)
-                .frame(minWidth: 20, minHeight: 20)
-                .background(Capsule().fill(LAMColor.signal))
+            NotebookCitationNumber(number: citation.number)
             if !place.isEmpty {
                 Text(place)
                     .font(LAMFont.note)

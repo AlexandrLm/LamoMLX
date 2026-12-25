@@ -35,17 +35,20 @@ nonisolated enum SourceKind: String, Codable, Sendable, CaseIterable {
     case web
     case image
     case note
+}
 
-    var symbolName: String {
-        switch self {
-        case .pdf: "doc.richtext"
-        case .markdown: "doc.plaintext"
-        case .text: "doc.text"
-        case .web: "globe"
-        case .image: "photo"
-        case .note: "note.text"
-        }
-    }
+/// What a person calls the document. Tables, slides and books are all text to
+/// the pipeline.
+nonisolated enum SourceFormat: Sendable {
+    case pdf
+    case document
+    case table
+    case slides
+    case book
+    case web
+    case photo
+    case note
+    case text
 }
 
 /// Where a source is in the ingestion pipeline. Stored, so a relaunch shows
@@ -269,15 +272,20 @@ nonisolated extension NotebookSource {
     /// the old text stays until the new one replaces it.
     var isSearchable: Bool { tokenCount > 0 && status != .failed }
 
-    /// Tables, slides and books are all text to the pipeline; in the list they
-    /// are told apart at a glance.
-    var symbolName: String {
-        let ext = fileName.map { ($0 as NSString).pathExtension.lowercased() } ?? ""
-        switch ext {
-        case "csv", "tsv", "xlsx": return "tablecells"
-        case "pptx": return "rectangle.on.rectangle"
-        case "epub": return "book.closed"
-        default: return kind.symbolName
+    var format: SourceFormat {
+        switch kind {
+        case .pdf: return .pdf
+        case .web: return .web
+        case .image: return .photo
+        case .note: return .note
+        case .markdown, .text: break
+        }
+        switch fileName.map({ ($0 as NSString).pathExtension.lowercased() }) ?? "" {
+        case "csv", "tsv", "xlsx", "xlsm": return .table
+        case "pptx", "pptm", "ppsx": return .slides
+        case "epub": return .book
+        case "docx", "docm", "dotx", "doc", "odt", "rtf": return .document
+        default: return .text
         }
     }
 }

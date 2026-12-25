@@ -22,6 +22,19 @@ struct DotMatrixFontTests {
         }
     }
 
+    @Test func aNameTypedByTheUserIsCheckedBeforeDrawing() {
+        #expect(DotMatrixFont.canDraw("Аренда квартиры — 2026"))
+        #expect(!DotMatrixFont.canDraw("Рецепты 🍜"))
+        #expect(!DotMatrixFont.canDraw("東京"))
+    }
+
+    @Test(arguments: DotMatrixIcon.Name.allCases)
+    func everyPictogramIsNineEvenRows(name: DotMatrixIcon.Name) {
+        #expect(name.rows.count == 9)
+        #expect(Set(name.rows.map(\.count)).count == 1)
+        #expect(name.rows.joined().allSatisfy { $0 == "." || $0 == "#" })
+    }
+
     @Test func faceCoversLatinCyrillicDigitsAndPunctuation() {
         let required = Self.latin + Self.cyrillic + Self.digits + Self.symbols
         for character in required {

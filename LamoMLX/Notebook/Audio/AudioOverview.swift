@@ -23,6 +23,8 @@ nonisolated struct AudioOverview: Codable, Equatable, Sendable {
     var sourceIDs: [UUID]
     var lines: [Line]
     var duration: Double = 0
+    /// Loudness for the picture of the recording; `nil` until it is measured.
+    var levels: [Float]?
 
     /// The line being spoken at `time`; pauses belong to the line before them.
     func line(at time: Double) -> Line? {
@@ -67,6 +69,11 @@ nonisolated struct AudioOverviewStore: Sendable {
             try manager.moveItem(at: recording, to: audioURL)
         }
         try transcript.write(to: transcriptURL, options: .atomic)
+    }
+
+    /// Saves what was learned about the recording later.
+    func update(_ overview: AudioOverview) throws {
+        try JSONEncoder().encode(overview).write(to: transcriptURL, options: .atomic)
     }
 
     func delete() throws {

@@ -95,6 +95,15 @@ enum DotMatrixFont {
                 height: max(0, CGFloat(rows.count) * cell - spacing)))
     }
 
+    /// Whether the face has every character: a name typed by the user may hold
+    /// anything.
+    static func canDraw(_ text: String) -> Bool {
+        text.uppercased().allSatisfy { character in
+            character == " "
+                || DotMatrixGlyphs.table[DotMatrixGlyphs.separators[character] ?? character] != nil
+        }
+    }
+
     private static func glyph(for character: Character) -> [String] {
         let normalized = DotMatrixGlyphs.separators[character] ?? character
         return DotMatrixGlyphs.table[normalized] ?? fallbackGlyph

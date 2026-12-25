@@ -430,44 +430,6 @@
         }
       }
     },
-    "%lld шт. · %@ ток." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@items@ · %2$@ tok."
-          },
-          "substitutions" : {
-            "items" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg item"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg items"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld шт. · %2$@ ток."
-          }
-        }
-      }
-    },
     "%lld/%lld" : {
       "localizations" : {
         "ru" : {
@@ -896,12 +858,12 @@
         }
       }
     },
-    "PDF, документы, страницы сайтов и заметки. Ответы опираются только на них и содержат ссылки на места в тексте." : {
+    "PDF, Word, Excel…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDFs, documents, web pages and notes. Answers rely only on them and link to the exact places in the text."
+            "value" : "PDF, Word, Excel…"
           }
         }
       }
@@ -1577,6 +1539,16 @@
         }
       }
     },
+    "Веб-страница" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web page"
+          }
+        }
+      }
+    },
     "Вера" : {
       "localizations" : {
         "en" : {
@@ -1795,6 +1767,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
+          }
+        }
+      }
+    },
+    "Вставить свой" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste your own"
           }
         }
       }
@@ -2130,16 +2112,6 @@
         }
       }
     },
-    "Готов, %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready, %@"
-          }
-        }
-      }
-    },
     "Готова" : {
       "localizations" : {
         "en" : {
@@ -2341,22 +2313,22 @@
         }
       }
     },
+    "Добавьте документы, и блокнот будет отвечать только по ним, со ссылками на места в тексте." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add documents, and the notebook will answer only from them, with links to places in the text."
+          }
+        }
+      }
+    },
     "Добавьте документы, фото, ссылки или текст. Всё обрабатывается на устройстве." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add documents, photos, links or text. Everything is processed on this device."
-          }
-        }
-      }
-    },
-    "Добавьте источники" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add sources"
           }
         }
       }
@@ -2397,6 +2369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume download %@"
+          }
+        }
+      }
+    },
+    "Документ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document"
           }
         }
       }
@@ -2944,6 +2926,16 @@
         }
       }
     },
+    "Здесь появятся ваши документы." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your documents will appear here."
+          }
+        }
+      }
+    },
     "Значения из карточки и generation_config.json выбранной модели. Кольцо на слайдере отмечает рекомендованное значение; «Сбросить» возвращает всё сразу." : {
       "localizations" : {
         "en" : {
@@ -3432,6 +3424,16 @@
         }
       }
     },
+    "Книга" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book"
+          }
+        }
+      }
+    },
     "Когда диалог длиннее 4K токенов, кэш внимания сжимается примерно в 2,7 раза (TurboQuant). Короткие чаты работают как раньше; в длинных ответ печатается немного медленнее. Качество почти не меняется." : {
       "localizations" : {
         "en" : {
@@ -3648,6 +3650,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy code"
+          }
+        }
+      }
+    },
+    "Коротко о главном" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In brief"
           }
         }
       }
@@ -4958,16 +4970,6 @@
         }
       }
     },
-    "Нет источников" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No sources"
-          }
-        }
-      }
-    },
     "Нет скачанных моделей" : {
       "localizations" : {
         "en" : {
@@ -5814,16 +5816,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open document"
-          }
-        }
-      }
-    },
-    "Открыть источники" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open sources"
           }
         }
       }
@@ -6908,6 +6900,16 @@
         }
       }
     },
+    "Презентация" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presentation"
+          }
+        }
+      }
+    },
     "Прерван в фоне" : {
       "localizations" : {
         "en" : {
@@ -7695,22 +7697,22 @@
         }
       }
     },
+    "Скан" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan"
+          }
+        }
+      }
+    },
     "Скан %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scan %@"
-          }
-        }
-      }
-    },
-    "Сканировать…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan…"
           }
         }
       }
@@ -8207,12 +8209,32 @@
         }
       }
     },
+    "Снимки страниц" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pictures of pages"
+          }
+        }
+      }
+    },
     "Снять все" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deselect all"
+          }
+        }
+      }
+    },
+    "Снять камерой" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the camera"
           }
         }
       }
@@ -8507,16 +8529,6 @@
         }
       }
     },
-    "Ссылка…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link…"
-          }
-        }
-      }
-    },
     "Стандартный" : {
       "localizations" : {
         "en" : {
@@ -8579,6 +8591,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The page was not refreshed: %@"
+          }
+        }
+      }
+    },
+    "Страница сайта" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web page"
           }
         }
       }
@@ -8663,6 +8685,16 @@
         }
       }
     },
+    "Таблица" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreadsheet"
+          }
+        }
+      }
+    },
     "Текст" : {
       "localizations" : {
         "en" : {
@@ -8729,16 +8761,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A text model for local agents and specialized apps on a tri-hybrid architecture: 13 convolutional, 5 sliding-window, and 6 global attention layers. Post-trained for agentic scenarios and tool calling, with a 256K context. Takes about 1 GB in 4-bit."
-          }
-        }
-      }
-    },
-    "Текст…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text…"
           }
         }
       }
@@ -9214,16 +9236,6 @@
         }
       }
     },
-    "Файлы…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Files…"
-          }
-        }
-      }
-    },
     "Форма выборки" : {
       "localizations" : {
         "en" : {
@@ -9290,16 +9302,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo, %@"
-          }
-        }
-      }
-    },
-    "Фото…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photos…"
           }
         }
       }
@@ -9814,22 +9816,6 @@
         }
       }
     },
-    "готово %lld, в работе %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld ready, %2$lld in progress"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "готово %1$lld, в работе %2$lld"
-          }
-        }
-      }
-    },
     "до %@" : {
       "localizations" : {
         "en" : {
@@ -10001,6 +9987,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "не используется в ответах" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not used in answers"
           }
         }
       }

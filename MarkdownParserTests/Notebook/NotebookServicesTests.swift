@@ -208,6 +208,36 @@ struct NotebookServicesTests {
         #expect(NotebookCitationLinks.parse(url)?.1 == 2)
     }
 
+    @Test func citationsInTheTextAreDrawnAsCircledNumbers() {
+        let id = UUID()
+        let linked = NotebookCitationLinks.linked(
+            "Факт [1], ещё [12] и [сайт](https://a.b).", messageID: id, numbers: [1, 12])
+        let text = MarkdownInline.attributed(linked)
+        #expect(String(text.characters) == "Факт ❶, ещё 12 и сайт.")
+        let links = text.runs.compactMap(\.link)
+        #expect(links.compactMap { NotebookCitationLinks.parse($0)?.1 }.prefix(2) == [1, 12])
+        // Only the ordinary link is underlined.
+        #expect(text.runs.filter { $0.underlineStyle != nil }.count == 1)
+    }
+
+    @Test(arguments: [
+        (SourceKind.pdf, "a.pdf", SourceFormat.pdf), (.text, "b.XLSX", .table),
+        (.text, "c.pptx", .slides), (.text, "d.epub", .book), (.text, "e.docx", .document),
+        (.text, "f.txt", .text), (.image, "g.jpg", .photo),
+    ])
+    func aSourceIsCalledWhatItIs(kind: SourceKind, file: String, format: SourceFormat) {
+        let source = NotebookSource(
+            notebookID: UUID(), kind: kind, title: file, fileName: file, sha256: file)
+        #expect(source.format == format)
+    }
+
+    @Test func aWebPageIsNamedByItsSite() {
+        let source = NotebookSource(
+            notebookID: UUID(), kind: .web, title: "Права",
+            url: "https://www.example.com/rights?id=1", sha256: "1")
+        #expect(source.brief == "example.com")
+    }
+
     @Test func rerankerScoresAreNormalized() {
         #expect(RerankerService.normalized(0.7, kind: .normalizedRelevance) == 0.7)
         #expect(RerankerService.normalized(0, kind: .cosineSimilarity) == 0.5)

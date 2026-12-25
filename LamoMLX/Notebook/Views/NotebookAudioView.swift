@@ -25,7 +25,9 @@ struct NotebookAudioView: View {
                 if isWorkingHere, let stage = audio.stage {
                     AudioOverviewProgress(stage: stage) { audio.cancel() }
                 } else if let overview = audio.overview {
-                    AudioOverviewTranscript(overview: overview, player: audio.player)
+                    AudioOverviewTranscript(
+                        title: notebooks.current?.title ?? "", overview: overview,
+                        player: audio.player)
                 } else {
                     invitation
                 }
@@ -77,25 +79,44 @@ struct NotebookAudioView: View {
 
     private var invitation: some View {
         ScrollView {
-            VStack(spacing: LAMSpace.cards) {
-                EmptyStateCard(
-                    icon: "waveform",
-                    title: String(localized: "Послушайте источники"),
-                    message: String(
-                        localized:
-                            "Два голоса расскажут о главном в отмеченных источниках за несколько минут. Текст пишет выбранная модель, запись остаётся на устройстве."
+            VStack(alignment: .leading, spacing: LAMSpace.section) {
+                LAMDotWaveform(levels: LAMDotWaveform.sample, dotSize: 3.6, spacing: 2.6)
+                    .frame(height: 140)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Послушайте источники")
+                        .font(LAMFont.title)
+                        .foregroundStyle(LAMColor.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(
+                        "Два голоса расскажут о главном в отмеченных источниках за несколько минут. Текст пишет выбранная модель, запись остаётся на устройстве."
                     )
-                ) {
-                    Button("Записать обзор") { make() }
-                        .buttonStyle(LAMPrimaryButtonStyle())
-                        .disabled(notebooks.readySelectedSources.isEmpty || audio.isWorking)
+                    .font(LAMFont.body)
+                    .lineSpacing(3)
+                    .foregroundStyle(LAMColor.textSecondary)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+
                 if let failure {
                     LAMBanner(role: .danger, message: failure)
                 }
-                SettingsFootnote(text: note)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Button {
+                        make()
+                    } label: {
+                        Text("Записать обзор").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LAMPrimaryButtonStyle(size: .large))
+                    .disabled(notebooks.readySelectedSources.isEmpty || audio.isWorking)
+
+                    Text(note)
+                        .font(LAMFont.note)
+                        .foregroundStyle(LAMColor.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .padding(LAMSpace.screen)
+            .padding(LAMSpace.transcript)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
         }
@@ -122,24 +143,35 @@ private struct AudioOverviewProgress: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
-            LAMActivityDots(active: true)
-            Text(title)
-                .font(LAMFont.heading)
-                .foregroundStyle(LAMColor.textPrimary)
-                .multilineTextAlignment(.center)
-            if let fraction {
-                LAMProgressBar(value: fraction, label: title)
-                    .frame(maxWidth: 280)
+        VStack(alignment: .leading, spacing: LAMSpace.section) {
+            // The recording takes shape: the picture fills as the work goes on.
+            LAMDotWaveform(
+                levels: LAMDotWaveform.sample, progress: fraction ?? 0, dotSize: 3.6, spacing: 2.6)
+                .frame(height: 140)
+                .lamAnimation(LAMMotion.fade, value: fraction)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Text(title)
+                        .font(LAMFont.title)
+                        .foregroundStyle(LAMColor.textPrimary)
+                    LAMActivityDots(active: true)
+                }
+                Text("Не сворачивайте приложение, пока идёт запись.")
+                    .font(LAMFont.body)
+                    .foregroundStyle(LAMColor.textSecondary)
             }
-            Text("Не сворачивайте приложение, пока идёт запись.")
-                .font(LAMFont.note)
-                .foregroundStyle(LAMColor.textSecondary)
-                .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(
+                fraction.map { LAMFormat.percent($0) } ?? "")
+
             Button("Отменить", role: .cancel, action: onCancel)
                 .buttonStyle(LAMSecondaryButtonStyle())
+            Spacer(minLength: 0)
         }
-        .padding(24)
+        .padding(LAMSpace.transcript)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
     }
 
@@ -164,10 +196,10 @@ private struct AudioOverviewProgress: View {
 }
 
 private struct AudioOverviewTranscript: View {
+    let title: String
     let overview: AudioOverview
     @Bindable var player: AudioOverviewPlayer
     @State private var scrubbing: Double?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var currentID: Int? {
         player.position > 0 || player.isPlaying
@@ -178,6 +210,15 @@ private struct AudioOverviewTranscript: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        NotebookTitle(text: title)
+                        Text(LAMFormat.dayMonth(overview.createdAt))
+                            .font(LAMFont.note)
+                            .foregroundStyle(LAMColor.textSecondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 16)
+
                     ForEach(overview.lines) { line in
                         row(line)
                     }
@@ -209,6 +250,7 @@ private struct AudioOverviewTranscript: View {
         } label: {
             Text(line.text)
                 .font(line.speaker == .host ? LAMFont.body.weight(.semibold) : LAMFont.body)
+                .lineSpacing(3)
                 .foregroundStyle(
                     isCurrent || currentID == nil ? LAMColor.textPrimary : LAMColor.textSecondary)
                 .multilineTextAlignment(.leading)
@@ -216,7 +258,7 @@ private struct AudioOverviewTranscript: View {
                 .padding(12)
                 .background(
                     RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
-                        .fill(isCurrent ? LAMColor.surfaceMuted : .clear))
+                        .fill(isCurrent ? LAMColor.surface : .clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -226,72 +268,97 @@ private struct AudioOverviewTranscript: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 10) {
-            Slider(
-                value: Binding(
-                    get: { scrubbing ?? player.position },
-                    set: { scrubbing = $0 }),
-                in: 0...max(player.duration, 1)
-            ) { editing in
-                if !editing, let time = scrubbing {
-                    player.seek(to: time)
-                    scrubbing = nil
-                }
-            }
-            .tint(LAMColor.accent)
-            .accessibilityLabel(String(localized: "Место в записи"))
-            .accessibilityValue(time(scrubbing ?? player.position))
+        VStack(spacing: 14) {
+            VStack(spacing: 6) {
+                LAMDotWaveform(
+                    levels: overview.levels ?? [], progress: shown / max(player.duration, 1),
+                    dotSize: 3, spacing: 2.2,
+                    onSeek: { scrubbing = $0 * player.duration },
+                    // The sound jumps once, when the finger is lifted.
+                    onSeekEnded: seek)
+                .frame(height: 56)
+                .sensoryFeedback(.selection, trigger: scrubbing == nil)
 
-            HStack {
-                Text(time(scrubbing ?? player.position))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 24) {
-                    Button("Назад на 15 секунд", systemImage: "gobackward.15") {
-                        player.skip(-AudioOverviewPlayer.skipInterval)
-                    }
-                    Button(
-                        player.isPlaying ? "Пауза" : "Слушать",
-                        systemImage: player.isPlaying ? "pause.fill" : "play.fill"
-                    ) { player.toggle() }
-                    .font(LAMFont.icon(.large, .bold))
-                    .foregroundStyle(LAMColor.onSignal)
-                    .frame(width: 44, height: 44)
-                    .background(LAMColor.signal, in: Circle())
-                    .keyboardShortcut(.space, modifiers: [])
-                    Button("Вперёд на 15 секунд", systemImage: "goforward.15") {
-                        player.skip(AudioOverviewPlayer.skipInterval)
-                    }
+                HStack {
+                    Text(LAMFormat.clock(shown))
+                    Spacer()
+                    Text(LAMFormat.clock(player.duration))
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.lamIcon)
-                .font(LAMFont.icon(.hero, .regular))
-                .foregroundStyle(LAMColor.textPrimary)
-                Menu {
-                    Picker("Скорость", selection: $player.rate) {
-                        ForEach(AudioOverviewPlayer.rates, id: \.self) { rate in
-                            Text(label(rate)).tag(rate)
-                        }
-                    }
-                } label: {
-                    Text(label(player.rate))
-                }
-                .fixedSize()
-                .accessibilityLabel(String(localized: "Скорость"))
-                .accessibilityValue(label(player.rate))
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .font(LAMFont.data)
+                .foregroundStyle(LAMColor.textSecondary)
             }
-            .font(LAMFont.data)
-            .foregroundStyle(LAMColor.textSecondary)
+            .accessibilityElement()
+            .accessibilityLabel(String(localized: "Место в записи"))
+            .accessibilityValue(LAMFormat.clock(shown))
+            .accessibilityAdjustableAction { direction in
+                let step = AudioOverviewPlayer.skipInterval
+                player.skip(direction == .increment ? step : -step)
+            }
+
+            HStack(spacing: 28) {
+                Button("Назад на 15 секунд", systemImage: "gobackward.15") {
+                    player.skip(-AudioOverviewPlayer.skipInterval)
+                }
+                Button(
+                    player.isPlaying ? "Пауза" : "Слушать",
+                    systemImage: player.isPlaying ? "pause.fill" : "play.fill"
+                ) { player.toggle() }
+                .foregroundStyle(LAMColor.onSignal)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 60, height: 60)
+                .background(LAMColor.signal, in: Circle())
+                .keyboardShortcut(.space, modifiers: [])
+                Button("Вперёд на 15 секунд", systemImage: "goforward.15") {
+                    player.skip(AudioOverviewPlayer.skipInterval)
+                }
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.lamIcon)
+            .font(LAMFont.icon(.hero, .medium))
+            .foregroundStyle(LAMColor.textPrimary)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { speed }
         }
-        .padding(16)
+        .padding(.horizontal, LAMSpace.transcript)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
         .frame(maxWidth: 680)
         .frame(maxWidth: .infinity)
         .background(LAMColor.background)
         .overlay(alignment: .top) { LAMDivider() }
     }
 
-    private func time(_ seconds: Double) -> String {
-        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: .minuteSecond))
+    private var speed: some View {
+        Menu {
+            Picker("Скорость", selection: $player.rate) {
+                ForEach(AudioOverviewPlayer.rates, id: \.self) { rate in
+                    Text(label(rate)).tag(rate)
+                }
+            }
+        } label: {
+            Text(label(player.rate))
+                .font(LAMFont.data)
+                .foregroundStyle(LAMColor.textPrimary)
+                .padding(.horizontal, 12)
+                .frame(minWidth: 44, minHeight: 32)
+                .lamSurface(Capsule(), fill: LAMColor.surface)
+                .contentShape(Capsule())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(String(localized: "Скорость"))
+        .accessibilityValue(label(player.rate))
+    }
+
+    /// Where the finger is, or where the voice is.
+    private var shown: Double { scrubbing ?? player.position }
+
+    private func seek() {
+        guard let time = scrubbing else { return }
+        player.seek(to: time)
+        scrubbing = nil
     }
 
     private func label(_ rate: Float) -> String {

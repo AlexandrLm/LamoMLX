@@ -14,7 +14,7 @@
         enum Screen: String, CaseIterable {
             case chat, answer, empty, error, download, sidebar, picker, attachments
             case onboarding, firstModel, metrics, voice
-            case notebook, guide, sources, citation, source, document, notes, note, text
+            case notebook, guide, emptyNotebook, sources, citation, source, document, notes, note, text
             case audio, recording
             case notebookOptions
             case settings, models, family, generation, prompt, tools, notebooks, voices, storage
@@ -82,6 +82,8 @@
                     openNotebook()
                     notebooks.messages = []
                 }
+            case .emptyNotebook:
+                root { notebooks.createNotebook() }
             case .sources:
                 NavigationStack {
                     NotebookSourcesPanel(notebooks: notebooks, isSidePanel: false) { _ in }
@@ -228,6 +230,10 @@
 
     #Preview("Screens", arguments: ScreenGallery.Screen.allCases) { screen in
         ScreenGallery(screen: screen)
+            #if os(macOS)
+                // The preview opens a window too narrow for two columns.
+                .frame(minWidth: 1180, minHeight: 760)
+            #endif
     }
 
     /// Every shared part of the interface on one screen.
@@ -619,7 +625,7 @@
                     lines: [
                         .init(id: 0, speaker: .host, text: "О чём этот договор?", start: 0, end: 2),
                         .init(id: 1, speaker: .narrator, text: text, start: 2, end: 9),
-                    ], duration: 10),
+                    ], duration: 10, levels: LAMDotWaveform.sample),
                 recording: silence(seconds: 10))
         }
 

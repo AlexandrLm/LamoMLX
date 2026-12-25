@@ -33,6 +33,7 @@ final class AudioOverviewController {
     @ObservationIgnored private let database: NotebookDatabase?
     @ObservationIgnored private var notebook: Notebook?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var levelsTask: Task<Void, Never>?
 
     init(chat: ChatModel, database: NotebookDatabase?) {
         self.chat = chat
@@ -51,6 +52,7 @@ final class AudioOverviewController {
     func open(_ notebook: Notebook?) {
         guard notebook?.id != self.notebook?.id else { return }
         player.close()
+        levelsTask?.cancel()
         self.notebook = notebook
         overview = nil
         reload()
@@ -63,14 +65,34 @@ final class AudioOverviewController {
             guard let saved = try store.load() else { return }
             try player.open(store.audioURL, title: notebook.title)
             overview = saved
+            if saved.levels == nil { measureLevels(of: saved, in: store) }
         } catch {
             AppLog.notebook.error("Audio overview was not opened: \(error, privacy: .public)")
             failure = Failure(notebookID: notebook.id, message: error.localizedDescription)
         }
     }
 
+    /// Once per recording: the picture is kept with the transcript.
+    private func measureLevels(of overview: AudioOverview, in store: AudioOverviewStore) {
+        levelsTask?.cancel()
+        levelsTask = Task { [weak self] in
+            do {
+                let levels = try await AudioLevels.read(store.audioURL)
+                guard let self, !Task.isCancelled, self.overview == overview else { return }
+                var measured = overview
+                measured.levels = levels
+                self.overview = measured
+                try store.update(measured)
+            } catch is CancellationError {
+            } catch {
+                AppLog.notebook.error("Audio levels: \(error, privacy: .public)")
+            }
+        }
+    }
+
     func delete() {
         guard let database, let notebook else { return }
+        levelsTask?.cancel()
         player.close()
         overview = nil
         do {

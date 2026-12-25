@@ -41,17 +41,22 @@ struct NotebookCitationSheet: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(citation.sourceTitle)
-                .font(LAMFont.heading)
-                .foregroundStyle(LAMColor.textPrimary)
-            let location = NotebookMessageView.location(citation)
-            if !location.isEmpty {
-                Text(location)
-                    .font(LAMFont.caption)
-                    .foregroundStyle(LAMColor.textTertiary)
+        HStack(spacing: 12) {
+            NotebookSourceMark(
+                format: notebooks.source(citation.sourceID)?.format ?? .text, side: 48)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(citation.sourceTitle)
+                    .font(LAMFont.heading)
+                    .foregroundStyle(LAMColor.textPrimary)
+                let location = NotebookMessageView.location(citation)
+                if !location.isEmpty {
+                    Text(location)
+                        .font(LAMFont.note)
+                        .foregroundStyle(LAMColor.textSecondary)
+                }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var passage: some View {
@@ -140,16 +145,16 @@ struct NotebookSourceDetailView: View {
 
     private func identity(_ source: NotebookSource) -> some View {
         VStack(alignment: .leading, spacing: LAMSpace.cards) {
-            HStack(alignment: .top, spacing: 12) {
-                LAMIconTile(systemName: source.symbolName, side: 44)
+            HStack(spacing: 14) {
+                NotebookSourceMark(format: source.format, side: 64)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(source.title)
-                        .font(LAMFont.heading)
+                        .font(LAMFont.title)
                         .foregroundStyle(LAMColor.textPrimary)
                     Text(details(source))
-                        .font(LAMFont.caption)
-                        .foregroundStyle(LAMColor.textTertiary)
+                        .font(LAMFont.note)
+                        .foregroundStyle(LAMColor.textSecondary)
                     if let url = source.url, let link = URL(string: url) {
                         Link(url, destination: link)
                             .font(LAMFont.note)
@@ -185,9 +190,9 @@ struct NotebookSourceDetailView: View {
                     .foregroundStyle(LAMColor.textPrimary)
                     .textSelection(.enabled)
                 if !source.topics.isEmpty {
-                    Text(source.topics.joined(separator: " · "))
-                        .font(LAMFont.note)
-                        .foregroundStyle(LAMColor.textSecondary)
+                    LAMFlow {
+                        ForEach(source.topics, id: \.self) { LAMTag(text: $0) }
+                    }
                 }
                 if let model = source.summaryModelID {
                     Text("Составлен моделью \(Self.modelName(model))")
@@ -233,8 +238,8 @@ struct NotebookSourceDetailView: View {
     }
 
     private func details(_ source: NotebookSource) -> String {
-        var parts: [String] = []
-        if source.pageCount > 0 { parts.append(String(localized: "\(source.pageCount) стр.")) }
+        var parts = [source.format.title]
+        if source.pageCount > 1 { parts.append(String(localized: "\(source.pageCount) стр.")) }
         parts.append(String(localized: "\(LAMFormat.decimal(source.tokenCount)) токенов"))
         if let language = source.language {
             parts.append(Locale.interface.localizedString(forLanguageCode: language) ?? language)

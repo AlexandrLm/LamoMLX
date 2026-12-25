@@ -34,10 +34,13 @@ struct NotebookNotesView: View {
                             Text(CitationParser.strippingMarkers(note.body))
                                 .font(LAMFont.note)
                                 .foregroundStyle(LAMColor.textSecondary)
-                                .lineLimit(3)
-                            Text(LAMFormat.dayMonth(note.createdAt))
+                                .lineSpacing(2)
+                                .lineLimit(4)
+                            Text(details(of: note))
                                 .font(LAMFont.caption)
                                 .foregroundStyle(LAMColor.textTertiary)
+                                .lineLimit(1)
+                                .padding(.top, 4)
                         }
                         .multilineTextAlignment(.leading)
                         .lamCard()
@@ -89,6 +92,15 @@ struct NotebookNotesView: View {
                 .largeSheetChrome()
             }
         }
+    }
+
+    /// The day, and the documents a saved answer was taken from.
+    private func details(of note: NotebookNote) -> String {
+        var parts = [LAMFormat.dayMonth(note.createdAt)]
+        for citation in note.citations where !parts.contains(citation.sourceTitle) {
+            parts.append(citation.sourceTitle)
+        }
+        return parts.joined(separator: " · ")
     }
 
     @ViewBuilder

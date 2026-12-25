@@ -8,18 +8,25 @@ struct NotebookConversationView: View {
     @FocusState.Binding var isInputFocused: Bool
     let onCitation: (NotebookCitation) -> Void
     let onShowSources: (() -> Void)?
+    let onOpenSource: (NotebookSource) -> Void
     let onShowAudio: () -> Void
 
-    @State private var position = ScrollPosition(edge: .bottom)
+    @State private var position = ScrollPosition()
     @State private var expandedReasoning: Set<UUID> = []
+    @State private var importRequest: NotebookImportKind?
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                NotebookCover(
+                    notebooks: notebooks, onShowSources: onShowSources, onOpenSource: onOpenSource)
+                    .padding(.bottom, LAMSpace.section)
+
                 if notebooks.messages.isEmpty {
                     NotebookGuideView(
                         notebooks: notebooks,
-                        onShowSources: onShowSources,
+                        onImport: { importRequest = $0 },
+                        onOpenSource: onOpenSource,
                         onShowAudio: onShowAudio,
                         onAsk: { question in
                             notebooks.draft = question
@@ -54,13 +61,21 @@ struct NotebookConversationView: View {
         .scrollEdgeEffectStyle(.soft, for: .all)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             NotebookComposer(
-                notebooks: notebooks, isFocused: $isInputFocused, maxWidth: columnWidth)
+                notebooks: notebooks, isFocused: $isInputFocused, maxWidth: columnWidth,
+                onShowSources: onShowSources)
         }
-        .onChange(of: notebooks.messages.count) { _, _ in
-            withLAMAnimation(LAMMotion.move) { position.scrollTo(edge: .bottom) }
+        .onChange(of: notebooks.messages.count) { _, count in
+            withLAMAnimation(LAMMotion.move) { position.scrollTo(edge: restingEdge(count)) }
+        }
+        .onChange(of: notebooks.currentID) { _, _ in
+            position.scrollTo(edge: restingEdge(notebooks.messages.count))
         }
         .environment(\.openURL, OpenURLAction { url in open(url) })
+        .notebookImport(notebooks, request: $importRequest)
     }
+
+    /// A conversation is read from its end, the guide from its beginning.
+    private func restingEdge(_ count: Int) -> Edge { count == 0 ? .top : .bottom }
 
     /// An answer sits closer to its question than to the next one.
     private func spacing(before message: NotebookMessage) -> CGFloat {
@@ -118,12 +133,26 @@ enum NotebookCitationLinks {
     }
 }
 
+enum NotebookSelection {
+    /// How many of the ready sources the next answer reads.
+    static func caption(_ sources: [NotebookSource]) -> String? {
+        let ready = sources.filter(\.isSearchable)
+        guard ready.count > 1 else { return nil }
+        let selected = ready.filter(\.isSelected).count
+        return selected == ready.count
+            ? String(localized: "Ответ по всем источникам (\(ready.count))")
+            : String(localized: "Ответ по \(selected) из \(ready.count) источников")
+    }
+}
+
 // MARK: - Composer
 
 struct NotebookComposer: View {
     @Bindable var notebooks: NotebookController
     @FocusState.Binding var isFocused: Bool
     let maxWidth: CGFloat
+    /// `nil` where the list of sources is already next to the chat.
+    let onShowSources: (() -> Void)?
 
     @Namespace private var glassNamespace
 
@@ -155,6 +184,10 @@ struct NotebookComposer: View {
 
             GlassEffectContainer(spacing: 6) {
                 HStack(alignment: .bottom, spacing: 8) {
+                    if let onShowSources, !notebooks.sources.isEmpty {
+                        sourcesButton(onShowSources)
+                    }
+
                     TextField(
                         "",
                         text: $notebooks.draft,
@@ -193,6 +226,10 @@ struct NotebookComposer: View {
                 }
             }
             .lamAnimation(LAMMotion.morph, value: notebooks.isAnswering || notebooks.canSend)
+            .overlay(alignment: .bottomLeading) {
+                // Glass is drawn over the overlays of its own container.
+                if onShowSources != nil { sourcesCount }
+            }
         }
         .frame(maxWidth: maxWidth)
         .padding(.horizontal, LAMSpace.screen)
@@ -200,13 +237,50 @@ struct NotebookComposer: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Stands where the chat has its plus. The number is how many sources the
+    /// next answer will read.
+    private func sourcesButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "books.vertical")
+                .font(LAMFont.icon(.large))
+                .foregroundStyle(LAMColor.textPrimary)
+                .frame(width: ComposerActionButton.side, height: ComposerActionButton.side)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .floatingGlass(in: Circle(), interactive: true)
+        .glassEffectID("sources", in: glassNamespace)
+        .accessibilityLabel(String(localized: "Источники"))
+        .accessibilityValue(NotebookSelection.caption(notebooks.sources) ?? "")
+    }
+
+    @ViewBuilder
+    private var sourcesCount: some View {
+        let count = notebooks.readySelectedSources.count
+        if count > 0 {
+            Text("\(count)")
+                .font(LAMFont.badge)
+                .monospacedDigit()
+                .foregroundStyle(LAMColor.onSignal)
+                .padding(.horizontal, 5)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(Capsule().fill(LAMColor.signal))
+                .contentTransition(.numericText())
+                .lamAnimation(LAMMotion.fade, value: count)
+                .frame(width: ComposerActionButton.side + 4, alignment: .trailing)
+                .padding(.bottom, ComposerActionButton.side - 14)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Only when an answer would miss something: "all of them" is the rule.
     private var selectionCaption: String? {
         let ready = notebooks.sources.filter(\.isSearchable)
-        guard ready.count > 1 else { return nil }
-        let selected = ready.filter(\.isSelected).count
-        return selected == ready.count
-            ? String(localized: "Ответ по всем источникам (\(ready.count))")
-            : String(localized: "Ответ по \(selected) из \(ready.count) источников")
+        guard ready.contains(where: \.isSelected), !ready.allSatisfy(\.isSelected) else {
+            return nil
+        }
+        return NotebookSelection.caption(notebooks.sources)
     }
 
     private func send() {

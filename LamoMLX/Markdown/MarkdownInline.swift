@@ -28,12 +28,14 @@ enum MarkdownInline {
         // answer looks the same either way.
         applyStrikethrough(to: &attributed)
 
+        drawCitations(in: &attributed)
+
         let runs = attributed.runs.map { run in
             (
                 range: run.range,
                 isCode: run.inlinePresentationIntent?.contains(.code) == true,
                 isStruck: run.inlinePresentationIntent?.contains(.strikethrough) == true,
-                isLink: run.link != nil
+                isLink: run.link != nil && run.link?.scheme != NotebookCitationLinks.scheme
             )
         }
 
@@ -59,6 +61,31 @@ enum MarkdownInline {
         }
 
         return attributed
+    }
+
+    /// The number of a cited source stands in a green circle, as in the list
+    /// under the answer. The system font has such digits up to nine.
+    private static func drawCitations(in attributed: inout AttributedString) {
+        let citations = attributed.runs.compactMap { run in
+            run.link?.scheme == NotebookCitationLinks.scheme ? (run.range, run.link) : nil
+        }
+        for (range, link) in citations.reversed() {
+            let digits = String(attributed.characters[range])
+            var mark = AttributedString(digits)
+            if let number = Int(digits), (1...9).contains(number),
+                let circled = Unicode.Scalar(0x2775 + UInt32(number))
+            {
+                mark = AttributedString(String(Character(circled)))
+                // At the size of the text the circle is too small for a finger.
+                mark.font = LAMFont.heading
+                mark.baselineOffset = -0.5
+            } else {
+                mark.inlinePresentationIntent = .stronglyEmphasized
+            }
+            mark.link = link
+            mark.foregroundColor = LAMColor.accent
+            attributed.replaceSubrange(range, with: mark)
+        }
     }
 
     /// Bare URLs arrive from the model as one long link. Replacing the visible

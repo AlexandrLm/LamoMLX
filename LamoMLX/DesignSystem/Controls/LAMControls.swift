@@ -220,6 +220,23 @@ struct LAMRadioMark: View {
     }
 }
 
+/// The mark of a row that is on or off on its own. Larger than the radio mark
+/// because it is pressed.
+struct LAMCheckMark: View {
+    let isOn: Bool
+
+    var body: some View {
+        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+            .font(LAMFont.icon(.hero, .regular))
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(
+                isOn ? LAMColor.onAccent : LAMColor.borderStrong,
+                isOn ? LAMColor.accent : LAMColor.borderStrong)
+            .contentTransition(.symbolEffect(.replace))
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Actions next to a wide button
 
 /// Round secondary action as tall as the button it stands next to.

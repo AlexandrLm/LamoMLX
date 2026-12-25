@@ -6,6 +6,41 @@ import Testing
 
 /// The audio overview without the model and the voice.
 @Suite struct AudioOverviewTests {
+    // MARK: - The picture of the sound
+
+    @Test func theLoudPartOfARecordingIsTaller() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(UUID().uuidString).caf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 8_000, channels: 1))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_000))
+        buffer.frameLength = 16_000
+        let samples = try #require(buffer.floatChannelData?[0])
+        for index in 0..<16_000 {
+            samples[index] = (index < 8_000 ? 0.05 : 0.8) * sin(Float(index) * 0.3)
+        }
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: format.settings)
+            try file.write(from: buffer)
+        }
+
+        let levels = try await AudioLevels.read(url, count: 20)
+        #expect(levels.count == 20)
+        #expect(levels.allSatisfy { (0...1).contains($0) })
+        #expect(levels[..<9].max()! < levels[11...].min()!)
+    }
+
+    @Test func silenceStaysFlat() {
+        #expect(AudioLevels.normalized([0, 0.0001, 0]) == [0, 0, 0])
+        #expect(AudioLevels.normalized([]) == [])
+    }
+
+    @Test func anOverviewRecordedEarlierStillOpens() throws {
+        let old = #"{"language":"ru","modelID":"m","createdAt":0,"sourceIDs":[],"lines":[],"duration":3}"#
+        let overview = try JSONDecoder().decode(AudioOverview.self, from: Data(old.utf8))
+        #expect(overview.levels == nil)
+    }
+
     // MARK: - Chapters
 
     private func material(

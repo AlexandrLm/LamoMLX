@@ -39,6 +39,11 @@ nonisolated enum LAMFormat {
         )
     }
 
+    /// "1:05": a place in a recording.
+    static func clock(_ seconds: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: .minuteSecond))
+    }
+
     /// "14 марта" — the year is added only when it is not the current one.
     static func dayMonth(_ date: Date, locale: Locale = .interface) -> String {
         date.formatted(

@@ -37,7 +37,7 @@ struct NotebookView: View {
                     NotebookSourcesPanel(notebooks: notebooks) { source in
                         sheet = .source(source.id)
                     }
-                    .frame(width: 300)
+                    .frame(width: 320)
 
                     Rectangle()
                         .fill(LAMColor.border)
@@ -85,6 +85,7 @@ struct NotebookView: View {
             isInputFocused: $isInputFocused,
             onCitation: { citation in sheet = .citation(citation) },
             onShowSources: showsSidePanel ? nil : { sheet = .sources },
+            onOpenSource: { source in sheet = .source(source.id) },
             onShowAudio: { sheet = .audio }
         )
     }

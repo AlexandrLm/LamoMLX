@@ -1,77 +1,22 @@
-import PhotosUI
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// The list of sources: whether an answer uses them, processing status, and
-/// adding files, links and text.
+/// The list of sources: adding them, their processing, and whether an answer
+/// uses them.
 struct NotebookSourcesPanel: View {
     @Bindable var notebooks: NotebookController
     /// Next to the chat, or alone in a sheet that already has a title.
     var isSidePanel = true
     let onOpen: (NotebookSource) -> Void
 
-    @State private var showsImporter = false
-    @State private var showsLinkPrompt = false
-    @State private var linkText = ""
-    @State private var showsTextEditor = false
+    @State private var importRequest: NotebookImportKind?
     @State private var pendingDeletion: NotebookSource?
-    @State private var isDropTargeted = false
-    @State private var showsPhotos = false
-    @State private var pickedPhotos: [PhotosPickerItem] = []
     @State private var renamed: NotebookSource?
     @State private var newTitle = ""
-    #if os(iOS)
-        @State private var showsScanner = false
-    #endif
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            list
-        }
+        list
         .background(isSidePanel ? LAMColor.sidebar : LAMColor.background)
-        .fileImporter(
-            isPresented: $showsImporter,
-            allowedContentTypes: Self.contentTypes,
-            allowsMultipleSelection: true
-        ) { result in
-            if case .success(let urls) = result { notebooks.addFiles(urls) }
-        }
-        .alert("Добавить ссылку", isPresented: $showsLinkPrompt) {
-            TextField("https://", text: $linkText)
-                #if os(iOS)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                #endif
-                .autocorrectionDisabled()
-            Button("Добавить") {
-                notebooks.addLink(linkText)
-                linkText = ""
-            }
-            Button("Отмена", role: .cancel) { linkText = "" }
-        } message: {
-            Text("Страница будет скачана один раз и сохранена в блокноте.")
-        }
-        .photosPicker(
-            isPresented: $showsPhotos, selection: $pickedPhotos, maxSelectionCount: 10,
-            matching: .images)
-        .onChange(of: pickedPhotos) { _, items in
-            guard !items.isEmpty else { return }
-            pickedPhotos = []
-            Task { await addPhotos(items) }
-        }
-        #if os(iOS)
-            .fullScreenCover(isPresented: $showsScanner) {
-                NotebookDocumentScanner { pdf in
-                    notebooks.addData(
-                        [pdf], name: String(localized: "Скан \(LAMFormat.dayMonth(.now))"),
-                        fileExtension: "pdf")
-                } onClose: {
-                    showsScanner = false
-                }
-                .ignoresSafeArea()
-            }
-        #endif
+        .notebookImport(notebooks, request: $importRequest)
         .alert(
             "Переименовать источник",
             isPresented: Binding(get: { renamed != nil }, set: { if !$0 { renamed = nil } }),
@@ -80,12 +25,6 @@ struct NotebookSourcesPanel: View {
             TextField("Название", text: $newTitle)
             Button("Сохранить") { notebooks.renameSource(source.id, to: newTitle) }
             Button("Отмена", role: .cancel) {}
-        }
-        .sheet(isPresented: $showsTextEditor) {
-            NotebookTextSourceEditor { title, text in
-                notebooks.addText(title: title, text: text)
-            }
-            .largeSheetChrome()
         }
         .confirmationDialog(
             "Удалить источник?",
@@ -99,174 +38,96 @@ struct NotebookSourcesPanel: View {
         } message: { source in
             Text("«\(source.title)» и его индекс будут удалены из блокнота.")
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
-            let links = urls.filter { !$0.isFileURL }
-            if !files.isEmpty { notebooks.addFiles(files) }
-            for link in links { notebooks.addLink(link.absoluteString) }
-            return !urls.isEmpty
-        } isTargeted: { isDropTargeted = $0 }
-        .overlay {
-            if isDropTargeted {
-                RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
-                    .strokeBorder(LAMColor.accent, style: StrokeStyle(lineWidth: 2, dash: [6]))
-                    .padding(8)
-                    .allowsHitTesting(false)
-            }
-        }
-    }
-
-    static let contentTypes: [UTType] = {
-        var types: [UTType] = [.pdf, .plainText, .text, .html, .rtf, .image, .commaSeparatedText]
-        let extensions =
-            ["md", "markdown", "json", "tsv", "swift", "py"]
-            + OfficeDocument.extensions.sorted()
-            + (FileTextExtractor.isRichText("doc") ? ["doc"] : [])
-        for ext in extensions {
-            if let type = UTType(filenameExtension: ext) { types.append(type) }
-        }
-        return types
-    }()
-
-    private func addPhotos(_ items: [PhotosPickerItem]) async {
-        var photos: [Data] = []
-        for item in items {
-            do {
-                if let data = try await item.loadTransferable(type: Data.self) {
-                    photos.append(data)
-                }
-            } catch {
-                notebooks.showNotice(error.localizedDescription)
-            }
-        }
-        guard !photos.isEmpty else { return }
-        // The reader looks at the data itself, so one extension fits all.
-        notebooks.addData(photos, name: String(localized: "Фото"), fileExtension: "jpg")
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                if isSidePanel {
-                    Text("Источники")
-                        .font(LAMFont.rowTitle)
-                        .foregroundStyle(LAMColor.textPrimary)
-                }
-                Text(summary)
-                    .font(LAMFont.caption)
-                    .foregroundStyle(LAMColor.textTertiary)
-            }
-            Spacer(minLength: 0)
-            addMenu
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-
-    private var summary: String {
-        let ready = notebooks.sources.filter { $0.status == .ready }
-        let processing = notebooks.sources.filter(\.status.isProcessing).count
-        if processing > 0 {
-            return String(localized: "готово \(ready.count), в работе \(processing)")
-        }
-        let tokens = ready.filter(\.isSelected).reduce(0) { $0 + $1.tokenCount }
-        return String(localized: "\(ready.count) шт. · \(LAMFormat.compactCount(tokens)) ток.")
-    }
-
-    private var addMenu: some View {
-        Menu {
-            Button("Файлы…", systemImage: "doc.badge.plus") { showsImporter = true }
-            Button("Фото…", systemImage: "photo.badge.plus") { showsPhotos = true }
-            #if os(iOS)
-                if NotebookDocumentScanner.isAvailable {
-                    Button("Сканировать…", systemImage: "document.viewfinder") {
-                        showsScanner = true
-                    }
-                }
-            #endif
-            Button("Ссылка…", systemImage: "link.badge.plus") { showsLinkPrompt = true }
-            Button("Текст…", systemImage: "text.badge.plus") { showsTextEditor = true }
-        } label: {
-            Image(systemName: "plus")
-                .font(LAMFont.icon(.medium, .semibold))
-                .foregroundStyle(LAMColor.onSignal)
-                .frame(width: 36, height: 36)
-                .contentShape(Circle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .floatingGlass(in: Circle(), tint: LAMColor.signal, interactive: true)
-        .menuIndicator(.hidden)
-        .disabled(notebooks.currentID == nil)
-        .accessibilityLabel(String(localized: "Добавить источник"))
     }
 
     // MARK: - List
 
     private var list: some View {
         List {
-            if notebooks.sources.isEmpty {
-                EmptyStateCard(
-                    icon: "books.vertical",
-                    title: String(localized: "Нет источников"),
-                    message: String(
-                        localized:
-                            "Добавьте документы, фото, ссылки или текст. Всё обрабатывается на устройстве."
-                    ),
-                    size: .compact
-                )
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            } else {
-                if notebooks.sources.count > 1 {
-                    selectAllRow
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 16))
-                }
+            Group {
+                header
+                    .listRowInsets(
+                        EdgeInsets(
+                            top: 12, leading: LAMSpace.screen, bottom: 8, trailing: LAMSpace.screen))
+
                 ForEach(notebooks.sources) { source in
-                    NotebookSourceRow(
-                        source: source,
-                        isEnriching: notebooks.enrichingSourceIDs.contains(source.id),
-                        onToggle: { notebooks.toggleSource(source.id) },
-                        onOpen: { onOpen(source) }
-                    )
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 16))
-                    .contextMenu { menu(for: source) }
-                    #if os(iOS)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Удалить", systemImage: "trash", role: .destructive) {
-                                pendingDeletion = source
-                            }
-                        }
-                    #endif
+                    row(source)
+                        .listRowInsets(
+                            EdgeInsets(
+                                top: 0, leading: LAMSpace.screen, bottom: 0,
+                                trailing: LAMSpace.screen))
                 }
             }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .lamAnimation(LAMMotion.move, value: notebooks.sources.map(\.id))
     }
 
-    private var selectAllRow: some View {
-        let allSelected = notebooks.sources.allSatisfy(\.isSelected)
-        return Button {
-            notebooks.selectAllSources(!allSelected)
-        } label: {
-            HStack(spacing: 10) {
-                SourceCheckbox(isOn: allSelected)
-                Text(allSelected ? "Снять все" : "Выбрать все")
-                    .font(LAMFont.label)
-                    .foregroundStyle(LAMColor.textSecondary)
-                Spacer(minLength: 0)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if isSidePanel {
+                DotMatrixHeading(text: String(localized: "Источники"))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 4)
             }
-            .contentShape(Rectangle())
+            // The chat next to an empty panel offers the same as large tiles.
+            if !isSidePanel || !notebooks.sources.isEmpty {
+                NotebookImportStrip { importRequest = $0 }
+                    .disabled(notebooks.currentID == nil)
+            }
+            if notebooks.sources.isEmpty {
+                Text(
+                    isSidePanel
+                        ? "Здесь появятся ваши документы."
+                        : "Добавьте документы, фото, ссылки или текст. Всё обрабатывается на устройстве."
+                )
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if notebooks.sources.count > 1 {
+                selection
+            }
         }
-        .buttonStyle(.plain)
+    }
+
+    private var selection: some View {
+        let allSelected = notebooks.sources.allSatisfy(\.isSelected)
+        return HStack(spacing: 8) {
+            Text(NotebookSelection.caption(notebooks.sources) ?? String(localized: "Источники обрабатываются…"))
+                .font(LAMFont.caption)
+                .foregroundStyle(LAMColor.textSecondary)
+            Spacer(minLength: 0)
+            Button(allSelected ? "Снять все" : "Выбрать все") {
+                notebooks.selectAllSources(!allSelected)
+            }
+            .font(LAMFont.label)
+            .foregroundStyle(LAMColor.textPrimary)
+            .buttonStyle(.lamText)
+        }
+        .padding(.top, 4)
+    }
+
+    private func row(_ source: NotebookSource) -> some View {
+        NotebookSourceRow(
+            source: source,
+            isEnriching: notebooks.enrichingSourceIDs.contains(source.id),
+            onToggle: { notebooks.toggleSource(source.id) },
+            onOpen: { onOpen(source) }
+        )
+        .settingsGroupRow(
+            isFirst: source.id == notebooks.sources.first?.id,
+            isLast: source.id == notebooks.sources.last?.id)
+        .contextMenu { menu(for: source) }
+        #if os(iOS)
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button("Удалить", systemImage: "trash", role: .destructive) {
+                    pendingDeletion = source
+                }
+            }
+        #endif
     }
 
     @ViewBuilder
@@ -311,6 +172,7 @@ struct NotebookSourcesPanel: View {
 
 // MARK: - Row
 
+/// The row opens the source, the mark at its end decides whether answers use it.
 struct NotebookSourceRow: View {
     let source: NotebookSource
     let isEnriching: Bool
@@ -318,125 +180,61 @@ struct NotebookSourceRow: View {
     let onOpen: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button(action: onToggle) {
-                SourceCheckbox(isOn: source.isSelected)
+        HStack(spacing: 0) {
+            Button(action: onOpen) {
+                HStack(spacing: 12) {
+                    NotebookSourceMark(
+                        format: source.format,
+                        tint: source.isSelected ? LAMColor.textPrimary : LAMColor.textTertiary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(source.title)
+                            .font(LAMFont.rowTitle)
+                            .foregroundStyle(
+                                source.isSelected ? LAMColor.textPrimary : LAMColor.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        status
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 10)
+                .padding(.leading, 12)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.lamRow)
+
+            Button(action: onToggle) {
+                LAMCheckMark(isOn: source.isSelected)
+                    .frame(width: 52, height: 52)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.lamIcon)
             .disabled(!source.isSearchable)
+            .opacity(source.isSearchable ? 1 : LAMOpacity.disabled)
+            .sensoryFeedback(.selection, trigger: source.isSelected)
             .accessibilityLabel(
                 source.isSelected
                     ? String(localized: "Исключить из ответа")
                     : String(localized: "Использовать в ответе"))
-
-            Button(action: onOpen) {
-                HStack(spacing: 10) {
-                    LAMIconTile(systemName: source.symbolName, tint: LAMColor.textSecondary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(source.title)
-                            .font(LAMFont.rowTitle)
-                            .foregroundStyle(LAMColor.textPrimary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                        subtitle
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
         }
     }
 
     @ViewBuilder
-    private var subtitle: some View {
-        switch source.status {
-        case .failed:
-            Text(source.error ?? String(localized: "Не удалось обработать"))
-                .font(LAMFont.caption)
-                .foregroundStyle(LAMColor.danger)
-                .lineLimit(2)
-        case .ready:
-            HStack(spacing: 6) {
-                Text(details)
-                if isEnriching {
-                    Text("· конспект…")
-                }
-            }
-            .font(LAMFont.caption)
-            .foregroundStyle(LAMColor.textTertiary)
-            .lineLimit(1)
-        default:
+    private var status: some View {
+        if source.status.isProcessing {
             VStack(alignment: .leading, spacing: 4) {
-                Text(statusText)
+                Text(source.statusText)
                     .font(LAMFont.caption)
                     .foregroundStyle(LAMColor.textSecondary)
-                LAMProgressBar(value: max(0.02, min(source.progress, 1)), label: statusText)
+                LAMProgressBar(
+                    value: max(0.02, min(source.progress, 1)), label: source.statusText)
             }
-        }
-    }
-
-    private var details: String {
-        var parts: [String] = []
-        if source.pageCount > 1 { parts.append(String(localized: "\(source.pageCount) стр.")) }
-        parts.append(String(localized: "\(LAMFormat.compactCount(source.tokenCount)) ток."))
-        if source.ocrMode == .model { parts.append("OCR") }
-        return parts.joined(separator: " · ")
-    }
-
-    private var statusText: String {
-        switch source.status {
-        case .queued: String(localized: "В очереди")
-        case .extracting: String(localized: "Читаю документ…")
-        case .recognizing: String(localized: "Распознаю страницы…")
-        case .indexing: String(localized: "Индексирую…")
-        case .ready, .failed: ""
-        }
-    }
-}
-
-private struct SourceCheckbox: View {
-    let isOn: Bool
-
-    var body: some View {
-        Image(systemName: isOn ? "checkmark.square.fill" : "square")
-            .font(LAMFont.icon(.large, .regular))
-            .foregroundStyle(isOn ? LAMColor.accent : LAMColor.textTertiary)
-            .frame(width: 32, height: 44)
-            .contentShape(Rectangle())
-    }
-}
-
-// MARK: - Text source
-
-struct NotebookTextSourceEditor: View {
-    let onSave: (String, String) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var title = ""
-    @State private var text = ""
-
-    var body: some View {
-        NavigationStack {
-            LAMTextForm(
-                title: $title, text: $text, textPrompt: String(localized: "Вставьте или напишите текст")
-            ) {}
-            .navigationTitle("Текст")
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Добавить") {
-                        onSave(title, text)
-                        dismiss()
-                    }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
+        } else {
+            Text(isEnriching ? source.statusText + " " + String(localized: "· конспект…") : source.statusText)
+                .font(LAMFont.caption)
+                .foregroundStyle(
+                    source.status == .failed ? LAMColor.danger : LAMColor.textTertiary)
+                .lineLimit(source.status == .failed ? 2 : 1)
         }
     }
 }
