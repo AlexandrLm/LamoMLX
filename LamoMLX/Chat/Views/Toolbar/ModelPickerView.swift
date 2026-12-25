@@ -12,8 +12,8 @@ struct ModelPickerView: View {
     let onOpenMetrics: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sampler = MetricsSampler()
 
     /// The row that was just chosen. The check mark moves to it at once, without
@@ -183,7 +183,7 @@ struct ModelPickerView: View {
         phase: ModelPhaseStyle
     ) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: LAMSpace.cards) {
                 MetricsSummaryCard(
                     phase: phase,
                     stats: stats,
@@ -225,51 +225,52 @@ struct ModelPickerView: View {
         .scrollDismissesKeyboard(.immediately)
     }
 
+    /// One card per family: the model on top, its downloaded precisions as tiles.
     private func familySection(_ section: FamilySection, warnings: [String: String]) -> some View {
         let family = section.family
+        let isActive = section.variants.contains { $0.id == activeID }
+        let isSingle = section.variants.count == 1 || typeSize.isAccessibilitySize
+        let warned = section.variants.filter { warnings[$0.id] != nil }
 
-        return VStack(alignment: .leading, spacing: 8) {
-            LAMAdaptiveStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    // The publisher avatar matches the library tiles in Settings,
-                    // so the same model is recognisable on both screens.
-                    HFAvatarBadge(author: family.author, side: 22)
-
-                    Text(family.title)
-                        .font(LAMFont.rowTitle)
-                        .foregroundStyle(LAMColor.textPrimary)
-                }
-
-                Spacer(minLength: 0)
-
-                Text(verbatim: "\(family.context) · \(family.capability)")
-                    .font(LAMFont.caption)
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 4)
-            .accessibilityElement(children: .combine)
+        return VStack(alignment: .leading, spacing: 14) {
+            ModelFamilyLockup(
+                family: family,
+                detail: "\(family.context) · \(family.capability)",
+                presence: isActive ? .inUse : .downloaded,
+                avatarSide: 40
+            )
             .accessibilityAddTraits(.isHeader)
 
-            CardSurface {
-                VStack(spacing: 0) {
-                    ForEach(Array(section.variants.enumerated()), id: \.element.id) {
-                        index, variant in
-                        if index > 0 {
-                            LAMDivider()
-                                .padding(.leading, ModelPickerRow.textInset)
-                        }
-
-                        row(variant, warning: warnings[variant.id])
-                    }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: isSingle ? 1 : 2),
+                spacing: 8
+            ) {
+                ForEach(section.variants) { variant in
+                    tile(variant, showsNote: isSingle, warning: warnings[variant.id])
                 }
             }
+
+            ForEach(warned) { variant in
+                LAMBanner(
+                    role: .warning,
+                    message: "\(variant.shortTitle): \(warnings[variant.id] ?? "")",
+                    style: .inline
+                )
+            }
         }
+        .padding(LAMSpace.card)
+        .lamSurface(
+            RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous),
+            fill: LAMColor.surface,
+            border: isActive ? LAMColor.accent : LAMColor.border,
+            borderWidth: isActive ? LAMStroke.selected : LAMStroke.hairline
+        )
+        .lamAnimation(LAMMotion.move, value: isActive)
     }
 
-    private func row(_ variant: ModelVariant, warning: String?) -> some View {
+    private func tile(_ variant: ModelVariant, showsNote: Bool, warning: String?) -> some View {
         let isActive = variant.id == activeID
-        // While a switch is in flight every other row is inert, so a second
+        // While a switch is in flight every other tile is inert, so a second
         // tap cannot queue another reload.
         let isDimmed = !isActive && (!canSelect || chosenID != nil)
 
@@ -277,11 +278,16 @@ struct ModelPickerView: View {
             select(variant)
         } label: {
             // The label holds only plain values, so SwiftUI skips its body
-            // when a keystroke in search leaves this row unchanged.
-            ModelPickerRow(variant: variant, isActive: isActive, warning: warning)
+            // when a keystroke in search leaves this tile unchanged.
+            ModelPickerTile(
+                variant: variant,
+                isActive: isActive,
+                showsNote: showsNote,
+                hasWarning: warning != nil
+            )
         }
-        .buttonStyle(.lamRow)
-        // The active row is not disabled: a tap on it simply closes the sheet.
+        .buttonStyle(.lamIcon)
+        // The active tile is not disabled: a tap on it simply closes the sheet.
         .disabled(isDimmed)
         .opacity(isDimmed ? LAMOpacity.disabled : 1)
         .lamAnimation(LAMMotion.move, value: isActive)
@@ -319,7 +325,7 @@ struct ModelPickerView: View {
                         Image(systemName: "square.and.arrow.down")
                             .font(LAMFont.icon(.medium))
                             .foregroundStyle(LAMColor.textSecondary)
-                            .frame(width: ModelPickerRow.indicatorSize)
+                            .frame(width: 18)
 
                         Text(String(localized: "Библиотека моделей"))
                             .font(LAMFont.rowTitle)
@@ -329,7 +335,7 @@ struct ModelPickerView: View {
 
                         LAMDisclosureIndicator()
                     }
-                    .padding(.horizontal, ModelPickerRow.horizontalPadding)
+                    .padding(.horizontal, LAMSpace.card)
                     .padding(.vertical, 6)
                     .frame(minHeight: 48)
                     .contentShape(Rectangle())
@@ -468,54 +474,57 @@ struct ModelPickerView: View {
     }
 }
 
-// MARK: - Row
+// MARK: - Tile
 
-/// One checkpoint inside a family card. Holds plain values only, so the row
-/// is re-rendered only when its own variant, state or warning changes.
-private struct ModelPickerRow: View {
+/// One downloaded precision of a family. Holds plain values only, so the tile is
+/// re-rendered only when its own variant, state or warning changes.
+private struct ModelPickerTile: View {
     let variant: ModelVariant
     let isActive: Bool
-    let warning: String?
+    /// A tile as wide as the card has room for what the precision is good for.
+    let showsNote: Bool
+    let hasWarning: Bool
 
-    static let horizontalPadding = LAMSpace.card
-    static let indicatorSize: CGFloat = 18
-    static let spacing: CGFloat = 12
-    /// Divider inset: under the text, not under the indicator.
-    static let textInset = horizontalPadding + indicatorSize + spacing
+    private let shape = RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
 
     var body: some View {
-        HStack(alignment: .center, spacing: Self.spacing) {
-            LAMRadioMark(isSelected: isActive)
-
+        HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                LAMAdaptiveStack(spacing: 6) {
-                    Text(variant.shortTitle)
-                        .font(LAMFont.rowTitle)
-                        .foregroundStyle(LAMColor.textPrimary)
+                Text(variant.shortTitle)
+                    .font(LAMFont.rowTitle)
+                    .foregroundStyle(isActive ? LAMColor.onSignal : LAMColor.textPrimary)
 
-                    if variant.isRecommended {
-                        LAMBadge(text: String(localized: "Рекомендуем"))
-                    }
-                }
-
-                Text(verbatim: "\(variant.note) · \(variant.approximateSize)")
+                Text(showsNote ? "\(size) · \(variant.note)" : size)
                     .font(LAMFont.caption)
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if let warning {
-                    LAMBanner(role: .warning, message: warning, style: .inline)
-                        .padding(.top, 2)
-                }
+                    .foregroundStyle(
+                        isActive ? LAMColor.onSignal.opacity(0.7) : LAMColor.textSecondary)
+                    .multilineTextAlignment(.leading)
             }
 
             Spacer(minLength: 0)
+
+            if isActive {
+                Image(systemName: "checkmark")
+                    .font(LAMFont.icon(.medium, .semibold))
+                    .foregroundStyle(LAMColor.onSignal)
+            } else if hasWarning {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(LAMFont.icon(.regular))
+                    .foregroundStyle(LAMColor.warning)
+            }
         }
-        .padding(.horizontal, Self.horizontalPadding)
-        .padding(.vertical, 10)
-        .frame(minHeight: 52)
-        .contentShape(Rectangle())
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: 50)
+        .lamSurface(
+            shape,
+            fill: isActive ? LAMColor.signal : LAMColor.surfaceMuted,
+            border: isActive ? nil : LAMColor.border
+        )
+        .contentShape(shape)
     }
+
+    private var size: String { ByteSizeFormatter.file(variant.weightsBytes) }
 }
 
 // MARK: - Sheet chrome

@@ -91,9 +91,8 @@ struct ChatInputBar: View {
             // presenting over a dismissing sheet is silently dropped.
             .sheet(isPresented: $showsAttachMenu, onDismiss: runPendingAttachAction) {
                 attachSheet
-                    .padding(.top, 8)
-                    .presentationSizing(.fitted)
-                    .presentationDragIndicator(.visible)
+                    .padding(.top, 16)
+                    .contentSheetChrome()
             }
             .fullScreenCover(isPresented: pickerBinding(for: .camera)) {
                 CameraPicker(
@@ -232,7 +231,7 @@ struct ChatInputBar: View {
         #if os(macOS)
             .popover(isPresented: $showsAttachMenu, arrowEdge: .top) {
                 attachSheet
-                    .frame(width: 320)
+                    .frame(width: 340)
             }
             .onChange(of: showsAttachMenu) { _, shown in
                 if !shown { runPendingAttachAction() }

@@ -61,10 +61,7 @@
                 ModelPickerView(
                     model: model, library: library, onOpenSettings: {}, onOpenMetrics: {})
             case .attachments:
-                AttachmentSheet(
-                    canPickPhoto: true, canPickFile: true, photoSelectionLimit: 4, notice: nil,
-                    networkToolsEnabled: true, canSearch: false, onSetNetworkTools: { _ in },
-                    onAction: { _ in }, onAttachPhotos: { _, _ in })
+                attachments
             case .onboarding:
                 OnboardingView(model: model, library: library) {}
             case .firstModel:
@@ -166,6 +163,23 @@
 
         private func root(_ prepare: @escaping () -> Void) -> some View {
             ContentView(services: services).onAppear(perform: prepare)
+        }
+
+        /// The "+" menu the way the composer opens it.
+        @ViewBuilder
+        private var attachments: some View {
+            let menu = AttachmentSheet(
+                canPickPhoto: true, canPickFile: true, photoSelectionLimit: 4, notice: nil,
+                networkToolsEnabled: true, canSearch: false, onSetNetworkTools: { _ in },
+                onAction: { _ in }, onAttachPhotos: { _, _ in })
+            #if os(iOS)
+                root {}
+                    .sheet(isPresented: .constant(true)) {
+                        menu.padding(.top, 16).contentSheetChrome()
+                    }
+            #else
+                menu.frame(width: 340)
+            #endif
         }
 
         /// For screens that read the notebook once, when they appear.
@@ -322,7 +336,7 @@
                 directory: directory.appendingPathComponent("Notebooks", isDirectory: true))
             if let database { try? fill(database) }
             let services = AppServices(
-                model: model, library: .preview(downloaded: [model.variant.id]),
+                model: model, library: .preview(downloaded: downloaded(besides: model.variant)),
                 notebookDatabase: database)
             services.voice.showPreview(
                 phase: .listening,
@@ -332,6 +346,19 @@
                         assistant: "Три–четыре минуты после закипания воды.")
                 ])
             return services
+        }
+
+        /// The model in use, two more precisions of it and two other families.
+        private static func downloaded(besides active: ModelVariant) -> Set<String> {
+            let titles: Set<String> = [
+                "LFM3-1.7B · OptiQ 4-bit", "LFM3-1.7B · 8-bit", "Qwen3.5-4B · 4-bit",
+                "Spark-X2.6-4B · OptiQ 4-bit", "Spark-X2.6-4B · 4-bit",
+            ]
+            var ids: Set<String> = [active.id]
+            for variant in ModelCatalog.variants where titles.contains(variant.title) {
+                ids.insert(variant.id)
+            }
+            return ids
         }
 
         static var conversations: [StoredConversation] {

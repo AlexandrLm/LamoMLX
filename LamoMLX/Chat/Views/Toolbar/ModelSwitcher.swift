@@ -19,10 +19,7 @@ struct ModelSwitcher: View {
                 phaseIndicator
                     .frame(width: 12, height: 12)
 
-                Text(modelTitle)
-                    .font(LAMFont.heading)
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
+                DotMatrixText(text: modelTitle, dotSize: 1.5, spacing: 0.5)
                     .layoutPriority(1)
 
                 Image(systemName: "chevron.down")

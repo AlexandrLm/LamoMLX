@@ -21,17 +21,6 @@
       },
       "shouldTranslate" : false
     },
-    "%@ · %@ · %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@ · %3$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "%@ · %@. Модель будет выгружена из памяти, диалог сохранится. Файлы будут удалены из кэша — модель можно скачать снова." : {
       "localizations" : {
         "en" : {
@@ -914,12 +903,12 @@
         }
       }
     },
-    "PDF, текст и код" : {
+    "PDF, текст, код" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDF, text, and code"
+            "value" : "PDF, text, code"
           }
         }
       }
@@ -1738,22 +1727,22 @@
         }
       }
     },
-    "Все фото" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All photos"
-          }
-        }
-      }
-    },
     "Вставьте или напишите текст" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paste or type text"
+          }
+        }
+      }
+    },
+    "Вся галерея" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full library"
           }
         }
       }
@@ -1828,6 +1817,16 @@
         }
       }
     },
+    "Выбирайте снимки прямо здесь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick them right here"
+          }
+        }
+      }
+    },
     "Выбрать все" : {
       "localizations" : {
         "en" : {
@@ -1844,16 +1843,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose another model"
-          }
-        }
-      }
-    },
-    "Выбрать из галереи" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose from the gallery"
           }
         }
       }
@@ -4085,6 +4074,16 @@
         }
       }
     },
+    "Можно скачать" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available to Download"
+          }
+        }
+      }
+    },
     "Можно спросить" : {
       "localizations" : {
         "en" : {
@@ -4151,6 +4150,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On a phone a long context quickly uses up memory for the KV cache."
+          }
+        }
+      }
+    },
+    "На устройстве" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On This Device"
           }
         }
       }
@@ -6236,22 +6245,22 @@
         }
       }
     },
+    "Показать последние фото" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show recent photos"
+          }
+        }
+      }
+    },
     "Показать размышления" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show reasoning"
-          }
-        }
-      }
-    },
-    "Показать фото" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show photos"
           }
         }
       }
@@ -7286,16 +7295,6 @@
         }
       }
     },
-    "Скачано %lld из %lld вариантов" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloaded %lld of %lld variants"
-          }
-        }
-      }
-    },
     "Скачать %@" : {
       "localizations" : {
         "en" : {
@@ -7682,6 +7681,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deselect all"
+          }
+        }
+      }
+    },
+    "Снять сейчас" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo"
           }
         }
       }

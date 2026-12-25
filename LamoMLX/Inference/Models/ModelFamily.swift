@@ -64,6 +64,15 @@ nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
 
     var supportsImages: Bool { variants.contains(where: \.supportsImages) }
 
+    /// "Spark-X2.6-4B" as "Spark-X2.6" and "4B": titles end with the size, and
+    /// lists set it apart. `nil` when a title has no size.
+    var nameParts: (name: String, size: String?) {
+        guard let dash = title.lastIndex(of: "-") else { return (title, nil) }
+        let size = title[title.index(after: dash)...]
+        guard size.last == "B", Double(size.dropLast()) != nil else { return (title, nil) }
+        return (String(title[..<dash]), String(size))
+    }
+
     /// First path component of a Hugging Face model URL: the repo owner.
     static func owner(of url: URL) -> String? {
         let components = url.pathComponents.filter { $0 != "/" }

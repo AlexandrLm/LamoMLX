@@ -13,9 +13,9 @@ enum AttachmentSheetAction: Equatable {
     case files
 }
 
-/// The "+" menu of the composer: on iOS a bottom sheet with the camera and
-/// the newest photos in one row, then sources and tool toggles; on macOS the
-/// same rows in a popover.
+/// The "+" menu of the composer: the newest photos, then where else to take an
+/// attachment from, then the web switch. A bottom sheet on iOS, a popover on
+/// macOS, where there is no photo grid.
 struct AttachmentSheet: View {
     let canPickPhoto: Bool
     let canPickFile: Bool
@@ -27,11 +27,12 @@ struct AttachmentSheet: View {
     let canSearch: Bool
     let onSetNetworkTools: (Bool) -> Void
     let onAction: (AttachmentSheetAction) -> Void
-    /// Bytes of the photos chosen in the strip, in selection order, and the
+    /// Bytes of the photos chosen in the grid, in selection order, and the
     /// number that could not be read.
     let onAttachPhotos: ([Data], Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     #if os(iOS)
         @State private var library = RecentPhotoLibrary()
@@ -39,48 +40,31 @@ struct AttachmentSheet: View {
         @State private var isAttaching = false
     #endif
 
-    private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
-    }
+    private let cardShape = RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: LAMSpace.cards) {
+            header
+
             #if os(iOS)
-                if showsStrip {
-                    RecentPhotosStrip(
-                        library: library,
-                        showsCamera: CameraCapture.isAvailable,
-                        isEnabled: canPickPhoto && !isAttaching,
-                        selection: $selection,
-                        selectionLimit: photoSelectionLimit,
-                        onCamera: { choose(.camera) },
-                        onAllPhotos: { choose(.photos) }
-                    )
-                    .padding(.horizontal, -16)
-                }
+                recentPhotos
             #endif
 
-            sourcesCard
-            toolsCard
+            sources
+            bottomRow
 
             if let notice {
                 Text(notice)
-                    .font(LAMFont.label)
-                    .foregroundStyle(LAMColor.textTertiary)
+                    .font(LAMFont.note)
+                    .foregroundStyle(LAMColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
-
-            #if os(iOS)
-                if !selection.isEmpty {
-                    attachSelectionButton
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            #endif
         }
-        .padding(16)
+        .padding(LAMSpace.screen)
         #if os(iOS)
             .lamAnimation(LAMMotion.move, value: selection.isEmpty)
+            .lamAnimation(LAMMotion.move, value: library.access)
             .task { library.refresh() }
             .onChange(of: canPickPhoto) { _, canPick in
                 if !canPick { selection = [] }
@@ -90,105 +74,128 @@ struct AttachmentSheet: View {
 
     // MARK: - Sections
 
-    private var sourcesCard: some View {
-        VStack(spacing: 0) {
+    private var header: some View {
+        HStack(spacing: 8) {
+            DotMatrixHeading(text: String(localized: "Добавить"))
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 0)
+
             #if os(iOS)
-                // Without the strip the camera keeps its own row.
-                if !showsStrip, CameraCapture.isAvailable {
-                    optionRow(
+                if !selection.isEmpty {
+                    Text("\(selection.count) из \(photoSelectionLimit)")
+                        .font(LAMFont.data)
+                        .foregroundStyle(LAMColor.textSecondary)
+                        .contentTransition(.numericText())
+                        .transition(.opacity)
+                }
+            #endif
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 4)
+    }
+
+    private var sources: some View {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+
+        return layout {
+            #if os(iOS)
+                if CameraCapture.isAvailable {
+                    AttachmentSourceTile(
+                        icon: .camera,
                         title: String(localized: "Камера"),
-                        subtitle: nil,
-                        systemImage: "camera",
-                        isEnabled: canPickPhoto
+                        subtitle: String(localized: "Снять сейчас")
                     ) { choose(.camera) }
-                    LAMDivider().padding(.leading, 52)
+                    .disabled(!canPickPhoto)
                 }
             #endif
 
-            optionRow(
+            AttachmentSourceTile(
+                icon: .photo,
                 title: String(localized: "Фото"),
-                subtitle: String(localized: "Выбрать из галереи"),
-                systemImage: "photo.on.rectangle",
-                isEnabled: canPickPhoto
+                subtitle: String(localized: "Вся галерея")
             ) { choose(.photos) }
+            .disabled(!canPickPhoto)
 
-            LAMDivider().padding(.leading, 52)
-
-            optionRow(
+            AttachmentSourceTile(
+                icon: .file,
                 title: String(localized: "Файлы"),
-                subtitle: String(localized: "PDF, текст и код"),
-                systemImage: "doc",
-                isEnabled: canPickFile
+                subtitle: String(localized: "PDF, текст, код")
             ) { choose(.files) }
+            .disabled(!canPickFile)
         }
-        .lamSurface(cardShape, fill: LAMColor.surface)
-        .clipShape(cardShape)
+        // Tiles of one row are as tall as the tallest of them.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var toolsCard: some View {
+    /// Chosen photos put the button in place of the web switch. The sheet keeps
+    /// its height, so the photos stay under the finger.
+    @ViewBuilder
+    private var bottomRow: some View {
+        #if os(iOS)
+            let isChoosing = !selection.isEmpty
+            webCard
+                .opacity(isChoosing ? 0 : 1)
+                .allowsHitTesting(!isChoosing)
+                .accessibilityHidden(isChoosing)
+                .overlay {
+                    if isChoosing {
+                        attachSelectionButton
+                            .transition(.scale(scale: 0.96).combined(with: .opacity))
+                    }
+                }
+        #else
+            webCard
+        #endif
+    }
+
+    private var webCard: some View {
         Toggle(
             isOn: Binding(
                 get: { networkToolsEnabled },
                 set: { onSetNetworkTools($0) }
             )
         ) {
-            rowLabel(
+            cardLabel(
+                icon: .globe,
+                tint: networkToolsEnabled ? LAMColor.accent : LAMColor.textTertiary,
                 title: canSearch
                     ? String(localized: "Поиск в интернете")
                     : String(localized: "Сетевые инструменты"),
                 subtitle: canSearch
                     ? String(localized: "Поиск, страницы и погода")
-                    : String(localized: "Страницы и погода"),
-                systemImage: "globe"
+                    : String(localized: "Страницы и погода")
             )
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .toggleStyle(.switch)
         .tint(LAMColor.accent)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(14)
         .lamSurface(cardShape, fill: LAMColor.surface)
+        .lamAnimation(LAMMotion.fade, value: networkToolsEnabled)
+        .sensoryFeedback(.selection, trigger: networkToolsEnabled)
     }
 
-    // MARK: - Rows
-
-    private func optionRow(
+    private func cardLabel(
+        icon: DotMatrixIcon.Name,
+        tint: Color = LAMColor.textPrimary,
         title: String,
-        subtitle: String?,
-        systemImage: String,
-        isEnabled: Bool,
-        action: @escaping () -> Void
+        subtitle: String
     ) -> some View {
-        Button(action: action) {
-            rowLabel(title: title, subtitle: subtitle, systemImage: systemImage)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.lamRow)
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : LAMOpacity.disabled)
-    }
+        HStack(spacing: 14) {
+            DotMatrixIcon(name: icon, color: tint)
+                .frame(width: 36)
 
-    private func rowLabel(
-        title: String,
-        subtitle: String?,
-        systemImage: String
-    ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(LAMFont.icon(.large, .regular))
-                .foregroundStyle(LAMColor.textPrimary)
-                .frame(width: 26)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(LAMFont.body)
+                    .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(LAMFont.label)
-                        .foregroundStyle(LAMColor.textTertiary)
-                }
+                Text(subtitle)
+                    .font(LAMFont.caption)
+                    .foregroundStyle(LAMColor.textSecondary)
             }
         }
     }
@@ -201,12 +208,44 @@ struct AttachmentSheet: View {
     // MARK: - Recent photos
 
     #if os(iOS)
-        /// The strip is worth a row only when it has something besides a tile
-        /// that leads nowhere: the camera, or photos (or the way to them).
-        private var showsStrip: Bool {
-            CameraCapture.isAvailable
-                || library.access == .granted
-                || library.access == .notDetermined
+        /// Nothing at all when access is denied: the gallery tile below opens
+        /// the system picker, which needs no permission.
+        @ViewBuilder
+        private var recentPhotos: some View {
+            switch library.access {
+            case .granted where !library.assets.isEmpty:
+                RecentPhotosGrid(
+                    assets: library.assets,
+                    isEnabled: canPickPhoto && !isAttaching,
+                    selection: $selection,
+                    selectionLimit: photoSelectionLimit
+                )
+                // The grid runs from edge to edge of the sheet.
+                .padding(.horizontal, -LAMSpace.screen)
+                .transition(.opacity)
+            case .notDetermined:
+                Button {
+                    Task { await library.requestAccess() }
+                } label: {
+                    HStack(spacing: 8) {
+                        cardLabel(
+                            icon: .photo,
+                            title: String(localized: "Показать последние фото"),
+                            subtitle: String(localized: "Выбирайте снимки прямо здесь")
+                        )
+                        Spacer(minLength: 0)
+                        LAMDisclosureIndicator()
+                    }
+                    .padding(14)
+                    .lamSurface(cardShape, fill: LAMColor.surface)
+                    .contentShape(cardShape)
+                }
+                .buttonStyle(.lamCard)
+                .disabled(!canPickPhoto)
+                .opacity(canPickPhoto ? 1 : LAMOpacity.disabled)
+            default:
+                EmptyView()
+            }
         }
 
         private var attachSelectionButton: some View {
@@ -223,7 +262,7 @@ struct AttachmentSheet: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(LAMPrimaryButtonStyle())
+            .buttonStyle(LAMPrimaryButtonStyle(size: .large))
             .disabled(isAttaching)
         }
 

@@ -16,6 +16,15 @@ struct ModelCatalogTests {
         #expect(ModelCatalog.variants.count == 32)
     }
 
+    /// Lists show the size of a model apart from its name.
+    @Test func everyTitleSplitsIntoNameAndSize() throws {
+        for family in ModelCatalog.families {
+            let size = try #require(family.nameParts.size, "\(family.title)")
+            #expect("\(family.nameParts.name)-\(size)" == family.title)
+        }
+        #expect(ModelCatalog.families.map(\.nameParts.size).contains("1.7B"))
+    }
+
     @Test func variantsBelongToTheirFamily() {
         for family in ModelCatalog.families {
             for variant in family.variants {

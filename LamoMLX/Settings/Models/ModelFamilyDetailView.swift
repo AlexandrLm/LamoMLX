@@ -10,6 +10,7 @@ struct ModelFamilyDetailView: View {
     let model: ChatModel
     let library: ModelLibrary
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedVariantID: String?
     @State private var pendingDeletion: ModelVariant?
     @State private var showsDeleteConfirmation = false
@@ -79,10 +80,11 @@ struct ModelFamilyDetailView: View {
                 HFAvatarBadge(author: family.author, side: 54)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(family.title)
+                    Text(typeSize.isAccessibilitySize ? family.title : family.nameParts.name)
                         .font(LAMFont.title)
                         .foregroundStyle(LAMColor.textPrimary)
                         .lineLimit(1)
+                        .accessibilityLabel(family.title)
 
                     Text(family.tagline)
                         .font(LAMFont.note)
@@ -94,6 +96,13 @@ struct ModelFamilyDetailView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                if !typeSize.isAccessibilitySize, let size = family.nameParts.size {
+                    ModelSizeMark(
+                        size: size,
+                        color: family.id == model.variant.familyID
+                            ? LAMColor.accent : LAMColor.textPrimary)
+                }
             }
             .padding(.vertical, 6)
         }

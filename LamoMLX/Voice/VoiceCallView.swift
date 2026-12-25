@@ -208,9 +208,9 @@ struct VoiceCallView: View {
                 } else if controller.phase == .listening, controller.turns.isEmpty,
                     controller.partialUserText.isEmpty
                 {
-                    Text(String(localized: "Скажите что-нибудь"))
-                        .font(LAMFont.title)
-                        .foregroundStyle(LAMColor.textTertiary)
+                    DotMatrixHeading(
+                        text: String(localized: "Скажите что-нибудь"),
+                        color: LAMColor.textSecondary)
                 }
             }
         }

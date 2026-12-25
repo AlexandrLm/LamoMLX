@@ -29,6 +29,18 @@ struct DotMatrixFontTests {
         }
     }
 
+    @Test func everyIconIsAFullGridOfOneHeight() {
+        for icon in DotMatrixIcon.Name.allCases {
+            #expect(icon.rows.count == 9, "\(icon)")
+            #expect(Set(icon.rows.map(\.count)).count == 1, "\(icon)")
+            #expect(icon.rows.joined().allSatisfy { $0 == "." || $0 == "#" }, "\(icon)")
+        }
+        // Three columns by two rows of 3 pt cells, without the last gap.
+        let layout = DotMatrixFont.layout(rows: ["#.#", ".#."], dotSize: 2, spacing: 1)
+        #expect(layout.dots.count == 3)
+        #expect(layout.size == CGSize(width: 8, height: 5))
+    }
+
     @Test func lowercaseInputUsesUppercaseGlyphs() {
         let lower = DotMatrixFont.layout("lam3", dotSize: 2, spacing: 1)
         let upper = DotMatrixFont.layout("LAM3", dotSize: 2, spacing: 1)

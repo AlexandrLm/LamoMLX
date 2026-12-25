@@ -304,11 +304,9 @@ struct SettingsSectionLabel<Trailing: View>: View {
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
-        LAMAdaptiveStack(alignment: .firstTextBaseline, spacing: 8) {
+        LAMAdaptiveStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text(title)
-                    .font(LAMFont.heading)
-                    .foregroundStyle(LAMColor.textPrimary)
+                DotMatrixHeading(text: title)
                     .accessibilityAddTraits(.isHeader)
                 if let help { SettingsInfoButton(help: help) }
             }

@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 
-/// Model library index: compact storage bar, search and capability filters,
-/// and a scalable grid of model families.
+/// Model library: compact storage bar, search and capability filters, then the
+/// models on the device and the ones to download.
 struct SettingsModelsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -12,7 +12,7 @@ struct SettingsModelsView: View {
     @State private var filter: FamilyFilter = .all
 
     private let columns = [
-        GridItem(.adaptive(minimum: 270), spacing: 10, alignment: .top)
+        GridItem(.adaptive(minimum: 310), spacing: 10, alignment: .top)
     ]
 
     private enum FamilyFilter: String, CaseIterable, Identifiable {
@@ -52,31 +52,56 @@ struct SettingsModelsView: View {
                 if filteredFamilies.isEmpty {
                     emptyState
                 } else {
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(filteredFamilies) { family in
-                            NavigationLink {
-                                ModelFamilyDetailView(
-                                    family: family,
-                                    model: model,
-                                    library: library
-                                )
-                            } label: {
-                                ModelFamilyTile(
-                                    family: family,
-                                    library: library,
-                                    activeVariantID: model.variant.id
-                                )
-                            }
-                            .buttonStyle(.lamCard)
-                            .accessibilityHint(
-                                String(localized: "Открыть описание модели, варианты и файлы для скачивания")
-                            )
-                        }
-                    }
+                    familySection(
+                        String(localized: "На устройстве"),
+                        families: filteredFamilies.filter(isOnDevice)
+                            .sorted { isActive($0) && !isActive($1) }
+                    )
+                    familySection(
+                        String(localized: "Можно скачать"),
+                        families: filteredFamilies.filter { !isOnDevice($0) }
+                    )
                 }
             }
         }
         .librarySearch(text: $searchQuery)
+    }
+
+    // MARK: - Families
+
+    @ViewBuilder
+    private func familySection(_ title: String, families: [ModelFamily]) -> some View {
+        if !families.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                SettingsSectionLabel(title: title)
+
+                LazyVGrid(columns: columns, spacing: 10) {
+                    ForEach(families) { family in
+                        NavigationLink {
+                            ModelFamilyDetailView(family: family, model: model, library: library)
+                        } label: {
+                            ModelFamilyTile(
+                                family: family,
+                                library: library,
+                                activeVariantID: model.variant.id
+                            )
+                        }
+                        .buttonStyle(.lamCard)
+                        .accessibilityHint(
+                            String(localized: "Открыть описание модели, варианты и файлы для скачивания")
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private func isActive(_ family: ModelFamily) -> Bool {
+        family.id == model.variant.familyID
+    }
+
+    private func isOnDevice(_ family: ModelFamily) -> Bool {
+        family.variants.contains { library.isDownloaded($0) }
     }
 
     // MARK: - Top bar
@@ -183,7 +208,7 @@ struct SettingsModelsView: View {
         case .all:
             true
         case .downloaded:
-            family.variants.contains { library.isDownloaded($0) }
+            isOnDevice(family)
         case .text:
             !family.supportsImages
         case .vision:

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Compact model tile in the library grid. Every piece of information appears
-/// once: identity and active badge at the top, tagline in the middle, and
-/// specs paired with variant dots at the bottom.
+/// A model in the library: who made it and how large it is, what it is for, what
+/// it can do and how much of it is on the device. The size in dots repeats the
+/// state in color: green in use, black downloaded, grey not yet.
 struct ModelFamilyTile: View {
     let family: ModelFamily
     let library: ModelLibrary
@@ -10,68 +10,33 @@ struct ModelFamilyTile: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private let shape = RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+
     var body: some View {
-        CardSurface {
-            VStack(alignment: .leading, spacing: 8) {
-                header
+        VStack(alignment: .leading, spacing: 12) {
+            ModelFamilyLockup(family: family, detail: family.author, presence: presence)
 
-                Text(family.tagline)
-                    .font(LAMFont.note)
-                    .foregroundStyle(LAMColor.textSecondary)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            Text(family.tagline)
+                .font(LAMFont.note)
+                .foregroundStyle(LAMColor.textSecondary)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.9)
 
-                bottomRow
-            }
-            .padding(LAMSpace.card)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            bottomRow
         }
-        .contentShape(
-            RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+        .padding(LAMSpace.card)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .lamSurface(
+            shape,
+            fill: LAMColor.surface,
+            border: activeVariant == nil ? LAMColor.border : LAMColor.accent,
+            borderWidth: activeVariant == nil ? LAMStroke.hairline : LAMStroke.selected
         )
+        .contentShape(shape)
         .accessibilityElement(children: .combine)
     }
 
     // MARK: - Blocks
-
-    private var header: some View {
-        LAMAdaptiveStack {
-            identity
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-            HStack(spacing: 12) {
-                trailingBadge
-                LAMDisclosureIndicator()
-            }
-        }
-    }
-
-    private var identity: some View {
-        HStack(spacing: 12) {
-            // The publisher's avatar is the family's identity: it tells at a
-            // glance who made the model and needs no per-model artwork.
-            HFAvatarBadge(author: family.author, side: 40)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(family.title)
-                    .font(LAMFont.rowTitle)
-                    .foregroundStyle(LAMColor.textPrimary)
-                    .lineLimit(1)
-
-                Text(family.author)
-                    .font(LAMFont.caption)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(1)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var trailingBadge: some View {
-        if let activeVariant {
-            LAMBadge.active(String(localized: "Активна · \(activeVariant.shortTitle)"))
-        } else if downloadedCount > 0 {
-            LAMBadge.count("\(downloadedCount)/\(family.variants.count)")
-        }
-    }
 
     @ViewBuilder
     private var bottomRow: some View {
@@ -79,61 +44,56 @@ struct ModelFamilyTile: View {
             HStack(spacing: 8) {
                 LAMProgressBar(value: progress)
 
-                Text(
-                    progress,
-                    format: .percent.precision(.fractionLength(0))
-                )
-                .font(LAMFont.badge)
-                .foregroundStyle(LAMColor.textSecondary)
-                .monospacedDigit()
+                Text(progress, format: .percent.precision(.fractionLength(0)))
+                    .font(LAMFont.data)
+                    .foregroundStyle(LAMColor.textPrimary)
+                    .contentTransition(.numericText())
             }
-            .padding(.top, 2)
+            .frame(minHeight: 22)
         } else {
-            HStack(spacing: 8) {
-                Text("\(family.parameters) · \(family.context) · \(family.capability)")
-                    .font(LAMFont.caption)
-                    .foregroundStyle(LAMColor.textTertiary)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            LAMAdaptiveStack(spacing: 6) {
+                HStack(spacing: 6) {
+                    LAMBadge(text: family.context, size: .regular)
+                    // The words of the filters above the list.
+                    if family.supportsImages {
+                        LAMBadge(
+                            text: String(localized: "Зрение"), leading: .icon("eye"),
+                            size: .regular)
+                    } else {
+                        LAMBadge(text: String(localized: "Текст"), size: .regular)
+                    }
+                }
 
-                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
 
-                if downloadedCount > 0 { variantDots }
+                state
             }
-            .padding(.top, 2)
+            .frame(minHeight: 22)
         }
     }
 
-    // MARK: - Variants
+    @ViewBuilder
+    private var state: some View {
+        if let activeVariant {
+            LAMBadge.active(String(localized: "Активна · \(activeVariant.shortTitle)"))
+        } else if !downloaded.isEmpty {
+            stateLabel(downloadedSummary, icon: "checkmark")
+        } else if let size = suggestedVariant?.weightsBytes {
+            stateLabel(ByteSizeFormatter.file(size), icon: "arrow.down")
+        }
+    }
 
-    private var variantDots: some View {
+    private func stateLabel(_ text: String, icon: String) -> some View {
         HStack(spacing: 4) {
-            ForEach(family.variants) { variant in
-                variantDot(variant)
-            }
+            Image(systemName: icon)
+                .font(LAMFont.icon(.small, .semibold))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(LAMFont.caption)
+                .monospacedDigit()
         }
-        .accessibilityElement()
-        .accessibilityLabel(
-            String(localized: "Скачано \(downloadedCount) из \(family.variants.count) вариантов")
-        )
-    }
-
-    private func variantDot(_ variant: ModelVariant) -> some View {
-        let current = variant.id == activeVariantID
-        let downloaded = library.isDownloaded(variant)
-        let fill =
-            current
-            ? LAMColor.accent
-            : (downloaded ? LAMColor.textTertiary : Color.clear)
-
-        return Circle()
-            .fill(fill)
-            .overlay(
-                Circle().strokeBorder(
-                    current ? Color.clear : LAMColor.borderStrong,
-                    lineWidth: LAMStroke.hairline
-                )
-            )
-            .frame(width: 5, height: 5)
+        .foregroundStyle(LAMColor.textSecondary)
+        .lineLimit(1)
     }
 
     // MARK: - State
@@ -142,8 +102,24 @@ struct ModelFamilyTile: View {
         family.variants.first { $0.id == activeVariantID }
     }
 
-    private var downloadedCount: Int {
-        family.variants.count { library.isDownloaded($0) }
+    private var downloaded: [ModelVariant] {
+        family.variants.filter { library.isDownloaded($0) }
+    }
+
+    /// The precision while there is one, the number of them after that.
+    private var downloadedSummary: String {
+        let downloaded = downloaded
+        if downloaded.count == 1, let variant = downloaded.first { return variant.shortTitle }
+        return String(localized: "\(downloaded.count) из \(family.variants.count)")
+    }
+
+    private var suggestedVariant: ModelVariant? {
+        family.variants.first(where: \.isRecommended) ?? family.variants.first
+    }
+
+    private var presence: ModelFamilyLockup.Presence {
+        if activeVariant != nil { return .inUse }
+        return downloaded.isEmpty ? .available : .downloaded
     }
 
     private var downloadProgress: Double? {

@@ -70,6 +70,31 @@ enum DotMatrixFont {
         )
     }
 
+    /// One drawing on the same grid, where `#` is a dot.
+    static func layout(
+        rows: [String],
+        dotSize: CGFloat,
+        spacing: CGFloat
+    ) -> DotMatrixLayout {
+        let cell = dotSize + spacing
+        let columns = rows.map(\.count).max() ?? 0
+        let dots = rows.enumerated().flatMap { row, line in
+            line.enumerated().compactMap { column, value in
+                value == "#"
+                    ? DotMatrixLayout.Dot(
+                        xPosition: CGFloat(column) * cell,
+                        yPosition: CGFloat(row) * cell,
+                        delay: 0.6 * Double(column) / Double(max(columns - 1, 1)))
+                    : nil
+            }
+        }
+        return DotMatrixLayout(
+            dots: dots,
+            size: CGSize(
+                width: max(0, CGFloat(columns) * cell - spacing),
+                height: max(0, CGFloat(rows.count) * cell - spacing)))
+    }
+
     private static func glyph(for character: Character) -> [String] {
         let normalized = DotMatrixGlyphs.separators[character] ?? character
         return DotMatrixGlyphs.table[normalized] ?? fallbackGlyph
@@ -390,21 +415,21 @@ enum DotMatrixGlyphsCyrillic {
         "Е": DotMatrixGlyphsUppercase.table["E"]!,
         "Ё": [
             ".#.#.",
+            ".....",
             "#####",
             "#....",
             "####.",
             "#....",
-            "#....",
             "#####"
         ],
         "Ж": [
-            "#.#.#",
-            "#.#.#",
-            "#.#.#",
-            "#####",
-            "#.#.#",
-            "#.#.#",
-            "#.#.#"
+            "#..#..#",
+            "#..#..#",
+            ".#.#.#.",
+            "..###..",
+            ".#.#.#.",
+            "#..#..#",
+            "#..#..#"
         ],
         "З": [
             "####.",
@@ -426,11 +451,11 @@ enum DotMatrixGlyphsCyrillic {
         ],
         "Й": [
             ".###.",
+            ".....",
             "#...#",
             "#..##",
             "#.#.#",
             "##..#",
-            "#...#",
             "#...#"
         ],
         "К": DotMatrixGlyphsUppercase.table["K"]!,
@@ -523,13 +548,13 @@ enum DotMatrixGlyphsCyrillic {
             ".###."
         ],
         "Ы": [
-            "#...#",
-            "#...#",
-            "#...#",
-            "###.#",
-            "#.#.#",
-            "#.#.#",
-            "###.#"
+            "#....#",
+            "#....#",
+            "#....#",
+            "###..#",
+            "#..#.#",
+            "#..#.#",
+            "###..#"
         ],
         "Ь": [
             "#....",

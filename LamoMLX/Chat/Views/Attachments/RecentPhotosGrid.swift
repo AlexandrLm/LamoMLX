@@ -7,9 +7,9 @@
 
     /// The newest photos of the library for the attachment sheet.
     ///
-    /// Access is never requested on its own: the strip shows a tile and asks
+    /// Access is never requested on its own: the sheet shows a card and asks
     /// only when the user taps it. Limited access shows the photos the user
-    /// shared; the full system picker stays one row below for everything else.
+    /// shared; the full system picker stays right below for everything else.
     @Observable
     final class RecentPhotoLibrary {
         enum Access: Equatable {
@@ -101,65 +101,54 @@
         }
     }
 
-    // MARK: - Strip
+    // MARK: - Grid
 
-    /// Camera, the newest photos and a "more" tile in one horizontal row.
-    /// Tapping photos selects them in order; the sheet attaches the selection.
-    struct RecentPhotosStrip: View {
-        let library: RecentPhotoLibrary
-        let showsCamera: Bool
+    /// The newest photos in two rows that scroll sideways. The last one is large:
+    /// most often it is the photo just taken. Tapping selects photos in order;
+    /// the sheet attaches the selection.
+    struct RecentPhotosGrid: View {
+        let assets: [PHAsset]
         let isEnabled: Bool
         @Binding var selection: [String]
         let selectionLimit: Int
-        let onCamera: () -> Void
-        let onAllPhotos: () -> Void
 
-        static let side: CGFloat = 84
+        private static let side: CGFloat = 92
+        private static let gap: CGFloat = 6
+        private static let largeSide = side * 2 + gap
 
         var body: some View {
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 8) {
-                    if showsCamera {
-                        iconTile(
-                            systemImage: "camera",
-                            title: String(localized: "Камера"),
-                            action: onCamera
-                        )
+                HStack(spacing: Self.gap) {
+                    if let newest = assets.first {
+                        tile(newest, side: Self.largeSide)
                     }
-
-                    switch library.access {
-                    case .notDetermined:
-                        iconTile(
-                            systemImage: "photo.stack",
-                            title: String(localized: "Показать фото"),
-                            action: { Task { await library.requestAccess() } }
-                        )
-                    case .granted:
-                        ForEach(library.assets, id: \.localIdentifier) { asset in
-                            RecentPhotoTile(
-                                asset: asset,
-                                order: selection.firstIndex(of: asset.localIdentifier)
-                                    .map { $0 + 1 },
-                                action: { toggle(asset.localIdentifier) }
-                            )
+                    LazyHGrid(
+                        rows: Array(
+                            repeating: GridItem(.fixed(Self.side), spacing: Self.gap), count: 2),
+                        spacing: Self.gap
+                    ) {
+                        ForEach(assets.dropFirst(), id: \.localIdentifier) { asset in
+                            tile(asset, side: Self.side)
                         }
-                        iconTile(
-                            systemImage: "ellipsis",
-                            title: String(localized: "Все фото"),
-                            action: onAllPhotos
-                        )
-                    case .unknown, .denied:
-                        EmptyView()
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, LAMSpace.screen)
             }
             .scrollIndicators(.hidden)
-            .frame(height: Self.side)
+            .frame(height: Self.largeSide)
             .scrollBounceBehavior(.basedOnSize)
             .disabled(!isEnabled)
             .opacity(isEnabled ? 1 : LAMOpacity.disabled)
             .sensoryFeedback(.selection, trigger: selection)
+        }
+
+        private func tile(_ asset: PHAsset, side: CGFloat) -> some View {
+            RecentPhotoTile(
+                asset: asset,
+                side: side,
+                order: selection.firstIndex(of: asset.localIdentifier).map { $0 + 1 },
+                action: { toggle(asset.localIdentifier) }
+            )
         }
 
         /// With a limit of one (text models read photos through OCR one at a
@@ -173,40 +162,13 @@
                 selection = [id]
             }
         }
-
-        private func iconTile(
-            systemImage: String,
-            title: String,
-            action: @escaping () -> Void
-        ) -> some View {
-            Button(action: action) {
-                VStack(spacing: 6) {
-                    Image(systemName: systemImage)
-                        .font(LAMFont.icon(.hero, .regular))
-                    Text(title)
-                        .font(LAMFont.label)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
-                .foregroundStyle(LAMColor.textPrimary)
-                .padding(6)
-                .frame(width: Self.side, height: Self.side)
-                .lamSurface(
-                    RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous),
-                    fill: LAMColor.surface
-                )
-                .contentShape(
-                    RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous))
-            }
-            .buttonStyle(.lamIcon)
-            .accessibilityLabel(title)
-        }
     }
 
     // MARK: - Tile
 
     private struct RecentPhotoTile: View {
         let asset: PHAsset
+        let side: CGFloat
         /// 1-based position in the selection, `nil` when not selected.
         let order: Int?
         let action: () -> Void
@@ -215,7 +177,7 @@
         @State private var image: UIImage?
 
         private var shape: RoundedRectangle {
-            RoundedRectangle(cornerRadius: LAMRadius.card, style: .continuous)
+            RoundedRectangle(cornerRadius: LAMRadius.control, style: .continuous)
         }
 
         var body: some View {
@@ -229,14 +191,17 @@
                             .transition(.opacity)
                     }
                 }
-                .frame(width: RecentPhotosStrip.side, height: RecentPhotosStrip.side)
+                .frame(width: side, height: side)
                 .clipShape(shape)
                 .overlay {
-                    shape.strokeBorder(
-                        order == nil ? LAMColor.border : LAMColor.accent,
-                        lineWidth: order == nil ? 0.75 : 3)
+                    shape.strokeBorder(LAMColor.border, lineWidth: LAMStroke.hairline)
                 }
-                .overlay(alignment: .topTrailing) { badge.padding(6) }
+                // A chosen photo steps back into a signal frame.
+                .scaleEffect(order == nil ? 1 : 1 - 12 / side)
+                .background {
+                    shape.fill(order == nil ? .clear : LAMColor.signal)
+                }
+                .overlay(alignment: .topTrailing) { badge.padding(8) }
                 .contentShape(shape)
             }
             .buttonStyle(.lamIcon)
@@ -244,7 +209,7 @@
             .task(id: asset.localIdentifier) {
                 let loaded = await RecentPhotoLibrary.thumbnail(
                     for: asset,
-                    pixelSide: RecentPhotosStrip.side * displayScale)
+                    pixelSide: side * displayScale)
                 withLAMAnimation(LAMMotion.fade) { image = loaded }
             }
             .accessibilityLabel(accessibilityLabel)
@@ -258,7 +223,7 @@
                     .font(LAMFont.label.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(LAMColor.onSignal)
-                    .frame(width: 22, height: 22)
+                    .frame(width: 24, height: 24)
                     .background(LAMColor.signal, in: Circle())
                     .transition(.scale.combined(with: .opacity))
             } else {
