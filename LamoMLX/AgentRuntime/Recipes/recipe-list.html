@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Shopping|Покупки}}</title></head>
+<body>
+  <h1>{{Shopping|Покупки}}</h1>
+  <div class="row">
+    <input id="title" placeholder="{{Name|Название}}">
+    <button onclick="add()">{{Add|Добавить}}</button>
+  </div>
+  <p class="muted" id="total"></p>
+  <ul id="list"></ul>
+  <script>
+    let items = JSON.parse(localStorage.getItem('shopping') || '[]');
+
+    function add() {
+      const field = document.getElementById('title');
+      const title = field.value.trim();
+      if (!title) return;
+      items.push({ title, done: false });
+      field.value = '';
+      render();
+    }
+    function toggle(i) { items[i].done = !items[i].done; render(); }
+    function deleteItem(i) { items.splice(i, 1); render(); }
+
+    function render() {
+      localStorage.setItem('shopping', JSON.stringify(items));
+      const done = items.filter(item => item.done).length;
+      document.getElementById('total').textContent = items.length ? `{{Checked|Отмечено}}: ${done} {{of|из}} ${items.length}` : '{{The list is empty|Список пуст}}';
+      document.getElementById('list').innerHTML = items.map((item, i) => `
+        <li>
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggle(${i})">
+          <span>${item.title}</span>
+          <button class="danger" onclick="deleteItem(${i})">{{Delete|Удалить}}</button>
+        </li>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

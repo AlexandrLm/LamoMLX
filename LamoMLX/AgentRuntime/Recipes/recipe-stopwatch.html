@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Stopwatch|Секундомер}}</title></head>
+<body>
+  <h1>{{Stopwatch|Секундомер}}</h1>
+  <div class="card"><p class="big" id="time"></p></div>
+  <div class="row">
+    <button class="primary" id="start" onclick="toggle()"></button>
+    <button onclick="lap()">{{Lap|Круг}}</button>
+    <button onclick="startOver()">{{Reset|Сбросить}}</button>
+  </div>
+  <ol id="laps"></ol>
+  <script>
+    let passed = 0, startedAt = 0, timer = null, laps = [];
+
+    function now() { return passed + (timer ? Date.now() - startedAt : 0); }
+    function toggle() {
+      if (timer) {
+        passed = now();
+        clearInterval(timer);
+        timer = null;
+      } else {
+        startedAt = Date.now();
+        timer = setInterval(render, 100);
+      }
+      render();
+    }
+    function lap() {
+      if (!now()) return;
+      laps.push(now());
+      render();
+    }
+    function startOver() {
+      clearInterval(timer);
+      timer = null;
+      passed = 0;
+      laps = [];
+      render();
+    }
+
+    function format(time) {
+      const minutes = String(Math.floor(time / 60000)).padStart(2, '0');
+      const seconds = String(Math.floor(time / 1000) % 60).padStart(2, '0');
+      return `${minutes}:${seconds}.${Math.floor(time / 100) % 10}`;
+    }
+    function render() {
+      document.getElementById('time').textContent = format(now());
+      document.getElementById('start').textContent = timer ? '{{Stop|Стоп}}' : '{{Start|Старт}}';
+      document.getElementById('laps').innerHTML = laps.map(lap => `<li>${format(lap)}</li>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

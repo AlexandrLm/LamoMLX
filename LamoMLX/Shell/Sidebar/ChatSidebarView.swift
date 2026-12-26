@@ -1,14 +1,18 @@
 import SwiftUI
 
 /// The sidebar: the mark with the state of the model, settings and a new chat,
-/// then notebooks and chats in one list. The open one is the only raised row.
+/// then apps, notebooks and chats in one list. The open one is the only raised row.
 struct ChatSidebarView: View {
     let model: ChatModel
     let notebooks: NotebookController
+    let miniApps: MiniAppLibrary
     let onNewChat: () -> Void
     let onOpenConversation: (UUID) -> Void
     let onOpenNotebook: (UUID) -> Void
     let onNewNotebook: () -> Void
+    let onOpenApp: (MiniApp.ID) -> Void
+    let onEditApp: (MiniApp.ID) -> Void
+    let onNewApp: () -> Void
     let onOpenSettings: () -> Void
     let onClose: () -> Void
 
@@ -97,6 +101,7 @@ struct ChatSidebarView: View {
 
     private func chatList(_ groups: [ConversationGroup]) -> some View {
         List {
+            appSection
             notebookSection
 
             if groups.isEmpty {
@@ -147,6 +152,21 @@ struct ChatSidebarView: View {
                 isSearching: $isSearching,
                 isSearchFocused: $isSearchFocused
             )
+        }
+    }
+
+    // MARK: - Mini apps
+
+    @ViewBuilder
+    private var appSection: some View {
+        if activeQuery.isEmpty || !SidebarApps.matches(activeQuery, in: miniApps).isEmpty {
+            SidebarApps(
+                library: miniApps, query: activeQuery, onOpen: onOpenApp, onEdit: onEditApp,
+                onNew: onNewApp
+            )
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 18, bottom: 10, trailing: 12))
         }
     }
 
@@ -203,7 +223,7 @@ struct ChatSidebarView: View {
                     .font(LAMFont.icon(.regular, .semibold))
                     .foregroundStyle(LAMColor.textSecondary)
                     .frame(width: 28, height: 28)
-                    .contentShape(Circle())
+                    .contentShape(Circle().inset(by: -8))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Новый блокнот"))

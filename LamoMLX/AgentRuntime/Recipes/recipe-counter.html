@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Water|Вода}}</title></head>
+<body>
+  <h1>{{Water|Вода}}</h1>
+  <div class="card">
+    <p class="muted">{{Today|Сегодня}}</p>
+    <p class="big" id="count"></p>
+    <progress id="progress" max="8"></progress>
+  </div>
+  <div class="row">
+    <button class="primary" onclick="change(1)">{{+1 glass|+1 стакан}}</button>
+    <button onclick="change(-1)">{{Undo|Отменить}}</button>
+  </div>
+  <h2>{{Last days|Последние дни}}</h2>
+  <ul id="days"></ul>
+  <script>
+    const goal = 8;
+    let days = JSON.parse(localStorage.getItem('water') || '{}');
+
+    function today() { return new Date().toLocaleDateString('sv'); }
+
+    function change(step) {
+      days[today()] = Math.max(0, (days[today()] || 0) + step);
+      render();
+    }
+
+    function render() {
+      localStorage.setItem('water', JSON.stringify(days));
+      const count = days[today()] || 0;
+      document.getElementById('count').textContent = `${count} / ${goal}`;
+      document.getElementById('progress').value = count;
+      document.getElementById('days').innerHTML = Object.keys(days).sort().reverse().slice(0, 7).map(day => `
+        <li><span>${new Date(day).toLocaleDateString()}</span><b>${days[day]}</b></li>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

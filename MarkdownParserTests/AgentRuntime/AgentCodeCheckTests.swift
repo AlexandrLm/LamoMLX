@@ -107,6 +107,29 @@ struct AgentCodeCheckTests {
         }
     }
 
+    /// «Show how many there are»: the place is on the page, the code is not.
+    @Test func aPlaceNobodyFillsIsReported() {
+        func problems(_ body: String, _ script: String) -> [AgentProblem] {
+            AgentCodeCheck.problems(in: [
+                "index.html": "<body>\(body)<script>\(script)</script></body>"
+            ])
+        }
+        let place = "<p>Дел: <span id=\"count\">0</span></p>"
+        let found = problems(place, "let items = [];")
+        #expect(found.count == 1 && found.first?.isBlocking == false)
+        #expect(found.first?.message.contains("id=\"count\"") == true)
+
+        let lookup = "const badge = document.getElementById('count');"
+        #expect(problems(place, lookup).count == 1)
+        #expect(problems(place, lookup + " badge.textContent = 1;") == [])
+        #expect(problems(place, "document.getElementById('count').textContent = 1;") == [])
+        #expect(problems(place, "document.querySelector('span').textContent = 1;") == [])
+        #expect(problems("<h1 id=\"title\">Дела</h1>", "let items = [];") == [])
+        #expect(
+            problems("<div id=\"cell-1\"></div>", "document.getElementById('cell-' + 1).textContent = 1;")
+                == [])
+    }
+
     @Test func aProjectWithoutAPageCannotStart() {
         #expect(AgentCodeCheck.problems(in: ["app.js": "1"]).map(\.path) == ["index.html"])
         #expect(AgentCodeCheck.problems(in: [:]).isEmpty)

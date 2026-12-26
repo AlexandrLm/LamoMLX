@@ -20,6 +20,7 @@
             case settings, models, family, generation, prompt, tools, notebooks, voices, storage
             case about
             case agent, agentPending, agentRunning, workspace
+            case miniApp, miniAppGame, miniAppEditor
             case components
         }
 
@@ -56,8 +57,10 @@
                 root { model.phase = .downloading(0.42) }
             case .sidebar:
                 ChatSidebarView(
-                    model: model, notebooks: notebooks, onNewChat: {}, onOpenConversation: { _ in },
-                    onOpenNotebook: { _ in }, onNewNotebook: {}, onOpenSettings: {}, onClose: {})
+                    model: model, notebooks: notebooks, miniApps: services.miniApps, onNewChat: {},
+                    onOpenConversation: { _ in }, onOpenNotebook: { _ in }, onNewNotebook: {},
+                    onOpenApp: { _ in }, onEditApp: { _ in }, onNewApp: {}, onOpenSettings: {},
+                    onClose: {})
             case .picker:
                 ModelPickerView(
                     model: model, library: library, onOpenSettings: {}, onOpenMetrics: {})
@@ -166,6 +169,17 @@
                     model.agentLastChanges = SampleData.agentResult.changes()
                     model.agentUndo = SampleData.agentUndo
                     model.messages = SampleData.agentChat
+                }
+            case .miniApp, .miniAppGame:
+                if let app = services.miniApps.apps.first(where: {
+                    $0.icon == (screen == .miniApp ? .drop : .snake)
+                }) {
+                    MiniAppScreen(
+                        app: app, library: services.miniApps, actions: services.actions(for: app))
+                }
+            case .miniAppEditor:
+                if let app = services.miniApps.apps.first {
+                    MiniAppEditor(app: app, library: services.miniApps)
                 }
             case .agent:
                 root {
@@ -382,7 +396,8 @@
             if let database { try? fill(database) }
             let services = AppServices(
                 model: model, library: .preview(downloaded: downloaded(besides: model.variant)),
-                notebookDatabase: database)
+                notebookDatabase: database,
+                miniApps: miniApps(.temporary()))
             var answering = VoiceTurn(
                 user: "А вкрутую?",
                 lines: [
@@ -405,6 +420,21 @@
                     answering,
                 ])
             return services
+        }
+
+        /// The examples of the agent are finished apps.
+        private static func miniApps(_ library: MiniAppLibrary) -> MiniAppLibrary {
+            let recipes: [AgentRecipe] = [
+                .quiz, .converter, .stopwatch, .form, .diary, .money, .board, .timer, .arcade,
+                .counter, .list,
+            ]
+            for recipe in recipes {
+                guard let page = recipe.page(inRussian: true),
+                    let file = MiniAppFile(path: "index.html", content: page)
+                else { continue }
+                library.update(MiniAppProject(files: [file]), chat: UUID())
+            }
+            return library
         }
 
         /// The model in use, two more precisions of it and two other families.

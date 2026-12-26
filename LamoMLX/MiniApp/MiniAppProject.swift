@@ -150,7 +150,14 @@ nonisolated struct MiniAppProject: Codable, Equatable, Sendable {
     /// One document with every file of the folder inside it.
     @MainActor
     func page() -> String {
-        guard let entry = entryHTML else { return "" }
+        guard let entryPath = entryHTML?.path else { return "" }
+        let sources = MiniAppInlineHandlers.fixing(files.map(\.content))
+        let files = zip(files, sources).map { file, content in
+            var file = file
+            file.content = content
+            return file
+        }
+        guard let entry = files.first(where: { $0.path == entryPath }) else { return "" }
         let linked = AgentCodeCheck.references(in: entry.content)
             .map { MiniAppReference($0.target, from: entry.path) }
         /// In the order the page loads them; a file it forgot goes last.
@@ -226,16 +233,14 @@ nonisolated struct MiniAppProject: Codable, Equatable, Sendable {
         return html
     }
 
-    /// The name the app gave itself.
+    /// The name the app gave itself: its title, or the heading of the page.
     var title: String? {
-        guard let html = entryHTML?.content,
-            let open = html.range(of: "<title>", options: .caseInsensitive),
-            let close = html.range(
-                of: "</title>", options: .caseInsensitive, range: open.upperBound..<html.endIndex)
-        else { return nil }
-        let title = html[open.upperBound..<close.lowerBound]
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return title.isEmpty || title.count > 80 ? nil : title
+        guard let html = entryHTML?.content else { return nil }
+        return [#/<title>([^<]*)<\/title>/#, #/<h1[^>]*>([^<$]*)<\/h1>/#].lazy
+            .compactMap { html.firstMatch(of: $0.ignoresCase())?.output.1 }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            // The title every template of a page starts with.
+            .first { !$0.isEmpty && $0.count <= 80 && !["document", "untitled"].contains($0.lowercased()) }
     }
 
     /// The project is injected as a per-turn data block. The model gets the

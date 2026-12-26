@@ -7,16 +7,20 @@ nonisolated struct AgentFileToolSet: AgentToolSet {
     /// A small model picks the right tool more often when there are few. With
     /// every file in the prompt there is nothing to list or search; reading
     /// stays, because models look at a file before they change it.
-    private func tools(rewritingFiles: Bool) -> [AgentFileToolName] {
-        rewritingFiles ? [.readFile, .writeFile, .deleteFile] : AgentFileToolName.allCases
+    private func tools(for editing: AgentEditing) -> [AgentFileToolName] {
+        switch editing {
+        case .patching: AgentFileToolName.allCases
+        case .rewriting: [.readFile, .writeFile, .deleteFile]
+        case .rewritingPage: [.writeFile, .deleteFile]
+        }
     }
 
-    func schemas(rewritingFiles: Bool) -> [ToolSpec] {
-        tools(rewritingFiles: rewritingFiles).map { $0.schema(rewritingFiles: rewritingFiles) }
+    func schemas(for editing: AgentEditing) -> [ToolSpec] {
+        tools(for: editing).map { $0.schema(rewritingFiles: editing != .patching) }
     }
 
-    func names(rewritingFiles: Bool) -> [String] {
-        tools(rewritingFiles: rewritingFiles).map(\.rawValue)
+    func names(for editing: AgentEditing) -> [String] {
+        tools(for: editing).map(\.rawValue)
     }
 
     func execute(

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Body mass index|Индекс массы тела}}</title></head>
+<body>
+  <h1>{{Body mass index|Индекс массы тела}}</h1>
+  <label>{{Weight, kg|Вес, кг}} <input id="weight" type="number" value="70" oninput="render()"></label>
+  <label>{{Height, cm|Рост, см}} <input id="height" type="number" value="175" oninput="render()"></label>
+  <div class="card">
+    <p class="muted">{{Your index|Ваш индекс}}</p>
+    <p class="big" id="result"></p>
+    <p class="muted" id="details"></p>
+  </div>
+  <script>
+    function number(id) {
+      return Number(document.getElementById(id).value) || 0;
+    }
+
+    function render() {
+      const weight = number('weight');
+      const height = number('height') / 100;
+      const index = height > 0 ? weight / (height * height) : 0;
+      const details = index < 18.5 ? '{{Underweight|Ниже нормы}}' : index < 25 ? '{{Normal weight|Норма}}' : '{{Overweight|Выше нормы}}';
+      document.getElementById('result').textContent = index.toFixed(1);
+      document.getElementById('details').textContent = details;
+    }
+    render();
+  </script>
+</body>
+</html>

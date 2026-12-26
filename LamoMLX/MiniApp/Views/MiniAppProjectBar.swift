@@ -6,28 +6,32 @@ import SwiftUI
 struct MiniAppProjectBar: View {
     let model: ChatModel
     let project: MiniAppProject
+    /// The app on the shelf; nil until the first version is saved.
+    let app: MiniApp?
+    let onRun: () -> Void
     let onOpenProject: () -> Void
-
-    @State private var showsPreview = false
-    @State private var previewPage = ""
 
     private let shape = RoundedRectangle(cornerRadius: LAMRadius.bubble, style: .continuous)
 
     /// A first answer is still streaming; there is nothing to open yet.
     private var isStaged: Bool { model.miniAppProject == nil }
 
+    private var title: String {
+        app?.title ?? project.title ?? String(localized: "Мини-приложение")
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Button(action: onOpenProject) {
                 HStack(spacing: 12) {
-                    DotMatrixIcon(name: .app, dotSize: 1.9, spacing: 0.7, color: LAMColor.accent)
+                    MiniAppTile(icon: app?.icon ?? .suggested(for: title), title: title, size: 40)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: project.title ?? String(localized: "Мини-приложение"))
+                        Text(verbatim: title)
                             .font(LAMFont.rowTitle)
                             .foregroundStyle(LAMColor.textPrimary)
                             .lineLimit(1)
-                        MiniAppStatusCaption(model: model, project: project)
+                        MiniAppStatusCaption(model: model)
                     }
 
                     Spacer(minLength: 0)
@@ -38,28 +42,16 @@ struct MiniAppProjectBar: View {
             .disabled(isStaged)
             .accessibilityHint(String(localized: "Файлы проекта"))
 
-            Button {
-                previewPage = project.page()
-                showsPreview = true
-            } label: {
-                Label(String(localized: "Запустить"), systemImage: "play.fill")
-                    .labelStyle(.iconOnly)
-            }
-            .help(String(localized: "Запустить мини-приложение"))
-            .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
-            .disabled(isStaged || !project.isRunnable)
-            .accessibilityLabel(String(localized: "Запустить мини-приложение"))
+            Button(String(localized: "Открыть"), action: onRun)
+                .buttonStyle(LAMPrimaryButtonStyle(size: .compact))
+                .disabled(isStaged || !project.isRunnable)
+                .accessibilityLabel(String(localized: "Запустить мини-приложение"))
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 10)
-        .padding(.vertical, 10)
+        .padding(10)
         .floatingGlass(in: shape)
         // It floats over the conversation, so it may not take half of it.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
-        .miniAppPreview(
-            isPresented: $showsPreview, page: previewPage,
-            onFix: model.canAskToFix ? { model.askToFix($0) } : nil)
     }
 }
 
@@ -67,7 +59,6 @@ struct MiniAppProjectBar: View {
 /// reads the streaming message, and the bar must not redraw with every token.
 private struct MiniAppStatusCaption: View {
     let model: ChatModel
-    let project: MiniAppProject
 
     private var step: ToolActivity? {
         guard model.isGenerating, model.agentMode == .code else { return nil }
@@ -83,11 +74,14 @@ private struct MiniAppStatusCaption: View {
             } else if model.agentPending != nil, !model.isGenerating {
                 Text(String(localized: "Правки ждут решения"))
                     .foregroundStyle(LAMColor.warning)
+            } else if model.agentRunNotice == .sampleLeft {
+                Text(String(localized: "Получилась только заготовка"))
+                    .foregroundStyle(LAMColor.warning)
             } else if model.agentRunNotice != nil {
                 Text(String(localized: "Осталась ваша версия файлов"))
                     .foregroundStyle(LAMColor.warning)
             } else {
-                Text(verbatim: project.fileList)
+                Text("Код и изменения")
                     .foregroundStyle(LAMColor.textSecondary)
             }
         }

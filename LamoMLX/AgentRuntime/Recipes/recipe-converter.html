@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Converter|Конвертер}}</title></head>
+<body>
+  <h1>{{Converter|Конвертер}}</h1>
+  <label>{{What to convert|Что перевести}} <select id="kind" onchange="render()"></select></label>
+  <label>{{How much|Сколько}} <input id="value" type="number" value="1" oninput="render()"></label>
+  <div class="card">
+    <p class="big" id="result"></p>
+    <p class="muted" id="details"></p>
+  </div>
+  <button onclick="swap()">{{Swap|Поменять местами}}</button>
+  <script>
+    const kinds = [
+      { from: '{{km|км}}', to: '{{miles|мили}}', there: x => x / 1.609344, back: x => x * 1.609344 },
+      { from: '{{kg|кг}}', to: '{{pounds|фунты}}', there: x => x / 0.45359237, back: x => x * 0.45359237 },
+      { from: '°C', to: '°F', there: x => x * 9 / 5 + 32, back: x => (x - 32) * 5 / 9 }
+    ];
+    let isBack = false;
+
+    document.getElementById('kind').innerHTML = kinds.map((k, i) => `<option value="${i}">${k.from} → ${k.to}</option>`).join('');
+
+    function swap() { isBack = !isBack; render(); }
+
+    function render() {
+      const kind = kinds[document.getElementById('kind').value];
+      const value = Number(document.getElementById('value').value) || 0;
+      const result = isBack ? kind.back(value) : kind.there(value);
+      const from = isBack ? kind.to : kind.from;
+      const to = isBack ? kind.from : kind.to;
+      document.getElementById('result').textContent = result.toFixed(2);
+      document.getElementById('details').textContent = `${value} ${from} = ${result.toFixed(2)} ${to}`;
+    }
+    render();
+  </script>
+</body>
+</html>

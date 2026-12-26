@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import MLX
 import Observation
@@ -14,6 +15,11 @@ enum AppRequest: Equatable {
     case newChat(prompt: String?)
     case newNotebook
     case openNotebook(UUID)
+    case openMiniApp(UUID)
+    /// Opens the chat this app is changed in.
+    case editMiniApp(UUID)
+    /// A new chat in code mode.
+    case newMiniApp
     case openSettings
     case openVoice
     /// Files, links and text put into the inbox by the share extension.
@@ -37,6 +43,7 @@ final class AppServices {
     let library: ModelLibrary
     let notebooks: NotebookController
     let voice: VoiceCallController
+    let miniApps: MiniAppLibrary
     /// Set from anywhere, handled and cleared by the window.
     var request: AppRequest?
 
@@ -59,8 +66,9 @@ final class AppServices {
 
     init(
         model: ChatModel? = nil, library: ModelLibrary? = nil,
-        notebookDatabase: NotebookDatabase? = nil
+        notebookDatabase: NotebookDatabase? = nil, miniApps: MiniAppLibrary? = nil
     ) {
+        let isOwn = model == nil
         let model = model ?? ChatModel()
         let library = library ?? ModelLibrary()
         let voice = VoiceCallController(chat: model)
@@ -78,6 +86,40 @@ final class AppServices {
         notebooks.audio.isCallActive = { [weak voice] in voice?.isActive ?? false }
         voice.onStart = { [weak notebooks] in notebooks?.audio.callStarted() }
         self.notebooks = notebooks
+
+        // A model from outside means a preview or a test: the shelf of the
+        // person must not fill with its samples.
+        let miniApps = miniApps ?? (isOwn ? MiniAppLibrary() : .temporary())
+        miniApps.importOnce(from: model.conversations)
+        model.onMiniAppSaved = { [weak miniApps] project, chat, app in
+            miniApps?.update(project, chat: chat, app: app)
+        }
+        self.miniApps = miniApps
+    }
+
+    // MARK: - Mini apps
+
+    /// The chat of the app, or a new one with its files when that is gone.
+    func openChat(changing app: MiniApp) async {
+        if let chat = app.chatID, model.conversations.contains(where: { $0.id == chat }) {
+            await model.openConversation(chat)
+            model.setAgentMode(.code)
+        } else {
+            await model.startNewChat(changing: app)
+        }
+    }
+
+    func actions(for app: MiniApp) -> MiniAppScreen.Actions {
+        MiniAppScreen.Actions(
+            edit: { [weak self] in self?.request = .editMiniApp(app.id) },
+            fix: { [weak self] error in
+                guard let self, !model.isBusy, !model.isGenerating else { return }
+                notebooks.close()
+                Task {
+                    await self.openChat(changing: app)
+                    self.model.askToFix(error)
+                }
+            })
     }
 
     /// Starts reacting to the system. Called once by the app, not by previews.
@@ -88,6 +130,7 @@ final class AppServices {
         if LaunchMode.current.usesOwnData {
             library.resumeUnfinishedDownloads()
             observeNotebookNames()
+            observeShortcutNames()
             CrashReportStore.shared.start()
         }
     }
@@ -102,6 +145,17 @@ final class AppServices {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.observeNotebookNames() }
         }
+    }
+
+    /// Siri knows the names in «Открыть приложение …» only when it is told.
+    private func observeShortcutNames() {
+        withObservationTracking {
+            _ = miniApps.apps.map(\.title)
+            _ = notebooks.notebooks.map(\.title)
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.observeShortcutNames() }
+        }
+        LamShortcuts.updateAppShortcutParameters()
     }
 
     func checkSharedInbox() {
@@ -144,6 +198,7 @@ final class AppServices {
         await model.generationTask?.value
         await notebooks.stopForQuit()
         voice.keepTranscript()
+        miniApps.flush()
         await model.flushHistory()
         return isIdle
     }
@@ -182,6 +237,7 @@ final class AppServices {
             identifier = application.beginBackgroundTask(
                 withName: "SaveChats", expirationHandler: finish)
             GPUWorkGate.shared.suspend()
+            miniApps.flush()
             Task {
                 // The interrupted answer lands in the transcript first.
                 await model.generationTask?.value

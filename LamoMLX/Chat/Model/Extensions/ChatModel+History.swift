@@ -8,6 +8,8 @@ extension ChatModel {
         var id: UUID?
         var messages: [ChatMessage] = []
         var miniApp: MiniAppProject?
+        /// The app of the shelf a new chat was opened to change.
+        var miniAppID: MiniApp.ID?
         var agentMode: AgentMode = .chat
         var agentPending: AgentPendingEdits?
         var agentUndo: AgentProjectUndo?
@@ -26,6 +28,7 @@ extension ChatModel {
         currentConversationID = chat.id
         messages = chat.messages
         miniAppProject = chat.miniApp
+        editedMiniAppID = chat.miniAppID
         agentMode = chat.agentMode
         agentRunNotice = nil
         agentPending = chat.agentPending
@@ -44,7 +47,9 @@ extension ChatModel {
 
     /// Starts an empty chat. The current transcript is already persisted after
     /// every turn; this also handles the case where generation is still running.
-    func startNewChat() async {
+    ///
+    /// - Parameter app: opens the chat in code mode on the files of this app.
+    func startNewChat(changing app: MiniApp? = nil) async {
         guard !isBusy else { return }
 
         isLoadingConversation = true
@@ -61,7 +66,11 @@ extension ChatModel {
         // reset: put it and its attachments back into the composer instead of
         // silently dropping what the user typed.
         restorePendingPromptToDraft(supportsImages: variant.supportsImages)
-        show(OpenChat())
+        show(
+            OpenChat(
+                miniApp: app?.project, miniAppID: app?.id, agentMode: app == nil ? .chat : .code))
+        // The code mode samples in its own way.
+        sessionDirty = app != nil
         await flushHistory()
 
         // A fresh chat must not inherit the previous download failure screen.
@@ -227,6 +236,7 @@ extension ChatModel {
 
         let now = Date()
         let savedID: UUID
+        var isNewProject = miniAppProject != nil
 
         if let id = currentConversationID,
             let index = conversations.firstIndex(where: { $0.id == id })
@@ -242,6 +252,7 @@ extension ChatModel {
                 || conversations[index].contextSummary != contextSummary
                 || conversations[index].contextStartID != contextStartID
             else { return }
+            isNewProject = conversations[index].miniApp != miniAppProject
             conversations[index].messages = stored
             conversations[index].miniApp = miniAppProject
             conversations[index].agentMode = agentMode.rawValue
@@ -287,6 +298,7 @@ extension ChatModel {
 
         conversations.sort { $0.updatedAt > $1.updatedAt }
         scheduleHistoryWrite(savedID)
+        if isNewProject { onMiniAppSaved?(miniAppProject, savedID, editedMiniAppID) }
     }
 
     /// Keeps a chat above the date groups of the sidebar, or releases it.

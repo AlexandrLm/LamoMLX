@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Capitals|Столицы}}</title></head>
+<body>
+  <h1>{{Capitals|Столицы}}</h1>
+  <p class="muted" id="number"></p>
+  <div class="card"><h2 id="question"></h2></div>
+  <div class="grid" id="answers" style="grid-template-columns: 1fr"></div>
+  <p id="result"></p>
+  <button class="primary" id="next" onclick="next()"></button>
+  <script>
+    const questions = [ // 5
+      { text: '{{Capital of France?|Столица Франции?}}', answers: ['{{Paris|Париж}}', '{{Lyon|Лион}}', '{{Rome|Рим}}'], right: 0 },
+      { text: '{{Capital of Japan?|Столица Японии?}}', answers: ['{{Seoul|Сеул}}', '{{Tokyo|Токио}}', '{{Osaka|Осака}}'], right: 1 },
+      { text: '{{Capital of Canada?|Столица Канады?}}', answers: ['{{Toronto|Торонто}}', '{{Montreal|Монреаль}}', '{{Ottawa|Оттава}}'], right: 2 },
+      { text: '{{Capital of Egypt?|Столица Египта?}}', answers: ['{{Cairo|Каир}}', '{{Luxor|Луксор}}', '{{Giza|Гиза}}'], right: 0 },
+      { text: '{{Capital of Brazil?|Столица Бразилии?}}', answers: ['{{Rio de Janeiro|Рио-де-Жанейро}}', '{{Brasília|Бразилиа}}', '{{São Paulo|Сан-Паулу}}'], right: 1 }
+    ];
+    let index = 0, score = 0, chosen = null;
+
+    function choose(i) {
+      if (chosen !== null) return;
+      chosen = i;
+      if (i === questions[index].right) score += 1;
+      render();
+    }
+    function next() {
+      index += 1;
+      chosen = null;
+      if (index > questions.length) { index = 0; score = 0; }
+      render();
+    }
+
+    function render() {
+      const isOver = index === questions.length;
+      const question = questions[index];
+      document.getElementById('number').textContent = isOver ? '{{Finished|Готово}}' : `{{Question|Вопрос}} ${index + 1} {{of|из}} ${questions.length}`;
+      document.getElementById('question').textContent = isOver ? `{{Your score|Ваш результат}}: ${score} {{of|из}} ${questions.length}` : question.text;
+      document.getElementById('answers').innerHTML = isOver ? '' : question.answers.map((answer, i) => `
+        <button class="${chosen !== null && i === question.right ? 'primary' : ''}" onclick="choose(${i})">${answer}</button>`).join('');
+      document.getElementById('result').textContent = chosen === null || isOver ? '' : chosen === question.right ? '{{Right!|Верно!}}' : '{{Wrong|Неверно}}';
+      document.getElementById('next').textContent = isOver ? '{{Play again|Ещё раз}}' : '{{Next|Дальше}}';
+      document.getElementById('next').disabled = chosen === null && !isOver;
+    }
+    render();
+  </script>
+</body>
+</html>

@@ -32,14 +32,15 @@ extension InferenceEngine {
         let policy = runtime.profile.policy
         let toolSet = runtime.profile.toolSet
         let schemaTokens = PromptComposition.estimatedTokens(
-            PromptComposition.schemaText(toolSet.schemas(rewritingFiles: false)))
+            PromptComposition.schemaText(toolSet.schemas(for: .patching)))
 
         var prompt = turn.prompt()
         var promptImages = images
         var recoveries = 0
         var windows = 1
         var fixRounds = 0
-        var wasReminded = false
+        var reminders = 0
+        var printsPage = false
         context.beginWindow(tokens: PromptComposition.estimatedTokens(prompt) + schemaTokens)
         // The limit in the settings is about the length of an answer. A step
         // has to hold a whole file, or the call is cut off and lost.
@@ -49,8 +50,8 @@ extension InferenceEngine {
 
         while true {
             guard let session else { throw InferenceError.notLoaded }
-            session.generateParameters.maxTokens = stepLimit
-            session.tools = toolSet.schemas(rewritingFiles: context.rewritesFiles)
+            session.generateParameters.maxTokens = min(stepLimit, context.rewriteLimit)
+            session.tools = printsPage ? [] : toolSet.schemas(for: context.editing)
             session.toolDispatch = Self.agentToolDispatch(
                 runtime: runtime, continuation: continuation)
             let answeredBefore = context.answeredCalls
@@ -98,18 +99,46 @@ extension InferenceEngine {
                 }
 
                 guard !Task.isCancelled else { return }
-                if !context.hasChanges {
-                    guard mayGoOn, !wasReminded,
-                        AgentRunResult.printsNewCode(in: answer, for: context.stagedProject)
-                    else { return }
-                    wasReminded = true
+                if !context.hasChanges, await context.adopt(printedIn: answer) {
+                    // The whole file stood in the answer: it is saved as if
+                    // the model had called the tool, and checked like any other.
                     continuation.yield(.restartText)
-                    prompt = AgentPromptBuilder.printedCodeNote
-                    promptImages = []
+                    let words = answer.prefix { $0 != "`" && $0 != "{" }
+                    if !words.isEmpty { continuation.yield(.text(String(words))) }
+                } else if !context.hasChanges {
+                    // The sample may look so much like the request that the
+                    // model takes it for finished work.
+                    let isUnsaved =
+                        context.baselineProject.files.isEmpty
+                        && AppRequestDetector.ordersWork(turn.text)
+                    // The second time a page is asked for as text: a model
+                    // that talks instead of calling the tool can still print.
+                    guard mayGoOn, reminders < (context.editing == .rewritingPage ? 2 : 1),
+                        isUnsaved || AgentRunResult.claimsChange(in: answer)
+                            || AgentRunResult.printsNewCode(in: answer, for: context.stagedProject)
+                    else { return }
+                    reminders += 1
+                    printsPage = reminders > 1
+                    // In a clean window: the chat replays earlier answers
+                    // without their calls, and the model imitates them.
+                    guard
+                        let next = openWindow(
+                            runtime, turn: turn,
+                            note: isUnsaved
+                                ? AgentPromptBuilder.nothingSavedNote
+                                : AgentPromptBuilder.printedCodeNote,
+                            schemaTokens: schemaTokens, printsPage: printsPage)
+                    else { return }
+                    continuation.yield(.restartText)
+                    prompt = next
+                    promptImages = images
                     continue
                 }
+                printsPage = false
+                // Matching words is a guess, so it does not get the last round:
+                // that one is for what is certainly broken.
                 let problems = await check(
-                    runtime, request: fixRounds == 0 ? turn.text : nil, into: continuation)
+                    runtime, request: fixRounds < 2 ? turn.text : nil, into: continuation)
                 guard !problems.isEmpty, !Task.isCancelled else { return }
                 guard mayGoOn, fixRounds < policy.maxFixRounds,
                     let next = openWindow(
@@ -133,7 +162,8 @@ extension InferenceEngine {
                 continuation.yield(
                     .tool(
                         ToolActivity(
-                            id: UUID(), name: ToolActivity.rejectedCallName, detail: "",
+                            id: UUID(), name: ToolActivity.rejectedCallName,
+                            detail: rejection.toolName ?? "",
                             state: .failed, note: rejection.reason)))
                 guard recoveries <= policy.maxRecoveries else {
                     // The finished edits are worth more than the lost call.
@@ -142,7 +172,17 @@ extension InferenceEngine {
                 }
                 let note = AgentPromptBuilder.recoveryPrompt(
                     for: rejection,
-                    tools: toolSet.names(rewritingFiles: context.rewritesFiles))
+                    tools: toolSet.names(for: context.editing))
+                // Told once and wrong again: only a clean window helps.
+                if recoveries.isMultiple(of: 2),
+                    let next = openWindow(
+                        runtime, turn: turn, note: note, schemaTokens: schemaTokens)
+                {
+                    if !answer.isEmpty { continuation.yield(.restartText) }
+                    prompt = next
+                    promptImages = images
+                    continue
+                }
                 // The session forgets a step that failed. If that was the
                 // first one, the request went with it.
                 if context.answeredCalls == answeredBefore {
@@ -171,7 +211,7 @@ extension InferenceEngine {
     /// that sees its own mistakes in the window tends to repeat them.
     private func openWindow(
         _ runtime: AgentRuntimeSession, turn: PromptComposition.Turn, note: String?,
-        schemaTokens: Int
+        schemaTokens: Int, printsPage: Bool = false
     ) -> String? {
         guard let container, let settings = sessionSettings else { return nil }
         self.session = makeSession(
@@ -182,8 +222,10 @@ extension InferenceEngine {
         let prompt = PromptComposition.Turn(
             text: turn.text, attachments: turn.attachments,
             projectContext: runtime.profile.promptBuilder.context(
-                for: context.workspace, journal: context.journal, request: turn.text,
-                note: note, contextTokens: context.contextTokens)
+                for: context.workspace, journal: context.journal,
+                earlier: runtime.earlierRequests, request: turn.text,
+                note: printsPage ? nil : note, contextTokens: context.contextTokens,
+                sampleWords: runtime.sampleWords, printsPage: printsPage)
         ).prompt()
         context.beginWindow(tokens: PromptComposition.estimatedTokens(prompt) + schemaTokens)
         return prompt

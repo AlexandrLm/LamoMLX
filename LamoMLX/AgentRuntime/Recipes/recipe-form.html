@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Trip cost|Цена поездки}}</title></head>
+<body>
+  <h1>{{Trip cost|Цена поездки}}</h1>
+  <label>{{Distance, km|Расстояние, км}} <input id="distance" type="number" value="100" oninput="render()"></label>
+  <label>{{Fuel per 100 km, l|Расход на 100 км, л}} <input id="usage" type="number" value="8" oninput="render()"></label>
+  <label>{{Price of a litre|Цена литра}} <input id="price" type="number" value="60" oninput="render()"></label>
+  <div class="card">
+    <p class="muted">{{In total|Итого}}</p>
+    <p class="big" id="result"></p>
+    <p class="muted" id="details"></p>
+  </div>
+  <script>
+    function number(id) {
+      return Number(document.getElementById(id).value) || 0;
+    }
+
+    function render() {
+      const litres = number('distance') * number('usage') / 100;
+      const cost = litres * number('price');
+      document.getElementById('result').textContent = cost.toFixed(2);
+      document.getElementById('details').textContent = `{{Fuel, l|Бензин, л}}: ${litres.toFixed(1)}`;
+    }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Guess the number|Угадай число}}</title></head>
+<body>
+  <h1>{{Guess the number|Угадай число}}</h1>
+  <div class="card">
+    <p class="big" id="hint"></p>
+    <p class="muted" id="count"></p>
+  </div>
+  <label>{{Your number, 1 to 100|Ваше число, от 1 до 100}} <input id="number" type="number"></label>
+  <button class="primary" onclick="check()">{{Check|Проверить}}</button>
+  <button onclick="start()">{{New game|Новая игра}}</button>
+  <ul id="list"></ul>
+  <script>
+    let secret, tries, hint;
+
+    function start() {
+      secret = Math.floor(Math.random() * 100) + 1;
+      tries = [];
+      hint = '?';
+      render();
+    }
+    function check() {
+      const field = document.getElementById('number');
+      const number = Number(field.value);
+      if (!number) return;
+      hint = number === secret ? '{{Right!|Угадали!}}' : number < secret ? '{{Higher|Больше}}' : '{{Lower|Меньше}}';
+      tries.unshift({ number, hint });
+      field.value = '';
+      render();
+    }
+
+    function render() {
+      document.getElementById('hint').textContent = hint;
+      document.getElementById('count').textContent = `{{Tries|Попыток}}: ${tries.length}`;
+      document.getElementById('list').innerHTML = tries.map(t => `<li><b>${t.number}</b><span>${t.hint}</span></li>`).join('');
+    }
+    start();
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import Testing
 
 struct AgentFileToolsTests {
     @Test func schemasExposeEveryFileTool() {
-        let names: [String] = AgentFileToolSet().schemas(rewritingFiles: false).compactMap { spec in
+        let names: [String] = AgentFileToolSet().schemas(for: .patching).compactMap { spec in
             let function = spec["function"] as? [String: any Sendable]
             return function?["name"] as? String
         }

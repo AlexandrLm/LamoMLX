@@ -312,7 +312,7 @@ A few rules keep this simple:
 | `LamoMLX/Shell` | Main window, sidebar and dialogs; the first launch is in `LamoMLX/Onboarding` |
 | `LamoMLX/DesignSystem` | Colours, type, spacing, buttons, cards and dot-matrix graphics |
 | `LamoMLX/Markdown` | Custom block parser, inline markup, incremental streaming cache, renderer |
-| `LamoMLX/MiniApp` | Mini-app projects built from an answer, their preview and files |
+| `LamoMLX/MiniApp` | Mini apps written by the model: the shelf, the screen they run on, their built-in design |
 | `LamoMLX/Settings`, `LamoMLX/Metrics` | Settings, the model library and live metrics |
 | `LamoMLX/Inference` | Engine, prompt composition, model catalog, downloads, tools, custom architectures |
 | `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment, audio overviews and their screens |

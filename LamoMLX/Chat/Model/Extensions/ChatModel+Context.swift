@@ -20,7 +20,11 @@ extension ChatModel {
     func sessionSettings(
         _ base: GenerationSettings, summary: String?, mode: AgentMode
     ) -> GenerationSettings {
-        var copy = agentRuntimeEnabled && mode == .code ? base.forCode() : base
+        let isCode = agentRuntimeEnabled && mode == .code
+        var copy = isCode ? base.forCode() : base
+        // A new app is a finished one with changes (`AgentRecipe`). There is
+        // little to think about, and a small model thinks for minutes.
+        if isCode, miniAppProject == nil { copy.thinkingEnabled = false }
         copy.draftModelID = draftSelection[variant.familyID]
         if let summary, !summary.isEmpty {
             copy.systemPrompt = ChatContextPlanner.instructions(
@@ -46,7 +50,8 @@ extension ChatModel {
     }
 
     /// The transcript as the current mode reads it: the agent has the files
-    /// themselves and gets old answers without their copies.
+    /// themselves and gets old answers without their copies, and the finished
+    /// requests as a list (`AgentRuntimeSession.earlierRequests`).
     func modelView(_ transcript: [ChatMessage]) -> [ChatMessage] {
         Self.modelView(transcript, mode: agentMode, hasProject: miniAppProject != nil)
     }
@@ -55,7 +60,7 @@ extension ChatModel {
         _ transcript: [ChatMessage], mode: AgentMode, hasProject: Bool
     ) -> [ChatMessage] {
         guard mode == .code, hasProject else { return transcript }
-        return transcript.map(AgentTranscript.condensed)
+        return AgentTranscript.withoutDoneWork(transcript)
     }
 
     /// The part of `transcript` at or after `startID`. A prefix that ends
@@ -103,7 +108,7 @@ extension ChatModel {
         // network ones.
         let tools =
             agentRuntimeEnabled && agentMode == .code
-            ? PromptComposition.schemaText(AgentFileToolSet().schemas(rewritingFiles: false))
+            ? PromptComposition.schemaText(AgentFileToolSet().schemas(for: .patching))
                 + AgentPromptBuilder().context(
                     for: AgentWorkspace(project: miniAppProject),
                     contextTokens: settings.contextTokens)
@@ -138,10 +143,10 @@ extension ChatModel {
     ///   earlier messages can be dropped.
     func compactContextIfNeeded(before userIndex: Int) async -> Bool {
         guard userIndex > 0, userIndex < messages.count else { return false }
-        let earlier = modelView(Array(messages[..<userIndex]))
-        let start =
-            contextStartID.flatMap { id in earlier.firstIndex { $0.id == id } }
-            ?? (contextStartID == nil ? 0 : earlier.count)
+        // The boundary may be a message the mode does not show, so it is
+        // applied first.
+        let earlier = modelView(
+            Self.visibleToModel(Array(messages[..<userIndex]), from: contextStartID))
         let calibration = contextCalibration
         let tokens = earlier.map {
             Int(Double(ChatContextPlanner.estimatedTokens(for: $0)) * calibration)
@@ -153,16 +158,16 @@ extension ChatModel {
             let newStart = ChatContextPlanner.compactionStart(
                 tokens: tokens,
                 isUser: earlier.map { $0.role == .user },
-                start: start,
+                start: 0,
                 fixedTokens: Int(Double(fixedContextTokens) * calibration),
                 incomingTokens: incoming,
                 reserve: ChatContextPlanner.answerReserve(
                     maxTokens: settings.maxTokens, window: window),
                 window: window),
-            newStart > start
+            newStart > 0
         else { return false }
 
-        let dropped = Array(earlier[start..<newStart])
+        let dropped = Array(earlier[..<newStart])
         isCompactingContext = true
         defer { isCompactingContext = false }
 

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Kitchen timer|Кухонный таймер}}</title></head>
+<body>
+  <h1>{{Kitchen timer|Кухонный таймер}}</h1>
+  <div class="grid" id="presets" style="grid-template-columns: repeat(3, 1fr)"></div>
+  <div class="card">
+    <p class="big" id="time"></p>
+    <progress id="progress" max="1"></progress>
+  </div>
+  <button class="primary" id="start" onclick="toggle()"></button>
+  <script>
+    const presets = [{ name: '{{Tea|Чай}}', minutes: 3 }, { name: '{{Pasta|Паста}}', minutes: 8 }, { name: '{{Rice|Рис}}', minutes: 15 }];
+    let chosen = 0;
+    let left = presets[0].minutes * 60;
+    let timer = null;
+
+    function choose(i) {
+      clearInterval(timer);
+      timer = null;
+      chosen = i;
+      left = presets[i].minutes * 60;
+      render();
+    }
+    function toggle() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      } else {
+        timer = setInterval(tick, 1000);
+      }
+      render();
+    }
+    function tick() {
+      left -= 1;
+      if (left <= 0) {
+        beep();
+        return choose(chosen);
+      }
+      render();
+    }
+    function beep() {
+      navigator.vibrate(500);
+      const audio = new AudioContext();
+      const sound = audio.createOscillator();
+      sound.connect(audio.destination);
+      sound.start();
+      sound.stop(audio.currentTime + 1);
+    }
+
+    function render() {
+      const minutes = String(Math.floor(left / 60)).padStart(2, '0');
+      const seconds = String(left % 60).padStart(2, '0');
+      document.getElementById('time').textContent = minutes + ':' + seconds;
+      document.getElementById('progress').value = 1 - left / (presets[chosen].minutes * 60);
+      document.getElementById('start').textContent = timer ? '{{Pause|Пауза}}' : '{{Start|Старт}}';
+      document.getElementById('presets').innerHTML = presets.map((preset, i) => `
+        <button class="${i === chosen ? 'primary' : ''}" onclick="choose(${i})">${preset.name}<br><small>${preset.minutes} {{min|мин}}</small></button>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

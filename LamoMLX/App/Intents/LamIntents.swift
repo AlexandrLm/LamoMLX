@@ -66,6 +66,25 @@ struct OpenNotebookIntent: OpenIntent {
     }
 }
 
+/// A button for one app: on the Home Screen, in a widget or on the Action button.
+struct OpenMiniAppIntent: OpenIntent {
+    static let title: LocalizedStringResource = "Открыть мини-приложение"
+    static let supportedModes: IntentModes = .foreground
+
+    @Parameter(title: "Мини-приложение")
+    var target: MiniAppEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Открыть \(\.$target)")
+    }
+
+    func perform() async throws -> some IntentResult {
+        let id = target.id
+        await MainActor.run { AppServices.shared.request = .openMiniApp(id) }
+        return .result()
+    }
+}
+
 /// Copies the source in the background; reading it continues in the app.
 struct AddToNotebookIntent: AppIntent {
     static let title: LocalizedStringResource = "Добавить в блокнот"
@@ -139,5 +158,12 @@ nonisolated struct LamShortcuts: AppShortcutsProvider {
                 "Открыть блокнот в \(.applicationName)",
             ],
             shortTitle: "Открыть блокнот", systemImageName: "books.vertical")
+        AppShortcut(
+            intent: OpenMiniAppIntent(),
+            phrases: [
+                "Открыть приложение \(\.$target) в \(.applicationName)",
+                "Запустить \(\.$target) в \(.applicationName)",
+            ],
+            shortTitle: "Открыть мини-приложение", systemImageName: "square.grid.2x2")
     }
 }

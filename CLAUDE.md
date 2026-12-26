@@ -65,7 +65,8 @@ cd Benchmarks/eval && uv sync && uv run pytest
 | `LamoMLX/Shell`, `LamoMLX/Onboarding` | Главное окно, боковая панель, диалоги, знакомство | — |
 | `LamoMLX/DesignSystem` | Цвета, шрифты, кнопки, карточки, точечная графика | `LamoMLX/DesignSystem/CLAUDE.md` |
 | `LamoMLX/Chat` | Экран чата, `ChatModel`, история, вложения | `LamoMLX/Chat/CLAUDE.md` |
-| `LamoMLX/Markdown`, `LamoMLX/MiniApp` | Разбор и показ ответа, мини-приложения | `LamoMLX/Chat/CLAUDE.md` |
+| `LamoMLX/Markdown` | Разбор и показ ответа | `LamoMLX/Chat/CLAUDE.md` |
+| `LamoMLX/MiniApp` | Мини-приложения: полка, экран, оформление страницы | `LamoMLX/MiniApp/CLAUDE.md` |
 | `LamoMLX/Settings`, `LamoMLX/Metrics` | Настройки, библиотека моделей, показатели | `LamoMLX/DesignSystem/CLAUDE.md` |
 | `LamoMLX/Inference` | Движок, каталог, загрузки, ускорители, инструменты | `LamoMLX/Inference/CLAUDE.md` |
 | `LamoMLX/Notebook`, `LamoMLX/Retrieval` | Блокноты по документам, локальный поиск | `LamoMLX/Notebook/CLAUDE.md` |
@@ -79,7 +80,7 @@ cd Benchmarks/eval && uv sync && uv run pytest
 
 ### Ключевые инварианты
 
-- **Всё, что существует один раз на процесс, живёт в `AppServices.shared`**: `ChatModel`, `ModelLibrary`, `NotebookController`, `VoiceCallController`. Окно их показывает, но не создаёт: два `ChatModel` затирали бы историю друг друга и держали бы две копии весов. Поэтому на macOS одно `Window`, на iOS — одна сцена.
+- **Всё, что существует один раз на процесс, живёт в `AppServices.shared`**: `ChatModel`, `ModelLibrary`, `NotebookController`, `VoiceCallController`, `MiniAppLibrary`. Окно их показывает, но не создаёт: два `ChatModel` затирали бы историю друг друга и держали бы две копии весов. Поэтому на macOS одно главное `Window` (мини-приложения открываются в своих окнах), на iOS — одна сцена.
 - **Просьбы извне окна** (меню, App Intents, «Поделиться», ссылка `lamomlx://`) — `AppServices.request`; их выполняет и очищает `ContentView`, а если модель занята, откладывает.
 - **MLX-состояние живёт только внутри actor `InferenceEngine`.** UI не трогает MLX-типы. Протокол, события и `ConversationTurn` не зависят от MLX — это позволяет подменять движок в preview и тестах.
 - **Вся работа MLX идёт через `GPUWorkGate`**, иначе сворачивание приложения на iPhone завершит процесс, а на Mac App Nap замедлит ответ, пока окно закрыто другими, вдвое и больше. Пока идёт ответ, `ScreenAwake` не даёт iPhone заблокироваться. На Mac выход во время ответа ведёт `QuitHandler`: останавливает работу, сохраняет чаты и только потом завершает процесс.

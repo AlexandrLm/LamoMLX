@@ -64,6 +64,7 @@
 				Diagnostics/CLAUDE.md,
 				Inference/CLAUDE.md,
 				Info.plist,
+				MiniApp/CLAUDE.md,
 				Notebook/CLAUDE.md,
 				Voice/CLAUDE.md,
 			);

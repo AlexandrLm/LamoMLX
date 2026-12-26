@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Draw lots|Жребий}}</title></head>
+<body>
+  <h1>{{Draw lots|Жребий}}</h1>
+  <div class="card">
+    <p class="big" id="result"></p>
+  </div>
+  <button class="primary" onclick="choose()">{{Choose|Выбрать}}</button>
+  <h2>{{Options|Варианты}}</h2>
+  <div class="row">
+    <input id="option" placeholder="{{New option|Новый вариант}}">
+    <button onclick="add()">{{Add|Добавить}}</button>
+  </div>
+  <p class="muted" id="note"></p>
+  <ul id="list"></ul>
+  <script>
+    let options = JSON.parse(localStorage.getItem('options') || '[]'), result = '?';
+
+    function choose() {
+      result = options.length ? options[Math.floor(Math.random() * options.length)] : '—';
+      navigator.vibrate(50);
+      render();
+    }
+    function add() {
+      const field = document.getElementById('option');
+      if (!field.value.trim()) return;
+      options.push(field.value.trim());
+      field.value = '';
+      render();
+    }
+    function deleteOption(i) { options.splice(i, 1); render(); }
+
+    function render() {
+      localStorage.setItem('options', JSON.stringify(options));
+      document.getElementById('result').textContent = result;
+      document.getElementById('note').textContent = options.length ? '' : '{{Add a few options to choose from|Добавьте несколько вариантов}}';
+      document.getElementById('list').innerHTML = options.map((option, i) => `
+        <li>
+          <span>${option}</span>
+          <button class="danger" onclick="deleteOption(${i})">{{Delete|Удалить}}</button>
+        </li>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

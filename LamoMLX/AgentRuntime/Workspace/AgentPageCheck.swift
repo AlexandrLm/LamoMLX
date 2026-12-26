@@ -33,6 +33,8 @@ enum AgentPageCheck {
         let isHandled: Bool
         /// Changes of the page, sounds, timers and dialogs after the press.
         let effects: Int
+        /// The page looks different after the press.
+        let changes: Bool?
         /// `NaN` or `undefined` that the press brought to the page.
         let garbage: String?
     }
@@ -43,7 +45,11 @@ enum AgentPageCheck {
         await probe.open(project.page())
         var problems = probe.errors.map { problem($0, in: project) }
 
+        // An empty field divided by another: «NaN» is the first thing seen.
+        let atFirst = await probe.run("window.__lamo.garbage()") ?? ""
         let count = Int(await probe.run("window.__lamo.start()") ?? "") ?? 0
+        let filled = await probe.run("window.__lamo.garbage()") ?? ""
+        let unseen = await probe.run("window.__lamo.unseen()") ?? ""
         for index in 0..<count {
             let seen = probe.errors.count
             let label = await probe.run("window.__lamo.press(\(index))") ?? ""
@@ -53,11 +59,39 @@ enum AgentPageCheck {
                 problem($0, in: project, pressing: label)
             }
         }
-        if problems.isEmpty, !probe.leftThePage,
-            let report = await probe.run("window.__lamo.report()"),
+        // Once more, with what the presses have left in `localStorage`: a page
+        // that cannot read its own data works only the first time.
+        let leftThePage = probe.leftThePage
+        let report = await probe.run("window.__lamo.report()")
+        if problems.isEmpty, !leftThePage, await probe.run("localStorage.length") != "0" {
+            let seen = probe.errors.count
+            await probe.open(project.page())
+            problems += probe.errors.dropFirst(seen).map {
+                problem($0, in: project, reopened: true)
+            }
+        }
+        if problems.isEmpty, !leftThePage,
+            let report,
             let presses = try? JSONDecoder().decode([Press].self, from: Data(report.utf8))
         {
             problems = garbage(presses, in: project) + silentButtons(presses, in: project)
+            if let shown = [atFirst, filled].first(where: { !$0.isEmpty }) {
+                problems.append(
+                    AgentProblem(
+                        path: scriptPath(of: project),
+                        message: "the page shows \(shown) "
+                            + (atFirst.isEmpty ? "when its fields are filled in. " : "as soon as it opens. ")
+                            + "Before showing a result, check it with Number.isFinite and show 0 "
+                            + "when it is not a number.", isBlocking: false))
+            }
+            if !unseen.isEmpty {
+                problems.append(
+                    AgentProblem(
+                        path: project.entryHTML?.path ?? "index.html",
+                        message: "the text of \(unseen) cannot be seen: it has the color of its "
+                            + "background. Give --text and --bg different colors.",
+                        isBlocking: false))
+            }
         }
 
         var known = Set<String>()
@@ -65,7 +99,8 @@ enum AgentPageCheck {
     }
 
     private static func problem(
-        _ error: MiniAppPageError, in project: MiniAppProject, pressing label: String? = nil
+        _ error: MiniAppPageError, in project: MiniAppProject, pressing label: String? = nil,
+        reopened: Bool = false
     ) -> AgentProblem {
         let entry = project.entryHTML
         // A script inside the page: its line is found by its text.
@@ -77,7 +112,10 @@ enum AgentPageCheck {
         }
         return AgentProblem(
             path: error.path ?? entry?.path ?? "index.html", line: line,
-            message: error.text + (place ?? ""))
+            message: error.text
+                + (error.text.contains("readonly property")
+                    ? " (a const cannot get another value: declare it with let)" : "")
+                + (reopened ? " when the app is opened again with the data it saved" : place ?? ""))
     }
 
     private static func garbage(
@@ -113,6 +151,23 @@ enum AgentPageCheck {
                     message: "the button \"\($0.label)\" does nothing: no script listens to it. "
                         + "Add its click handler.", isBlocking: false)
             }
+        }
+        // «15 %» and «20 %», and the page is the same after both: a handler
+        // that calls render() and forgets the number.
+        let choices = presses.filter { $0.label.contains(where: \.isNumber) }
+        if choices.count > 1, choices.allSatisfy({ $0.changes == false }) {
+            let labels = choices.prefix(4).map { "\"\($0.label)\"" }.joined(separator: ", ")
+            let first = choices[0].label
+            let number = first.firstMatch(of: #/\d+/#).map { String($0.output) } ?? "1"
+            return [
+                AgentProblem(
+                    path: scriptPath(of: project),
+                    message: "nothing on the page changes after \(labels). Write each button like "
+                        + "<button onclick=\"choose(\(number))\">\(first)</button>, add "
+                        + "let chosen = \(number); function choose(value) { chosen = value; render(); } "
+                        + "to the script, and use chosen in render().",
+                    isBlocking: false)
+            ]
         }
         guard !presses.isEmpty, presses.allSatisfy({ $0.effects == 0 }) else { return [] }
         let labels = presses.prefix(4).map { "\"\($0.label)\"" }.joined(separator: ", ")
@@ -182,11 +237,36 @@ enum AgentPageCheck {
           };
 
           const garbage = () =>
-            (document.body?.innerText.match(/\\bNaN\\b|\\bundefined\\b|\\[object \\w+\\]/) || [])[0];
+            (document.body?.innerText.match(/\\bNaN\\b|\\bInfinity\\b|\\bundefined\\b|\\[object \\w+\\]/) || [])[0];
+          const face = () => (document.body?.outerHTML ?? '')
+            + [...document.querySelectorAll('input, textarea, select')]
+              .map((field) => field.value + field.checked).join('|');
+          const parts = (color) => (color.match(/^rgba?\\((.+)\\)$/)?.[1] ?? '')
+            .split(/[\\s,/]+/).filter(Boolean).map(Number);
+          const light = (color) => {
+            const [r, g, b] = color.map((part) => {
+              const value = part / 255;
+              return value <= 0.04 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          // The color behind an element; nothing when a picture is there.
+          const behind = (node) => {
+            for (; node; node = node.parentElement) {
+              const style = getComputedStyle(node);
+              if (style.backgroundImage !== 'none') return null;
+              const color = parts(style.backgroundColor);
+              if (color.length === 3 || color[3] === 1) return color;
+              if (color.length !== 4 || color[3] > 0) return null;
+            }
+            return null;
+          };
+          let before = '';
           let hadGarbage = false;
           let buttons = [];
           const observer = new MutationObserver((records) => records.forEach(note));
           window.__lamo = {
+            garbage() { return garbage() ?? ''; },
             start() {
               for (const field of document.querySelectorAll('input, textarea')) {
                 const types = ['text', 'number', 'search', 'textarea'];
@@ -203,6 +283,23 @@ enum AgentPageCheck {
               });
               return buttons.length;
             },
+            // Only plain text: a game may hide its cards this way on purpose.
+            unseen() {
+              for (const node of document.querySelectorAll('h1, h2, h3, p, label, li')) {
+                const words = [...node.childNodes].filter((child) => child.nodeType === 3)
+                  .map((child) => child.data.trim()).join('');
+                const style = getComputedStyle(node);
+                if (!words || !node.offsetHeight || style.visibility !== 'visible'
+                  || style.textShadow !== 'none') continue;
+                const text = parts(style.color), back = behind(node);
+                if (text.length !== 3 || !back) continue;
+                const [a, b] = [light(text), light(back)];
+                if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 1.2) {
+                  return `<${node.localName}> (${words.slice(0, 30)})`;
+                }
+              }
+              return '';
+            },
             press(index) {
               const button = buttons[index];
               if (!button.isConnected || button.disabled) return '';
@@ -210,10 +307,12 @@ enum AgentPageCheck {
               const label = (button.textContent || button.value || '').trim().slice(0, 40);
               current = { label, isHandled: isHandled(button), effects: 0 };
               presses.push(current);
+              before = face();
               button.click();
               return label;
             },
             look() {
+              if (current) current.changes = face() !== before;
               const seen = garbage();
               if (!seen || hadGarbage || !current) return;
               hadGarbage = true;

@@ -1,7 +1,23 @@
 import Foundation
+import os
 
 /// The agent's work on the project: applying, keeping aside and taking back.
 extension ChatModel {
+    // MARK: - Start of a turn
+
+    /// Empty when the sample needs none or the answer is of no use: the model
+    /// then changes the sample on its own.
+    func sampleWords(for request: String) async -> [String] {
+        guard let question = AgentRecipe.matching(request).question(for: request) else { return [] }
+        do {
+            return AgentRecipe.words(in: try await engine.complete(question))
+        } catch {
+            AppLog.model.error(
+                "Could not fill the sample: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
+
     // MARK: - End of a turn
 
     /// Decides what happens to the files a code turn staged. Every staged file
@@ -37,8 +53,16 @@ extension ChatModel {
 
         if let reason {
             keepAgentEdits(result, messageID: messageID, reason: reason)
-        } else {
-            applyAgentEdits(result, messageID: messageID)
+            return
+        }
+        let isNew = miniAppProject == nil
+        applyAgentEdits(result, messageID: messageID)
+        if isNew, let project = miniAppProject,
+            let index = messages.firstIndex(where: { $0.id == messageID }),
+            let request = messages[..<index].last(where: { $0.role == .user })?.text,
+            AgentRequestCheck.isSample(project, for: request)
+        {
+            agentRunNotice = .sampleLeft
         }
     }
 

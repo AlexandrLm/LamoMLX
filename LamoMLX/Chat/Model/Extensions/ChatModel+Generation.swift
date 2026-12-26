@@ -13,6 +13,15 @@ extension ChatModel {
         default: break
         }
 
+        // The first message asks for an app: nobody should have to know that
+        // there is a mode for it.
+        if agentRuntimeEnabled, agentMode == .chat, messages.isEmpty, miniAppProject == nil,
+            attachments.isEmpty, AppRequestDetector.asksForApp(prompt)
+        {
+            agentMode = .code
+            sessionDirty = true
+        }
+
         // Sending an edit replaces the edited message and everything after
         // it; the session is rebuilt from what is left.
         let replacedTurns = truncateForEditing()
@@ -114,6 +123,7 @@ extension ChatModel {
             ? AgentRuntimeSession.code(
                 project: miniAppProject,
                 resuming: agentPending?.result,
+                earlierRequests: AgentTranscript.doneRequests(in: messages),
                 contextTokens: settings.contextTokens)
             : nil
         let projectContext: String? =
@@ -122,7 +132,7 @@ extension ChatModel {
                     for: runtime.context.workspace,
                     journal: continuedID == nil
                         ? [] : agentPending?.changes.map { "Changed \($0.path)" } ?? [],
-                    request: prompt, contextTokens: settings.contextTokens)
+                    earlier: runtime.earlierRequests, request: prompt, contextTokens: settings.contextTokens)
             } else {
                 miniAppProject?.promptContext()
             }
@@ -167,6 +177,8 @@ extension ChatModel {
             var wasCancelled = false
             var wasInterrupted = false
             var history = history
+            var runtime = runtime
+            var projectContext = projectContext
 
             // A chat about to outgrow the window drops its oldest turns into
             // a summary first; the session is then rebuilt without them.
@@ -175,6 +187,19 @@ extension ChatModel {
                 await self.compactContextIfNeeded(before: answerIndex - 1)
             {
                 history = Array(self.messages[..<(answerIndex - 1)])
+            }
+
+            // A new app starts from a sample. What its entries consist of is a
+            // short question, and small models answer it better than they edit
+            // the line in the middle of a file.
+            if let session = runtime, session.context.workspace.manifest().isEmpty {
+                let words = await self.sampleWords(for: prompt)
+                runtime?.sampleWords = words
+                if !words.isEmpty {
+                    projectContext = session.profile.promptBuilder.context(
+                        for: session.context.workspace, request: prompt,
+                        contextTokens: self.settings.contextTokens, sampleWords: words)
+                }
             }
 
             // A stopped, failed or superseded turn left the engine session out

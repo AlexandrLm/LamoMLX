@@ -12,7 +12,8 @@ nonisolated final class AgentRunContext: Sendable {
         /// Problems the project had before this turn; not the agent's to fix.
         let knownProblems: Set<String>
         var readLedger: [String: String] = [:]
-        var rewritesFiles = false
+        var editing = AgentEditing.patching
+        var rewritesFiles: Bool { editing != .patching }
         /// Line ranges the model still has in its context, by path.
         var shownLines: [String: [ClosedRange<Int>]] = [:]
         var appliedMutations: Set<String> = []
@@ -192,7 +193,7 @@ nonisolated final class AgentRunContext: Sendable {
             state.readLedger =
                 AgentPromptBuilder.showsFiles(of: state.workspace, contextTokens: contextTokens)
                 ? state.workspace.snapshot().mapValues(Self.digest) : [:]
-            state.rewritesFiles = AgentPromptBuilder.rewritesFiles(
+            state.editing = AgentPromptBuilder.editing(
                 of: state.workspace, contextTokens: contextTokens)
             state.shownLines = [:]
             state.outputCharacters = 0
@@ -214,10 +215,23 @@ nonisolated final class AgentRunContext: Sendable {
         state.withLock { $0.journal }
     }
 
-    /// How this window changes files; see `AgentPromptBuilder.rewritesFiles`.
-    /// It stays the same until the next window, whatever the model writes.
-    var rewritesFiles: Bool {
-        state.withLock { $0.rewritesFiles }
+    /// Tokens a step may take. Files that are written again do not get several
+    /// times longer; a model that goes on is repeating itself inside a call,
+    /// where nobody sees the text before it ends.
+    var rewriteLimit: Int {
+        state.withLock { state in
+            guard state.rewritesFiles else { return .max }
+            let files = state.workspace.snapshot().values.reduce(0) {
+                $0 + PromptComposition.estimatedTokens($1)
+            }
+            return max(2_048, files * 2 + 1_000)
+        }
+    }
+
+    /// How this window changes files. A project that grows during the turn
+    /// keeps the tools the model was shown.
+    var editing: AgentEditing {
+        state.withLock { $0.editing }
     }
 
     // MARK: - Workspace access

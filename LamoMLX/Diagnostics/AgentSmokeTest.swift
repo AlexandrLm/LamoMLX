@@ -10,7 +10,8 @@ import Foundation
 /// `LAMOMLX_AGENT_ONLY=5,6` runs only these tasks, `LAMOMLX_CONTEXT_TOKENS=4096` makes
 /// the window small enough to be replaced in the middle of the work,
 /// `LAMOMLX_SMOKE_THINKING=0` turns reasoning off, `LAMOMLX_AGENT_FILES=1`
-/// prints the finished files.
+/// prints the finished files. `LAMOMLX_AGENT_PROMPT="Расписание уроков|Dice"`
+/// makes these apps instead; only errors of the page are looked for then.
 enum AgentSmokeTest {
     #if DEBUG
         private struct Job {
@@ -53,7 +54,10 @@ enum AgentSmokeTest {
 
             let only = environment["LAMOMLX_AGENT_ONLY"].map { $0.split(separator: ",").compactMap { Int($0) } }
             var failures = 0
-            for (index, job) in jobs.enumerated() where only?.contains(index + 1) ?? true {
+            let own = environment["LAMOMLX_AGENT_PROMPT"].map {
+                $0.split(separator: "|").map { Job(prompt: String($0)) { _, _ in nil } }
+            }
+            for (index, job) in (own ?? jobs).enumerated() where only?.contains(index + 1) ?? true {
                 if !job.continues { await model.startNewChat() }
                 model.setAgentMode(.code)
                 if let project = job.project { model.miniAppProject = project }
@@ -80,6 +84,9 @@ enum AgentSmokeTest {
                 if environment["LAMOMLX_AGENT_FILES"] == "1" {
                     for file in model.miniAppProject?.files ?? [] {
                         print("----- \(file.path)\n\(file.content)")
+                    }
+                    for (path, content) in model.agentPending?.result.changed ?? [:] {
+                        print("----- NOT APPLIED \(path)\n\(content)")
                     }
                 }
 
@@ -114,17 +121,15 @@ enum AgentSmokeTest {
                     }
                     return nil
                 },
-                Job(prompt: "Добавь кнопку «−1», которая уменьшает число.", continues: true) {
+                Job(prompt: "Добавь кнопку «+5», которая прибавляет пять.", continues: true) {
                     model, page in
                     guard model.messages.last?.fileChanges.isEmpty == false else {
                         return "nothing was changed"
                     }
+                    await click("+5", on: page)
                     await click("+1", on: page)
-                    await click("+1", on: page)
-                    await click("+1", on: page)
-                    await click("1", on: page, startsWithMinus: true)
-                    guard await visibleText(of: page).contains(#/(^|\s)2(\s|$)/#) else {
-                        return "3 − 1 does not show 2"
+                    guard await visibleText(of: page).contains(#/(^|\s)6(\s|$)/#) else {
+                        return "5 + 1 does not show 6"
                     }
                     return nil
                 },
@@ -143,7 +148,7 @@ enum AgentSmokeTest {
                     if let problem = await addsItem(to: page) { return problem }
                     return model.miniAppProject?.files.count == 3 ? nil : "files were added or lost"
                 },
-                Job(prompt: "Сделай тёмную тему: чёрный фон и белый текст.", project: workingList) {
+                Job(prompt: "Сделай тёмную тему: чёрный фон и белый текст.", project: onePageList) {
                     _, page in
                     let color = await page.run("getComputedStyle(document.body).color") ?? ""
                     let background =
@@ -155,7 +160,7 @@ enum AgentSmokeTest {
                 },
                 Job(
                     prompt: "Переименуй кнопку «Добавить» в «Записать» и покажи под списком, сколько в нём дел.",
-                    project: workingList
+                    project: onePageList
                 ) { _, page in
                     _ = await page.run("document.querySelector('input').value = 'молоко'")
                     await click("Записать", on: page)
@@ -174,6 +179,34 @@ enum AgentSmokeTest {
                     _ = await page.run("document.querySelector('input').value = '200'")
                     await click("20%", on: page)
                     return await visibleText(of: page).contains("40") ? nil : "20% of 200 is not shown"
+                },
+                Job(
+                    prompt: "Сделай список покупок: добавлять, отмечать купленное, удалять. Пусть сохраняется."
+                ) { model, page in
+                    if let problem = await addsItem(to: page) { return problem }
+                    guard await page.run("localStorage.length") != "0" else { return "nothing is kept" }
+                    await page.open(model.miniAppProject?.page() ?? "")
+                    return await visibleText(of: page).contains("молоко") ? nil : "the item is lost"
+                },
+                Job(prompt: "Добавь кнопку «Очистить список».", continues: true) { _, page in
+                    if let problem = await addsItem(to: page) { return problem }
+                    await click("Очиститьсписок", on: page)
+                    return await visibleText(of: page).contains("молоко") ? "the list is not cleared" : nil
+                },
+                Job(prompt: "Сделай главный цвет розовым.", continues: true) { model, page in
+                    guard model.messages.last?.fileChanges.isEmpty == false else {
+                        return "nothing was changed"
+                    }
+                    return await addsItem(to: page)
+                },
+                Job(prompt: "Сделай игру змейка со счётом.") { _, page in
+                    let field = "document.querySelector('canvas')?.toDataURL() ?? ''"
+                    await click("Старт", on: page)
+                    let before = await page.run(field) ?? ""
+                    _ = await page.run("new Promise(done => setTimeout(done, 700))")
+                    try? await Task.sleep(for: .milliseconds(800))
+                    let after = await page.run(field) ?? ""
+                    return before.isEmpty || before == after ? "the snake does not move" : nil
                 },
             ]
         }
@@ -195,23 +228,26 @@ enum AgentSmokeTest {
             await page.run("document.body.innerText") ?? ""
         }
 
-        private static func click(
-            _ title: String, on page: MiniAppPageProbe, startsWithMinus: Bool = false
-        ) async {
-            let test =
-                startsWithMinus
-                ? "/^[-−–]\\s*\(title)$/.test(b.textContent.trim())"
-                : "b.textContent.replace(/\\s/g, '').includes('\(title)')"
+        private static func click(_ title: String, on page: MiniAppPageProbe) async {
+            let test = "b.textContent.replace(/\\s/g, '').includes('\(title)')"
             _ = await page.run(
                 "([...document.querySelectorAll('button')].find(b => \(test)) || {click() {}}).click()")
         }
 
-        private static let workingList = MiniAppProject(
-            files: brokenList.files.compactMap {
-                MiniAppFile(
-                    path: $0.path,
-                    content: $0.content.replacingOccurrences(of: "if (text) return", with: "if (!text) return"))
-            })
+        /// The same list, working and in one file, the way the agent makes
+        /// apps now. Three files are what it made before.
+        private static let onePageList: MiniAppProject = {
+            let files = Dictionary(
+                uniqueKeysWithValues: brokenList.files.map { ($0.path, $0.content) })
+            let script = (files["app.js"] ?? "")
+                .replacing("if (text) return", with: "if (!text) return")
+            let page = (files["index.html"] ?? "")
+                .replacing("  <link rel=\"stylesheet\" href=\"styles.css\">\n", with: "")
+                .replacing(
+                    "<script src=\"app.js\"></script>", with: "<script>\n\(script)\n  </script>")
+            return MiniAppProject(
+                files: [MiniAppFile(path: "index.html", content: page)].compactMap(\.self))
+        }()
 
         private static let brokenList = MiniAppProject(
             files: [

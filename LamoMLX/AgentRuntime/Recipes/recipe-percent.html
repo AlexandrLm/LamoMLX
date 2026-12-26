@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Tips|Чаевые}}</title></head>
+<body>
+  <h1>{{Tips|Чаевые}}</h1>
+  <label>{{Bill|Сумма счёта}} <input id="sum" type="number" value="1000" oninput="render()"></label>
+  <div class="row" id="choices">
+    <button onclick="choose(5)">5%</button>
+    <button onclick="choose(10)">10%</button>
+    <button onclick="choose(15)">15%</button>
+  </div>
+  <div class="card">
+    <p class="muted">{{Tip|Чаевые}}</p>
+    <p class="big" id="result"></p>
+    <p class="muted" id="total"></p>
+  </div>
+  <script>
+    let percent = 10;
+
+    function choose(value) { percent = value; render(); }
+
+    function render() {
+      const sum = Number(document.getElementById('sum').value) || 0;
+      const part = sum * percent / 100;
+      document.getElementById('result').textContent = part.toFixed(2);
+      document.getElementById('total').textContent = `{{Total|Всего}}: ${(sum + part).toFixed(2)}`;
+      for (const button of document.querySelectorAll('#choices button')) {
+        button.className = button.textContent === percent + '%' ? 'primary' : '';
+      }
+    }
+    render();
+  </script>
+</body>
+</html>

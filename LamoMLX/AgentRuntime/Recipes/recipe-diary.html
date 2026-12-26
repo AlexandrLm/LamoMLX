@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Mood diary|Дневник настроения}}</title></head>
+<body>
+  <h1>{{Mood diary|Дневник настроения}}</h1>
+  <div class="grid" id="moods" style="grid-template-columns: repeat(4, 1fr)"></div>
+  <textarea id="note" placeholder="{{How was the day?|Как прошёл день?}}"></textarea>
+  <button class="primary" onclick="save()">{{Save|Сохранить}}</button>
+  <h2>{{Earlier|Прошлые записи}}</h2>
+  <ul id="list"></ul>
+  <script>
+    const moods = ['😀', '🙂', '😐', '😢'];
+    let days = JSON.parse(localStorage.getItem('mood') || '[]'), chosen = 0;
+
+    function choose(i) { chosen = i; render(); }
+    function save() {
+      const field = document.getElementById('note');
+      days.unshift({ mood: moods[chosen], note: field.value.trim(), date: new Date().toLocaleString() });
+      field.value = '';
+      render();
+    }
+    function deleteDay(i) { days.splice(i, 1); render(); }
+
+    function render() {
+      localStorage.setItem('mood', JSON.stringify(days));
+      document.getElementById('moods').innerHTML = moods.map((mood, i) => `
+        <button class="${i === chosen ? 'primary' : ''}" onclick="choose(${i})">${mood}</button>`).join('');
+      document.getElementById('list').innerHTML = days.map((day, i) => `
+        <li>
+          <b>${day.mood}</b>
+          <span>${day.note}<br><small>${day.date}</small></span>
+          <button class="danger" onclick="deleteDay(${i})">✕</button>
+        </li>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

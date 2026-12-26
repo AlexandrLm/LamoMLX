@@ -49,6 +49,7 @@ nonisolated enum AgentCodeCheck {
         result += referenceProblems(in: files)
         result += fetchProblems(in: files)
         result += missingElementProblems(in: files)
+        result += emptyPlaceProblems(in: files)
         return result
     }
 
@@ -251,6 +252,52 @@ nonisolated enum AgentCodeCheck {
         }
     }
 
+    /// A place made for a value (`<span id="count">0</span>`) that no script
+    /// ever names, or only looks up. A small model adds it to the page and
+    /// forgets the rest.
+    private static func emptyPlaceProblems(in files: [String: String]) -> [AgentProblem] {
+        let project = MiniAppProject(
+            files: files.compactMap { MiniAppFile(path: $0.key, content: $0.value) })
+        guard let page = project.entryHTML else { return [] }
+        let markup = withoutComments(page.content, pattern: markupCommentPattern)
+        let code = (files.filter { AgentFileEntry.kind(for: $0.key) == .script }.map(\.value)
+            + scripts(in: markup).map(\.body)).joined(separator: "\n")
+        // Elements found by their tag or place have no need of an id.
+        guard !code.isEmpty,
+            !code.contains(#/querySelector(?:All)?\(\s*["'`][a-z]|getElementsBy|\.children|Sibling|ElementChild/#)
+        else { return [] }
+        let styles = files.filter { AgentFileEntry.kind(for: $0.key) == .css }
+            .map(\.value).joined(separator: "\n") + markup.matches(
+                of: #/(?is)<style.*?</style>/#).map { String($0.output) }.joined()
+
+        return emptyPlacePattern.matches(in: markup, range: markup.fullRange).compactMap { match in
+            let id = markup.group(2, of: match)
+            // `cell-3` is found as 'cell-' + index.
+            let stem = id.replacing(#/[-_]?\d+$/#, with: "")
+            guard stem.count > 1, !code.contains(stem) || isOnlyLookedUp(id, in: code),
+                !styles.contains("#" + id) || code.contains(stem)
+            else { return nil }
+            return AgentProblem(
+                path: page.path, line: line(at: match.range.location, in: markup),
+                message: "the element with id=\"\(id)\" never gets its value: no script sets it. "
+                    + "Add this line to render(): document.getElementById('\(id)').textContent = "
+                    + "the value;", isBlocking: false)
+        }
+    }
+
+    /// `const badge = document.getElementById('badge');` and no `badge` after it.
+    private static func isOnlyLookedUp(_ id: String, in code: String) -> Bool {
+        let id = NSRegularExpression.escapedPattern(for: id)
+        let lookup =
+            #"(?:const|let|var)\s+(\w+)\s*=\s*document\.(?:getElementById|querySelector)\(\s*["'`]#?"#
+            + id + #"["'`]\s*\)"#
+        guard count(of: #"["'`#]"# + id + #"["'`]"#, in: code) == 1,
+            let match = (try? NSRegularExpression(pattern: lookup))?
+                .firstMatch(in: code, range: code.fullRange)
+        else { return false }
+        return count(of: #"\b"# + code.group(1, of: match) + #"\b"#, in: code) == 1
+    }
+
     // MARK: - Parsing helpers
 
     private struct Script {
@@ -324,6 +371,9 @@ nonisolated enum AgentCodeCheck {
         #"^[ \t]*(?:import\s*(?:[\w$]+\s*(?:,|from)|[{*"'])|export\s+(?:default|const|let|var|function|class|async|\{))"#)
     private static let fetchPattern = pattern(
         #"(?:^|[^\w.])fetch\(\s*["'`]|new\s+XMLHttpRequest\b"#)
+    /// An element that shows nothing yet, or only a zero or a dash.
+    private static let emptyPlacePattern = pattern(
+        #"<(span|p|div|b|strong|output|ul|ol|h[1-6]|td|tbody)\b[^>]*\bid\s*=\s*["']([\w-]+)["'][^>]*>\s*[0.,:%—–-]*\s*</\1>"#)
     private static let lookupPattern = pattern(
         #"getElementById\(\s*["']([\w-]+)["']\s*\)|querySelector(?:All)?\(\s*["']#([\w-]+)["']\s*\)"#)
     private static let definedIDPattern = pattern(
@@ -369,7 +419,7 @@ nonisolated enum MiniAppReference: Equatable, Sendable {
 }
 
 nonisolated extension String {
-    fileprivate var fullRange: NSRange { NSRange(startIndex..., in: self) }
+    var fullRange: NSRange { NSRange(startIndex..., in: self) }
 
     /// A capture group, empty when it did not take part in the match.
     fileprivate func group(_ index: Int, of match: NSTextCheckingResult) -> String {

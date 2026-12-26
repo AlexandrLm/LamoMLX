@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Calculator|Калькулятор}}</title></head>
+<body>
+  <h1>{{Calculator|Калькулятор}}</h1>
+  <div class="card" style="text-align: right">
+    <p class="muted" id="history"></p>
+    <p class="big" id="display" style="text-align: right; font-size: 44px"></p>
+  </div>
+  <div class="grid" id="keys" style="grid-template-columns: repeat(4, 1fr)"></div>
+  <script>
+    const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '±', '0', '.', '='];
+    let first = 0, sign = '', text = '0', history = '', isNew = true;
+
+    function count(a, b) {
+      if (sign === '+') return a + b;
+      if (sign === '−') return a - b;
+      if (sign === '×') return a * b;
+      return a / b;
+    }
+
+    function equals() {
+      if (!sign) return;
+      const result = count(first, Number(text));
+      history = `${first} ${sign} ${text} =`;
+      text = Number.isFinite(result) ? String(Number(result.toPrecision(10))) : '{{Error|Ошибка}}';
+      sign = '';
+      isNew = true;
+    }
+
+    function press(key) {
+      if (key >= '0' && key <= '9') {
+        text = isNew || text === '0' ? key : text + key;
+        isNew = false;
+      } else if (key === '.') {
+        if (isNew) text = '0';
+        if (!text.includes('.')) text += '.';
+        isNew = false;
+      } else if (key === 'C') {
+        first = 0; sign = ''; text = '0'; history = ''; isNew = true;
+      } else if (key === '⌫') {
+        text = isNew || text.length < 2 ? '0' : text.slice(0, -1);
+      } else if (key === '%') {
+        text = String((Number(text) || 0) / 100);
+      } else if (key === '±') {
+        text = String(-(Number(text) || 0));
+      } else if (key === '=') {
+        equals();
+      } else {
+        if (!isNew) equals();
+        first = Number(text) || 0;
+        sign = key;
+        history = `${first} ${sign}`;
+        isNew = true;
+      }
+      render();
+    }
+
+    function render() {
+      document.getElementById('history').textContent = history || '\u00a0';
+      document.getElementById('display').textContent = text;
+      document.getElementById('keys').innerHTML = keys.map(key => `
+        <button class="${'÷×−+='.includes(key) ? 'primary' : ''}" onclick="press('${key}')">${key}</button>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

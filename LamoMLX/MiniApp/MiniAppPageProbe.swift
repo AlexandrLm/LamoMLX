@@ -7,6 +7,8 @@ final class MiniAppPageProbe: NSObject {
     private(set) var errors: [MiniAppPageError] = []
     /// The page tried to reload itself or to go somewhere else.
     private(set) var leftThePage = false
+    /// Keys the page wants under it: it is played with a keyboard.
+    private(set) var keys: [MiniAppKey] = []
     private let webView: WKWebView
     private var page = ""
     private var isOpeningPage = false
@@ -34,7 +36,7 @@ final class MiniAppPageProbe: NSObject {
     init(script: String = "") {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        for source in [MiniAppPageSupport.script, Self.silence, script] {
+        for source in [MiniAppBridge.script, Self.silence, script] {
             configuration.userContentController.addUserScript(
                 WKUserScript(
                     source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -44,7 +46,7 @@ final class MiniAppPageProbe: NSObject {
         super.init()
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        configuration.userContentController.add(self, name: MiniAppPageSupport.errorHandler)
+        configuration.userContentController.add(self, name: MiniAppBridge.handler)
     }
 
     func open(_ page: String) async {
@@ -55,7 +57,7 @@ final class MiniAppPageProbe: NSObject {
         loading = id
         _ = await withCheckedContinuation { continuation in
             waiting[id] = continuation
-            webView.loadHTMLString(page, baseURL: MiniAppPageSupport.baseURL)
+            webView.loadHTMLString(page, baseURL: MiniAppBridge.baseURL)
         }
         // A round trip through the page: its messages arrive before it.
         _ = await run("1")
@@ -99,7 +101,7 @@ extension MiniAppPageProbe: WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
         if isOpeningPage { return .allow }
         leftThePage = true
         let url = navigationAction.request.url
-        return url.map(MiniAppPageSupport.isPage) == true && url?.fragment() != nil ? .allow : .cancel
+        return url.map(MiniAppBridge.isPage) == true && url?.fragment() != nil ? .allow : .cancel
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { finish(loading) }
@@ -126,6 +128,10 @@ extension MiniAppPageProbe: WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
     func userContentController(
         _ controller: WKUserContentController, didReceive message: WKScriptMessage
     ) {
-        MiniAppPageSupport.error(from: message.body, page: page).map { errors.append($0) }
+        switch MiniAppBridge.message(from: message.body, page: page) {
+        case .error(let error): errors.append(error)
+        case .keys(let keys): self.keys = keys
+        default: break
+        }
     }
 }

@@ -27,8 +27,11 @@ models need.
 - *Downloaded files.* Model weights are data (safetensors). The app downloads
   no executable code.
 - *Mini apps.* The model can write a small HTML page at the user's request.
-  It runs in a sandboxed WKWebView without access to the app's data or to
-  native features, and is not a catalog or a store.
+  It runs in a sandboxed WKWebView without network access and without access to
+  the app's data. The only native effects are a short vibration and keeping what
+  the user enters, on the device. The pages stay in the user's own list; there
+  is no catalog or store. The user can export a page as an HTML file with the
+  system share sheet; the app itself does not open such files as mini apps.
 - *Network tools.* Link reading and weather can be turned off with one switch.
   Web search uses Wikipedia's public API by default. The user can switch to
   Tavily with their own API key, or to their own SearXNG server. The interface

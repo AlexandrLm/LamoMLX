@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Dice|Кубик}}</title></head>
+<body>
+  <h1>{{Dice|Кубик}}</h1>
+  <div class="card">
+    <p class="big" id="result">?</p>
+    <p class="muted" id="total"></p>
+  </div>
+  <button class="primary" onclick="roll()">{{Roll|Бросить}}</button>
+  <button onclick="clearAll()">{{Clear|Очистить}}</button>
+  <ul id="list"></ul>
+  <script>
+    const sides = ['1', '2', '3', '4', '5', '6'];
+    let results = [];
+
+    function roll() {
+      results.unshift(sides[Math.floor(Math.random() * sides.length)]);
+      navigator.vibrate(50);
+      render();
+    }
+    function clearAll() { results = []; render(); }
+
+    function render() {
+      document.getElementById('result').textContent = results[0] || '?';
+      document.getElementById('total').textContent = `{{Rolls|Бросков}}: ${results.length}`;
+      document.getElementById('list').innerHTML = results.slice(0, 10).map(r => `<li>${r}</li>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

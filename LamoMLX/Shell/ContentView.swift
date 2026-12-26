@@ -20,9 +20,16 @@ struct ContentView: View {
     private var notebooks: NotebookController { services.notebooks }
     private var library: ModelLibrary { services.library }
     private var voice: VoiceCallController { services.voice }
+    private var miniApps: MiniAppLibrary { services.miniApps }
 
     /// Full-screen call UI (sheet on macOS) for the voice mode.
     @State private var showsVoice = false
+    #if os(iOS)
+        /// The mini app on screen.
+        @State private var runningApp: MiniApp?
+    #else
+        @Environment(\.openWindow) private var openWindow
+    #endif
     /// The sheet on screen. One value instead of five flags: two sheets cannot be
     /// shown at once, and the type says so.
     @State private var sheet: ActiveSheet?
@@ -136,6 +143,9 @@ struct ContentView: View {
         #if os(iOS)
             .fullScreenCover(isPresented: $showsVoice) {
                 VoiceCallView(controller: voice)
+            }
+            .fullScreenCover(item: $runningApp) { app in
+                MiniAppScreen(app: app, library: miniApps, actions: services.actions(for: app))
             }
         #else
             .sheet(isPresented: $showsVoice) {
@@ -260,6 +270,7 @@ struct ContentView: View {
         ChatSidebarView(
             model: model,
             notebooks: notebooks,
+            miniApps: miniApps,
             onNewChat: {
                 setSidebar(false)
                 startNewChat(focusInput: false)
@@ -275,6 +286,18 @@ struct ContentView: View {
             onNewNotebook: {
                 setSidebar(false)
                 notebooks.createNotebook()
+            },
+            onOpenApp: { id in
+                setSidebar(false)
+                openMiniApp(id)
+            },
+            onEditApp: { id in
+                setSidebar(false)
+                handle(.editMiniApp(id))
+            },
+            onNewApp: {
+                setSidebar(false)
+                handle(.newMiniApp)
             },
             onOpenSettings: {
                 setSidebar(false)
@@ -319,9 +342,11 @@ struct ContentView: View {
                         // transcript and scroll position stay exactly where they are.
                         ConversationView(
                             model: model,
+                            miniApps: miniApps,
                             isInputFocused: $isInputFocused,
                             columnWidth: columnWidth,
-                            onOpenVoice: openVoice
+                            onOpenVoice: openVoice,
+                            onRunMiniApp: runMiniAppOfChat
                         )
                         .transition(.opacity)
                     }
@@ -392,6 +417,30 @@ struct ContentView: View {
             notebooks.createNotebook()
         case .openNotebook(let id):
             notebooks.open(id)
+        case .openMiniApp(let id):
+            openMiniApp(id)
+        case .editMiniApp(let id):
+            guard let app = miniApps.app(id) else { return }
+            guard !model.isBusy else {
+                deferredRequest = request
+                return
+            }
+            notebooks.close()
+            Task {
+                await services.openChat(changing: app)
+                isInputFocused = true
+            }
+        case .newMiniApp:
+            guard !model.isBusy else {
+                deferredRequest = request
+                return
+            }
+            notebooks.close()
+            Task {
+                await model.startNewChat()
+                model.setAgentMode(.code)
+                isInputFocused = true
+            }
         case .openSettings:
             present(.settings(opensModels: false))
         case .openVoice:
@@ -399,6 +448,28 @@ struct ContentView: View {
         case .importShared:
             if let id = notebooks.importShared(from: .shared) { notebooks.open(id) }
         }
+    }
+
+    private func openMiniApp(_ id: MiniApp.ID) {
+        guard let app = miniApps.app(id) else { return }
+        miniApps.opened(id)
+        #if os(iOS)
+            isInputFocused = false
+            sheet = nil
+            runningApp = app
+        #else
+            openWindow(id: MiniAppWindow.id, value: app.id)
+        #endif
+    }
+
+    private func runMiniAppOfChat() {
+        // The person may have taken the app off the shelf and still run it here.
+        if let chat = model.currentConversationID {
+            miniApps.update(model.miniAppProject, chat: chat, app: model.editedMiniAppID)
+        }
+        let app = miniApps.app(ofChat: model.currentConversationID)
+            ?? miniApps.app(model.editedMiniAppID)
+        if let app { openMiniApp(app.id) }
     }
 
     private func openVoice() {

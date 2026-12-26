@@ -1033,6 +1033,16 @@
         }
       }
     },
+    "«%@» и всё, что вы в нём записали, будет удалено с этого устройства." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” and everything you saved in it will be deleted from this device."
+          }
+        }
+      }
+    },
     "«%@» и его индекс будут удалены из блокнота." : {
       "localizations" : {
         "en" : {
@@ -1528,6 +1538,16 @@
         }
       }
     },
+    "Вверх" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up"
+          }
+        }
+      }
+    },
     "Веб-страница" : {
       "localizations" : {
         "en" : {
@@ -1680,6 +1700,16 @@
         }
       }
     },
+    "Влево" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
     "Вложения" : {
       "localizations" : {
         "en" : {
@@ -1696,6 +1726,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attachments can be added after the answer."
+          }
+        }
+      }
+    },
+    "Вниз" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
           }
         }
       }
@@ -1760,6 +1800,16 @@
         }
       }
     },
+    "Вправо" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
     "Все" : {
       "localizations" : {
         "en" : {
@@ -1806,6 +1856,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Everything stays on your device"
+          }
+        }
+      }
+    },
+    "Всё, что вы в нём записали, пропадёт. Само приложение останется." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything you saved in it will be lost. The app itself stays."
           }
         }
       }
@@ -2001,6 +2061,16 @@
         }
       }
     },
+    "Гантель" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dumbbell"
+          }
+        }
+      }
+    },
     "Генерация" : {
       "localizations" : {
         "en" : {
@@ -2131,6 +2201,16 @@
         }
       }
     },
+    "График" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chart"
+          }
+        }
+      }
+    },
     "Данные и сеть" : {
       "localizations" : {
         "en" : {
@@ -2161,6 +2241,16 @@
         }
       }
     },
+    "Действие" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        }
+      }
+    },
     "Действия блокнота" : {
       "localizations" : {
         "en" : {
@@ -2177,6 +2267,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio Overview Actions"
+          }
+        }
+      }
+    },
+    "Действия с приложением" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App actions"
           }
         }
       }
@@ -2398,6 +2498,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share of space used by models"
+          }
+        }
+      }
+    },
+    "Дом" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House"
           }
         }
       }
@@ -2885,6 +2995,16 @@
         }
       }
     },
+    "Запускает мини-приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs the mini app"
+          }
+        }
+      }
+    },
     "Запустить" : {
       "localizations" : {
         "en" : {
@@ -2925,12 +3045,32 @@
         }
       }
     },
+    "Звезда" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star"
+          }
+        }
+      }
+    },
     "Здесь появятся ваши документы." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your documents will appear here."
+          }
+        }
+      }
+    },
+    "Змейка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snake"
           }
         }
       }
@@ -3413,12 +3553,42 @@
         }
       }
     },
+    "Календарь" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar"
+          }
+        }
+      }
+    },
+    "Калькулятор" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculator"
+          }
+        }
+      }
+    },
     "Камера" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera"
+          }
+        }
+      }
+    },
+    "Капля" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop"
           }
         }
       }
@@ -3449,6 +3619,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quantization"
+          }
+        }
+      }
+    },
+    "Кисть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brush"
           }
         }
       }
@@ -3489,6 +3669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Once a chat passes 4K tokens, the attention cache is compressed about 2.7× (TurboQuant). Short chats work as before; in long ones answers type a little slower. Quality barely changes."
+          }
+        }
+      }
+    },
+    "Код и изменения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code and changes"
           }
         }
       }
@@ -3719,6 +3909,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Large: best overviews and comparisons"
+          }
+        }
+      }
+    },
+    "Кубик" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice"
           }
         }
       }
@@ -4417,6 +4617,26 @@
         }
       }
     },
+    "Молния" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning"
+          }
+        }
+      }
+    },
+    "Монета" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coin"
+          }
+        }
+      }
+    },
     "Мужские" : {
       "localizations" : {
         "en" : {
@@ -4544,6 +4764,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Title"
+          }
+        }
+      }
+    },
+    "Название и значок" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name and Icon"
           }
         }
       }
@@ -5065,6 +5295,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New note"
+          }
+        }
+      }
+    },
+    "Новое приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New App"
           }
         }
       }
@@ -5869,6 +6109,16 @@
         }
       }
     },
+    "Открыть мини-приложение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Mini App"
+          }
+        }
+      }
+    },
     "Открыть на Hugging Face" : {
       "localizations" : {
         "en" : {
@@ -6220,6 +6470,16 @@
         }
       }
     },
+    "Первая буква названия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First letter of the name"
+          }
+        }
+      }
+    },
     "Первая ссылка из сообщения открывается до ответа. Если выключено, модель может открыть её сама." : {
       "localizations" : {
         "en" : {
@@ -6260,12 +6520,12 @@
         }
       }
     },
-    "Перезагрузить" : {
+    "Перезапустить" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reload"
+            "value" : "Restart"
           }
         }
       }
@@ -6668,6 +6928,16 @@
         }
       }
     },
+    "Показать все" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All"
+          }
+        }
+      }
+    },
     "Показать меню" : {
       "localizations" : {
         "en" : {
@@ -6714,6 +6984,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Steps"
+          }
+        }
+      }
+    },
+    "Поле" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board"
+          }
+        }
+      }
+    },
+    "Получилась только заготовка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a sample came out"
+          }
+        }
+      }
+    },
+    "Получилась только заготовка: под вашу просьбу модель её не переделала. Напишите, какие поля и кнопки нужны, или выберите модель побольше." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a sample came out: the model did not change it to fit your request. Say which fields and buttons you need, or choose a larger model."
           }
         }
       }
@@ -7050,12 +7350,32 @@
         }
       }
     },
+    "Приложение остановилось" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app has stopped"
+          }
+        }
+      }
+    },
     "Приложение с ними пока не заработает" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The app won’t work with these edits yet"
+          }
+        }
+      }
+    },
+    "Приложения" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
           }
         }
       }
@@ -7574,6 +7894,16 @@
         }
       }
     },
+    "Самолёт" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plane"
+          }
+        }
+      }
+    },
     "Сбросить" : {
       "localizations" : {
         "en" : {
@@ -7721,6 +8051,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The service responded but found nothing."
+          }
+        }
+      }
+    },
+    "Сердце" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart"
           }
         }
       }
@@ -8438,6 +8778,16 @@
         }
       }
     },
+    "Солнце" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sun"
+          }
+        }
+      }
+    },
     "Сообщение" : {
       "localizations" : {
         "en" : {
@@ -8588,6 +8938,16 @@
         }
       }
     },
+    "Список" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List"
+          }
+        }
+      }
+    },
     "Спрашивать только по нему" : {
       "localizations" : {
         "en" : {
@@ -8678,6 +9038,36 @@
         }
       }
     },
+    "Стереть" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase"
+          }
+        }
+      }
+    },
+    "Стереть данные" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase Data"
+          }
+        }
+      }
+    },
+    "Стереть данные приложения?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase the app’s data?"
+          }
+        }
+      }
+    },
     "Стр. %lld" : {
       "localizations" : {
         "en" : {
@@ -8740,6 +9130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Page images"
+          }
+        }
+      }
+    },
+    "Стрелки" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrows"
           }
         }
       }
@@ -8810,6 +9210,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spreadsheet"
+          }
+        }
+      }
+    },
+    "Таймер" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer"
           }
         }
       }
@@ -9025,12 +9435,12 @@
         }
       }
     },
-    "Удалите чат, блокнот или модель в приложении. Удаление приложения стирает всё сразу." : {
+    "Удалите чат, блокнот, мини-приложение или модель в приложении. Удаление приложения стирает всё сразу." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete a chat, a notebook, or a model in the app. Deleting the app erases everything at once."
+            "value" : "Delete a chat, a notebook, a mini app or a model in the app. Deleting the app erases everything at once."
           }
         }
       }
@@ -9101,6 +9511,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete model?"
+          }
+        }
+      }
+    },
+    "Удалить приложение?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the app?"
           }
         }
       }
@@ -9181,6 +9601,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parts already downloaded will be removed; the next download starts from scratch."
+          }
+        }
+      }
+    },
+    "Улыбка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smile"
           }
         }
       }
@@ -9561,6 +9991,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chats work as usual. Restart the app to try again. Error: %@"
+          }
+        }
+      }
+    },
+    "Чашка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cup"
           }
         }
       }

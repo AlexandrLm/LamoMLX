@@ -49,7 +49,10 @@ enum MiniAppDocument {
         scripts: [String] = [],
         scriptFiles: [MiniAppFile] = []
     ) -> String {
+        // A phone page has one right viewport, and the last one in it wins.
         let source = code.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacing(#/<meta[^>]*name\s*=\s*["']?viewport[^>]*>/#.ignoresCase(), with: "")
+        let head = headMarkup(look: MiniAppKit.look(html: source, styles: styles))
 
         let styleSource = styles
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -68,6 +71,7 @@ enum MiniAppDocument {
         guard !source.isEmpty else {
             return wrapper(
                 "",
+                head: head,
                 styleMarkup: styleMarkup,
                 scriptMarkup: scriptMarkup)
         }
@@ -79,11 +83,12 @@ enum MiniAppDocument {
         guard hasDocumentTag else {
             return wrapper(
                 source,
+                head: head,
                 styleMarkup: styleMarkup,
                 scriptMarkup: scriptMarkup)
         }
 
-        var page = injectingPolicy(into: source)
+        var page = injecting(head, into: source)
         if page.range(of: "<!doctype", options: .caseInsensitive) == nil {
             page = "<!doctype html>\n" + page
         }
@@ -127,30 +132,31 @@ enum MiniAppDocument {
 
     // MARK: - Document assembly
 
-    private static let headPolicy = """
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta http-equiv="Content-Security-Policy" content="\(contentSecurityPolicy)">
-        """
-
-    private static let baseStyles = """
-        :root { color-scheme: light dark; }
-        html, body { margin: 0; min-height: 100%; }
-        body {
-            min-height: 100dvh;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-            background: #ffffff;
-            color: #111111;
-        }
-        button, input, textarea, select { font: inherit; }
-        *, *::before, *::after { box-sizing: border-box; }
-        @media (prefers-color-scheme: dark) {
-            body { background: #0b0b0b; color: #f2f2f2; }
-        }
-        """
+    /// What every page starts with. It has to stay in front of the page's own
+    /// markup: the policy covers only what comes after it.
+    private static func headMarkup(look: MiniAppKit.Look) -> String {
+        let styles =
+            switch look {
+            case .kit: MiniAppKit.styleSheet
+            case .lightKit: MiniAppKit.styleSheet + "\n" + MiniAppKit.lightOnly
+            case .own: MiniAppKit.baseSheet
+            }
+        return """
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <meta http-equiv="Content-Security-Policy" content="\(contentSecurityPolicy)">
+            <style>
+            \(styles)
+            </style>
+            <script>
+            \(MiniAppKit.script)
+            </script>
+            """
+    }
 
     private static func wrapper(
         _ source: String,
+        head: String,
         styleMarkup: String = "",
         scriptMarkup: String = ""
     ) -> String {
@@ -158,10 +164,7 @@ enum MiniAppDocument {
         <!doctype html>
         <html>
         <head>
-        \(headPolicy)
-        <style>
-        \(baseStyles)
-        </style>
+        \(head)
         \(styleMarkup)
         </head>
         <body>
@@ -217,14 +220,14 @@ enum MiniAppDocument {
         return "<script\(attributes)>\n\(safe)\n</script>"
     }
 
-    private static func injectingPolicy(into source: String) -> String {
+    private static func injecting(_ markup: String, into source: String) -> String {
         if let head = openingTagRange(named: "head", in: source),
             let close = source.range(of: ">", range: head.upperBound..<source.endIndex)
         {
             let insertion = source.index(after: close.lowerBound)
             return source.replacingCharacters(
                 in: insertion..<insertion,
-                with: "\n\(headPolicy)")
+                with: "\n\(markup)")
         }
 
         if let root = openingTagRange(named: "html", in: source),
@@ -233,7 +236,7 @@ enum MiniAppDocument {
             let insertion = source.index(after: close.lowerBound)
             return source.replacingCharacters(
                 in: insertion..<insertion,
-                with: "\n<head>\n\(headPolicy)\n</head>")
+                with: "\n<head>\n\(markup)\n</head>")
         }
 
         return source

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Records|Записи}}</title></head>
+<body>
+  <h1>{{Records|Записи}}</h1>
+  <div class="card" id="form"></div>
+  <button class="primary" onclick="add()">{{Add|Добавить}}</button>
+  <p class="muted" id="total"></p>
+  <ul id="list"></ul>
+  <script>
+    const fields = ['{{Name|Название}}', '{{Details|Подробности}}'];
+    let records = JSON.parse(localStorage.getItem('records') || '[]');
+
+    function add() {
+      const inputs = fields.map((field, i) => document.getElementById('field' + i));
+      if (!inputs[0].value.trim()) return;
+      records.push(inputs.map(input => input.value.trim()));
+      inputs.forEach(input => { input.value = ''; });
+      render();
+    }
+    function deleteRecord(i) { records.splice(i, 1); render(); }
+    function details(record) {
+      return fields.map((field, i) => i > 0 && record[i] ? `${field}: ${record[i]}` : '').filter(text => text).join('<br>');
+    }
+
+    function render() {
+      localStorage.setItem('records', JSON.stringify(records));
+      document.getElementById('total').textContent = records.length ? `{{Records|Записей}}: ${records.length}` : '{{Nothing here yet|Пока пусто}}';
+      document.getElementById('list').innerHTML = records.map((record, i) => `
+        <li>
+          <span><b>${record[0]}</b><br><small>${details(record)}</small></span>
+          <button class="danger" onclick="deleteRecord(${i})">{{Delete|Удалить}}</button>
+        </li>`).join('');
+    }
+    document.getElementById('form').innerHTML = fields.map((field, i) => `
+      <label>${field} <input id="field${i}"></label>`).join('');
+    render();
+  </script>
+</body>
+</html>

@@ -35,6 +35,11 @@ lam запускает языковые модели на вашем устро�
 • Аудиообзор: два голоса расскажут о главном в источниках.
 • Добавляйте файлы и ссылки из других приложений через «Поделиться».
 
+МИНИ‑ПРИЛОЖЕНИЯ
+• Попросите список покупок, таймер, калькулятор или игру — модель напишет приложение и проверит его.
+• Приложения лежат на своей полке, помнят записи и работают без сети.
+• Не нравится — скажите, что поменять.
+
 ЗВОНОК
 • Говорите с моделью голосом на любом из 31 языка.
 • Перебивайте, когда хочется: она замолчит и выслушает, а после «угу» продолжит.
@@ -88,6 +93,11 @@ NOTEBOOKS OVER YOUR DOCUMENTS
 • When the sources have no answer, the notebook says so.
 • Audio overview: two voices talk through the main points.
 • Add files and links from other apps with the share sheet.
+
+MINI APPS
+• Ask for a shopping list, a timer, a calculator or a game. The model writes the app and checks it.
+• Apps live on their own shelf, remember what you enter and work offline.
+• Don't like something? Say what to change.
 
 CALLS
 • Talk to the model in any of 31 languages.

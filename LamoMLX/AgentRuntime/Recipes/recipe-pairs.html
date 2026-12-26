@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Pairs|Найди пару}}</title></head>
+<body>
+  <h1>{{Pairs|Найди пару}}</h1>
+  <p class="muted" id="status"></p>
+  <div class="grid" id="board" style="grid-template-columns: repeat(4, 1fr)"></div>
+  <button class="primary" onclick="start()">{{New game|Новая игра}}</button>
+  <script>
+    const pictures = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐸', '🐵', '🦁'];
+    let cards, opened, moves;
+
+    function start() {
+      cards = [...pictures, ...pictures].map(picture => ({ picture, isFound: false }));
+      for (let i = cards.length - 1; i > 0; i--) {
+        const k = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[k]] = [cards[k], cards[i]];
+      }
+      opened = [];
+      moves = 0;
+      render();
+    }
+    function turnOver(i) {
+      if (cards[i].isFound || opened.includes(i)) return;
+      if (opened.length === 2) opened = [];
+      opened.push(i);
+      if (opened.length === 2) {
+        moves += 1;
+        const [a, b] = opened;
+        if (cards[a].picture === cards[b].picture) {
+          cards[a].isFound = cards[b].isFound = true;
+          opened = [];
+        }
+      }
+      render();
+    }
+
+    function render() {
+      const isOver = cards.every(card => card.isFound);
+      document.getElementById('status').textContent = isOver ? `{{All found! Moves|Всё найдено! Ходов}}: ${moves}` : `{{Moves|Ходов}}: ${moves}`;
+      document.getElementById('board').innerHTML = cards.map((card, i) => `
+        <button style="aspect-ratio: 1; font-size: 32px" onclick="turnOver(${i})">${card.isFound || opened.includes(i) ? card.picture : ''}</button>`).join('');
+    }
+    start();
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Counter|Счётчик}}</title></head>
+<body>
+  <h1>{{Counter|Счётчик}}</h1>
+  <div class="card"><p class="big" id="count"></p></div>
+  <button class="primary" onclick="change(1)">+1</button>
+  <div class="row">
+    <button onclick="change(-1)">−1</button>
+    <button onclick="startOver()">{{Reset|Сбросить}}</button>
+  </div>
+  <script>
+    let count = Number(localStorage.getItem('count')) || 0;
+
+    function change(step) { count += step; render(); }
+    function startOver() { count = 0; render(); }
+
+    function render() {
+      localStorage.setItem('count', count);
+      document.getElementById('count').textContent = count;
+    }
+    render();
+  </script>
+</body>
+</html>

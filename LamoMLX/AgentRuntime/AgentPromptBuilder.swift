@@ -11,27 +11,56 @@ nonisolated struct AgentPromptBuilder: Sendable {
     /// - Parameters:
     ///   - journal: edits already made for this request, when the model starts
     ///     over with an empty context.
+    ///   - earlier: requests of this chat that are in the files already.
     ///   - request: what the person wrote; small models answer in the language
     ///     of the instructions unless theirs is named.
     ///   - note: why the model starts over.
     ///   - contextTokens: the size of the window; decides whether the files fit.
+    ///   - sampleWords: what the sample of a new app is filled with.
+    ///   - printsPage: the answer itself is the page, for a model that does not
+    ///     call the tool.
     func context(
-        for workspace: AgentWorkspace, journal: [String] = [], request: String = "",
-        note: String? = nil, contextTokens: Int = 0
+        for workspace: AgentWorkspace, journal: [String] = [], earlier: [String] = [],
+        request: String = "", note: String? = nil, contextTokens: Int = 0,
+        sampleWords: [String] = [], printsPage: Bool = false
     ) -> String {
         let entries = workspace.manifest()
         let showsFiles =
             !entries.isEmpty && Self.showsFiles(of: workspace, contextTokens: contextTokens)
-        let rewritesFiles = Self.rewritesFiles(of: workspace, contextTokens: contextTokens)
-        var blocks = [rewritesFiles ? Self.rewriteInstruction : Self.defaultInstruction]
+        let rewritesFiles = Self.editing(of: workspace, contextTokens: contextTokens) != .patching
+        var blocks = [
+            entries.isEmpty
+                ? Self.newAppInstruction
+                : rewritesFiles ? Self.rewriteInstruction : Self.defaultInstruction
+        ]
 
         if entries.isEmpty {
-            blocks.append(
-                """
-                [PROJECT FILES]
-                The folder is empty. Create index.html first.
-                [END PROJECT FILES]
-                """)
+            let recipe = AgentRecipe.matching(request)
+            if let page = recipe.page(for: request, words: sampleWords) {
+                // Shown as a file to change, not as an example: after the word
+                // «example» a small model writes a page of its own, long and
+                // with mistakes; a file it repeats with the changes asked for.
+                blocks.append(
+                    """
+                    [FILE index.html]
+                    \(page.trimmingCharacters(in: .whitespacesAndNewlines))
+                    [END index.html]
+                    """)
+                blocks.append(
+                    """
+                    index.html is a finished app of a similar kind. Turn it into the app the user \
+                    asks for: write index.html again, keep its tags, ids and functions, and change \
+                    only the words, the values and the parts the request needs. No style tag.
+                    """
+                        + (sampleWords.isEmpty ? recipe.hint(for: request).map { "\n" + $0 } ?? "" : ""))
+            } else {
+                blocks.append(
+                    """
+                    [PROJECT FILES]
+                    The folder is empty. Create index.html first.
+                    [END PROJECT FILES]
+                    """)
+            }
         } else {
             let countLabel =
                 entries.count == 1 ? "1 file" : "\(entries.count) files"
@@ -53,6 +82,15 @@ nonisolated struct AgentPromptBuilder: Sendable {
             }
         }
 
+        if !entries.isEmpty, !earlier.isEmpty {
+            blocks.append(
+                """
+                [EARLIER REQUESTS, DONE BEFORE]
+                \(earlier.suffix(6).map { "- " + ToolSupport.shortened($0, limit: 200) }.joined(separator: "\n"))
+                [END]
+                """)
+        }
+
         if !journal.isEmpty {
             blocks.append(
                 """
@@ -64,10 +102,20 @@ nonisolated struct AgentPromptBuilder: Sendable {
                 """)
         }
         if let note { blocks.append(note) }
-        if rewritesFiles {
+        if printsPage {
+            blocks.append(
+                "Do not call tools now. Answer with the whole page in one ```html block, from "
+                    + "<!doctype html> to </html>: repeat it and change only the parts the request "
+                    + "needs." + Self.styleReminder(for: workspace, request: request))
+        } else if rewritesFiles || entries.isEmpty {
             // Close to the request: after a few files the rules are far away.
             blocks.append(
-                "To change something, start with a write_file call. Code in the answer is lost.")
+                entries.isEmpty
+                    ? "Nothing is saved yet. Start with a write_file call for index.html. "
+                        + "Code in the answer is lost."
+                    : "To change something, call write_file with the whole file: repeat it and change "
+                        + "only the parts the request needs. Code in the answer is lost."
+                        + Self.styleReminder(for: workspace, request: request))
         }
         if ChatContextPlanner.isMostlyCyrillic(request) {
             blocks.append("Write the final answer in Russian.")
@@ -83,10 +131,64 @@ nonisolated struct AgentPromptBuilder: Sendable {
     /// Whether files are changed by writing them again. Copying a fragment word
     /// for word is harder for a small model than repeating a short file that
     /// it sees in full, and `patch_file` is not offered at all then.
-    static func rewritesFiles(of workspace: AgentWorkspace, contextTokens: Int) -> Bool {
-        showsFiles(of: workspace, contextTokens: contextTokens)
-            && workspace.snapshot().values.allSatisfy { $0.count <= 6_000 }
+    static func editing(of workspace: AgentWorkspace, contextTokens: Int) -> AgentEditing {
+        let files = workspace.snapshot()
+        guard showsFiles(of: workspace, contextTokens: contextTokens),
+            files.values.allSatisfy({ $0.count <= 6_000 })
+        else { return .patching }
+        return files.count < 2 ? .rewritingPage : .rewriting
     }
+
+    /// How pages look here. A small model writes plain CSS badly and at length,
+    /// so the app brings a design of its own (`MiniAppKit`).
+    private static let designRules = """
+        - Do not write CSS: the app already styles every HTML element for a phone, light and dark. \
+        Only when the user asks for special colors, set variables in a style tag: \
+        :root { --bg: ...; --surface: ...; --text: ...; --accent: ... }.
+        - Classes you can use: card (a panel), row (side by side), grid (equal cells), \
+        big (a large number), muted, primary (the main button), danger. \
+        Columns of a grid: style="grid-template-columns: repeat(3, 1fr)".
+        """
+
+    /// The rule about CSS once more, next to the request: a small model forgets
+    /// it on the way and adds a design nobody asked for. Nothing for a page
+    /// that has styles of its own.
+    static func styleReminder(for workspace: AgentWorkspace, request: String) -> String {
+        let files = workspace.snapshot()
+        guard
+            !files.contains(where: {
+                AgentFileEntry.kind(for: $0.key) == .css
+                    || $0.value.contains(#/<style|rel\s*=\s*["']?stylesheet/#.ignoresCase())
+            })
+        else { return "" }
+        let asksForLook = request.lowercased().contains(
+            #/цвет|т[её]мн|светл|фон\b|фона|стил|дизайн|оформ|красив|шрифт|розов|син[ийея]|красн|зел[её]н|ч[её]рн|бел[ыо]|color|colour|dark|light|theme|style|design|background|font|pink|blue|red\b|green|black|white/#)
+        return asksForLook
+            ? " The app has its own design. For other colors add only this to the head, with your "
+                + "values: <style>:root { --bg: page; --surface: panels and fields; --text: text, "
+                + "far from --bg; --accent: main button; --on-accent: its text }</style>"
+            : " No style tag."
+    }
+
+    /// For an empty folder.
+    static let newAppInstruction = """
+        [AGENT MODE — CODE RUNTIME]
+        You make a small app for a phone. One app is one file, index.html: \
+        plain HTML and one script tag at the end of the body.
+        Save it with one write_file call that has the complete file. Code printed in the answer is not saved.
+
+        Rules:
+        - First everything the user sees and touches: a field for every value they enter, \
+        a button for every action, a place for every result. Then the script.
+        - The script keeps its data in variables, changes them in small functions and shows \
+        them with render(). Call render() at the end.
+        \(designRules)
+        - Data that must stay is kept in localStorage as JSON.
+        - It is used by touch: a game needs buttons on the page, not only keys.
+        - It runs offline: no CDN, no remote files, no fetch, no import/export.
+        - Do only what is asked. When the file is saved, answer with one short sentence in the user's language.
+        - A question that asks for no app gets an answer in words, without calls.
+        """
 
     static let rewriteInstruction = """
         [AGENT MODE — CODE RUNTIME]
@@ -97,8 +199,11 @@ nonisolated struct AgentPromptBuilder: Sendable {
         To create or change a file, call write_file with its complete content.
         Rules:
         - Keep every line that does not have to change. Do not shorten the file.
-        - Write only the files that need a change. A new button needs both its HTML and its script.
-        - Keep the app runnable, and link every CSS and JS file from the entry HTML.
+        - Write only the files that need a change. A new button for the whole app goes into the \
+        HTML next to the other buttons, not into the list inside render(); its function goes \
+        into the script next to the other functions.
+        - Keep the app runnable. New code goes into the files that are there.
+        \(designRules)
         - The app runs offline on a phone: no CDN, no remote files, no fetch, no import/export.
         - A question about the project needs no tool calls: just answer it.
         - When finished, stop calling tools and answer with one short sentence in the user's language.
@@ -143,10 +248,17 @@ nonisolated struct AgentPromptBuilder: Sendable {
             + "Repeat the call and go on with the task."
     }
 
-    /// After an answer with new code in it and no call that saves it.
+    /// After an answer with new code or a «done» in it and no call that saves it.
     static let printedCodeNote =
-        "[SYSTEM NOTE] Nothing was changed: code in the answer is not saved. "
-        + "Call write_file for every file that has to change, with its complete new content."
+        "[SYSTEM NOTE] Nothing was changed: no file was saved, and code in the answer is lost. "
+        + "Call write_file for every file that has to change, with its complete new content. "
+        + "If the user only asked a question, answer it again."
+
+    /// After an answer without a file in an empty folder.
+    static let nothingSavedNote =
+        "[SYSTEM NOTE] The folder is still empty: index.html above is only a sample. "
+        + "Call write_file for index.html with the complete app the user asked for. "
+        + "If the user asked for no app, answer in words."
 
     /// After several calls in a row that led nowhere, or an endless answer.
     static let stuckNote =
@@ -163,11 +275,28 @@ nonisolated struct AgentPromptBuilder: Sendable {
     }
 }
 
+/// How the model changes files, by their number and size.
+nonisolated enum AgentEditing: Sendable {
+    /// Fragments: some file is too long to be written again.
+    case patching
+    /// Whole short files.
+    case rewriting
+    /// One short page, or none yet. It is in the prompt, and there is nothing
+    /// else to read: given `read_file`, a small model reads first and then
+    /// looks for a tool that edits a part.
+    case rewritingPage
+}
+
 /// Why a tool call never reached a tool.
 nonisolated enum AgentCallRejection: Equatable, Sendable {
     case cutOff
     case unknownTool(String?)
     case unreadable
+
+    /// What the model called, when there is no such tool.
+    var toolName: String? {
+        if case .unknownTool(let name) = self { name } else { nil }
+    }
 
     /// For the step list in the chat.
     var reason: String {

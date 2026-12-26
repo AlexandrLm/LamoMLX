@@ -175,7 +175,7 @@ nonisolated struct GenerationSettings: Codable, Equatable, Sendable {
     func forCode() -> GenerationSettings {
         var copy = self
         copy.repetitionPenalty = 1
-        copy.temperature = min(copy.temperature, 0.6)
+        copy.temperature = min(copy.temperature, 0.2)
         return copy
     }
 

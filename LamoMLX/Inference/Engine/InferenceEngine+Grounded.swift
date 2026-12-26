@@ -151,8 +151,8 @@ extension InferenceEngine {
         #endif
         let utility = ChatSession(
             container,
-            instructions: nil,
-            history: [],
+            instructions: request.instructions,
+            history: request.examples.map { $0.role == .user ? .user($0.text) : .assistant($0.text) },
             generateParameters: parameters,
             additionalContext: templateContext(thinking: false),
             tools: [])

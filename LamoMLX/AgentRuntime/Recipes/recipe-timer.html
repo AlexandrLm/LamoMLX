@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Focus timer|Помодоро}}</title></head>
+<body>
+  <h1>{{Focus timer|Помодоро}}</h1>
+  <div class="card">
+    <p class="muted" id="phase"></p>
+    <p class="big" id="time"></p>
+    <progress id="progress" max="1"></progress>
+  </div>
+  <div class="row">
+    <button class="primary" id="start" onclick="toggle()"></button>
+    <button onclick="startOver()">{{Reset|Сбросить}}</button>
+  </div>
+  <p class="muted" id="done"></p>
+  <script>
+    const phases = [{ name: '{{Work|Работа}}', minutes: 25 }, { name: '{{Rest|Отдых}}', minutes: 5 }];
+    let phase = 0;
+    let left = phases[0].minutes * 60;
+    let done = 0;
+    let timer = null;
+
+    function toggle() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      } else {
+        timer = setInterval(tick, 1000);
+      }
+      render();
+    }
+    function tick() {
+      left -= 1;
+      if (left <= 0) {
+        if (phase === 0) done += 1;
+        phase = (phase + 1) % phases.length;
+        left = phases[phase].minutes * 60;
+        beep();
+      }
+      render();
+    }
+    function startOver() {
+      clearInterval(timer);
+      timer = null;
+      phase = 0;
+      left = phases[0].minutes * 60;
+      render();
+    }
+    function beep() {
+      navigator.vibrate(300);
+      const audio = new AudioContext();
+      const sound = audio.createOscillator();
+      sound.connect(audio.destination);
+      sound.start();
+      sound.stop(audio.currentTime + 0.4);
+    }
+
+    function render() {
+      const minutes = String(Math.floor(left / 60)).padStart(2, '0');
+      const seconds = String(left % 60).padStart(2, '0');
+      document.getElementById('time').textContent = minutes + ':' + seconds;
+      document.getElementById('phase').textContent = phases[phase].name;
+      document.getElementById('progress').value = 1 - left / (phases[phase].minutes * 60);
+      document.getElementById('start').textContent = timer ? '{{Pause|Пауза}}' : '{{Start|Старт}}';
+      document.getElementById('done').textContent = '{{Finished: |Завершено: }}' + done;
+    }
+    render();
+  </script>
+</body>
+</html>

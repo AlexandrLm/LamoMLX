@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Corner Café|Кофейня на углу}}</title></head>
+<body>
+  <h1>{{Corner Café|Кофейня на углу}}</h1>
+  <p>{{Fresh coffee and warm pastries every morning.|Свежий кофе и тёплая выпечка каждое утро.}}</p>
+  <div class="card">
+    <h2>{{Menu|Меню}}</h2>
+    <ul id="menu"></ul>
+  </div>
+  <div class="card">
+    <h2>{{Where we are|Где мы}}</h2>
+    <p>{{12 Garden Street|Садовая улица, 12}}</p>
+    <p class="muted">{{Every day from 8 to 20|Каждый день с 8 до 20}}</p>
+  </div>
+  <button class="primary" id="book" onclick="book()"></button>
+  <script>
+    const menu = [
+      { name: '{{Cappuccino|Капучино}}', price: 250 },
+      { name: '{{Croissant|Круассан}}', price: 180 },
+      { name: '{{Cheesecake|Чизкейк}}', price: 320 }
+    ];
+    let isBooked = false;
+
+    function book() { isBooked = !isBooked; render(); }
+
+    function render() {
+      document.getElementById('menu').innerHTML = menu.map(item => `
+        <li><span>${item.name}</span><b>${item.price}</b></li>`).join('');
+      document.getElementById('book').textContent = isBooked ? '{{Your table is booked|Столик забронирован}}' : '{{Book a table|Забронировать столик}}';
+    }
+    render();
+  </script>
+</body>
+</html>

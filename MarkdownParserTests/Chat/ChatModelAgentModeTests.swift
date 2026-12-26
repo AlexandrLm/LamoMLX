@@ -177,6 +177,43 @@ struct ChatModelAgentModeTests {
         #expect(model.agentUndo == nil)
     }
 
+    /// What an entry consists of is asked before the page is written.
+    @Test(arguments: [("День, урок", ["День", "Урок"]), ("", [])])
+    func aNewAppStartsFromAFilledSample(answer: String, words: [String]) async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var engine = CodeWritingEngine(answer: "Готово.") { _ in }
+        engine.completion = answer
+        let model = makeModel(engine, directory: directory, project: nil)
+        model.draft = "Расписание уроков"
+        model.send()
+        await model.generationTask?.value
+
+        let context = try #require(engine.recorder.turn?.projectContext)
+        #expect(context.contains("const fields = ['День', 'Урок'];") == !words.isEmpty)
+        #expect(context.contains("`const fields` must change") == words.isEmpty)
+        #expect(engine.recorder.runtime?.sampleWords == words)
+    }
+
+    /// The person hears about it instead of finding a trip where calories
+    /// should be.
+    @Test(arguments: [("Калькулятор калорий", true), ("Калькулятор поездки", false)])
+    func aSampleGivenBackIsSaid(request: String, isSample: Bool) async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let sample = try #require(AgentRecipe.form.page(inRussian: true))
+        let engine = CodeWritingEngine(answer: "Готово.") { runtime in
+            _ = try? runtime.context.write("index.html", content: sample)
+        }
+        let model = makeModel(engine, directory: directory, project: nil)
+        model.draft = request
+        model.send()
+        await model.generationTask?.value
+
+        #expect(model.miniAppProject?.isRunnable == true)
+        #expect((model.agentRunNotice == .sampleLeft) == isSample)
+    }
+
     @Test func theSelectedModeIsSavedWithTheChat() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -228,6 +265,29 @@ struct ChatModelAgentModeTests {
         let code = model.sessionSettings(model.settings)
         #expect(code.repetitionPenalty == 1 && code.temperature < 1)
         #expect(model.settings.repetitionPenalty == 1.1)
+
+        // A new app is written at once; a finished one is thought about.
+        #expect(!code.thinkingEnabled && model.settings.thinkingEnabled)
+        model.miniAppProject = MiniAppProject(
+            files: [MiniAppFile(path: "index.html", content: "<p>x</p>")!])
+        #expect(model.sessionSettings(model.settings).thinkingEnabled)
+    }
+
+    /// Nobody has to know that there is a mode for apps.
+    @Test(arguments: [("Сделай игру змейка", AgentMode.code), ("Расскажи про змей", .chat)])
+    func aRequestForAnAppTurnsTheModeOn(prompt: String, mode: AgentMode) async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = ChatModel(
+            engine: RecordingEngine(answer: "Done."),
+            historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch(),
+            agentRuntimeEnabled: true)
+        await model.load()
+        model.draft = prompt
+        model.send()
+        #expect(model.agentMode == mode)
+        await model.generationTask?.value
     }
 
     @Test func manualEditsMakeConflictsAndSurvive() async throws {
@@ -494,13 +554,29 @@ struct ChatModelAgentModeTests {
         #expect(
             AgentTranscript.withoutFiles(text)
                 == "Done.\n[code omitted: see the project files]\nRun `a`:\n```sh\nls\n```")
+    }
 
-        let silent = ChatMessage(
-            role: .assistant, text: "",
-            fileChanges: [
-                AgentFileChange(path: "app.js", addedLines: 1, removedLines: 0, status: .added)
-            ])
-        #expect(AgentTranscript.condensed(silent).text == "Changed: app.js.")
+    /// «The button is added» without a call before it teaches a small model
+    /// to answer the next request the same way.
+    @Test func finishedWorkIsAListAndNotAConversation() {
+        let change = AgentFileChange(
+            path: "index.html", addedLines: 1, removedLines: 0, status: .added)
+        let transcript = [
+            ChatMessage(role: .user, text: "Make a\ncounter"),
+            ChatMessage(role: .assistant, text: "Done.", fileChanges: [change]),
+            ChatMessage(role: .user, text: "How does it count?"),
+            ChatMessage(role: .assistant, text: "By one."),
+        ]
+        #expect(
+            AgentTranscript.withoutDoneWork(transcript).map(\.text)
+                == ["How does it count?", "By one."])
+        #expect(AgentTranscript.doneRequests(in: transcript) == ["Make a counter"])
+
+        let project = makeProject(html: "<h1></h1>")
+        let prompt = AgentPromptBuilder().context(
+            for: AgentWorkspace(project: project), earlier: ["Make a counter"],
+            request: "Add a button", contextTokens: 8_192)
+        #expect(prompt.contains("DONE BEFORE]\n- Make a counter\n"))
     }
 
     @Test func chatAnswerRevealsTheProjectWhileHtmlIsStreaming() async throws {
@@ -515,7 +591,8 @@ struct ChatModelAgentModeTests {
             defaults: .scratch(),
             agentRuntimeEnabled: true)
         model.phase = .ready
-        model.draft = "Build a tiny app"
+        // Not an app by its words, or the agent would take the request.
+        model.draft = "Show me a page in HTML"
         model.send()
 
         for _ in 0..<400 {
@@ -752,6 +829,8 @@ private struct StreamingHtmlEngine: InferenceEngineProtocol {
 
 private struct CodeWritingEngine: InferenceEngineProtocol {
     let answer: String
+    /// The reply to a short question outside the turn.
+    var completion = ""
     let action: @Sendable (AgentRuntimeSession) async -> Void
     let recorder = AgentEngineRecorder()
 
@@ -802,7 +881,7 @@ private struct CodeWritingEngine: InferenceEngineProtocol {
         }
     }
 
-    func complete(prompt: String, maxTokens: Int) async throws -> String { "" }
+    func complete(prompt: String, maxTokens: Int) async throws -> String { completion }
     func clear() async {}
     func unload() async {}
     func runSmokeTest() async {}

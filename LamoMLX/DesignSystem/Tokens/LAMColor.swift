@@ -32,6 +32,9 @@ enum LAMColor {
     /// Slightly recessed surface for code blocks.
     static let codeSurface = Color(light: 0xE6E6E6, dark: 0x1E1E1E)
 
+    /// The face of an app: dark in both appearances, under signal dots.
+    static let tile = Color(hex: 0x171717)
+
     static let textPrimary = Color(light: 0x000000, dark: 0xF2F2F2)
     /// 6.7:1 on the light canvas, 7.4:1 on the dark surface.
     static let textSecondary = Color(light: 0x555555, dark: 0xA6A6A6)

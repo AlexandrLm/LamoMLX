@@ -104,6 +104,12 @@ enum DotMatrixFont {
         }
     }
 
+    /// The drawing of one letter; nil when the face lacks it.
+    static func rows(_ letter: String) -> [String]? {
+        guard letter.count == 1, canDraw(letter) else { return nil }
+        return letter.uppercased().first.map(glyph(for:))
+    }
+
     private static func glyph(for character: Character) -> [String] {
         let normalized = DotMatrixGlyphs.separators[character] ?? character
         return DotMatrixGlyphs.table[normalized] ?? fallbackGlyph

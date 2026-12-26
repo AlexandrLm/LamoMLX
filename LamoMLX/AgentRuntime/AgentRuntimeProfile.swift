@@ -35,10 +35,10 @@ import MLXLMCommon
 /// A tool set owns its schemas and its dispatcher. It has no MLX state and no
 /// engine reference: the engine only calls `execute`.
 nonisolated protocol AgentToolSet: Sendable {
-    /// - Parameter rewritingFiles: files are short and are changed by writing
-    ///   them again.
-    nonisolated func schemas(rewritingFiles: Bool) -> [ToolSpec]
-    nonisolated func names(rewritingFiles: Bool) -> [String]
+    /// - Parameter editing: how this window changes files. It decides which
+    ///   tools the model gets.
+    nonisolated func schemas(for editing: AgentEditing) -> [ToolSpec]
+    nonisolated func names(for editing: AgentEditing) -> [String]
     nonisolated func execute(
         _ call: ToolCall,
         context: AgentRunContext
@@ -65,6 +65,7 @@ extension AgentRuntimeSession {
     static func code(
         project: MiniAppProject?,
         resuming staged: AgentRunResult? = nil,
+        earlierRequests: [String] = [],
         contextTokens: Int
     ) -> AgentRuntimeSession {
         let policy = AgentRunPolicy.standard
@@ -78,7 +79,8 @@ extension AgentRuntimeSession {
             context: policy.makeContext(
                 project: project,
                 resuming: staged,
-                contextTokens: contextTokens))
+                contextTokens: contextTokens),
+            earlierRequests: project == nil ? [] : earlierRequests)
     }
 }
 import Foundation
@@ -88,6 +90,10 @@ import Foundation
 nonisolated struct AgentRuntimeSession: Sendable {
     let profile: AgentRuntimeProfile
     let context: AgentRunContext
+    /// What the person asked for before and got (`AgentTranscript`).
+    let earlierRequests: [String]
+    /// The model's answer to `AgentRecipe.question(for:)`.
+    var sampleWords: [String] = []
 }
 import Foundation
 

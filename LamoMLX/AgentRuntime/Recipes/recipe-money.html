@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Expenses|Расходы}}</title></head>
+<body>
+  <h1>{{Expenses|Расходы}}</h1>
+  <div class="card">
+    <p class="muted">{{Spent in total|Всего потрачено}}</p>
+    <p class="big" id="total"></p>
+  </div>
+  <label>{{Amount|Сумма}} <input id="amount" type="number" placeholder="0"></label>
+  <label>{{What for|На что}} <input id="note" placeholder="{{Food|Продукты}}"></label>
+  <button class="primary" onclick="add()">{{Add|Добавить}}</button>
+  <ul id="list"></ul>
+  <script>
+    let records = JSON.parse(localStorage.getItem('expenses') || '[]');
+
+    function add() {
+      const amount = Number(document.getElementById('amount').value);
+      const note = document.getElementById('note').value.trim();
+      if (!amount) return;
+      records.push({ amount, note, date: new Date().toLocaleDateString() });
+      document.getElementById('amount').value = '';
+      document.getElementById('note').value = '';
+      render();
+    }
+    function deleteRecord(i) { records.splice(i, 1); render(); }
+
+    function render() {
+      localStorage.setItem('expenses', JSON.stringify(records));
+      const total = records.reduce((sum, r) => sum + r.amount, 0);
+      document.getElementById('total').textContent = total.toLocaleString();
+      document.getElementById('list').innerHTML = records.map((r, i) => `
+        <li>
+          <span>${r.note}<br><small>${r.date}</small></span>
+          <b>${r.amount.toLocaleString()}</b>
+          <button class="danger" onclick="deleteRecord(${i})">✕</button>
+        </li>`).reverse().join('');
+    }
+    render();
+  </script>
+</body>
+</html>

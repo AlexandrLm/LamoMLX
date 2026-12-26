@@ -8,7 +8,8 @@ lam запускает языковые модели на вашем устро�
 
 ## Что остаётся на устройстве
 
-Чаты, черновики, фото, файлы, блокноты, их индекс, заметки и аудиообзоры,
+Чаты, черновики, фото, файлы, мини-приложения и всё, что вы в них записали,
+блокноты, их индекс, заметки и аудиообзоры,
 текст звонков и ответы модели. Речь распознаётся и озвучивается на устройстве, звук
 звонка не сохраняется. После звонка его текст становится чатом; это можно выключить в
 настройках голоса.
@@ -59,7 +60,8 @@ lam запускает языковые модели на вашем устро�
 
 ## Удаление
 
-Удалите чат, блокнот или модель в приложении. Удаление приложения стирает все
+Удалите чат, блокнот, мини-приложение или модель в приложении. Мини-приложение
+остаётся, когда удалён чат, в котором оно создано. Удаление приложения стирает все
 его данные с устройства. Данные приложения могут входить в резервную копию
 устройства; скачанные модели и блокноты в неё не входят.
 
@@ -83,7 +85,8 @@ or analytics. The developer doesn't receive or store your data.
 
 ## What stays on the device
 
-Chats, drafts, photos, files, notebooks with their index, notes and audio
+Chats, drafts, photos, files, mini apps with everything you enter in them,
+notebooks with their index, notes and audio
 overviews, the text of calls and the model's answers. Speech is recognized and
 synthesized on the device, and call audio isn't saved. After a call its text becomes a
 chat; you can turn this off in the voice settings.
@@ -134,7 +137,8 @@ reports from people who allowed this in their device settings.
 
 ## Deleting your data
 
-Delete a chat, a notebook or a model in the app. Deleting the app erases all of
+Delete a chat, a notebook, a mini app or a model in the app. A mini app stays
+when the chat that made it is deleted. Deleting the app erases all of
 its data from the device. Chats may be part of your device backup; downloaded
 models and notebooks are not.
 

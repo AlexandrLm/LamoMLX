@@ -47,9 +47,12 @@ nonisolated enum WriteFileTool {
         }
     }
 
-    /// A whole file on one line with literal `\n` in it was escaped twice.
-    private static func repaired(_ content: String) -> String {
+    /// A whole file on one line with literal `\n` in it was escaped twice. The
+    /// marks around a file in the prompt are sometimes copied with it.
+    static func repaired(_ content: String) -> String {
         let text = AgentPatchMatcher.unixLines(content)
+            .replacing(#/^\s*\[FILE [^\]\n]*\]\n/#, with: "")
+            .replacing(#/\n\[END(?: [^\]\n]*)?\]\s*$/#, with: "\n")
         guard !text.contains("\n"), text.components(separatedBy: "\\n").count > 3 else {
             return text
         }

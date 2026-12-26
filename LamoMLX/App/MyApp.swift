@@ -81,6 +81,15 @@ import SwiftUI
             }
             .defaultSize(width: 1_080, height: 760)
             .commands { AppCommands(services: services) }
+
+            WindowGroup(id: MiniAppWindow.id, for: MiniApp.ID.self) { $id in
+                MiniAppWindow(services: services, id: id)
+            }
+            .defaultSize(width: 420, height: 760)
+            .windowResizability(.contentMinSize)
+            .restorationBehavior(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            .commandsRemoved()
         #else
             WindowGroup {
                 root

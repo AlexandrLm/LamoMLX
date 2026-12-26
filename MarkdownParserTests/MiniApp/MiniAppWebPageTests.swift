@@ -71,6 +71,30 @@ struct MiniAppWebPageTests {
         #expect(await AgentPageCheck.problems(in: app) == [])
     }
 
+    /// It works only until it is closed.
+    @Test func dataThePageCannotReadIsFound() async throws {
+        let app = project([
+            (
+                "index.html",
+                "<body><button id=\"add\">Добавить</button><p id=\"out\"></p><script src=\"app.js\"></script></body>"
+            ),
+            (
+                "app.js",
+                """
+                const items = JSON.parse(localStorage.getItem('items')) || [];
+                document.getElementById('add').onclick = () => {
+                  items.push({ name: 'x' });
+                  localStorage.setItem('items', items);
+                  document.getElementById('out').textContent = items.length;
+                };
+                """
+            ),
+        ])
+        let problem = try #require(await AgentPageCheck.problems(in: app).first)
+        #expect(problem.path == "app.js" && problem.line == 1)
+        #expect(problem.message.contains("opened again"))
+    }
+
     @Test func aButtonThatFailsIsFoundByPressingIt() async throws {
         let app = project([
             (
@@ -147,6 +171,25 @@ struct MiniAppWebPageTests {
         #expect(problem.message.contains("nothing on the page changes"))
     }
 
+    /// Nobody has typed anything yet, and zero is divided by zero.
+    @Test(arguments: [("0", true), ("60", false)])
+    func anAppThatOpensWithNaNIsReported(speed: String, isReported: Bool) async throws {
+        let app = MiniAppProject(files: [
+            MiniAppFile(
+                path: "index.html",
+                content: """
+                    <body><input id="speed" type="number" value="\(speed)" oninput="render()"><p id="out"></p>
+                    <script>
+                    function render() { out.textContent = 0 / Number(document.getElementById('speed').value); }
+                    render();
+                    </script></body>
+                    """)!
+        ])
+        let problems = await AgentPageCheck.problems(in: app)
+        #expect(problems.contains { $0.message.contains("shows NaN as soon as it opens") } == isReported)
+        #expect(problems.isEmpty != isReported)
+    }
+
     @Test func aWrongNumberOnThePageIsReported() async throws {
         let app = project([
             (
@@ -164,6 +207,46 @@ struct MiniAppWebPageTests {
         let problems = await AgentPageCheck.problems(in: app)
         #expect(problems.count == 1)
         #expect(problems.first?.message.contains("after \"15%\" is pressed, the page shows NaN") == true)
+    }
+
+    /// «Make a dark theme», and the text stays black.
+    @Test(arguments: [("#000", true), ("#fff", false), ("transparent", false)])
+    func textInTheColorOfThePageIsReported(color: String, isUnseen: Bool) async {
+        let app = project([
+            (
+                "index.html",
+                """
+                <style>body { background: #000; color: \(color); }</style>
+                <body><h1>Дела</h1></body>
+                """
+            )
+        ])
+        let problems = await AgentPageCheck.problems(in: app)
+        #expect(problems.isEmpty == !isUnseen)
+        if isUnseen { #expect(problems.first?.message.contains("<h1> (Дела) cannot be seen") == true) }
+    }
+
+    /// Both handlers call render(), and neither says which button it was.
+    @Test(arguments: [("render()", true), ("percent = Number(this.textContent); render()", false)])
+    func numbersThatChangeNothingAreReported(handler: String, isBroken: Bool) async {
+        let app = project([
+            (
+                "index.html",
+                """
+                <body><button onclick="\(handler)">15</button><button onclick="\(handler)">20</button>
+                <p id="out"></p><script>
+                let percent = 0;
+                function render() { document.getElementById('out').textContent = percent * 2; }
+                render();
+                </script></body>
+                """
+            )
+        ])
+        let problems = await AgentPageCheck.problems(in: app)
+        #expect(problems.isEmpty == !isBroken)
+        if isBroken {
+            #expect(problems.first?.message.contains("nothing on the page changes after \"15\", \"20\"") == true)
+        }
     }
 
     /// The check must not blame an app for a button that is quiet for a reason.

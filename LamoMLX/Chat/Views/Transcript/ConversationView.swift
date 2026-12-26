@@ -11,9 +11,12 @@ import SwiftUI
 /// times a second. Everything that needs them is a view of its own.
 struct ConversationView: View {
     @Bindable var model: ChatModel
+    let miniApps: MiniAppLibrary
     var isInputFocused: FocusState<Bool>.Binding
     let columnWidth: CGFloat
     let onOpenVoice: () -> Void
+    /// Starts the app of this chat.
+    let onRunMiniApp: () -> Void
 
     /// The transcript position. The geometry watcher below re-pins it to the
     /// bottom whenever content grows and following is on; a user gesture
@@ -124,9 +127,16 @@ struct ConversationView: View {
                 if let project = model.visibleMiniAppProject,
                     project.isRunnable
                 {
-                    MiniAppProjectBar(model: model, project: project) {
-                        openProject()
-                    }
+                    MiniAppProjectBar(
+                        model: model, project: project,
+                        app: miniApps.app(ofChat: model.currentConversationID)
+                            ?? miniApps.app(model.editedMiniAppID),
+                        onRun: {
+                            isInputFocused.wrappedValue = false
+                            onRunMiniApp()
+                        },
+                        onOpenProject: { openProject() }
+                    )
                     .frame(maxWidth: columnWidth)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)

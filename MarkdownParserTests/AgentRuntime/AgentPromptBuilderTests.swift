@@ -55,16 +55,36 @@ struct AgentPromptBuilderTests {
         }
 
         let short = instruction(scriptLines: 20)
-        #expect(short.context.rewritesFiles && !short.prompt.contains("patch_file"))
+        #expect(short.context.editing == .rewriting && !short.prompt.contains("patch_file"))
         // Shown whole, but too long to be repeated for every edit.
         let long = instruction(scriptLines: 700)
-        #expect(!long.context.rewritesFiles && long.prompt.contains("patch_file"))
+        #expect(long.context.editing == .patching && long.prompt.contains("patch_file"))
         #expect(long.prompt.contains("[FILE app.js]"))
 
         let tools = AgentFileToolSet()
-        #expect(tools.names(rewritingFiles: true) == ["read_file", "write_file", "delete_file"])
-        #expect(tools.schemas(rewritingFiles: true).count == 3)
-        #expect(tools.names(rewritingFiles: false).count == AgentFileToolName.allCases.count)
+        #expect(tools.names(for: .rewriting) == ["read_file", "write_file", "delete_file"])
+        // A short project is not written again at any length.
+        #expect(short.context.rewriteLimit == 2_048 && long.context.rewriteLimit == .max)
+
+        // One page is in the prompt already: there is nothing to read.
+        #expect(tools.names(for: .rewritingPage) == ["write_file", "delete_file"])
+        #expect(tools.schemas(for: .rewritingPage).count == 2)
+        let page = AgentWorkspace(project: MiniAppProject(files: [short.context.stagedProject.entryHTML!]))
+        #expect(AgentPromptBuilder.editing(of: page, contextTokens: 32_768) == .rewritingPage)
+        #expect(tools.names(for: .patching).count == AgentFileToolName.allCases.count)
+    }
+
+    /// The rule stands next to the request, and only where it is true.
+    @Test(arguments: [
+        ("<h1>Дела</h1>", "Добавь кнопку", "No style tag."),
+        ("<h1>Дела</h1>", "Сделай тёмную тему", "<style>:root { --bg:"),
+        ("<style>h1 { color: red }</style>", "Добавь кнопку", ""),
+    ])
+    func theRuleAboutStylesIsRepeated(html: String, request: String, expected: String) {
+        let page = MiniAppProject(files: [MiniAppFile(path: "index.html", content: html)!])
+        let reminder = AgentPromptBuilder.styleReminder(
+            for: AgentWorkspace(project: page), request: request)
+        #expect(expected.isEmpty ? reminder.isEmpty : reminder.contains(expected))
     }
 
     @Test func aMissingToolIsNamedWithTheOnesThatExist() {
@@ -93,7 +113,7 @@ struct AgentPromptBuilderTests {
 
     @Test func anEmptyFolderTellsTheModelWhereToStart() {
         let prompt = AgentPromptBuilder().context(for: nil)
-        #expect(prompt.contains("The folder is empty. Create index.html first."))
+        #expect(prompt.contains("Start with a write_file call for index.html."))
         #expect(!prompt.contains("[PROJECT FILES] 0 files"))
     }
 
@@ -109,6 +129,19 @@ struct AgentPromptBuilderTests {
         let prompt = AgentPromptBuilder().context(
             for: AgentWorkspace(project: nil), journal: ["Created index.html"])
         #expect(prompt.contains("[ALREADY DONE FOR THIS REQUEST]\n- Created index.html"))
+    }
+
+    /// For a model that says «the button is added» and calls nothing.
+    @Test func aPageCanBeAskedForAsText() {
+        let page = MiniAppFile(path: "index.html", content: "<h1>Дела</h1>")!
+        func prompt(printsPage: Bool) -> String {
+            AgentPromptBuilder().context(
+                for: AgentWorkspace(project: MiniAppProject(files: [page])), request: "Добавь кнопку",
+                contextTokens: 8_192, printsPage: printsPage)
+        }
+        #expect(prompt(printsPage: true).contains("whole page in one ```html block"))
+        #expect(!prompt(printsPage: true).contains("Code in the answer is lost"))
+        #expect(prompt(printsPage: false).contains("Code in the answer is lost"))
     }
 
     @Test func theAnswerLanguageIsNamedForARussianRequest() {

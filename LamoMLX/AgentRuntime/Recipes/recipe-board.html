@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Tic-tac-toe|Крестики-нолики}}</title></head>
+<body>
+  <h1>{{Tic-tac-toe|Крестики-нолики}}</h1>
+  <div class="row card">
+    <p>✕ <b id="winsX"></b></p>
+    <p id="status"></p>
+    <p>◯ <b id="winsO"></b></p>
+  </div>
+  <div class="grid" id="board" style="grid-template-columns: repeat(3, 1fr)"></div>
+  <button onclick="start()">{{New game|Новая игра}}</button>
+  <script>
+    const lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+    let wins = JSON.parse(localStorage.getItem('wins') || '{"X": 0, "O": 0}');
+    let cells, player, winner;
+
+    function start() {
+      cells = Array(9).fill('');
+      player = 'X';
+      winner = null;
+      render();
+    }
+    function play(i) {
+      if (cells[i] || winner) return;
+      cells[i] = player;
+      if (lines.some(line => line.every(k => cells[k] === player))) {
+        winner = player;
+        wins[player] += 1;
+        localStorage.setItem('wins', JSON.stringify(wins));
+      } else {
+        player = player === 'X' ? 'O' : 'X';
+      }
+      render();
+    }
+
+    function sign(value) { return value === 'X' ? '✕' : value === 'O' ? '◯' : ''; }
+    function render() {
+      const isDraw = !winner && cells.every(cell => cell);
+      document.getElementById('status').textContent = winner ? '{{Winner: |Победа: }}' + sign(winner) : isDraw ? '{{Draw|Ничья}}' : '{{Turn: |Ход: }}' + sign(player);
+      document.getElementById('winsX').textContent = wins.X;
+      document.getElementById('winsO').textContent = wins.O;
+      document.getElementById('board').innerHTML = cells.map((cell, i) => `
+        <button style="aspect-ratio: 1; font-size: 40px" onclick="play(${i})">${sign(cell)}</button>`).join('');
+    }
+    start();
+  </script>
+</body>
+</html>

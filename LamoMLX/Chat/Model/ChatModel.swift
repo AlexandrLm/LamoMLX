@@ -15,6 +15,8 @@ final class ChatModel {
         case conflicts([String])
         /// Edited after the agent; undo left them alone.
         case editsKept([String])
+        /// The model gave its sample back with little or nothing changed.
+        case sampleLeft
     }
 
     enum Phase: Equatable {
@@ -177,6 +179,11 @@ final class ChatModel {
     /// saved with the conversation, while individual files can be replaced
     /// without touching the rest of the project.
     var miniAppProject: MiniAppProject?
+    /// The app this chat was opened to change, until the chat is saved.
+    @ObservationIgnored var editedMiniAppID: MiniApp.ID?
+    /// The project of a saved chat changed: its app on the shelf follows.
+    @ObservationIgnored var onMiniAppSaved:
+        ((_ project: MiniAppProject?, _ chat: UUID, _ app: MiniApp.ID?) -> Void)?
     /// Sticky per-chat mode. The mini-app bar switches it once a project
     /// exists; the first successful project turn also moves the chat to `.code`.
     var agentMode: AgentMode = .chat

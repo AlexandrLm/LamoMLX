@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{en|ru}}">
+<head><title>{{Days left|Сколько осталось}}</title></head>
+<body>
+  <h1>{{Days left|Сколько осталось}}</h1>
+  <div class="card">
+    <p class="muted">{{Days left|Осталось дней}}</p>
+    <p class="big" id="days"></p>
+    <p class="muted" id="details"></p>
+  </div>
+  <label>{{Date|Дата}} <input id="date" type="date" onchange="choose()"></label>
+  <script>
+    const nextYear = new Date().getFullYear() + 1;
+    let date = localStorage.getItem('date') || `${nextYear}-01-01`;
+
+    function choose() {
+      date = document.getElementById('date').value || date;
+      localStorage.setItem('date', date);
+      render();
+    }
+
+    function render() {
+      const left = new Date(date + 'T00:00') - new Date();
+      const hours = Math.max(0, Math.floor(left / 3600000));
+      document.getElementById('date').value = date;
+      document.getElementById('days').textContent = Math.floor(hours / 24);
+      document.getElementById('details').textContent = left > 0 ? `{{and hours|и часов}}: ${hours % 24}` : '{{The day has come|Этот день наступил}}';
+    }
+    render();
+    setInterval(render, 60000);
+  </script>
+</body>
+</html>

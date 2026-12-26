@@ -9,6 +9,7 @@ enum ScreenAwake {
         case answer
         case audioOverview
         case voiceCall
+        case miniApp
     }
 
     private static var reasons: Set<Reason> = []

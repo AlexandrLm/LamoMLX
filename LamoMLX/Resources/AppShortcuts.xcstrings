@@ -44,6 +44,28 @@
         }
       }
     },
+    "Открыть приложение ${target} в ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open the ${target} app in ${applicationName}",
+              "Run ${target} in ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Открыть приложение ${target} в ${applicationName}",
+              "Запустить ${target} в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Позвонить ${applicationName}" : {
       "localizations" : {
         "en" : {

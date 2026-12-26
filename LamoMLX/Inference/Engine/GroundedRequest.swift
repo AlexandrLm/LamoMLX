@@ -67,6 +67,10 @@ nonisolated struct GroundedSessionKey: Hashable, Sendable {
 /// own throwaway session and never opens a reasoning channel, so the whole
 /// token budget goes into the answer.
 nonisolated struct UtilityRequest: Sendable, Equatable {
+    var instructions: String?
+    /// Answered turns before the prompt. A small model follows them better
+    /// than examples inside the prompt, which it answers all over again.
+    var examples: [ConversationTurn] = []
     var prompt: String
     var maxTokens: Int
     var contextTokens: Int

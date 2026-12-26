@@ -61,7 +61,9 @@ struct MiniAppPageTests {
 
     @Test func theAppIsCalledByItsTitle() {
         #expect(project([("index.html", "<title> Таймер </title>")]).title == "Таймер")
-        #expect(project([("index.html", "<h1>x</h1>")]).title == nil)
+        #expect(project([("index.html", "<h1>Вода</h1>")]).title == "Вода")
+        #expect(project([("index.html", "<title>Document</title><h1>Вода</h1>")]).title == "Вода")
+        #expect(project([("index.html", "<h1>${name}</h1><p>x</p>")]).title == nil)
     }
 
     private func project(_ files: [(String, String)]) -> MiniAppProject {
