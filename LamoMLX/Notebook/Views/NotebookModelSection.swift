@@ -52,7 +52,10 @@ struct NotebookModelSection: View {
             SettingsRow {
                 SettingsFigures(items: [
                     .init(label: String(localized: "Окно"), value: tokens(budget.contextTokens)),
-                    .init(label: String(localized: "Целиком до"), value: tokens(budget.fullModeTokens)),
+                    .init(
+                        label: String(localized: "Целиком до"),
+                        value: profile.allowsFullMode
+                            ? tokens(budget.fullModeTokens) : String(localized: "нет")),
                     .init(label: String(localized: "Фрагментов"), value: "\(profile.maxPassages)"),
                     .init(
                         label: String(localized: "Страницы-картинки"),
@@ -60,6 +63,11 @@ struct NotebookModelSection: View {
                             ? "\(profile.pageImages)" : String(localized: "нет")),
                 ])
             }
+        }
+
+        if variant.isSystem {
+            SystemModelNotice()
+                .padding(.top, 12)
         }
 
         if profile.limitedRussian {

@@ -201,13 +201,13 @@ extension ChatModel {
     static func storedVariant(defaults: UserDefaults = .standard) -> ModelVariant {
         #if DEBUG
             if let id = ProcessInfo.processInfo.environment["LAMOMLX_VARIANT_ID"],
-                let variant = ModelCatalog.variants.first(where: { $0.id == id })
+                let variant = ModelCatalog.variant(withID: id)
             {
                 return variant
             }
         #endif
         let id = defaults.string(forKey: variantDefaultsKey)
-        return ModelCatalog.variants.first { $0.id == id } ?? ModelCatalog.defaultVariant
+        return ModelCatalog.variant(withID: id) ?? ModelCatalog.defaultVariant
     }
 
     // MARK: - Model lifecycle
@@ -242,10 +242,12 @@ extension ChatModel {
         // A first message downloads the checkpoint; fail early and say why
         // instead of filling the disk halfway. The phase is set first, so a
         // second load cannot slip in during the check.
+        // The system model has nothing to download; its engine says when it
+        // cannot answer.
         let checked = variant
         let (isCached, shortfall) = await Task.detached(priority: .userInitiated) {
             () -> (Bool, Int?) in
-            ModelLibrary.isCached(checked)
+            checked.isSystem || ModelLibrary.isCached(checked)
                 ? (true, nil) : (false, ModelLibrary.downloadShortfall(for: checked))
         }.value
         guard currentLoadID == loadID else { return }
@@ -270,41 +272,49 @@ extension ChatModel {
         }
 
         #if targetEnvironment(simulator)
-            phase = .failed(
-                String(localized: "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac.")
-            )
-        #else
-            hasStartedDownload = true
-
-            ModelActivity.isEngineLoading = true
-            ModelActivity.engineLoadingID = variant.id
-            defer {
-                // A newer load may already own these flags.
-                if currentLoadID == nil || currentLoadID == loadID {
-                    ModelActivity.isEngineLoading = false
-                    ModelActivity.engineLoadingID = nil
-                }
-            }
-
-            do {
-                try await loadEngine(loadID)
-                guard currentLoadID == loadID else { return }
-                phase = .ready
-                draftState = await engine.draftState()
-                ModelUsageLog.record(variant.id, defaults: defaults)
-                sessionDirty = false
-                applySettingsIfNeeded()
-            } catch {
-                guard currentLoadID == loadID else { return }
-                currentLoadID = nil
-                if error is CancellationError || Task.isCancelled {
-                    phase = .idle
-                } else {
-                    AppLog.model.error("Loading failed: \(error, privacy: .public)")
-                    phase = .failed(error.localizedDescription)
-                }
+            guard variant.isSystem else {
+                phase = .failed(
+                    String(localized: "MLX не работает в симуляторе iOS: ему нужен Metal GPU реального устройства. Запустите приложение на iPhone, iPad или Mac.")
+                )
+                return
             }
         #endif
+
+        if variant.isSystem {
+            // Its window is known only once the system has prepared it.
+            settings = variant.adaptedSettings(settings)
+            phase = .loading
+        }
+        hasStartedDownload = !variant.isSystem
+
+        ModelActivity.isEngineLoading = true
+        ModelActivity.engineLoadingID = variant.id
+        defer {
+            // A newer load may already own these flags.
+            if currentLoadID == nil || currentLoadID == loadID {
+                ModelActivity.isEngineLoading = false
+                ModelActivity.engineLoadingID = nil
+            }
+        }
+
+        do {
+            try await loadEngine(loadID)
+            guard currentLoadID == loadID else { return }
+            phase = .ready
+            draftState = await engine.draftState()
+            ModelUsageLog.record(variant.id, defaults: defaults)
+            sessionDirty = false
+            applySettingsIfNeeded()
+        } catch {
+            guard currentLoadID == loadID else { return }
+            currentLoadID = nil
+            if error is CancellationError || Task.isCancelled {
+                phase = .idle
+            } else {
+                AppLog.model.error("Loading failed: \(error, privacy: .public)")
+                phase = .failed(error.localizedDescription)
+            }
+        }
     }
 
     /// The engine's part of a load, in a task of its own: `cancelModelLoad()`

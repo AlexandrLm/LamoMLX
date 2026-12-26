@@ -77,10 +77,7 @@ extension InferenceEngine {
                 loopGuard: loopGuard,
                 toolBudget: toolBudget,
                 searchConfig: searchConfig,
-                // A caller is waiting in silence: less text, less waiting.
-                search: WebSearchTool.Request(
-                    question: request.prompt, characterLimit: 1_800,
-                    readingTime: .milliseconds(2_500)),
+                search: .call(question: request.prompt),
                 networkToolsEnabled: true,
                 continuation: continuation)
         } else {

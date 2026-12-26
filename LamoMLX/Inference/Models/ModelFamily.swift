@@ -12,7 +12,8 @@ nonisolated struct ModelFact: Hashable, Sendable, Identifiable {
 /// Text and facts mirror the model card on Hugging Face.
 ///
 /// Adding a family needs no artwork: the UI identifies it by the publisher's
-/// Hugging Face avatar, and the publisher comes from `hfURL` unless given.
+/// Hugging Face avatar, and the publisher comes from `hfURL` unless given. The
+/// system model is a family too, but not one of `ModelCatalog.families`.
 nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
@@ -28,7 +29,8 @@ nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
     let parameters: String
     let context: String
     let capability: String
-    /// The base model card: `https://huggingface.co/<author>/<model>`.
+    /// The base model card: `https://huggingface.co/<author>/<model>`, or the
+    /// page of the system model at Apple.
     let hfURL: URL
     let variants: [ModelVariant]
 
@@ -62,6 +64,8 @@ nonisolated struct ModelFamily: Identifiable, Hashable, Sendable {
         self.variants = variants
     }
 
+    var isSystem: Bool { id == Self.appleID }
+
     var supportsImages: Bool { variants.contains(where: \.supportsImages) }
 
     /// "Spark-X2.6-4B" as "Spark-X2.6" and "4B": titles end with the size, and
@@ -93,4 +97,6 @@ nonisolated extension ModelFamily {
     static let sparkFourBID = "spark-x2.6-4b"
     static let sparkOnePointSevenBID = "spark-x2.6-1.7b"
     static let nanbeigeThreeBID = "nanbeige4.3-3b"
+    /// The model built into iOS and macOS, see `SystemModel`.
+    static let appleID = "apple"
 }

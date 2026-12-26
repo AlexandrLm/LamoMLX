@@ -62,7 +62,10 @@ extension VoiceCallController {
     /// device. Remembers the previous chat model for `end()`.
     private func ensureModelReady(token: UUID) async throws {
         if chat.isGenerating || chat.isBusy { throw VoiceCallError.modelBusy }
-        let installed = ModelCatalog.variants.filter { ModelLibrary.isCached($0) }
+        var installed = ModelCatalog.variants.filter { ModelLibrary.isCached($0) }
+        // A caller cannot read an error about an unsupported language.
+        let language = preferences.language.map { Locale(identifier: $0.code) } ?? .interface
+        if SystemModel.isAvailable, SystemModel.speaks(language) { installed.append(.system) }
         guard
             let target = VoiceModelSelector.select(
                 current: chat.variant,

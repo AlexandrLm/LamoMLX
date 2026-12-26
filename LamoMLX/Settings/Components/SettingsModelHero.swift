@@ -103,12 +103,13 @@ struct SettingsModelHero: View {
 
     private var facts: [String] {
         [
-            ByteSizeFormatter.file(variant.weightsBytes),
+            // The chip beside the name says that the system model is built in.
+            variant.isSystem ? nil : ByteSizeFormatter.file(variant.weightsBytes),
             contextLabel,
             variant.supportsImages
                 ? String(localized: "изображения")
                 : String(localized: "текст"),
-        ]
+        ].compactMap(\.self)
     }
 
     private var contextLabel: String {

@@ -19,6 +19,12 @@ nonisolated enum WebSearchTool {
         var characterLimit = 3_200
         /// How long to wait for the found pages after the search itself.
         var readingTime: Duration = .seconds(4)
+
+        /// A caller is waiting in silence: less text, less waiting.
+        static func call(question: String) -> Request {
+            Request(
+                question: question, characterLimit: 1_800, readingTime: .milliseconds(2_500))
+        }
     }
 
     enum Freshness: String, CaseIterable, Sendable {

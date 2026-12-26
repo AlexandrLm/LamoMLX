@@ -112,15 +112,17 @@ struct SettingsView: View {
             : AnyLayout(HStackLayout(spacing: LAMSpace.cards))
 
         return layout {
-            Toggle(String(localized: "Рассуждения"), isOn: $draft.thinkingEnabled)
-                .toggleStyle(
-                    SettingsModeToggleStyle(
-                        icon: "brain",
-                        caption: draft.thinkingEnabled
-                            ? String(localized: "Думает")
-                            : String(localized: "Сразу")
+            if model.variant.supportsReasoning {
+                Toggle(String(localized: "Рассуждения"), isOn: $draft.thinkingEnabled)
+                    .toggleStyle(
+                        SettingsModeToggleStyle(
+                            icon: "brain",
+                            caption: draft.thinkingEnabled
+                                ? String(localized: "Думает")
+                                : String(localized: "Сразу")
+                        )
                     )
-                )
+            }
 
             Toggle(String(localized: "Сеть"), isOn: networkBinding)
                 .toggleStyle(
@@ -275,12 +277,17 @@ struct SettingsView: View {
     }
 
     private var generationValues: [SettingsValueLine.Item] {
-        [
+        let isSystem = model.variant.isSystem
+        let context = SettingsValueLine.Item(key: "", value: contextLabel)
+        // Untouched sampling of the system model is not a set of numbers: the
+        // system chooses it.
+        if isSystem, draft.matchesSampling(.systemChoice) { return [context] }
+        var items: [SettingsValueLine.Item] = [
             .init(key: "T", value: LAMFormat.decimal(Double(draft.temperature))),
             .init(key: "p", value: LAMFormat.decimal(Double(draft.topP))),
-            .init(key: "k", value: "\(draft.topK)"),
-            .init(key: "", value: contextLabel),
         ]
+        if !isSystem { items.append(.init(key: "k", value: "\(draft.topK)")) }
+        return items + [context]
     }
 
     private var contextLabel: String {

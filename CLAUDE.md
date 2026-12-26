@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## О проекте
 
-LamoMLX — нативное SwiftUI-приложение для iOS 27 и macOS 27 (Xcode 27), которое запускает небольшие LLM локально через MLX Swift. Кроме чата есть блокноты с ответами по документам, голосовой звонок, расширение «Поделиться» и команды Siri. Каталог — девять семейств и ~30 MLX-квантизаций: LFM3 1.7B, LFM3-VL 2B, Qwen3.5-4B/2B (текст и изображения), MiniCPM5-1B/2B, Spark-X2.6-4B/1.7B, Nanbeige4.3-3B. Серверного бэкенда нет: веса скачиваются с Hugging Face в кэш, inference и история чатов остаются на устройстве. Пользовательские строки — на русском, README и комментарии в коде — на английском. UI-строки лежат в `LamoMLX/Resources/Localizable.xcstrings` (source `ru`, перевод `en`), строки Info.plist — в `InfoPlist.xcstrings`, фразы Siri — в `AppShortcuts.xcstrings`, строки расширения — в `LamoShareExtension/Localizable.xcstrings`. Все служебные строки, которые видит только модель (описания инструментов, схемы, границы данных, служебные промпты), — тоже на английском; системная инструкция может быть на языке пользователя.
+LamoMLX — нативное SwiftUI-приложение для iOS 27 и macOS 27 (Xcode 27), которое запускает небольшие LLM локально через MLX Swift. Кроме чата есть блокноты с ответами по документам, голосовой звонок, расширение «Поделиться» и команды Siri. Каталог — девять семейств и ~30 MLX-квантизаций: LFM3 1.7B, LFM3-VL 2B, Qwen3.5-4B/2B (текст и изображения), MiniCPM5-1B/2B, Spark-X2.6-4B/1.7B, Nanbeige4.3-3B. Кроме них доступна модель, встроенная в систему (Apple Foundation Models): её не нужно скачивать, но она есть только на устройствах с Apple Intelligence и не знает русского. Серверного бэкенда нет: веса скачиваются с Hugging Face в кэш, inference и история чатов остаются на устройстве. Пользовательские строки — на русском, README и комментарии в коде — на английском. UI-строки лежат в `LamoMLX/Resources/Localizable.xcstrings` (source `ru`, перевод `en`), строки Info.plist — в `InfoPlist.xcstrings`, фразы Siri — в `AppShortcuts.xcstrings`, строки расширения — в `LamoShareExtension/Localizable.xcstrings`. Все служебные строки, которые видит только модель (описания инструментов, схемы, границы данных, служебные промпты), — тоже на английском; системная инструкция может быть на языке пользователя.
 
 Главное ограничение: **iOS Simulator не поддерживает Metal-функции, нужные MLX.** Приложение можно собрать и запустить под симулятор для проверки UI, но загрузка модели завершится ошибкой. Реальная проверка inference — только macOS или физическое iOS-устройство.
 
@@ -55,7 +55,7 @@ cd Benchmarks/eval && uv sync && uv run pytest
 
 ## Архитектура
 
-Поток управления: SwiftUI Views → `ChatModel` (`@MainActor`, `@Observable`) → `InferenceEngineProtocol` → actor `InferenceEngine` → MLXLLM/MLXVLM.
+Поток управления: SwiftUI Views → `ChatModel` (`@MainActor`, `@Observable`) → `InferenceEngineProtocol` → `EngineRouter` → actor `InferenceEngine` → MLXLLM/MLXVLM, а для модели Apple — actor `SystemModelEngine` → FoundationModels.
 
 Подробности лежат рядом с кодом и читаются при работе с папкой:
 
@@ -69,7 +69,7 @@ cd Benchmarks/eval && uv sync && uv run pytest
 | `LamoMLX/MiniApp` | Мини-приложения: полка, экран, оформление страницы | `LamoMLX/MiniApp/CLAUDE.md` |
 | `LamoMLX/Settings` | Настройки, библиотека моделей | `LamoMLX/DesignSystem/CLAUDE.md` |
 | `LamoMLX/Metrics` | Показатели: счёт ответа, контекст, экран | `LamoMLX/Chat/CLAUDE.md` |
-| `LamoMLX/Inference` | Движок, каталог, загрузки, ускорители, инструменты | `LamoMLX/Inference/CLAUDE.md` |
+| `LamoMLX/Inference` | Движки, модель Apple, каталог, загрузки, ускорители, инструменты | `LamoMLX/Inference/CLAUDE.md` |
 | `LamoMLX/Notebook`, `LamoMLX/Retrieval` | Блокноты по документам, локальный поиск | `LamoMLX/Notebook/CLAUDE.md` |
 | `LamoMLX/Voice` | Голосовой звонок: слух, речь, перебивание, экран | `LamoMLX/Voice/CLAUDE.md` |
 | `LamoMLX/AgentRuntime` | Code mode: staging-копия, файловые инструменты, бюджеты | `LamoMLX/Chat/CLAUDE.md` |

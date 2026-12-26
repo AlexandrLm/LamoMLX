@@ -9,6 +9,7 @@
         let screen: Screen
         @State private var services = SampleData.services()
         @State private var draft = ModelVariant.fourBit.recommendedSettings(physicalMemory: 8 << 30)
+        @State private var systemDraft = ModelVariant.system.recommendedSettings()
         @State private var voice = VoicePreferences()
 
         enum Screen: String, CaseIterable {
@@ -18,6 +19,7 @@
             case audio, recording
             case notebookOptions
             case settings, models, family, generation, prompt, tools, notebooks, voices, storage
+            case systemModel, systemGeneration
             case about
             case agent, agentPending, agentRunning, workspace
             case miniApp, miniAppGame, miniAppEditor
@@ -141,13 +143,20 @@
             case .family:
                 NavigationStack {
                     ModelFamilyDetailView(
-                        family: ModelCatalog.family(for: model.variant) ?? ModelCatalog.families[0],
+                        family: ModelCatalog.families.first { $0.id == model.variant.familyID }
+                            ?? ModelCatalog.families[0],
                         model: model, library: library)
                 }
             case .generation:
                 NavigationStack {
                     SettingsGenerationView(
                         draft: $draft, variant: .fourBit, physicalMemory: 8 << 30)
+                }
+            case .systemModel:
+                NavigationStack { SystemModelDetailView(model: model) }
+            case .systemGeneration:
+                NavigationStack {
+                    SettingsGenerationView(draft: $systemDraft, variant: .system)
                 }
             case .prompt:
                 NavigationStack { SettingsSystemPromptView(draft: $draft, variant: .fourBit) }

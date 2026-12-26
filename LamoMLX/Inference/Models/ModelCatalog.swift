@@ -2,6 +2,7 @@ import Foundation
 
 /// Model metadata shared by the engine and the UI.
 nonisolated enum ModelCatalog {
+    /// Everything that can be downloaded.
     static let families: [ModelFamily] = [
         ModelFamily(
             id: ModelFamily.textID,
@@ -233,6 +234,40 @@ nonisolated enum ModelCatalog {
 
     static let variants: [ModelVariant] = families.flatMap(\.variants)
 
+    /// The model built into the system. It is kept apart from `families`:
+    /// there is nothing to download, delete or measure, and not every device
+    /// has it (`SystemModel.isOffered`).
+    static let systemFamily = ModelFamily(
+        id: ModelFamily.appleID,
+        title: "Apple",
+        author: "Apple",
+        tagline: String(localized: "Отвечает сразу, без скачивания"),
+        summary: String(
+            localized:
+                "Модель Apple Intelligence уже есть на устройстве: её скачивает и обновляет система. Она отвечает без интернета и понимает изображения."
+        ),
+        highlights: [
+            String(localized: "Не занимает ни память приложения, ни место среди скачанных моделей."),
+            String(localized: "Умеет искать в сети и читать страницы, если вы включили сеть."),
+            String(localized: "Переписка с ней тоже остаётся на устройстве."),
+        ],
+        caveat: String(
+            localized:
+                "Не рассуждает перед ответом и не пишет мини-приложения в режиме агента. Apple ограничивает темы, на которые она отвечает."
+        ),
+        facts: [],
+        parameters: "",
+        context: "",
+        capability: String(localized: "Текст и изображения"),
+        hfURL: URL(string: "https://developer.apple.com/documentation/foundationmodels")!,
+        variants: [.system]
+    )
+
+    /// Any model by its id, the system one included.
+    static func variant(withID id: String?) -> ModelVariant? {
+        id == ModelVariant.system.id ? .system : variants.first { $0.id == id }
+    }
+
     /// Distinct sampling recommendations; used to recognize untouched
     /// settings from another model when the active checkpoint changes.
     static let recommendedSamplings: [ModelSamplingPreset] = {
@@ -243,6 +278,7 @@ nonisolated enum ModelCatalog {
                 presets.append(variant.recommendedSampling)
             }
         }
+        presets.append(ModelVariant.system.recommendedSampling)
         return presets
     }()
 
@@ -279,6 +315,6 @@ nonisolated enum ModelCatalog {
     }
 
     static func family(for variant: ModelVariant) -> ModelFamily? {
-        families.first { $0.id == variant.familyID }
+        variant.isSystem ? systemFamily : families.first { $0.id == variant.familyID }
     }
 }

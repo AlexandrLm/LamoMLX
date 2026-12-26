@@ -11,6 +11,8 @@ struct ModelFitNote: Equatable {
         for variant: ModelVariant,
         physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
     ) -> ModelFitNote? {
+        // The system finds the memory for its own model.
+        guard !variant.isSystem else { return nil }
         let smallest = variant.contextOptions.first ?? ModelCatalog.defaultContextTokens
         guard variant.fitsInMemory(contextTokens: smallest, physicalMemory: physicalMemory)
         else {

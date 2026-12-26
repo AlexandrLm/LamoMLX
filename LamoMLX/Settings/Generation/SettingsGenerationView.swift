@@ -15,7 +15,9 @@ struct SettingsGenerationView: View {
         SettingsScreen(title: String(localized: "Генерация")) {
             VStack(spacing: 0) {
                 header
-                SettingsGroup { reasoningRow }
+                if variant.supportsReasoning {
+                    SettingsGroup { reasoningRow }
+                }
 
                 GenerationSamplingSection(draft: $draft, variant: variant)
 
@@ -61,6 +63,11 @@ struct SettingsGenerationView: View {
     }
 
     private var recommendationHelp: SettingsHelp {
+        guard !variant.isSystem else {
+            return SettingsHelp(
+                title: String(localized: "Рекомендации модели"),
+                text: variant.samplingRecommendationNote)
+        }
         let sampling = variant.recommendedSampling
         let topK =
             sampling.topK == 0

@@ -8,6 +8,11 @@ Smoke-тесты и бенчмарки из собранного приложе�
 # текст: загрузка модели и два последовательных ответа
 LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test
 
+# модель Apple: чат, картинка, название, инструмент, переполнение окна; нужен включённый
+# Apple Intelligence, иначе код 2. LAMOMLX_SMOKE_RUSSIAN=1 — только вопрос по-русски
+LAMOMLX_VARIANT_ID=apple.system-language-model \
+  LamoMLX.app/Contents/MacOS/LamoMLX --smoke-test
+
 # сетевые инструменты без загрузки модели
 LamoMLX.app/Contents/MacOS/LamoMLX --tools-smoke-test
 

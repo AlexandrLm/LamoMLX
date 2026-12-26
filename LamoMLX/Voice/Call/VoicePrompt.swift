@@ -103,13 +103,15 @@ nonisolated enum VoicePrompt {
 nonisolated enum VoiceModelSelector {
     /// Prefers an installed LFM3-1.7B checkpoint (the recommended 4-bit first,
     /// then the smallest). Keeps the current model when it is already an
-    /// installed or loaded LFM3. Falls back to the ready chat model when no
-    /// LFM3 is on device; returns nil when nothing can answer.
+    /// installed or loaded LFM3, or the system model: that one starts at once.
+    /// Falls back to the ready chat model when no LFM3 is on device, then to
+    /// the system model; returns nil when nothing can answer.
     static func select(
         current: ModelVariant,
         currentIsReady: Bool,
         installed: [ModelVariant]
     ) -> ModelVariant? {
+        if current.isSystem, installed.contains(current) { return current }
         let lfm3 = installed.filter { $0.familyID == ModelFamily.textID }
         if current.familyID == ModelFamily.textID,
             currentIsReady || lfm3.contains(where: { $0.id == current.id })
@@ -123,6 +125,6 @@ nonisolated enum VoiceModelSelector {
             return preferred
         }
         if currentIsReady { return current }
-        return nil
+        return installed.first(where: \.isSystem)
     }
 }

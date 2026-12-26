@@ -239,6 +239,9 @@ final class AppServices {
             GPUWorkGate.shared.suspend()
             miniApps.flush()
             Task {
+                // The system model goes on answering in the background and may
+                // outlive this task, so what there is gets saved first.
+                await model.flushHistory()
                 // The interrupted answer lands in the transcript first.
                 await model.generationTask?.value
                 await model.flushHistory()

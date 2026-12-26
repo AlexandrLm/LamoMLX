@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 
-/// Checkpoint switcher for the chat toolbar. Only installed variants appear:
-/// choosing a model never starts a download. Missing checkpoints are managed
+/// Checkpoint switcher for the chat toolbar. Only installed variants appear,
+/// and the system model when it is ready: choosing a model never starts a download. Missing checkpoints are managed
 /// in Settings → Models, which the footer opens directly. A compact live
 /// metrics summary at the top opens the full dashboard.
 struct ModelPickerView: View {
@@ -38,7 +38,7 @@ struct ModelPickerView: View {
     var body: some View {
         let installed = installedVariants
         let sections = sections(from: installed)
-        let warnings = memoryWarnings(for: installed)
+        let warnings = warnings(for: installed)
         let sample = sampler.sample
         let phase = ModelPhaseStyle(
             phase: model.phase,
@@ -98,11 +98,13 @@ struct ModelPickerView: View {
 
     // MARK: - Data
 
-    /// Downloaded checkpoints in catalog order. Read once per body pass; every
+    /// Everything that can answer right now, in catalog order. Read once per body pass; every
     /// other derived value takes this array instead of asking the library again.
     private var installedVariants: [ModelVariant] {
-        ModelCatalog.variants.filter { library.isDownloaded($0) }
+        (ModelCatalog.variants + [.system]).filter { library.isDownloaded($0) }
     }
+
+    private static let families = ModelCatalog.families + [ModelCatalog.systemFamily]
 
     /// Families that still have matches, the active family first. Inside a
     /// family the catalog order stays, so precisions do not jump around.
@@ -113,7 +115,7 @@ struct ModelPickerView: View {
             : installed.filter { Self.matches($0, tokens: tokens) }
         let byFamily = Dictionary(grouping: matching, by: \.familyID)
 
-        let all = ModelCatalog.families.compactMap { family -> FamilySection? in
+        let all = Self.families.compactMap { family -> FamilySection? in
             guard let variants = byFamily[family.id] else { return nil }
             return FamilySection(family: family, variants: variants)
         }
@@ -128,7 +130,7 @@ struct ModelPickerView: View {
     /// the catalog is static, so typing only scans prepared strings.
     private static let searchIndex: [String: String] = {
         var index: [String: String] = [:]
-        for family in ModelCatalog.families {
+        for family in families {
             for variant in family.variants {
                 let fields = [
                     family.title, family.author, family.tagline,
@@ -226,7 +228,8 @@ struct ModelPickerView: View {
         return VStack(alignment: .leading, spacing: 14) {
             ModelFamilyLockup(
                 family: family,
-                detail: "\(family.context) · \(family.capability)",
+                detail: family.isSystem
+                    ? family.capability : "\(family.context) · \(family.capability)",
                 presence: isActive ? .inUse : .downloaded,
                 avatarSide: 40
             )
@@ -344,24 +347,29 @@ struct ModelPickerView: View {
     }
 
     private func storageSummary(_ installed: [ModelVariant]) -> String {
+        let downloaded = installed.filter { !$0.isSystem }
         let base = String(
-            localized: "Скачано \(installed.count) из \(ModelCatalog.variants.count)"
+            localized: "Скачано \(downloaded.count) из \(ModelCatalog.variants.count)"
         )
-        let bytes = installed.reduce(0) { $0 + $1.weightsBytes }
+        let bytes = downloaded.reduce(0) { $0 + $1.weightsBytes }
         guard bytes > 0 else { return base }
         return "\(base) · \(ByteSizeFormatter.approximate(bytes))"
     }
 
-    // MARK: - Memory estimate
+    // MARK: - Warnings
 
     /// Warnings for every installed variant, computed once per body pass:
     /// physical memory and the context preset are the same for all rows.
-    private func memoryWarnings(for installed: [ModelVariant]) -> [String: String] {
+    private func warnings(for installed: [ModelVariant]) -> [String: String] {
         let physicalMemory = Int(ProcessInfo.processInfo.physicalMemory)
         let preset = model.settings.contextTokens
         var warnings: [String: String] = [:]
         for variant in installed {
-            if let warning = memoryWarning(
+            if variant.isSystem {
+                if !SystemModel.speaksInterfaceLanguage {
+                    warnings[variant.id] = String(localized: "не поддерживает язык интерфейса")
+                }
+            } else if let warning = memoryWarning(
                 for: variant, preset: preset, physicalMemory: physicalMemory
             ) {
                 warnings[variant.id] = warning
@@ -456,7 +464,10 @@ struct ModelPickerView: View {
         isActive: Bool,
         warning: String?
     ) -> String {
-        let state = isActive ? String(localized: "активна") : String(localized: "скачана")
+        let state =
+            isActive
+            ? String(localized: "активна")
+            : variant.isSystem ? String(localized: "готова") : String(localized: "скачана")
         let base = String(
             localized: "\(variant.title), \(variant.approximateSize), \(state)"
         )
@@ -485,7 +496,7 @@ private struct ModelPickerTile: View {
                     .font(LAMFont.rowTitle)
                     .foregroundStyle(isActive ? LAMColor.onSignal : LAMColor.textPrimary)
 
-                Text(showsNote ? "\(size) · \(variant.note)" : size)
+                Text(detail)
                     .font(LAMFont.caption)
                     .foregroundStyle(
                         isActive ? LAMColor.onSignal.opacity(0.7) : LAMColor.textSecondary)
@@ -515,7 +526,11 @@ private struct ModelPickerTile: View {
         .contentShape(shape)
     }
 
-    private var size: String { ByteSizeFormatter.file(variant.weightsBytes) }
+    private var detail: String {
+        guard !variant.isSystem else { return variant.note }
+        let size = ByteSizeFormatter.file(variant.weightsBytes)
+        return showsNote ? "\(size) · \(variant.note)" : size
+    }
 }
 
 // MARK: - Sheet chrome

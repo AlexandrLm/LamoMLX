@@ -134,75 +134,9 @@ extension InferenceEngine {
         if networkToolsEnabled, autoReadLinksEnabled,
             let link = AgentTools.firstURL(in: turn.text)
         {
-            let activityID = UUID()
-            let detail = String(link.absoluteString.prefix(110))
-            let limit = autoLinkCharacterLimit
-            let signature = AgentTools.signature(
-                forOpenLink: link.absoluteString)
-            let trace = AgentToolTrace.begin(
-                name: AgentToolName.openLink.rawValue,
-                arguments: ["url": link.absoluteString])
-            _ = continuation.yield(
-                .tool(
-                    ToolActivity(
-                        id: activityID,
-                        name: AgentToolName.openLink.rawValue,
-                        detail: detail,
-                        state: .running
-                    )
-                )
-            )
-
-            do {
-                let page = try await AgentTools.linkPage(
-                    for: link,
-                    timeout: 10
-                )
-                let source = ToolSource(
-                    title: page.title.isEmpty ? page.url : page.title,
-                    url: page.url
-                )
-                let pageText = page.formatted(maxCharacters: limit)
-                AgentToolTrace.finish(trace, outcome: .ok, result: pageText)
-                _ = continuation.yield(
-                    .tool(
-                        ToolActivity(
-                            id: activityID,
-                            name: AgentToolName.openLink.rawValue,
-                            detail: detail,
-                            state: .finished,
-                            sources: [source]
-                        )
-                    )
-                )
-                await loopGuard.record(
-                    signature,
-                    result: AgentTools.ToolExecutionResult(
-                        text: pageText,
-                        sources: [source],
-                        detailSuffix: nil,
-                        trust: .externalData
-                    )
-                )
-                externalLink = .page(pageText)
-            } catch {
-                AgentToolTrace.finish(
-                    trace, outcome: .error, error: error.localizedDescription)
-                await loopGuard.recordFailure(
-                    signature, error: error.localizedDescription)
-                _ = continuation.yield(
-                    .tool(
-                        ToolActivity(
-                            id: activityID,
-                            name: AgentToolName.openLink.rawValue,
-                            detail: error.localizedDescription,
-                            state: .failed
-                        )
-                    )
-                )
-                externalLink = .failure(error.localizedDescription)
-            }
-
+            externalLink = await Self.linkContent(
+                of: link, characterLimit: autoLinkCharacterLimit,
+                loopGuard: loopGuard, continuation: continuation)
             if Task.isCancelled { return }
         }
 
@@ -227,6 +161,83 @@ extension InferenceEngine {
             default:
                 break
             }
+        }
+    }
+
+    /// Reads the page a message links to before the model starts. The call is
+    /// shown like any other tool call and counts as one for the loop guard.
+    nonisolated static func linkContent(
+        of link: URL,
+        characterLimit: Int,
+        loopGuard: AgentToolLoopGuard,
+        continuation: AsyncThrowingStream<InferenceEvent, Error>.Continuation
+    ) async -> PromptComposition.LinkContent {
+        let activityID = UUID()
+        let detail = String(link.absoluteString.prefix(110))
+        let signature = AgentTools.signature(
+            forOpenLink: link.absoluteString)
+        let trace = AgentToolTrace.begin(
+            name: AgentToolName.openLink.rawValue,
+            arguments: ["url": link.absoluteString])
+        _ = continuation.yield(
+            .tool(
+                ToolActivity(
+                    id: activityID,
+                    name: AgentToolName.openLink.rawValue,
+                    detail: detail,
+                    state: .running
+                )
+            )
+        )
+
+        do {
+            let page = try await AgentTools.linkPage(
+                for: link,
+                timeout: 10
+            )
+            let source = ToolSource(
+                title: page.title.isEmpty ? page.url : page.title,
+                url: page.url
+            )
+            let pageText = page.formatted(maxCharacters: characterLimit)
+            AgentToolTrace.finish(trace, outcome: .ok, result: pageText)
+            _ = continuation.yield(
+                .tool(
+                    ToolActivity(
+                        id: activityID,
+                        name: AgentToolName.openLink.rawValue,
+                        detail: detail,
+                        state: .finished,
+                        sources: [source]
+                    )
+                )
+            )
+            await loopGuard.record(
+                signature,
+                result: AgentTools.ToolExecutionResult(
+                    text: pageText,
+                    sources: [source],
+                    detailSuffix: nil,
+                    trust: .externalData
+                )
+            )
+            return .page(pageText)
+        } catch {
+            AgentToolTrace.finish(
+                trace, outcome: .error, error: error.localizedDescription)
+            await loopGuard.recordFailure(
+                signature, error: error.localizedDescription)
+            _ = continuation.yield(
+                .tool(
+                    ToolActivity(
+                        id: activityID,
+                        name: AgentToolName.openLink.rawValue,
+                        detail: error.localizedDescription,
+                        state: .failed
+                    )
+                )
+            )
+            return .failure(error.localizedDescription)
         }
     }
 

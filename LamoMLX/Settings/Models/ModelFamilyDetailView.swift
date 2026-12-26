@@ -10,7 +10,6 @@ struct ModelFamilyDetailView: View {
     let model: ChatModel
     let library: ModelLibrary
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedVariantID: String?
     @State private var pendingDeletion: ModelVariant?
     @State private var showsDeleteConfirmation = false
@@ -26,7 +25,12 @@ struct ModelFamilyDetailView: View {
                     ModelDownloadBanner(variant: variant, library: library)
                 }
 
-                heroHeader
+                ModelFamilyHeader(
+                    family: family,
+                    facts: [
+                        family.author, family.parameters, family.context, family.capability,
+                    ],
+                    isInUse: family.id == model.variant.familyID)
                 precisionCard
                 if !DraftModel.compatible(withFamily: family.id).isEmpty {
                     DraftModelCard(family: family, model: model, library: library)
@@ -63,61 +67,6 @@ struct ModelFamilyDetailView: View {
                 pendingDeletion = nil
             }
         }
-    }
-
-    // MARK: - Hero
-
-    private var heroHeader: some View {
-        ZStack(alignment: .leading) {
-            // Signature faint dot grid behind the model identity.
-            LAMDotField(spacing: 18, dotDiameter: 1.35)
-                .frame(height: 84)
-                .opacity(0.65)
-                .padding(.horizontal, -16)
-                .padding(.vertical, -12)
-
-            HStack(alignment: .center, spacing: 12) {
-                HFAvatarBadge(author: family.author, side: 54)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(typeSize.isAccessibilitySize ? family.title : family.nameParts.name)
-                        .font(LAMFont.title)
-                        .foregroundStyle(LAMColor.textPrimary)
-                        .lineLimit(1)
-                        .accessibilityLabel(family.title)
-
-                    Text(family.tagline)
-                        .font(LAMFont.note)
-                        .foregroundStyle(LAMColor.textSecondary)
-
-                    Text(heroMetaLine)
-                        .font(LAMFont.caption)
-                        .foregroundStyle(LAMColor.textTertiary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if !typeSize.isAccessibilitySize, let size = family.nameParts.size {
-                    ModelSizeMark(
-                        size: size,
-                        color: family.id == model.variant.familyID
-                            ? LAMColor.accent : LAMColor.textPrimary)
-                }
-            }
-            .padding(.vertical, 6)
-        }
-    }
-
-    private var heroMetaLine: String {
-        var parts = [
-            family.author,
-            family.parameters,
-            family.context,
-        ]
-        if !family.capability.isEmpty {
-            parts.append(family.capability)
-        }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     // MARK: - Precision selector card
@@ -403,60 +352,7 @@ struct ModelFamilyDetailView: View {
 
     private var editorialAbout: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SettingsSectionLabel(title: String(localized: "О модели"))
-                .padding(.bottom, -12)
-
-            Text(family.summary)
-                .font(LAMFont.row)
-                .foregroundStyle(LAMColor.textSecondary)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
-
-            if !family.highlights.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(family.highlights, id: \.self) { highlight in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Circle()
-                                .fill(LAMColor.accent)
-                                .frame(width: 5, height: 5)
-                                .alignmentGuide(.firstTextBaseline) { d in
-                                    d[VerticalAlignment.center] + 3
-                                }
-                                .accessibilityHidden(true)
-
-                            Text(highlight)
-                                .font(LAMFont.note)
-                                .foregroundStyle(LAMColor.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .padding(.horizontal, 4)
-            }
-
-            if let caveat = family.caveat {
-                LAMBanner(role: .warning, message: caveat)
-            }
-
-            if !allFacts.isEmpty {
-                SettingsGroup {
-                    ForEach(allFacts) { fact in
-                        SettingsRow {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(fact.label)
-                                    .foregroundStyle(LAMColor.textSecondary)
-                                Spacer(minLength: 8)
-                                Text(fact.value)
-                                    .foregroundStyle(LAMColor.textPrimary)
-                                    .multilineTextAlignment(.trailing)
-                            }
-                            .font(LAMFont.note)
-                        }
-                    }
-                }
-                .padding(.top, 4)
-            }
+            ModelFamilyAbout(family: family, facts: allFacts)
 
             ModelReadmeCard(family: family)
 

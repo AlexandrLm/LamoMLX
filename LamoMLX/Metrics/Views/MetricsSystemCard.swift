@@ -31,12 +31,15 @@ struct MetricsSystemCard: View {
                 alignment: .leading,
                 spacing: 8
             ) {
-                MetricRow(
-                    label: String(localized: "KV-кэш"),
-                    value: String(
-                        localized: "≈ \(MetricsFormatter.bytes(kvBytes(context.used))) из \(MetricsFormatter.bytes(kvBytes(context.limit)))"
+                // The system keeps the memory of its model to itself.
+                if !variant.isSystem {
+                    MetricRow(
+                        label: String(localized: "KV-кэш"),
+                        value: String(
+                            localized: "≈ \(MetricsFormatter.bytes(kvBytes(context.used))) из \(MetricsFormatter.bytes(kvBytes(context.limit)))"
+                        )
                     )
-                )
+                }
                 if let available = sample.availableMemory {
                     MetricRow(
                         label: String(localized: "Доступно приложению"),
@@ -44,14 +47,16 @@ struct MetricsSystemCard: View {
                         valueTint: availableTint(available)
                     )
                 }
-                MetricRow(
-                    label: String(localized: "Кэш MLX"),
-                    value: MetricsFormatter.bytes(sample.mlxCache)
-                )
-                MetricRow(
-                    label: String(localized: "Лимит MLX"),
-                    value: MetricsFormatter.bytes(sample.mlxLimit)
-                )
+                if !variant.isSystem {
+                    MetricRow(
+                        label: String(localized: "Кэш MLX"),
+                        value: MetricsFormatter.bytes(sample.mlxCache)
+                    )
+                    MetricRow(
+                        label: String(localized: "Лимит MLX"),
+                        value: MetricsFormatter.bytes(sample.mlxLimit)
+                    )
+                }
                 MetricRow(
                     label: String(localized: "Нагрев"),
                     value: MetricsFormatter.thermal(sample.thermalState),

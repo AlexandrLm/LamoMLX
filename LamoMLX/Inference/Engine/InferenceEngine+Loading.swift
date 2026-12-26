@@ -216,13 +216,17 @@ extension InferenceEngine {
 
     /// Keep an automatically read page under roughly a quarter of a small
     /// context; the exact tradeoff is characters, not tokens.
-    var autoLinkCharacterLimit: Int {
+    var autoLinkCharacterLimit: Int { Self.autoLinkCharacterLimit(contextTokens: contextTokens) }
+
+    nonisolated static func autoLinkCharacterLimit(contextTokens: Int) -> Int {
         max(1_000, min(3_500, contextTokens * 2 / 3))
     }
 
     /// Room for the text of the found pages. A model may search again, so one
     /// search takes no more than a sixth of a small window.
-    var searchCharacterLimit: Int {
+    var searchCharacterLimit: Int { Self.searchCharacterLimit(contextTokens: contextTokens) }
+
+    nonisolated static func searchCharacterLimit(contextTokens: Int) -> Int {
         max(1_200, min(6_000, contextTokens * 2 / 5))
     }
 

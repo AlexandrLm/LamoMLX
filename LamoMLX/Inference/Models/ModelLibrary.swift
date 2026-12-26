@@ -184,8 +184,10 @@ final class ModelLibrary {
         refresh()
     }
 
+    /// The system model has no files here: it is ready when the system says so.
     func status(for model: ModelVariant) -> ModelState {
-        states[model.id] ?? .notDownloaded
+        if model.isSystem { return Self.cacheStatus(for: model) }
+        return states[model.id] ?? .notDownloaded
     }
 
     func status(for companion: CompanionModel) -> ModelState {
@@ -223,6 +225,7 @@ final class ModelLibrary {
     }
 
     func hasCachedData(_ model: ModelVariant) -> Bool {
+        guard !model.isSystem else { return false }
         switch status(for: model) {
         case .downloaded, .partial:
             return true
@@ -371,7 +374,7 @@ final class ModelLibrary {
     // MARK: - Downloads
 
     func download(_ model: ModelVariant) {
-        guard !isDownloaded(model) else { return }
+        guard !model.isSystem, !isDownloaded(model) else { return }
         guard ModelActivity.engineLoadingID != model.id else {
             errorMessage = String(localized: "Эта модель уже скачивается для чата — дождитесь окончания.")
             return
@@ -558,6 +561,7 @@ final class ModelLibrary {
     }
 
     func delete(_ model: ModelVariant) throws {
+        guard !model.isSystem else { return }
         let target = DownloadTarget.variant(model.id)
         guard activeDownload != target else { return }
         queue.removeAll { $0 == target }
@@ -737,6 +741,7 @@ final class ModelLibrary {
     }
 
     nonisolated private static func cacheStatus(for model: ModelVariant) -> ModelState {
+        if model.isSystem { return SystemModel.isAvailable ? .downloaded : .notDownloaded }
         guard let repoID = Repo.ID(rawValue: model.id) else {
             return .notDownloaded
         }

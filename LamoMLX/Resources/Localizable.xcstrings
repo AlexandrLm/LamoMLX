@@ -621,6 +621,16 @@
         }
       }
     },
+    "Apple Intelligence выключен. Включите его в системных настройках, в разделе «Apple Intelligence и Siri», или выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Apple Intelligence is off. Turn it on in the system settings, under Apple Intelligence & Siri, or choose another model."
+          }
+        }
+      }
+    },
     "14 слоёв, патчи 16×16, 2D RoPE" : {
       "localizations" : {
         "en" : {
@@ -1653,6 +1663,16 @@
         }
       }
     },
+    "Версия" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Version"
+          }
+        }
+      }
+    },
     "Версия %@" : {
       "localizations" : {
         "en" : {
@@ -1924,6 +1944,26 @@
         }
       }
     },
+    "Встроена в систему" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Built into the system"
+          }
+        }
+      }
+    },
+    "Встроенная" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Built-in"
+          }
+        }
+      }
+    },
     "Вся галерея" : {
       "localizations" : {
         "en" : {
@@ -2080,6 +2120,16 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Выключена" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
             "value" : "Off"
           }
         }
@@ -2261,6 +2311,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serious"
+          }
+        }
+      }
+    },
+    "готова" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ready"
           }
         }
       }
@@ -3075,6 +3135,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fill"
+          }
+        }
+      }
+    },
+    "Запрос не помещается в окно модели Apple. Сократите его, уберите файлы или выберите модель с большим окном." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The request doesn’t fit in the window of the Apple model. Shorten it, remove files, or choose a model with a larger window."
           }
         }
       }
@@ -4489,6 +4559,86 @@
         }
       }
     },
+    "Модель Apple Intelligence уже есть на устройстве: её скачивает и обновляет система. Она отвечает без интернета и понимает изображения." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple Intelligence model is already on this device: the system downloads and updates it. It answers without internet and understands images."
+          }
+        }
+      }
+    },
+    "Модель Apple на этом устройстве не работает с таким содержимым. Уберите вложения или выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model on this device doesn’t work with this kind of content. Remove the attachments or choose another model."
+          }
+        }
+      }
+    },
+    "Модель Apple не ответила вовремя. Повторите запрос." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model didn’t answer in time. Try again."
+          }
+        }
+      }
+    },
+    "Модель Apple не поддерживает этот язык: %@. Напишите на другом языке или выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model doesn’t support this language: %@. Write in another language or choose another model."
+          }
+        }
+      }
+    },
+    "Модель Apple не поддерживает этот язык. Напишите на другом языке или выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model doesn’t support this language. Write in another language or choose another model."
+          }
+        }
+      }
+    },
+    "Модель Apple не поддерживает язык интерфейса (%@): она может ответить на другом языке или отказаться. Для него лучше выбрать LFM3 или Qwen3.5." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model doesn’t support the language of the app (%@): it may answer in another language or decline. LFM3 or Qwen3.5 is a better choice for it."
+          }
+        }
+      }
+    },
+    "Модель Apple отказалась отвечать: сработали её правила безопасности. Измените запрос или выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model declined to answer because of its safety rules. Change the request or choose another model."
+          }
+        }
+      }
+    },
+    "Модель Apple уже есть на устройстве: ничего скачивать не нужно." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model is already on this device: nothing to download."
+          }
+        }
+      }
+    },
     "Модель блокнота" : {
       "localizations" : {
         "en" : {
@@ -4893,6 +5043,16 @@
         }
       }
     },
+    "На этом устройстве нет Apple Intelligence, а модель Apple — его часть. Выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The Apple model is part of Apple Intelligence, which isn’t available on this device. Choose another model."
+          }
+        }
+      }
+    },
     "Нагрев" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5034,6 +5194,16 @@
         }
       }
     },
+    "Не занимает ни память приложения, ни место среди скачанных моделей." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Uses neither the memory of the app nor the space for downloaded models."
+          }
+        }
+      }
+    },
     "Не запущен" : {
       "localizations" : {
         "en" : {
@@ -5071,6 +5241,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Does not fit in device memory"
+          }
+        }
+      }
+    },
+    "Не рассуждает перед ответом и не пишет мини-приложения в режиме агента. Apple ограничивает темы, на которые она отвечает." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Doesn’t reason before answering and doesn’t write mini apps in agent mode. Apple limits the topics it answers on."
           }
         }
       }
@@ -5335,6 +5515,16 @@
         }
       }
     },
+    "Недоступна" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Unavailable"
+          }
+        }
+      }
+    },
     "Незавершённые загрузки" : {
       "localizations" : {
         "en" : {
@@ -5451,6 +5641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing found"
+          }
+        }
+      }
+    },
+    "Ничего скачивать не нужно" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nothing to download"
           }
         }
       }
@@ -5807,6 +6007,16 @@
         }
       }
     },
+    "Она уже есть на устройстве и работает без интернета." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "It’s already on this device and works without internet."
+          }
+        }
+      }
+    },
     "Освободится %@. Модель можно скачать снова." : {
       "localizations" : {
         "en" : {
@@ -6091,6 +6301,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answers right away"
+          }
+        }
+      }
+    },
+    "Отвечает сразу, без скачивания" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Answers right away, no download"
           }
         }
       }
@@ -6756,6 +6976,16 @@
         }
       }
     },
+    "Переписка с ней тоже остаётся на устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chats with it stay on this device too."
+          }
+        }
+      }
+    },
     "Переранжирование" : {
       "localizations" : {
         "en" : {
@@ -7050,6 +7280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Until you add an address, the model searches Wikipedia."
+          }
+        }
+      }
+    },
+    "Пока вы ничего не меняли, параметры выбирает система." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The system picks the parameters until you change them."
           }
         }
       }
@@ -8332,6 +8572,26 @@
         }
       }
     },
+    "Система временно ограничила запросы к модели Apple. Повторите чуть позже." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The system is limiting requests to the Apple model for now. Try again a little later."
+          }
+        }
+      }
+    },
+    "Система ещё готовит модель Apple. Обычно для этого нужны Wi‑Fi и зарядка. Повторите позже или выберите другую модель." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The system is still preparing the Apple model. This usually needs Wi‑Fi and power. Try again later or choose another model."
+          }
+        }
+      }
+    },
     "Системная инструкция" : {
       "localizations" : {
         "en" : {
@@ -8600,6 +8860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How many tokens the model keeps between messages. A larger window needs more memory for the KV cache."
+          }
+        }
+      }
+    },
+    "Сколько токенов модель удерживает между сообщениями. У модели Apple размер окна задаёт система." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "How many tokens the model keeps between messages. The system sets the window size of the Apple model."
           }
         }
       }
@@ -9841,6 +10111,16 @@
         }
       }
     },
+    "Умеет искать в сети и читать страницы, если вы включили сеть." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Can search the web and read pages when you turn network access on."
+          }
+        }
+      }
+    },
     "Уменьшить" : {
       "localizations" : {
         "en" : {
@@ -10621,6 +10901,16 @@
         }
       }
     },
+    "Готовится" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Preparing"
+          }
+        }
+      }
+    },
     "готово" : {
       "localizations" : {
         "en" : {
@@ -10816,6 +11106,16 @@
         }
       }
     },
+    "не поддерживает язык интерфейса" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "doesn’t support the language of the app"
+          }
+        }
+      }
+    },
     "неверный путь" : {
       "localizations" : {
         "en" : {
@@ -10852,6 +11152,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "none"
+          }
+        }
+      }
+    },
+    "Нет вашего языка" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Not in your language"
           }
         }
       }
@@ -11383,6 +11693,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "≈ %1$@ of %2$@ tokens"
+          }
+        }
+      }
+    },
+    "0 — повторяемые ответы, 1 — самые разнообразные. Здесь: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "0 — repeatable responses, 1 — the most varied. Here: %@."
           }
         }
       }

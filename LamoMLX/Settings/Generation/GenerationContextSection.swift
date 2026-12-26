@@ -16,7 +16,11 @@ struct GenerationContextSection: View {
             SettingsSectionLabel(title: String(localized: "Ответ и контекст"))
 
             SettingsGroup {
-                contextRow
+                if variant.isSystem {
+                    systemContextRow
+                } else {
+                    contextRow
+                }
 
                 if variant.supportsKVCompression {
                     compressionRow
@@ -24,13 +28,15 @@ struct GenerationContextSection: View {
 
                 answerRow
 
-                SettingsRow {
-                    GenerationMemoryPanel(
-                        draft: $draft,
-                        weightsBytes: variant.weightsBytes,
-                        geometry: variant.geometry,
-                        physicalMemory: physicalMemory
-                    )
+                if !variant.isSystem {
+                    SettingsRow {
+                        GenerationMemoryPanel(
+                            draft: $draft,
+                            weightsBytes: variant.weightsBytes,
+                            geometry: variant.geometry,
+                            physicalMemory: physicalMemory
+                        )
+                    }
                 }
             }
         }
@@ -65,6 +71,28 @@ struct GenerationContextSection: View {
                 }
 
                 contextPicker
+            }
+        }
+    }
+
+    /// Nothing to choose: the window belongs to the system.
+    private var systemContextRow: some View {
+        SettingsRow {
+            LAMAdaptiveStack {
+                SettingsRowLabel(
+                    title: String(localized: "Окно контекста"),
+                    help: SettingsHelp(
+                        title: String(localized: "Окно контекста"),
+                        text: String(
+                            localized:
+                                "Сколько токенов модель удерживает между сообщениями. У модели Apple размер окна задаёт система."
+                        )
+                    )
+                )
+
+                Spacer(minLength: 8)
+
+                SettingsValue(text: Self.tokenLabel(variant.maxContextTokens))
             }
         }
     }

@@ -80,7 +80,7 @@ enum ChatContextSmokeTest {
                         model.summarizedMessageCount,
                         String(answer.prefix(160)).replacingOccurrences(of: "\n", with: " ")))
                 printMetrics(of: model)
-                if let engine = model.engine as? InferenceEngine,
+                if let engine = (model.engine as? EngineRouter)?.mlx as? InferenceEngine,
                     let report = await engine.kvCacheReport()
                 {
                     print("  KV: \(report)")

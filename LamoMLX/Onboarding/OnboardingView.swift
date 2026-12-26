@@ -310,8 +310,17 @@ struct OnboardingView: View {
 
     // MARK: - Model
 
+    /// The system model is offered only where it can really be the start: ready,
+    /// and speaking the language of the app.
     private var choices: [Choice] {
-        [
+        let builtIn = Choice(
+            variant: .system,
+            title: String(localized: "Встроенная"),
+            detail: String(
+                localized: "Модель Apple уже есть на устройстве: ничего скачивать не нужно."))
+        let isOffered = SystemModel.isAvailable && SystemModel.speaksInterfaceLanguage
+
+        return [
             Choice(
                 variant: ModelCatalog.suggestedVariant(),
                 title: String(localized: "Универсальная"),
@@ -328,7 +337,7 @@ struct OnboardingView: View {
                 title: String(localized: "С изображениями"),
                 detail: String(localized: "Понимает фото, скриншоты и страницы PDF.")
             ),
-        ]
+        ] + (isOffered ? [builtIn] : [])
     }
 
     private var selectedVariant: ModelVariant {
@@ -351,10 +360,13 @@ struct OnboardingView: View {
                 .accessibilityAddTraits(.isHeader)
 
             Text(
-                String(
-                    localized:
-                        "Она скачается один раз с Hugging Face. Потом приложение работает без интернета."
-                )
+                selected.isSystem
+                    ? String(
+                        localized: "Она уже есть на устройстве и работает без интернета.")
+                    : String(
+                        localized:
+                            "Она скачается один раз с Hugging Face. Потом приложение работает без интернета."
+                    )
             )
             .font(LAMFont.row)
             .foregroundStyle(LAMColor.textSecondary)
@@ -423,7 +435,7 @@ struct OnboardingView: View {
                             LAMBadge(text: String(localized: "Рекомендуем"))
                         }
 
-                        if downloaded {
+                        if downloaded, !variant.isSystem {
                             LAMBadge(text: String(localized: "Скачано"))
                         }
 
@@ -468,7 +480,7 @@ struct OnboardingView: View {
         fit: ModelFitNote?
     ) -> String {
         var parts = [choice.title, choice.variant.title, choice.variant.approximateSize]
-        if isDownloaded {
+        if isDownloaded, !choice.variant.isSystem {
             parts.append(String(localized: "скачано"))
         }
         if let fit {

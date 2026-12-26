@@ -36,6 +36,29 @@ struct VoiceHelpersTests {
         #expect(chosen == nil)
     }
 
+    @Test func selectorKeepsTheSystemModelWhenChosen() {
+        // It starts at once, so it does not have to be loaded already.
+        #expect(
+            VoiceModelSelector.select(
+                current: .system, currentIsReady: false, installed: [.fourBit, .system])
+                == .system)
+        // Not offered for this call: it does not speak the language.
+        #expect(
+            VoiceModelSelector.select(
+                current: .system, currentIsReady: false, installed: [.fourBit]) == .fourBit)
+    }
+
+    @Test func selectorTurnsToTheSystemModelLast() {
+        #expect(
+            VoiceModelSelector.select(
+                current: .qwen35TwoB4Bit, currentIsReady: true,
+                installed: [.qwen35TwoB4Bit, .system]) == .qwen35TwoB4Bit)
+        #expect(
+            VoiceModelSelector.select(
+                current: .qwen35TwoB4Bit, currentIsReady: false,
+                installed: [.qwen35TwoB4Bit, .system]) == .system)
+    }
+
     @Test func speechTextStripsMarkdownAndLinks() {
         let raw = """
             **Ответ:** смотрите [сайт](https://example.com).

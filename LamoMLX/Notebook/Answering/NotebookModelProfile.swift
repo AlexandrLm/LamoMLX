@@ -34,7 +34,8 @@ nonisolated struct NotebookModelProfile: Sendable, Equatable {
     let thinksOnGlobalQuestions: Bool
     /// All selected sources may go into the prompt. MiniCPM5-1B loses the
     /// question in a long system prompt and repeats passage headers, so it
-    /// always answers from retrieved passages.
+    /// always answers from retrieved passages. So does the system model: whole
+    /// sources stand in the instructions, which it trusts more than anything.
     let allowsFullMode: Bool
     /// Passages carry their "Title · p. 2 › Section" header.
     let labelsPassages: Bool
@@ -93,14 +94,14 @@ nonisolated struct NotebookModelProfile: Sendable, Equatable {
             maxPassages: tier == .large ? 8 : (tier == .medium ? 6 : 3),
             passageOrder: tier == .large ? .documentOrder : .bestLast,
             thinksOnGlobalQuestions: thinksOnGlobal,
-            allowsFullMode: tier != .small,
+            allowsFullMode: tier != .small && !variant.isSystem,
             labelsPassages: tier != .small,
             hasReasoningChannel: reasoning,
             usesExample: tier != .large,
             pageImages: variant.supportsImages ? (tier == .large ? 2 : 1) : 0,
             groundedSampling: groundedSampling(for: family),
             thinkingSampling: thinkingSampling(for: variant),
-            limitedRussian: variant.prefersEnglishInstructions,
+            limitedRussian: variant.prefersEnglishInstructions && !variant.isSystem,
             mapReduce: tier == .large,
             defaultPrefillTokensPerSecond: prefill)
     }

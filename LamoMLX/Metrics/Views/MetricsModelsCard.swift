@@ -24,7 +24,7 @@ struct MetricsModelsCard: View {
 
         return VStack(alignment: .leading, spacing: 4) {
             LAMAdaptiveStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(ModelCatalog.variants.first { $0.id == speed.id }?.title ?? speed.id)
+                Text(ModelCatalog.variant(withID: speed.id)?.title ?? speed.id)
                     .font(LAMFont.rowTitle)
                     .foregroundStyle(LAMColor.textPrimary)
                     .lineLimit(1)

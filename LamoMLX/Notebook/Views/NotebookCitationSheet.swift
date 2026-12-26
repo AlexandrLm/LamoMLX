@@ -249,6 +249,6 @@ struct NotebookSourceDetailView: View {
     }
 
     static func modelName(_ id: String) -> String {
-        ModelCatalog.variants.first { $0.id == id }?.title ?? id
+        ModelCatalog.variant(withID: id)?.title ?? id
     }
 }

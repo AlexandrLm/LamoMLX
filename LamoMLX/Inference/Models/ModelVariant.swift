@@ -1,6 +1,7 @@
 import Foundation
 
-/// One downloadable checkpoint. Text and vision models share the LFM3
+/// One model the app can answer with: a downloadable checkpoint, or the model
+/// built into the system (`isSystem`). Text and vision models share the LFM3
 /// architecture; a variant only chooses precision and repository.
 nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     let id: String
@@ -23,8 +24,7 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     let extraRequiredFiles: [String]
     /// Architecture geometry used for the KV-cache estimate in settings and metrics.
     let geometry: ModelGeometry
-    /// Largest context window the checkpoint was trained for.
-    let maxContextTokens: Int
+    private let trainedContextTokens: Int
 
     init(
         id: String,
@@ -55,17 +55,26 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         self.revision = revision
         self.extraRequiredFiles = extraRequiredFiles
         self.geometry = geometry
-        self.maxContextTokens = maxContextTokens
+        trainedContextTokens = maxContextTokens
     }
+
+    /// The model of iOS and macOS: no files, no MLX, answered by
+    /// `SystemModelEngine`.
+    var isSystem: Bool { familyID == ModelFamily.appleID }
+
+    /// Largest context window the checkpoint was trained for. The system
+    /// reports the window of its own model, and only once that is ready.
+    var maxContextTokens: Int { isSystem ? SystemModel.contextTokens : trainedContextTokens }
 
     /// Checkpoints whose model cards declare English and Chinese only. They
     /// answer Russian prompts acceptably, but a Russian system instruction
-    /// derails reasoning in the small quantized variants.
+    /// derails reasoning in the small quantized variants. The system model
+    /// knows more languages, but not Russian, and follows English best.
     var prefersEnglishInstructions: Bool {
         switch familyID {
         case ModelFamily.miniCPM5OneBID, ModelFamily.miniCPM5TwoBID,
             ModelFamily.sparkFourBID, ModelFamily.sparkOnePointSevenBID,
-            ModelFamily.nanbeigeThreeBID:
+            ModelFamily.nanbeigeThreeBID, ModelFamily.appleID:
             return true
         default:
             return false
@@ -97,8 +106,13 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         return context
     }
 
-    /// Context presets that fit the checkpoint's trained window.
+    /// Whether the model can think before it answers.
+    var supportsReasoning: Bool { !isSystem }
+
+    /// Context presets that fit the checkpoint's trained window. The window of
+    /// the system model is not ours to choose.
     var contextOptions: [Int] {
+        if isSystem { return [maxContextTokens] }
         let options = GenerationSettings.contextOptions.filter { $0 <= maxContextTokens }
         return options.isEmpty ? [ModelCatalog.defaultContextTokens] : options
     }
@@ -131,6 +145,8 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         case ModelFamily.nanbeigeThreeBID:
             return ModelSamplingPreset(
                 temperature: 0.6, topP: 0.95, topK: 20, repetitionPenalty: 1.0)
+        case ModelFamily.appleID:
+            return .systemChoice
         default:
             let fallback = GenerationSettings.defaults
             return ModelSamplingPreset(
@@ -169,6 +185,8 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
             return String(
                 localized:
                     "Диалог и рассуждения — рекомендация из карточки Nanbeige4.3-3B; для агентских задач карточка советует T 1.0.")
+        case ModelFamily.appleID:
+            return String(localized: "Пока вы ничего не меняли, параметры выбирает система.")
         default:
             return String(localized: "Значения из карточки модели.")
         }
@@ -273,6 +291,8 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
     func defaultContextTokens(
         physicalMemory: Int = Int(ProcessInfo.processInfo.physicalMemory)
     ) -> Int {
+        // The window of the system model takes none of the app's memory.
+        if isSystem { return maxContextTokens }
         let preferred = ModelCatalog.defaultContextTokens
         if fitsInMemory(contextTokens: preferred, physicalMemory: physicalMemory) {
             return preferred
@@ -309,10 +329,14 @@ nonisolated struct ModelVariant: Identifiable, Hashable, Sendable {
         settings.compressLongContext && supportsKVCompression
     }
 
-    /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
     /// The download, as every screen shows it.
-    var approximateSize: String { ByteSizeFormatter.approximate(weightsBytes) }
+    var approximateSize: String {
+        isSystem
+            ? String(localized: "Встроена в систему")
+            : ByteSizeFormatter.approximate(weightsBytes)
+    }
 
+    /// BF16 and the larger 8-bit vision checkpoint are a poor fit for phones.
     var isHeavy: Bool { weightsBytes >= 2_000_000_000 }
 
     var hfURL: URL {
@@ -407,6 +431,9 @@ nonisolated struct ModelGeometry: Hashable, Sendable {
         kvHeads: 4,
         headDim: 128
     )
+
+    /// The system model runs in a process of its own: nothing to count here.
+    static let none = ModelGeometry(layerCount: 0, kvHeads: 0, headDim: 0)
 
     /// Qwen3.5-4B: 32 layers, 8 full attention + 24 Gated DeltaNet linear layers.
     static let qwen35FourB = ModelGeometry(

@@ -34,13 +34,10 @@ struct GenerationSamplingSection: View {
                     title: String(localized: "Температура"),
                     help: SettingsHelp(
                         title: String(localized: "Температура"),
-                        text: String(
-                            localized:
-                                "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(GenerationDraft.temperatureTone(draft.temperature))."
-                        )
+                        text: temperatureHelp
                     ),
                     value: binding(\.temperature),
-                    range: 0...2,
+                    range: 0...(variant.isSystem ? 1 : 2),
                     step: 0.05,
                     recommended: recommended.temperature,
                     reset: { draft.temperature = recommended.temperature }
@@ -62,24 +59,38 @@ struct GenerationSamplingSection: View {
                     reset: { draft.topP = recommended.topP }
                 )
 
-                sliderRow(
-                    title: String(localized: "Повторы"),
-                    help: SettingsHelp(
-                        title: String(localized: "Штраф за повторы"),
-                        text: String(
-                            localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво."
-                        )
-                    ),
-                    value: binding(\.repetitionPenalty),
-                    range: 1...1.5,
-                    step: 0.05,
-                    recommended: recommended.repetitionPenalty,
-                    reset: { draft.repetitionPenalty = recommended.repetitionPenalty }
-                )
+                // The system has no such penalty and takes either top-p or top-k.
+                if !variant.isSystem {
+                    sliderRow(
+                        title: String(localized: "Повторы"),
+                        help: SettingsHelp(
+                            title: String(localized: "Штраф за повторы"),
+                            text: String(
+                                localized: "1,0 — без штрафа. Выше 1,3 модель избегает повторов слишком настойчиво."
+                            )
+                        ),
+                        value: binding(\.repetitionPenalty),
+                        range: 1...1.5,
+                        step: 0.05,
+                        recommended: recommended.repetitionPenalty,
+                        reset: { draft.repetitionPenalty = recommended.repetitionPenalty }
+                    )
 
-                topKRow
+                    topKRow
+                }
             }
         }
+    }
+
+    private var temperatureHelp: String {
+        let tone = GenerationDraft.temperatureTone(draft.temperature)
+        return variant.isSystem
+            ? String(
+                localized:
+                    "0 — повторяемые ответы, 1 — самые разнообразные. Здесь: \(tone).")
+            : String(
+                localized:
+                    "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: \(tone).")
     }
 
     // MARK: - Rows

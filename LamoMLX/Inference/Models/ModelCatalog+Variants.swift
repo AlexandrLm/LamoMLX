@@ -1,6 +1,20 @@
 import Foundation
 
 nonisolated extension ModelVariant {
+    // MARK: Built into the system
+
+    static let system = ModelVariant(
+        id: "apple.system-language-model",
+        familyID: ModelFamily.appleID,
+        bits: 0,
+        title: "Apple",
+        shortTitle: String(localized: "Встроенная"),
+        note: String(localized: "Ничего скачивать не нужно"),
+        weightsBytes: 0,
+        supportsImages: true,
+        geometry: .none
+    )
+
     // MARK: LFM3-1.7B
 
     static let fourBit = ModelVariant(

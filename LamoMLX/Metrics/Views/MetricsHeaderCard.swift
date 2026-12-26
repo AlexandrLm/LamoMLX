@@ -33,16 +33,22 @@ struct MetricsHeaderCard: View {
                 .font(LAMFont.heading)
                 .foregroundStyle(LAMColor.textPrimary)
 
-            Text(
-                String(
-                    localized:
-                        "\(MetricsFormatter.layers(variant.geometry.layerCount)) · \(ByteSizeFormatter.file(variant.weightsBytes)) весов"
-                )
-            )
-            .font(LAMFont.caption)
-            .foregroundStyle(LAMColor.textSecondary)
+            Text(origin)
+                .font(LAMFont.caption)
+                .foregroundStyle(LAMColor.textSecondary)
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var origin: String {
+        guard !variant.isSystem else {
+            return [variant.approximateSize, SystemModel.versionName].compactMap(\.self)
+                .joined(separator: " · ")
+        }
+        return String(
+            localized:
+                "\(MetricsFormatter.layers(variant.geometry.layerCount)) · \(ByteSizeFormatter.file(variant.weightsBytes)) весов"
+        )
     }
 
     // MARK: - Warnings

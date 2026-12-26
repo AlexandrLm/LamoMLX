@@ -236,7 +236,7 @@ extension InferenceEngine {
         ) -> ModelVariant? {
             guard
                 let id = ProcessInfo.processInfo.environment["LAMOMLX_VARIANT_ID"],
-                let variant = ModelCatalog.variants.first(where: { $0.id == id }),
+                let variant = ModelCatalog.variant(withID: id),
                 predicate(variant)
             else { return nil }
             return variant
@@ -247,7 +247,7 @@ extension InferenceEngine {
         }
 
         /// A white square with a red circle, encoded as PNG.
-        nonisolated private static func makeTestImage() -> Data? {
+        nonisolated static func makeTestImage() -> Data? {
             let side = 512
             guard
                 let context = CGContext(

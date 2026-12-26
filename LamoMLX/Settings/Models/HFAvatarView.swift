@@ -181,7 +181,8 @@ actor HFAvatarCache {
 /// The slot is always reserved. Until the image arrives, or when it is
 /// unavailable offline, a monogram tinted by a hue derived from the author
 /// stands in, so different publishers stay distinguishable and the layout
-/// never shifts when the avatar loads.
+/// never shifts when the avatar loads. The system model has no page on Hugging
+/// Face and gets the symbol of Apple Intelligence.
 struct HFAvatarBadge: View {
     let author: String
     var side: CGFloat = 13
@@ -194,6 +195,14 @@ struct HFAvatarBadge: View {
     }
 
     var body: some View {
+        if author == ModelCatalog.systemFamily.author {
+            LAMIconTile(systemName: "apple.intelligence", side: side)
+        } else {
+            avatar
+        }
+    }
+
+    private var avatar: some View {
         ZStack {
             monogram
 

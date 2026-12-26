@@ -53,7 +53,8 @@ editing a sent message and continuing an answer that hit the length limit.
 
 **32 quantizations, 9 families**<br>
 LFM3, LFM3-VL, Qwen3.5, MiniCPM5, Spark-X2.6 and Nanbeige4.3, from 4-bit
-to BF16. Download, switch and delete them in Settings.
+to BF16. Download, switch and delete them in Settings. Or use the model
+Apple builds into the system, with nothing to download.
 
 </td>
 </tr>
@@ -149,10 +150,10 @@ download it.
 
 ## Models
 
-Every model runs through MLX Swift. Context windows follow each architecture
-and never exceed what the model was trained on: up to 131K tokens for
-MiniCPM5, 262K for Qwen3.5, 512K for Nanbeige4.3 and 1M for Spark-X2.6. The
-app also limits the window to what fits in the device's memory.
+Every model in this table runs through MLX Swift. Context windows follow each
+architecture and never exceed what the model was trained on: up to 131K tokens
+for MiniCPM5, 262K for Qwen3.5, 512K for Nanbeige4.3 and 1M for Spark-X2.6.
+The app also limits the window to what fits in the device's memory.
 
 | Family | Input | Quantizations |
 | :-- | :-- | :-- |
@@ -165,6 +166,14 @@ app also limits the window to what fits in the device's memory.
 | **Spark-X2.6 4B** | text | OptiQ 4-bit · 4 · 6 · 8-bit |
 | **Spark-X2.6 1.7B** | text | 4 · 6 · 8-bit |
 | **Nanbeige4.3 3B** | text | 4-bit · oQ 6-bit · 8-bit |
+
+On devices with Apple Intelligence the app also offers the model that is
+already part of iOS and macOS, through Apple's
+[Foundation Models](https://developer.apple.com/documentation/foundationmodels)
+framework. It needs no download and none of the app's memory, reads images and
+uses the same tools. It does not reason before answering, cannot run the
+agentic *code mode*, and does not support Russian: the app says so before you
+choose it. Only the on-device model is used, never Private Cloud Compute.
 
 Spark-X2.6 uses the `spark2_5` architecture, which upstream MLX does not
 support. The app ships its own implementation in
@@ -279,7 +288,9 @@ flowchart TB
     V --> N["NotebookController"]
     N --> M
     M --> P["InferenceEngineProtocol"]
-    P --> E["actor InferenceEngine<br/>single owner of MLX state"]
+    P --> R["EngineRouter"]
+    R --> E["actor InferenceEngine<br/>single owner of MLX state"]
+    R --> S["actor SystemModelEngine<br/>Apple's FoundationModels"]
     E --> L["MLXLLM / MLXVLM"]
     E --> PC["PromptComposition<br/>system · history · attachments · question last"]
     M --> H[("chats.sqlite<br/>GRDB · images as files")]
@@ -292,7 +303,7 @@ A few rules keep this simple:
 - **MLX state lives only inside the `InferenceEngine` actor.** The UI never
   touches MLX types. Previews and tests swap in a fake engine through the
   protocol.
-- **One engine, several profiles.** Chat, notebooks and the agentic *code
+- **One model, several profiles.** Chat, notebooks and the agentic *code
   mode* for HTML mini-apps all share the same loaded weights.
 - **Prompt order is fixed.** The system prompt comes first, then history,
   attachments, fetched pages, and the question last. `PromptComposition` is
@@ -315,7 +326,7 @@ A few rules keep this simple:
 | `LamoMLX/Markdown` | Custom block parser, inline markup, incremental streaming cache, renderer |
 | `LamoMLX/MiniApp` | Mini apps written by the model: the shelf, the screen they run on, their built-in design |
 | `LamoMLX/Settings`, `LamoMLX/Metrics` | Settings, the model library and live metrics |
-| `LamoMLX/Inference` | Engine, prompt composition, model catalog, downloads, tools, custom architectures |
+| `LamoMLX/Inference` | Engines for MLX and for Apple's built-in model, prompt composition, model catalog, downloads, tools, custom architectures |
 | `LamoMLX/Notebook` | Storage, ingestion, retrieval, answering, citation checks, enrichment, audio overviews and their screens |
 | `LamoMLX/Voice` | Voice calls: recognition, synthesis, interruption |
 | `LamoMLX/Retrieval` | Embeddings, FTS5 tokenizer with a Russian stemmer, rank fusion |

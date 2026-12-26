@@ -228,8 +228,11 @@ final class ChatModel {
     @ObservationIgnored var draftBeforeEditing: (text: String, attachments: [ChatAttachment])?
     /// Background title for a new chat; an interactive turn preempts it.
     @ObservationIgnored var titleTask: Task<Void, Never>?
+    /// Whether the chat offers the code agent. Files do not fit the small
+    /// window of the system model, and Apple advises against code with it.
+    var agentRuntimeEnabled: Bool { allowsAgentRuntime && !variant.isSystem }
     /// Feature flag; enabled by default in stage 4. Injected in tests.
-    let agentRuntimeEnabled: Bool
+    @ObservationIgnored private let allowsAgentRuntime: Bool
     /// Where the chat keeps its settings. Injected in tests, which run inside
     /// the app and must not touch the settings of its user.
     @ObservationIgnored let defaults: UserDefaults
@@ -242,14 +245,14 @@ final class ChatModel {
         defaults: UserDefaults = .standard,
         agentRuntimeEnabled: Bool = AgentRuntimeSettings.isEnabled
     ) {
-        let resolvedEngine = engine ?? InferenceEngine()
+        let resolvedEngine = engine ?? EngineRouter()
         self.engine = resolvedEngine
         self.historyStore = historyStore
         self.defaults = defaults
         let secrets = SecretStore.matching(defaults)
         self.secrets = secrets
         self.historyWriter = ChatHistoryWriter(store: historyStore)
-        self.agentRuntimeEnabled = agentRuntimeEnabled
+        allowsAgentRuntime = agentRuntimeEnabled
         let storedVariant = Self.storedVariant(defaults: defaults)
         variant = storedVariant
         settings = storedVariant.adaptedSettings(GenerationSettings.load(defaults: defaults))

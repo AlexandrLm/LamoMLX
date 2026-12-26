@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 /// Model library: compact storage bar, search and capability filters, then the
-/// models on the device and the ones to download.
+/// model of the system, the models on the device and the ones to download.
 struct SettingsModelsView: View {
     let model: ChatModel
     let library: ModelLibrary
@@ -52,14 +52,20 @@ struct SettingsModelsView: View {
                 if filteredFamilies.isEmpty {
                     emptyState
                 } else {
+                    let others = filteredFamilies.filter { !$0.isSystem }
+
+                    familySection(
+                        String(localized: "Встроена в систему"),
+                        families: filteredFamilies.filter(\.isSystem)
+                    )
                     familySection(
                         String(localized: "На устройстве"),
-                        families: filteredFamilies.filter(isOnDevice)
+                        families: others.filter(isOnDevice)
                             .sorted { isActive($0) && !isActive($1) }
                     )
                     familySection(
                         String(localized: "Можно скачать"),
-                        families: filteredFamilies.filter { !isOnDevice($0) }
+                        families: others.filter { !isOnDevice($0) }
                     )
                 }
             }
@@ -78,7 +84,12 @@ struct SettingsModelsView: View {
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(families) { family in
                         NavigationLink {
-                            ModelFamilyDetailView(family: family, model: model, library: library)
+                            if family.isSystem {
+                                SystemModelDetailView(model: model)
+                            } else {
+                                ModelFamilyDetailView(
+                                    family: family, model: model, library: library)
+                            }
                         } label: {
                             ModelFamilyTile(
                                 family: family,
@@ -192,15 +203,20 @@ struct SettingsModelsView: View {
 
     // MARK: - Filtering
 
+    private static var families: [ModelFamily] {
+        SystemModel.isOffered
+            ? [ModelCatalog.systemFamily] + ModelCatalog.families : ModelCatalog.families
+    }
+
     private var filteredFamilies: [ModelFamily] {
         let tokens = Self.searchTokens(searchQuery)
-        return ModelCatalog.families.filter { family in
+        return Self.families.filter { family in
             matchesFilter(family, filter: filter) && Self.matches(family, tokens: tokens)
         }
     }
 
     private func count(for item: FamilyFilter) -> Int {
-        ModelCatalog.families.count { matchesFilter($0, filter: item) }
+        Self.families.count { matchesFilter($0, filter: item) }
     }
 
     private func matchesFilter(_ family: ModelFamily, filter: FamilyFilter) -> Bool {
@@ -208,7 +224,7 @@ struct SettingsModelsView: View {
         case .all:
             true
         case .downloaded:
-            isOnDevice(family)
+            !family.isSystem && isOnDevice(family)
         case .text:
             !family.supportsImages
         case .vision:
@@ -221,7 +237,7 @@ struct SettingsModelsView: View {
     /// is static, and typing then only scans prepared strings.
     private static let searchIndex: [ModelFamily.ID: String] = {
         var index: [ModelFamily.ID: String] = [:]
-        for family in ModelCatalog.families {
+        for family in ModelCatalog.families + [ModelCatalog.systemFamily] {
             let fields =
                 [
                     family.title, family.author, family.tagline, family.capability,

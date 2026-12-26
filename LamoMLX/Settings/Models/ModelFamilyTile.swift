@@ -14,7 +14,7 @@ struct ModelFamilyTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ModelFamilyLockup(family: family, detail: family.author, presence: presence)
+            ModelFamilyLockup(family: family, detail: origin, presence: presence)
 
             Text(family.tagline)
                 .font(LAMFont.note)
@@ -38,6 +38,11 @@ struct ModelFamilyTile: View {
 
     // MARK: - Blocks
 
+    /// The name of the system model is already its author.
+    private var origin: String {
+        family.isSystem ? "Apple Intelligence" : family.author
+    }
+
     @ViewBuilder
     private var bottomRow: some View {
         if let progress = downloadProgress {
@@ -53,7 +58,9 @@ struct ModelFamilyTile: View {
         } else {
             LAMAdaptiveStack(spacing: 6) {
                 HStack(spacing: 6) {
-                    LAMBadge(text: family.context, size: .regular)
+                    if !family.context.isEmpty {
+                        LAMBadge(text: family.context, size: .regular)
+                    }
                     // The words of the filters above the list.
                     if family.supportsImages {
                         LAMBadge(
@@ -74,7 +81,17 @@ struct ModelFamilyTile: View {
 
     @ViewBuilder
     private var state: some View {
-        if let activeVariant {
+        if family.isSystem {
+            if activeVariant != nil, SystemModel.isAvailable {
+                LAMBadge.active(String(localized: "Активна"))
+            } else if SystemModel.isAvailable, !SystemModel.speaksInterfaceLanguage {
+                stateLabel(String(localized: "Нет вашего языка"), icon: "character.bubble")
+            } else {
+                stateLabel(
+                    SystemModel.state.label,
+                    icon: SystemModel.isAvailable ? "checkmark" : "exclamationmark.circle")
+            }
+        } else if let activeVariant {
             LAMBadge.active(String(localized: "Активна · \(activeVariant.shortTitle)"))
         } else if !downloaded.isEmpty {
             stateLabel(downloadedSummary, icon: "checkmark")
