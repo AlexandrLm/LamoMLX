@@ -146,8 +146,16 @@ nonisolated struct InferenceInfo: Equatable, Sendable {
     var cachedPromptTokens: Int = 0
     /// Wall time of the prefill, in seconds.
     var promptSeconds: Double = 0
+    /// Wall time of the decoding, in seconds; zero when the engine did not say.
+    var generationSeconds: Double = 0
     /// What the drafter did, or nil when the answer was written without one.
     var draft: DraftStatistics?
+
+    var writingSeconds: Double {
+        if generationSeconds > 0 { return generationSeconds }
+        guard tokensPerSecond.isFinite, tokensPerSecond > 0 else { return 0 }
+        return Double(generatedTokens) / tokensPerSecond
+    }
 
     /// Prefill speed of this turn, or nil when the prefill was too short to
     /// say anything about the device.

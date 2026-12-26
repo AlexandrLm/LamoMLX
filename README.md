@@ -138,7 +138,8 @@ recommendations.
 <td valign="top">
 
 **Honest about resources**<br>
-Live MLX memory, KV cache, speed, energy, battery and thermal state.
+What fills the context window, where the time of every answer went, live
+speed and memory, and your models compared on this device.
 Each model card shows how much memory it needs on this device before you
 download it.
 
@@ -363,7 +364,7 @@ To choose the model for a smoke test, set `LAMOMLX_VARIANT_ID`, for example
 
 These diagnostics also work in Release builds:
 
-- `--perf-bench` measures prefill, decode, memory and energy; `--draft-bench`
+- `--perf-bench` measures prefill, decode and memory; `--draft-bench`
   does the same for the LFM3 accelerators.
 - `--notebook-eval` asks 199 questions about ten documents and reports whether
   search found the passage and the model answered from it. See

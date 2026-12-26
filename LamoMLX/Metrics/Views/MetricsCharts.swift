@@ -26,6 +26,8 @@ struct MetricsDotChart: View {
 
     static let dot: CGFloat = 3
     static let gap: CGFloat = 2.2
+    static let minimumSlots = 8
+    static let widestBar = 7
     /// Headroom above the tallest column, so the peak never touches the top.
     static let headroom = 1.15
 
@@ -59,7 +61,7 @@ struct MetricsDotChart: View {
 
         for column in 0..<columns {
             let lit = litRows(values[column], floor: floor, ceiling: ceiling, rows: rows)
-            let isLive = lastIsLive && column == columns - 1
+            let isLive = lastIsLive && column >= columns - barWidth(count: columns)
             let x = originX + CGFloat(column) * pitch
 
             for row in 0..<rows {
@@ -101,11 +103,24 @@ struct MetricsDotChart: View {
         case .timeline(let timeline):
             return timeline.memoryBuckets(count: count).map { $0.map(Double.init) }
         case .series(let values):
-            let visible = values.suffix(count).map { value -> Double? in
-                value.isFinite ? max(value, 0) : nil
+            let bar = barWidth(count: count)
+            let gap = bar > 1 ? 1 : 0
+            let visible = values.suffix((count + gap) / (bar + gap))
+            var columns: [Double?] = []
+            for value in visible {
+                if !columns.isEmpty { columns += Array(repeating: nil, count: gap) }
+                columns += Array(repeating: value.isFinite ? max(value, 0) : nil, count: bar)
             }
-            return Array(repeating: nil, count: count - visible.count) + visible
+            return Array(repeating: nil, count: count - columns.count) + columns
         }
+    }
+
+    /// A few answers draw as wide bars, or the chart would be one empty grid
+    /// with a thin line at its edge.
+    private func barWidth(count: Int) -> Int {
+        guard case .series(let values) = source else { return 1 }
+        let slot = (count + 1) / max(values.count, Self.minimumSlots)
+        return min(max(slot - 1, 1), Self.widestBar)
     }
 
     /// Memory is drawn from zero: its absolute level is the point. Speeds of
@@ -169,7 +184,7 @@ struct MetricsChartPanel<Chart: View>: View {
 
             if showsChart {
                 chart()
-                    .frame(height: 44)
+                    .frame(height: 56)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 2)
             }

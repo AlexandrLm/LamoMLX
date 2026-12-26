@@ -12,9 +12,6 @@ nonisolated enum MetricsFormatter {
         case critical
     }
 
-    /// UTF-8 bytes per token for mixed Russian and English text. This is only
-    /// an estimate, so the UI labels token counts with ≈.
-    static let bytesPerToken = 4
     static let elevatedPressure = 0.65
     static let criticalPressure = 0.85
 
@@ -27,8 +24,9 @@ nonisolated enum MetricsFormatter {
         return .normal
     }
 
-    static func contextFraction(tokens: Int, limit: Int) -> Double {
-        share(tokens, of: limit)
+    /// A little of a large window is "0,3 %", not zero.
+    static func contextShare(_ fraction: Double, locale: Locale = .interface) -> String {
+        LAMFormat.percent(fraction, digits: fraction > 0 && fraction < 0.01 ? 1 : 0, locale: locale)
     }
 
     /// Clamped ratio used by progress bars and gauges.
@@ -36,14 +34,6 @@ nonisolated enum MetricsFormatter {
         let safeLimit = max(limit, 1)
         let safeValue = max(value, 0)
         return min(1, Double(safeValue) / Double(safeLimit))
-    }
-
-    static func estimatedTokens(utf8Bytes: Int) -> Int {
-        max(0, utf8Bytes) / bytesPerToken
-    }
-
-    static func estimatedTokens(text: String) -> Int {
-        estimatedTokens(utf8Bytes: text.utf8.count)
     }
 
     // MARK: - Layers
@@ -69,45 +59,26 @@ nonisolated enum MetricsFormatter {
         )
     }
 
-    static func energy(_ joules: Double?, locale: Locale = .interface) -> String {
-        guard let joules, joules.isFinite, joules >= 0 else { return "—" }
-        if joules == 0 { return String(localized: "0 мДж") }
-
-        let millijoules = joules * 1000
-        if millijoules < 1 {
-            return String(localized: "<1 мДж")
+    /// "0,6 с", "42 с", "3 мин 12 с". Tenths matter only while they can be felt.
+    static func seconds(_ value: Double?, locale: Locale = .interface) -> String {
+        guard let value, value.isFinite, value >= 0 else { return "—" }
+        if value < 9.95 {
+            let amount = LAMFormat.decimal(value, digits: 1, locale: locale)
+            return String(localized: "\(amount) с")
         }
-        if millijoules < 999.5 {
-            let amount = LAMFormat.decimal(
-                Int(millijoules.rounded()), locale: locale)
-            return String(localized: "\(amount) мДж")
+        let whole = Int(value.rounded())
+        if whole < 60 { return String(localized: "\(whole) с") }
+        let minutes = whole / 60
+        if minutes < 60 {
+            let rest = whole % 60
+            return rest == 0
+                ? String(localized: "\(minutes) мин")
+                : String(localized: "\(minutes) мин \(rest) с")
         }
-
-        let fractionDigits = joules < 10 ? 2 : 1
-        let amount = joules.formatted(
-            .number.precision(.fractionLength(fractionDigits)).locale(locale)
-        )
-        return String(localized: "\(amount) Дж")
-    }
-
-    static func batteryLevel(_ level: Double?) -> String {
-        guard let level, level.isFinite, level >= 0 else { return "—" }
-        let clamped = min(level, 1)
-        return "\(Int((clamped * 100).rounded()))%"
-    }
-
-    static func batteryDelta(_ delta: Double?, locale: Locale = .interface) -> String {
-        guard let delta, delta.isFinite else { return "—" }
-        let magnitude = abs(delta)
-        guard magnitude >= 0.5 else { return String(localized: "без изменений") }
-
-        // Keep a decimal for sub-1.5-point changes; rounding 0.5 to "0"
-        // would turn a real drop into a meaningless "+0%".
-        let fractionDigits = magnitude < 1.5 ? 1 : 0
-        let points = magnitude.formatted(
-            .number.precision(.fractionLength(fractionDigits)).locale(locale)
-        )
-        return "\(delta < 0 ? "−" : "+")\(points)%"
+        let rest = minutes % 60
+        return rest == 0
+            ? String(localized: "\(minutes / 60) ч")
+            : String(localized: "\(minutes / 60) ч \(rest) мин")
     }
 
     static func thermal(_ state: ProcessInfo.ThermalState) -> String {

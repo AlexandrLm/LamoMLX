@@ -67,7 +67,8 @@ cd Benchmarks/eval && uv sync && uv run pytest
 | `LamoMLX/Chat` | Экран чата, `ChatModel`, история, вложения | `LamoMLX/Chat/CLAUDE.md` |
 | `LamoMLX/Markdown` | Разбор и показ ответа | `LamoMLX/Chat/CLAUDE.md` |
 | `LamoMLX/MiniApp` | Мини-приложения: полка, экран, оформление страницы | `LamoMLX/MiniApp/CLAUDE.md` |
-| `LamoMLX/Settings`, `LamoMLX/Metrics` | Настройки, библиотека моделей, показатели | `LamoMLX/DesignSystem/CLAUDE.md` |
+| `LamoMLX/Settings` | Настройки, библиотека моделей | `LamoMLX/DesignSystem/CLAUDE.md` |
+| `LamoMLX/Metrics` | Показатели: счёт ответа, контекст, экран | `LamoMLX/Chat/CLAUDE.md` |
 | `LamoMLX/Inference` | Движок, каталог, загрузки, ускорители, инструменты | `LamoMLX/Inference/CLAUDE.md` |
 | `LamoMLX/Notebook`, `LamoMLX/Retrieval` | Блокноты по документам, локальный поиск | `LamoMLX/Notebook/CLAUDE.md` |
 | `LamoMLX/Voice` | Голосовой звонок: слух, речь, перебивание, экран | `LamoMLX/Voice/CLAUDE.md` |

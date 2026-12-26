@@ -258,7 +258,7 @@ struct SettingsView: View {
 
     private var promptStats: String {
         let count = draft.systemPrompt.count
-        let tokens = MetricsFormatter.estimatedTokens(text: draft.systemPrompt)
+        let tokens = PromptComposition.estimatedTokens(draft.systemPrompt)
         return String(localized: "\(count) симв. · ≈ \(LAMFormat.decimal(tokens)) ток.")
     }
 

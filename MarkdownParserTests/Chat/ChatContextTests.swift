@@ -207,6 +207,70 @@ struct ChatConversationFlowTests {
         #expect(!model.canContinue(answer.id))
     }
 
+    /// The speed of an answer used to live only as long as the open chat.
+    @Test func metricsSurviveReopeningTheChat() async throws {
+        let (model, _, directory) = try makeModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        model.draft = "Вопрос"
+        model.send()
+        await model.generationTask?.value
+        let metrics = try #require(model.messages.last?.metrics)
+        #expect(metrics.modelID == model.variant.id)
+        #expect(metrics.generatedTokens == 5)
+        #expect(metrics.firstOutputSeconds != nil)
+        #expect(!metrics.isEstimated)
+        #expect(model.answerMeter == nil)
+
+        let id = try #require(model.conversations.first?.id)
+        await model.flushHistory()
+        await model.startNewChat()
+        #expect(model.messages.isEmpty)
+        await model.openConversation(id)
+        #expect(model.messages.last?.metrics == metrics)
+    }
+
+    @Test func aContinuedAnswerKeepsOneCount() async throws {
+        let (model, engine, directory) = try makeModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        engine.stopReason = .length
+        model.draft = "Длинный вопрос"
+        model.send()
+        await model.generationTask?.value
+        engine.stopReason = .stop
+        model.continueAnswer(try #require(model.messages.last?.id))
+        await model.generationTask?.value
+
+        #expect(model.messages.last?.metrics?.generatedTokens == 10)
+        #expect(model.messages.last?.metrics?.steps == 2)
+    }
+
+    /// Looking at a chat saved before the metrics must not move it to the top.
+    @Test func openingAnOldChatIsNotAChange() async throws {
+        let (first, _, directory) = try makeModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let old = StoredConversation(
+            title: "Старый", updatedAt: Date(timeIntervalSinceReferenceDate: 1_000),
+            messages: [
+                StoredChatMessage(role: "user", text: "Вопрос", reasoning: ""),
+                StoredChatMessage(
+                    role: "assistant", text: "Ответ", reasoning: "", generatedTokens: 42),
+            ])
+        try ChatHistoryStore(directory: directory).upsert([old])
+        _ = first
+        let model = ChatModel(
+            engine: ScriptedChatEngine(), historyStore: ChatHistoryStore(directory: directory),
+            defaults: .scratch())
+        model.phase = .ready
+
+        await model.openConversation(old.id)
+        #expect(model.messages.last?.metrics?.generatedTokens == 42)
+        #expect(model.messages.last?.metrics?.tokensPerSecond == nil)
+        await model.flushHistory()
+        #expect(model.conversations.first == old)
+    }
+
     @Test func longChatIsCompactedIntoASummary() async throws {
         let (model, engine, directory) = try makeModel()
         defer { try? FileManager.default.removeItem(at: directory) }

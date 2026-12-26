@@ -21,7 +21,8 @@ enum DotMatrixFont {
         var isFirst = true
 
         for character in text.uppercased() {
-            if character == " " {
+            // Formatted numbers hold non-breaking spaces: "9 %", "1 240".
+            if character.isWhitespace {
                 column += 3
                 widestColumn = max(widestColumn, column)
                 isFirst = true
@@ -99,7 +100,7 @@ enum DotMatrixFont {
     /// anything.
     static func canDraw(_ text: String) -> Bool {
         text.uppercased().allSatisfy { character in
-            character == " "
+            character.isWhitespace
                 || DotMatrixGlyphs.table[DotMatrixGlyphs.separators[character] ?? character] != nil
         }
     }

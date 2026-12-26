@@ -46,7 +46,6 @@ def test_plot_pareto_writes_file(tmp_path):
                 "prefill_tokens": 1024,
                 "decode_tokens": 256,
                 "decode_s": 1.0,
-                "energy_decode_j": 5.0,
                 "mlx_peak_bytes": 2_000_000_000,
             }
             for model, quant in (

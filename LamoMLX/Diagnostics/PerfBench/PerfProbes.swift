@@ -15,43 +15,10 @@ nonisolated struct PerfBatteryInfo: Codable, Equatable, Sendable {
     let charging: Bool
 }
 
-/// System probes that do not touch MLX: energy counter, thermal state,
-/// process footprint and battery. MLX memory lives in the engine.
+/// System probes that do not touch MLX: thermal state, process footprint and
+/// battery. MLX memory lives in the engine. There is no energy here:
+/// `task_energy` counts only the CPU, and MLX works on the GPU.
 nonisolated enum PerfProbes {
-    /// Darwin's per-process energy counter in nanojoules, or nil when the
-    /// platform does not expose it.
-    static func energyNanojoules() -> UInt64? {
-        #if arch(arm64)
-            var info = task_power_info_v2_data_t()
-            var count = mach_msg_type_number_t(
-                MemoryLayout<task_power_info_v2_data_t>.stride
-                    / MemoryLayout<natural_t>.stride
-            )
-            let result = withUnsafeMutablePointer(to: &info) { pointer in
-                pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                    rebound in
-                    task_info(
-                        mach_task_self_,
-                        task_flavor_t(TASK_POWER_INFO_V2),
-                        rebound,
-                        &count
-                    )
-                }
-            }
-            guard result == KERN_SUCCESS else { return nil }
-            return info.task_energy
-        #else
-            return nil
-        #endif
-    }
-
-    /// Joules between two counter readings. A missing, equal or negative
-    /// delta gives nil, never 0: an empty window is not a zero-energy window.
-    static func joulesDelta(start: UInt64?, end: UInt64?) -> Double? {
-        guard let start, let end, end > start else { return nil }
-        return Double(end - start) / 1_000_000_000
-    }
-
     /// `task_vm_info.phys_footprint`: the number iOS Jetsam uses.
     static func physFootprintBytes() -> Int? {
         #if canImport(Darwin)

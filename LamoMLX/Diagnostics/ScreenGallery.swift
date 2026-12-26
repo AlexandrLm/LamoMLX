@@ -456,11 +456,22 @@
                 ("Письмо арендодателю", 1, false), ("Рецепт буузов", 3, false),
                 ("Разбор договора аренды квартиры на улице Ленина", 40, false),
             ]
-            return titles.map { title, days, pinned in
-                StoredConversation(
-                    title: title, updatedAt: Date().addingTimeInterval(-days * 86_400),
-                    messages: [StoredChatMessage(role: "user", text: title, reasoning: "")],
-                    isPinned: pinned)
+            // The metrics screen compares the models by these answers.
+            let speeds = [41.6, 27.3, 34.9]
+            return titles.enumerated().map { index, chat in
+                let variants = ModelCatalog.families.prefix(speeds.count).compactMap(\.variants.first)
+                let variant = index % variants.count
+                return StoredConversation(
+                    title: chat.0, updatedAt: Date().addingTimeInterval(-chat.1 * 86_400),
+                    messages: [
+                        StoredChatMessage(role: "user", text: chat.0, reasoning: ""),
+                        StoredChatMessage(
+                            role: "assistant", text: chat.0, reasoning: "",
+                            metrics: .sample(
+                                speed: speeds[variant], modelID: variants[variant].id,
+                                reading: 0.3 + Double(variant) * 0.2)),
+                    ],
+                    isPinned: chat.2)
             }
         }
 
@@ -470,8 +481,8 @@
                 role: .assistant,
                 text:
                     "Actor сам следит, чтобы к его данным обращалась одна задача за раз. С блокировкой это делаете вы.\n\n- **Actor**: компилятор не даст прочитать данные снаружи без `await`.\n- **Блокировка**: про неё легко забыть, и ошибка проявится редко.\n\nПока actor ждёт `await`, к нему может войти другая задача, поэтому проверяйте состояние после каждого ожидания.",
-                reasoning: "Нужно коротко сравнить два подхода.", tokensPerSecond: 42,
-                generatedTokens: 180),
+                reasoning: "Нужно коротко сравнить два подхода.",
+                metrics: .sample(speed: 42, tokens: 180, reasoning: 1.1)),
         ]
 
         static let longChat = [
@@ -480,8 +491,8 @@
                 role: .assistant,
                 text:
                     "Сейчас −18 °C, ветер 3 м/с. Наденьте пуховик, шапку и тёплую обувь.\n\n| Время | Температура |\n| :-- | --: |\n| Утро | −22 °C |\n| День | −15 °C |\n\n```swift\nlet feelsLike = temperature - wind * 0.7\n```",
-                reasoning: "Сначала узнаю погоду, потом посоветую одежду.", tokensPerSecond: 38,
-                generatedTokens: 240,
+                reasoning: "Сначала узнаю погоду, потом посоветую одежду.",
+                metrics: .sample(speed: 38, tokens: 240, reasoning: 1.6, other: 1.3),
                 toolActivities: [
                     ToolActivity(
                         id: UUID(), name: "get_weather", detail: "Улан-Удэ", state: .finished,
@@ -495,8 +506,8 @@
             ChatMessage(role: .user, text: "Сделай из этого маленькое приложение"),
             ChatMessage(
                 role: .assistant, text: "Готово: страница показывает погоду и совет.",
-                errorMessage: "Ответ остановлен: не хватило памяти", tokensPerSecond: 35,
-                generatedTokens: 90),
+                errorMessage: "Ответ остановлен: не хватило памяти",
+                metrics: .sample(speed: 35, tokens: 90)),
         ]
 
         static let project = MiniAppProject(
@@ -541,7 +552,7 @@
             ChatMessage(
                 id: agentMessageID, role: .assistant,
                 text: "Готово: шрифт теперь системный, а код лежит в `app.js`.",
-                tokensPerSecond: 38, generatedTokens: 640, toolActivities: agentSteps,
+                metrics: .sample(speed: 38, tokens: 640, other: 2.4), toolActivities: agentSteps,
                 fileChanges: agentResult.changes()),
         ]
 

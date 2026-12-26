@@ -13,7 +13,7 @@ struct SettingsSystemPromptView: View {
     private var isDefault: Bool { prompt == defaultPrompt }
     private var characterCount: Int { prompt.count }
     private var estimatedTokens: Int {
-        MetricsFormatter.estimatedTokens(text: prompt)
+        PromptComposition.estimatedTokens(prompt)
     }
 
     var body: some View {

@@ -52,8 +52,9 @@ final class ChatModel {
             }
         }
     }
-    /// Energy and battery change measured for the most recent answer.
-    var lastTurnEnergy: TurnEnergy?
+    /// Measures the answer being written. Not observed: the metrics screen
+    /// reads it on its own clock, and the chat has no use for it.
+    @ObservationIgnored var answerMeter: AnswerMeter?
     /// Selected checkpoint. Changing it while a session is loaded rebuilds
     /// that session with the new weights.
     var variant: ModelVariant

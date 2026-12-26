@@ -7,7 +7,7 @@ import Foundation
 ///     LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-2B-4bit \
 ///       LamoMLX.app/Contents/MacOS/LamoMLX --chat-context-smoke-test
 ///
-/// Each turn prints the realized KV cache. Long-context compression starts
+/// Each turn prints its metrics and the realized KV cache. Long-context compression starts
 /// past `KVCompression.startTokens`, so check it with a larger window on a
 /// family that supports it, e.g. `LAMOMLX_CONTEXT_TOKENS=8192` and
 /// `LAMOMLX_VARIANT_ID=mlx-community/Qwen3.5-4B-4bit`; the passages grow with
@@ -23,7 +23,11 @@ enum ChatContextSmokeTest {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
 
-            let model = ChatModel(historyStore: ChatHistoryStore(directory: directory))
+            // The settings below must not become the settings of the user.
+            let suite = directory.lastPathComponent
+            let defaults = UserDefaults(suiteName: suite) ?? .standard
+            let model = ChatModel(
+                historyStore: ChatHistoryStore(directory: directory), defaults: defaults)
             print("CHAT CONTEXT SMOKE: \(model.variant.id)")
             guard ModelLibrary.isCached(model.variant) else {
                 print("CHAT CONTEXT SMOKE FAILED: \(model.variant.id) is not downloaded")
@@ -75,6 +79,7 @@ enum ChatContextSmokeTest {
                         index + 1, Date().timeIntervalSince(started), model.contextFill * 100,
                         model.summarizedMessageCount,
                         String(answer.prefix(160)).replacingOccurrences(of: "\n", with: " ")))
+                printMetrics(of: model)
                 if let engine = model.engine as? InferenceEngine,
                     let report = await engine.kvCacheReport()
                 {
@@ -94,6 +99,19 @@ enum ChatContextSmokeTest {
                 print("TITLE RAW: \(raw.map { $0.debugDescription } ?? "nil")")
             }
             let final = (model.messages.last?.text ?? "").lowercased()
+
+            // The engine reports nothing about a stopped answer: its numbers
+            // are an estimate and have to stay close to the exact ones above.
+            model.draft = "Напиши длинный рассказ о рыбаке на Ладоге."
+            model.send()
+            try? await Task.sleep(for: .seconds(4))
+            model.stop()
+            await model.generationTask?.value
+            print("STOPPED")
+            printMetrics(of: model)
+            // Leaving while the GPU finishes the stopped step ends in a crash.
+            await model.engine.unload()
+            defaults.removePersistentDomain(forName: suite)
             let remembersName = final.contains("аркад")
             let remembersBudget = final.contains("30") || final.contains("тридцат")
             guard model.summarizedMessageCount > 0 else {
@@ -108,6 +126,27 @@ enum ChatContextSmokeTest {
             exit(0)
         #endif
     }
+
+    #if DEBUG
+        @MainActor
+        private static func printMetrics(of model: ChatModel) {
+            guard let metrics = model.messages.last?.metrics else {
+                print("  METRICS: none")
+                return
+            }
+            let context = model.contextUsage()
+            print(
+                String(
+                    format:
+                        "  METRICS: %@%d tokens, %.1f tok/s, %.1fs = reading %.1f + writing %.1f + other %.1f, first word %.1fs, cache %.0f%%, context %@%d (%d answers left)",
+                    metrics.isEstimated ? "≈" : "", metrics.generatedTokens,
+                    metrics.tokensPerSecond ?? 0, metrics.totalSeconds,
+                    metrics.seconds(in: .reading), metrics.seconds(in: .writing),
+                    metrics.seconds(in: .other), metrics.firstOutputSeconds ?? 0,
+                    (metrics.cachedShare ?? 0) * 100, context.isMeasured ? "" : "≈", context.used,
+                    context.answersLeft ?? -1))
+        }
+    #endif
 
     private static let passages: [String] = [
         String(

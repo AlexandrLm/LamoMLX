@@ -39,15 +39,6 @@ struct ModelPickerView: View {
         let installed = installedVariants
         let sections = sections(from: installed)
         let warnings = memoryWarnings(for: installed)
-        // Only the very first pass, before `start` publishes, reads the
-        // transcript here; every later pass takes the sampler's copy.
-        let stats = sampler.stats ?? ConversationStats(
-            messages: model.messages,
-            systemPrompt: model.settings.effectiveSystemPrompt,
-            contextLimit: model.settings.contextTokens,
-            geometry: model.variant.geometry,
-            kvCompressed: model.variant.usesKVCompression(model.settings)
-        )
         let sample = sampler.sample
         let phase = ModelPhaseStyle(
             phase: model.phase,
@@ -63,7 +54,6 @@ struct ModelPickerView: View {
                         sections,
                         installed: installed,
                         warnings: warnings,
-                        stats: stats,
                         sample: sample,
                         phase: phase
                     )
@@ -178,20 +168,21 @@ struct ModelPickerView: View {
         _ sections: [FamilySection],
         installed: [ModelVariant],
         warnings: [String: String],
-        stats: ConversationStats,
         sample: MetricsSample,
         phase: ModelPhaseStyle
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: LAMSpace.cards) {
-                MetricsSummaryCard(
-                    phase: phase,
-                    stats: stats,
-                    sample: sample,
-                    liveSpeed: sampler.liveSpeed,
-                    isGenerating: model.isGenerating,
-                    onTap: openMetrics
-                )
+                if sampler.hasReading {
+                    MetricsSummaryCard(
+                        phase: phase,
+                        context: sampler.context,
+                        stats: sampler.stats,
+                        sample: sample,
+                        liveSpeed: sampler.liveSpeed,
+                        onTap: openMetrics
+                    )
+                }
 
                 if !canSelect {
                     LAMBanner(

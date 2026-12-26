@@ -76,7 +76,8 @@ enum AgentSmokeTest {
                 print(
                     String(
                         format: "  %.0f s · %d tokens · %.0f tok/s", Date().timeIntervalSince(started),
-                        answer?.generatedTokens ?? 0, answer?.tokensPerSecond ?? 0))
+                        answer?.metrics?.generatedTokens ?? 0,
+                        answer?.metrics?.tokensPerSecond ?? 0))
                 print("  ANSWER: \((answer?.text ?? "—").prefix(300))")
                 for change in answer?.fileChanges ?? [] {
                     print("  \(change.status) \(change.path) +\(change.addedLines) -\(change.removedLines)")

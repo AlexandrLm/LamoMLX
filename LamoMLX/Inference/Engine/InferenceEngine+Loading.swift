@@ -244,6 +244,7 @@ extension InferenceEngine {
             promptTokens: info.promptTokenCount,
             cachedPromptTokens: info.cachedPromptTokenCount,
             promptSeconds: info.promptTime,
+            generationSeconds: info.generateTime,
             draft: info.speculativeDecodingTelemetry.map {
                 DraftStatistics(
                     passes: $0.targetModelCallCount,

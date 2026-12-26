@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Read-only dashboard. The hero answers where the context budget goes, the
-/// cards under it chart memory and speed live, and two cards below group the
-/// detail.
+/// Everything the app measures about the open chat and the model: how full the
+/// window is, where the time of the last answer went, speed and memory live,
+/// the models compared, and the device underneath.
 ///
 /// The body never reads `model.messages`: while an answer streams that array
 /// changes every 40 ms. `MetricsSampler` reads the transcript and the system
@@ -16,51 +16,9 @@ struct MetricsView: View {
     @State private var sampler = MetricsSampler()
 
     var body: some View {
-        // Only the very first pass, before `start` publishes, reads the
-        // transcript here; every later pass takes the sampler's copy.
-        let stats = sampler.stats ?? ConversationStats(
-            messages: model.messages,
-            systemPrompt: model.settings.effectiveSystemPrompt,
-            contextLimit: model.settings.contextTokens,
-            geometry: model.variant.geometry,
-            kvCompressed: model.variant.usesKVCompression(model.settings)
-        )
-        let sample = sampler.sample
-        let phase = ModelPhaseStyle(
-            phase: model.phase,
-            isGenerating: model.isGenerating
-        )
-
         NavigationStack {
             SettingsScreen(title: String(localized: "Показатели")) {
-                VStack(spacing: LAMSpace.cards) {
-                    MetricsHeaderCard(
-                        variantTitle: model.variant.title,
-                        layers: model.variant.geometry.layerCount,
-                        bits: model.variant.bits,
-                        weightsBytes: model.variant.weightsBytes,
-                        phase: phase,
-                        stats: stats,
-                        thermalState: sample.thermalState,
-                        lowPowerMode: sample.lowPowerMode
-                    )
-                    MetricsVitals(
-                        sample: sample,
-                        timeline: sampler.timeline,
-                        stats: stats,
-                        liveSpeed: sampler.liveSpeed,
-                        isGenerating: model.isGenerating,
-                        turnEnergy: model.lastTurnEnergy
-                    )
-                    if stats.messageCount > 0 {
-                        MetricsConversationCard(
-                            stats: stats,
-                            maxOutputTokens: model.settings.maxTokens
-                        )
-                    }
-                    MetricsSystemCard(sample: sample)
-                    footnote
-                }
+                if sampler.hasReading { cards }
             }
             .sheetCloseToolbar()
         }
@@ -82,10 +40,50 @@ struct MetricsView: View {
         }
     }
 
+    private var cards: some View {
+        let sample = sampler.sample
+        let stats = sampler.stats
+
+        return VStack(spacing: LAMSpace.cards) {
+            MetricsHeaderCard(
+                variant: model.variant,
+                phase: ModelPhaseStyle(phase: model.phase, isGenerating: model.isGenerating),
+                context: sampler.context,
+                summarizedCount: model.summarizedMessageCount,
+                thermalState: sample.thermalState,
+                lowPowerMode: sample.lowPowerMode
+            )
+            if let answer = sampler.liveAnswer ?? stats.lastAnswer {
+                MetricsAnswerCard(
+                    answer: answer,
+                    isLive: sampler.liveAnswer != nil,
+                    stopReason: stats.lastStopReason
+                )
+            }
+            MetricsVitals(
+                sample: sample,
+                timeline: sampler.timeline,
+                stats: stats,
+                liveSpeed: sampler.liveSpeed
+            )
+            // A single model has nothing to be compared with.
+            if sampler.modelSpeeds.count > 1 {
+                MetricsModelsCard(speeds: sampler.modelSpeeds, currentID: model.variant.id)
+            }
+            if stats.messageCount > 0 {
+                MetricsConversationCard(stats: stats)
+            }
+            MetricsSystemCard(
+                sample: sample, context: sampler.context, variant: model.variant,
+                settings: model.settings)
+            footnote
+        }
+    }
+
     private var footnote: some View {
         SettingsFootnote(
             text: String(
-                localized: "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев."
+                localized: "Числа со знаком ≈ — оценка: точные приходят от модели, когда она заканчивает ответ. Все показатели остаются на этом устройстве."
             ))
     }
 }
@@ -122,6 +120,14 @@ struct MetricsView: View {
             let model = ChatModel(engine: PreviewInferenceEngine())
             model.phase = phase
             model.isGenerating = isGenerating
+            if isGenerating {
+                let now = ProcessInfo.processInfo.systemUptime
+                var meter = AnswerMeter(modelID: model.variant.id, startedAt: now - 6)
+                meter.observe(.reasoning(String(repeating: "а", count: 120)), at: now - 5.2)
+                meter.observe(.text(String(repeating: "б", count: 260)), at: now - 3)
+                meter.observe(.text("…"), at: now)
+                model.answerMeter = meter
+            }
 
             if messages {
                 // A dozen earlier turns give the speed chart something to draw.
@@ -132,8 +138,7 @@ struct MetricsView: View {
                         ChatMessage(
                             role: .assistant,
                             text: "Ответ",
-                            tokensPerSecond: speed,
-                            generatedTokens: 64
+                            metrics: .sample(speed: speed, tokens: 64)
                         )
                     )
                 }
@@ -150,16 +155,10 @@ struct MetricsView: View {
                         reasoning:
                             "Нужно назвать размер весов и скорость, не углубляясь "
                             + "в архитектуру.",
-                        tokensPerSecond: 38.4,
-                        generatedTokens: 96
+                        metrics: .sample(speed: 38.4, tokens: 96, reasoning: 0.9)
                     ),
                 ]
             }
-
-            model.lastTurnEnergy = TurnEnergy(
-                joules: 14.2,
-                batteryDeltaPoints: -0.8
-            )
             return model
         }
     }

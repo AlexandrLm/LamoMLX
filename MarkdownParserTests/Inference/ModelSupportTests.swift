@@ -133,27 +133,6 @@ struct ModelGeometryTests {
         #expect(configuration.capacity == nil)
         #expect(configuration.compatibility == .requireAtLeastOneLayer)
     }
-
-    @Test func conversationStatsUseTheVariantGeometry() {
-        let messages = [ChatMessage(role: .assistant, text: String(repeating: "a", count: 4000))]
-        let spark = ConversationStats(
-            messages: messages,
-            systemPrompt: nil,
-            contextLimit: 8192,
-            geometry: .sparkFourB
-        )
-        let lfm = ConversationStats(
-            messages: messages,
-            systemPrompt: nil,
-            contextLimit: 8192
-        )
-
-        #expect(spark.geometry == .sparkFourB)
-        #expect(lfm.geometry == .lfm3)
-        #expect(spark.maxKVCacheBytes == ModelGeometry.sparkFourB.kvCacheBytes(contextTokens: 8192))
-        #expect(lfm.maxKVCacheBytes == ModelGeometry.lfm3.kvCacheBytes(contextTokens: 8192))
-        #expect(spark.maxKVCacheBytes != lfm.maxKVCacheBytes)
-    }
 }
 
 struct ModelRuntimeSupportTests {

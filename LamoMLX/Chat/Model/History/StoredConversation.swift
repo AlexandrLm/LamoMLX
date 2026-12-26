@@ -14,6 +14,7 @@ nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
     /// notice after reopening the chat.
     var endedWithoutAnswer: Bool? = nil
     var stopReason: String? = nil
+    /// All that chats older than `metrics` know about an answer.
     var generatedTokens: Int? = nil
     /// Stable id used by memory provenance. Optional so conversations written
     /// before memory support still decode.
@@ -23,6 +24,7 @@ nonisolated struct StoredChatMessage: Codable, Equatable, Sendable {
     var attachments: [ChatAttachment]? = nil
     /// Files of the mini app the answer changed. Nil in older files.
     var fileChanges: [AgentFileChange]? = nil
+    var metrics: AnswerMetrics? = nil
 }
 
 /// One saved chat with everything needed to reopen it.

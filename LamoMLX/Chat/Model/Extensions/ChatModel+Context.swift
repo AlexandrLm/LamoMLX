@@ -82,14 +82,56 @@ extension ChatModel {
     /// Share of the window the next turn starts with, from the engine's count
     /// when there is one, otherwise from the estimate.
     var contextFill: Double {
-        if let measuredContextFill { return measuredContextFill }
-        let window = max(1, settings.contextTokens)
-        let visible = Self.visibleToModel(messages, from: contextStartID)
-        guard !visible.isEmpty else { return 0 }
-        let estimate = fixedContextTokens + visible.reduce(0) {
-            $0 + ChatContextPlanner.estimatedTokens(for: $1)
+        measuredContextFill ?? (messages.isEmpty ? 0 : contextUsage().fraction)
+    }
+
+    /// What fills the window right now.
+    ///
+    /// - Parameters:
+    ///   - fixed: `fixedContext` when the caller has it already: building the
+    ///     schemas and the files of a project is too much for a screen that
+    ///     asks twice a second.
+    ///   - estimate: tokens of one message, for a caller with a cache.
+    func contextUsage(
+        fixed: ContextUsage? = nil,
+        estimate: (ChatMessage) -> Int = { ChatContextPlanner.estimatedTokens(for: $0) }
+    ) -> ContextUsage {
+        let visible = modelView(Self.visibleToModel(messages, from: contextStartID))
+        // The engine's count is as of the previous answer: the question being
+        // answered and the answer so far come on top of it.
+        let isAnswering = visible.last?.isStreaming == true
+        let settled = isAnswering ? visible.dropLast(2) : visible[...]
+
+        func adding(_ messages: ArraySlice<ChatMessage>, to usage: ContextUsage) -> ContextUsage {
+            var usage = usage
+            for message in messages {
+                usage[message.role == .user ? .questions : .answers] += estimate(message)
+                if message.role == .user { usage.turns += 1 }
+            }
+            usage[.answers] += Self.reasoningTokens(ofLast: messages)
+            return usage
         }
-        return min(1, Double(estimate) * contextCalibration / Double(window))
+
+        var usage = adding(settled, to: fixed ?? fixedContext).scaled(by: contextCalibration)
+        if let contextTokensUsed {
+            usage = usage.fitted(
+                to: contextTokensUsed,
+                usedTools: settled.contains { !$0.toolActivities.isEmpty })
+        }
+        guard isAnswering else { return usage }
+        let current = adding(visible.suffix(2), to: ContextUsage(limit: usage.limit))
+            .scaled(by: contextCalibration)
+        for layer in [ContextUsage.Layer.questions, .answers] { usage[layer] += current[layer] }
+        usage.turns += current.turns
+        usage.isMeasured = false
+        return usage
+    }
+
+    /// The reasoning of the newest answer is still in the window; the template
+    /// leaves out that of the earlier ones.
+    private static func reasoningTokens(ofLast messages: ArraySlice<ChatMessage>) -> Int {
+        guard let last = messages.last, last.role == .assistant else { return 0 }
+        return PromptComposition.estimatedTokens(last.reasoning)
     }
 
     /// Messages shown above the boundary that the model reads only as a summary.
@@ -100,36 +142,44 @@ extension ChatModel {
         return index
     }
 
-    /// System message and tool schemas, which every turn carries.
-    var fixedContextTokens: Int {
-        let instructions =
-            PromptComposition.instructions(sessionSettings(settings)) ?? ""
+    /// System message, tool schemas and project files, which every turn carries.
+    var fixedContext: ContextUsage {
+        var usage = ContextUsage(limit: settings.contextTokens)
+        usage[.instructions] = PromptComposition.estimatedTokens(
+            PromptComposition.instructions(sessionSettings(settings)) ?? "")
         // The agent carries its instruction and file tools instead of the
         // network ones.
-        let tools =
-            agentRuntimeEnabled && agentMode == .code
-            ? PromptComposition.schemaText(AgentFileToolSet().schemas(for: .patching))
-                + AgentPromptBuilder().context(
+        if agentRuntimeEnabled, agentMode == .code {
+            usage[.tools] = PromptComposition.estimatedTokens(
+                PromptComposition.schemaText(AgentFileToolSet().schemas(for: .patching)))
+            usage[.files] = PromptComposition.estimatedTokens(
+                AgentPromptBuilder().context(
                     for: AgentWorkspace(project: miniAppProject),
-                    contextTokens: settings.contextTokens)
-            : PromptComposition.toolSchemaText(
-                network: networkToolsEnabled, search: searchConfiguration.active)
-        return PromptComposition.estimatedTokens(instructions)
-            + PromptComposition.estimatedTokens(tools)
+                    contextTokens: settings.contextTokens))
+        } else {
+            usage[.tools] = PromptComposition.estimatedTokens(
+                PromptComposition.toolSchemaText(
+                    network: networkToolsEnabled, search: searchConfiguration.active))
+            usage[.files] = PromptComposition.estimatedTokens(
+                miniAppProject?.promptContext() ?? "")
+        }
+        return usage
     }
 
+    var fixedContextTokens: Int { fixedContext.used }
+
     /// Learns how the estimate relates to the engine's real token count. Only
-    /// a plain turn calibrates: tool results are in the cache but not in the
-    /// transcript, so they would inflate the ratio.
-    func recordContextUsage(_ info: InferenceInfo, usedTools: Bool) {
+    /// a chat without tools calibrates: their results stay in the cache but are
+    /// not in the transcript, so they would inflate the ratio.
+    func recordContextUsage(_ info: InferenceInfo) {
         let used = info.cachedPromptTokens + info.promptTokens + info.generatedTokens
         guard used > 0 else { return }
         contextTokensUsed = used
-        guard !usedTools else { return }
-        let visible = Self.visibleToModel(messages, from: contextStartID)
-        let estimate = fixedContextTokens + visible.reduce(0) {
-            $0 + ChatContextPlanner.estimatedTokens(for: $1)
-        }
+        let visible = modelView(Self.visibleToModel(messages, from: contextStartID))
+        guard visible.allSatisfy(\.toolActivities.isEmpty) else { return }
+        let estimate =
+            fixedContextTokens + Self.reasoningTokens(ofLast: visible[...])
+            + visible.reduce(0) { $0 + ChatContextPlanner.estimatedTokens(for: $1) }
         contextCalibration = ChatContextPlanner.calibration(actual: used, estimated: estimate)
     }
 

@@ -20,15 +20,11 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     /// The model ran out of its token budget while still reasoning, so the
     /// answer never started. The UI offers a retry instead of an empty bubble.
     var endedWithoutAnswer: Bool
-    /// Generation speed reported by the engine at the end of the turn.
-    var tokensPerSecond: Double?
     /// Why the engine stopped, when it reported a reason. `.length` marks an
     /// answer that hit the token budget even if it already contains text.
     var stopReason: InferenceInfo.StopReason?
-    /// Tokens generated in this turn, when the engine reported them.
-    var generatedTokens: Int?
-    /// Tokens per pass of the chat model when a drafter helped.
-    var draftTokensPerPass: Double?
+    /// Time, tokens and speed of this answer once it has ended.
+    var metrics: AnswerMetrics?
     /// Tool calls made while producing this answer.
     var toolActivities: [ToolActivity]
     /// Files of the mini app this answer changed, once the change is applied.
@@ -53,10 +49,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         errorMessage: String? = nil,
         isStreaming: Bool = false,
         endedWithoutAnswer: Bool = false,
-        tokensPerSecond: Double? = nil,
         stopReason: InferenceInfo.StopReason? = nil,
-        generatedTokens: Int? = nil,
-        draftTokensPerPass: Double? = nil,
+        metrics: AnswerMetrics? = nil,
         toolActivities: [ToolActivity] = [],
         fileChanges: [AgentFileChange] = [],
         attachments: [ChatAttachment] = []
@@ -70,10 +64,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
         self.errorMessage = errorMessage
         self.isStreaming = isStreaming
         self.endedWithoutAnswer = endedWithoutAnswer
-        self.tokensPerSecond = tokensPerSecond
         self.stopReason = stopReason
-        self.generatedTokens = generatedTokens
-        self.draftTokensPerPass = draftTokensPerPass
+        self.metrics = metrics
         self.toolActivities = toolActivities
         self.fileChanges = fileChanges
         self.attachments = attachments

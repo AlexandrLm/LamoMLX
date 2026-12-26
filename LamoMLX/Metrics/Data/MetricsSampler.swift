@@ -37,16 +37,30 @@ struct MetricsSample: Equatable {
 @MainActor
 @Observable
 final class MetricsSampler {
+    /// Whether anything has been read. Views wait for it, so the first numbers
+    /// are there at once instead of counting up from zero.
+    private(set) var hasReading = false
     private(set) var sample = MetricsSample()
-    private(set) var stats: ConversationStats?
+    private(set) var stats = ConversationStats()
+    private(set) var context = ContextUsage(limit: 1)
     private(set) var timeline = MetricsTimeline()
-    /// Estimated decode speed of the answer being generated, if any.
-    private(set) var liveSpeed: Double?
+    /// The answer being written, as far as it has got.
+    private(set) var liveAnswer: AnswerMetrics?
+    /// Decode speed of the answer being written, once there is enough of it.
+    var liveSpeed: Double? {
+        guard let liveAnswer, liveAnswer.generationSeconds >= 0.5 else { return nil }
+        return liveAnswer.tokensPerSecond
+    }
+    /// Every model that has answered on this device, fastest first.
+    private(set) var modelSpeeds: [ModelSpeed] = []
 
     @ObservationIgnored private weak var model: ChatModel?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var isActive = false
-    @ObservationIgnored private var speedEstimator = LiveSpeedEstimator()
+    /// What does not change while an answer is written: the instructions, the
+    /// tools and the size of the finished messages.
+    @ObservationIgnored private var fixedContext: ContextUsage?
+    @ObservationIgnored private var messageTokens: [UUID: Int] = [:]
 
     static let generatingInterval: Duration = .milliseconds(500)
     static let idleInterval: Duration = .seconds(2)
@@ -54,8 +68,7 @@ final class MetricsSampler {
     func start(model: ChatModel) {
         self.model = model
         isActive = true
-        refresh()
-        restartLoop()
+        modelStateChanged()
     }
 
     func stop() {
@@ -68,8 +81,7 @@ final class MetricsSampler {
         guard active != isActive, model != nil else { return }
         isActive = active
         if active {
-            refresh()
-            restartLoop()
+            modelStateChanged()
         } else {
             loop?.cancel()
             loop = nil
@@ -79,7 +91,11 @@ final class MetricsSampler {
     /// Generation started or ended, or the model was loaded or unloaded:
     /// read immediately and switch the polling rate.
     func modelStateChanged() {
-        guard isActive else { return }
+        guard isActive, let model else { return }
+        fixedContext = model.fixedContext
+        messageTokens.removeAll()
+        let speeds = ModelSpeed.measured(in: model.conversations)
+        if speeds != modelSpeeds { modelSpeeds = speeds }
         refresh()
         restartLoop()
     }
@@ -95,32 +111,24 @@ final class MetricsSampler {
 
         timeline.append(.init(time: now, memory: reading.footprint))
 
-        let nextStats = ConversationStats(
-            messages: model.messages,
-            systemPrompt: model.settings.effectiveSystemPrompt,
-            contextLimit: model.settings.contextTokens,
-            geometry: model.variant.geometry,
-            kvCompressed: model.variant.usesKVCompression(model.settings)
-        )
+        let nextStats = ConversationStats(messages: model.messages)
         if nextStats != stats { stats = nextStats }
 
-        if model.isGenerating,
-            let last = model.messages.last,
-            last.role == .assistant,
-            last.isStreaming
-        {
-            // `utf8.count` is O(1) on native strings, so reasoning costs
-            // nothing extra to include.
-            speedEstimator.observe(
-                messageID: last.id,
-                bytes: last.textUTF8Count + last.reasoning.utf8.count,
-                time: now
-            )
-        } else {
-            speedEstimator.reset()
-        }
-        let speed = speedEstimator.tokensPerSecond
-        if speed != liveSpeed { liveSpeed = speed }
+        let nextContext = model.contextUsage(fixed: fixedContext) { tokens(of: $0) }
+        if nextContext != context { context = nextContext }
+
+        let answer = model.answerMeter?.reading(at: now)
+        if answer != liveAnswer { liveAnswer = answer }
+        if !hasReading { hasReading = true }
+    }
+
+    /// Counting the text of an attached file is work; a finished message is
+    /// counted once.
+    private func tokens(of message: ChatMessage) -> Int {
+        if let known = messageTokens[message.id] { return known }
+        let tokens = ChatContextPlanner.estimatedTokens(for: message)
+        if !message.isStreaming { messageTokens[message.id] = tokens }
+        return tokens
     }
 
     private static func readSystem(isModelLoaded: Bool) -> MetricsSample {

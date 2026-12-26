@@ -6,10 +6,10 @@ import SwiftUI
 /// layout while metrics stay one glance away.
 struct MetricsSummaryCard: View {
     let phase: ModelPhaseStyle
+    let context: ContextUsage
     let stats: ConversationStats
     let sample: MetricsSample
     let liveSpeed: Double?
-    let isGenerating: Bool
     let onTap: () -> Void
 
     var body: some View {
@@ -57,11 +57,11 @@ struct MetricsSummaryCard: View {
     private var contextCell: some View {
         cell(String(localized: "Контекст")) {
             HStack(spacing: 4) {
-                Text(stats.contextFraction, format: .percent.precision(.fractionLength(0)))
+                Text(MetricsFormatter.contextShare(context.fraction))
                     .foregroundStyle(
-                        stats.pressure == .critical ? LAMColor.danger : LAMColor.textPrimary)
+                        pressure == .critical ? LAMColor.danger : LAMColor.textPrimary)
 
-                if stats.pressure == .critical {
+                if pressure == .critical {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(LAMFont.icon(.small, .semibold))
                         .foregroundStyle(LAMColor.danger)
@@ -108,11 +108,15 @@ struct MetricsSummaryCard: View {
     // MARK: - Values
 
     private var contextPercent: Int {
-        Int((stats.contextFraction * 100).rounded())
+        Int((context.fraction * 100).rounded())
+    }
+
+    private var pressure: MetricsFormatter.Pressure {
+        MetricsFormatter.pressure(context.fraction)
     }
 
     private var speedValue: Double? {
-        (isGenerating ? liveSpeed : nil) ?? stats.lastAnswerSpeed
+        liveSpeed ?? stats.recentSpeeds.last
     }
 
     private var accessibilityLabelText: String {
@@ -127,19 +131,15 @@ struct MetricsSummaryCard: View {
     #Preview("Сводка показателей") {
         MetricsSummaryCard(
             phase: ModelPhaseStyle(phase: .ready, isGenerating: false),
-            stats: ConversationStats(
-                messages: [
-                    ChatMessage(role: .user, text: "Сколько памяти занимает модель?"),
-                    ChatMessage(
-                        role: .assistant,
-                        text: "Около гигабайта, и ответ идёт быстро.",
-                        tokensPerSecond: 38.4,
-                        generatedTokens: 96
-                    ),
-                ],
-                systemPrompt: "You are a helpful assistant.",
-                contextLimit: 8192
-            ),
+            context: {
+                var context = ContextUsage(limit: 8_192)
+                context[.answers] = 1_900
+                return context
+            }(),
+            stats: ConversationStats(messages: [
+                ChatMessage(
+                    role: .assistant, text: "Около гигабайта.", metrics: .sample(speed: 38.4))
+            ]),
             sample: MetricsSample(
                 mlxActive: 1_200_000_000,
                 mlxPeak: 1_300_000_000,
@@ -153,7 +153,6 @@ struct MetricsSummaryCard: View {
                 lowPowerMode: false
             ),
             liveSpeed: nil,
-            isGenerating: false,
             onTap: {}
         )
         .padding(16)

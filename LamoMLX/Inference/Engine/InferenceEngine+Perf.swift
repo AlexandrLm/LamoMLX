@@ -10,8 +10,8 @@ import MLXVLM
 ///
 /// The prompt pass ends at the first generated token (`TokenIterator` cannot
 /// separate prefill from the first sampling step), so `prefillSeconds` equals
-/// `ttftSeconds` and `energyPrefillJ` covers the same window. Decode starts
-/// after the first token and holds exactly `decodeTokens` tokens.
+/// `ttftSeconds`. Decode starts after the first token and holds exactly
+/// `decodeTokens` tokens.
 nonisolated struct PerfRawSample: Sendable {
     let prefillTokens: Int
     let decodeTokens: Int
@@ -21,8 +21,6 @@ nonisolated struct PerfRawSample: Sendable {
     let mlxActiveBytes: Int
     let mlxCacheBytes: Int
     let mlxPeakBytes: Int
-    let energyPrefillJ: Double?
-    let energyDecodeJ: Double?
 }
 
 /// One sample of the continuous decode test.
@@ -30,8 +28,6 @@ nonisolated struct PerfLongRunRaw: Sendable {
     let elapsedSeconds: Double
     let tokens: Int
     let tokensPerSecond: Double
-    let energyJ: Double?
-    let joulesPerToken: Double?
     let thermalState: String
 }
 
@@ -97,7 +93,6 @@ extension InferenceEngine {
         return try await container.perform { context in
             Memory.peakMemory = 0
             let clock = ContinuousClock()
-            let energyStart = PerfProbes.energyNanojoules()
             let start = clock.now
             let input = LMInput(text: .init(tokens: MLXArray(tokens)))
             // `init` only schedules the prompt (asyncEval); the first `next()`
@@ -107,23 +102,19 @@ extension InferenceEngine {
             guard
                 let marks = PerfProtocol.splitAtFirstToken(
                     source: &iterator, decodeTokens: limit,
-                    mark: { (clock.now, PerfProbes.energyNanojoules()) })
+                    mark: { clock.now })
             else { throw InferenceError.notLoaded }
             let snapshot = Memory.snapshot()
-            let ttft = PerfProtocol.seconds(marks.firstToken.0 - start)
+            let ttft = PerfProtocol.seconds(marks.firstToken - start)
             return PerfRawSample(
                 prefillTokens: tokens.count,
                 decodeTokens: marks.decodedTokens,
                 prefillSeconds: ttft,
                 ttftSeconds: ttft,
-                decodeSeconds: PerfProtocol.seconds(marks.end.0 - marks.firstToken.0),
+                decodeSeconds: PerfProtocol.seconds(marks.end - marks.firstToken),
                 mlxActiveBytes: snapshot.activeMemory,
                 mlxCacheBytes: snapshot.cacheMemory,
-                mlxPeakBytes: snapshot.peakMemory,
-                energyPrefillJ: PerfProbes.joulesDelta(
-                    start: energyStart, end: marks.firstToken.1),
-                energyDecodeJ: PerfProbes.joulesDelta(
-                    start: marks.firstToken.1, end: marks.end.1)
+                mlxPeakBytes: snapshot.peakMemory
             )
         }
     }
@@ -132,9 +123,8 @@ extension InferenceEngine {
 
     /// Decodes continuously for `durationSeconds`, restarting the iterator
     /// when its token budget is reached, and reports a sample every
-    /// `sampleSeconds`. Energy is measured only around decode windows; when
-    /// the iterator restarts, the prompt-pass token and its energy are
-    /// excluded from the decode accounting.
+    /// `sampleSeconds`. When the iterator restarts, the prompt pass is excluded
+    /// from the decode accounting.
     func perfLongRun(
         durationSeconds: Int,
         sampleSeconds: Int,
@@ -175,28 +165,19 @@ extension InferenceEngine {
             let clock = ContinuousClock()
             let deadline = clock.now + .seconds(duration)
             var lastSampleAt = clock.now
-            var lastEnergy = PerfProbes.energyNanojoules()
             var tokensSinceSample = 0
 
             func emitSample(at now: ContinuousClock.Instant) async {
-                let energyNow = PerfProbes.energyNanojoules()
                 let elapsed = PerfProtocol.seconds(now - lastSampleAt)
-                let joules = PerfProbes.joulesDelta(
-                    start: lastEnergy, end: energyNow)
                 let raw = PerfLongRunRaw(
                     elapsedSeconds: elapsed,
                     tokens: tokensSinceSample,
                     tokensPerSecond: elapsed > 0
                         ? Double(tokensSinceSample) / elapsed : 0,
-                    energyJ: joules,
-                    joulesPerToken: joules.map {
-                        $0 / Double(max(1, tokensSinceSample))
-                    },
                     thermalState: PerfProbes.thermalState()
                 )
                 await onSample(raw)
                 lastSampleAt = now
-                lastEnergy = energyNow
                 tokensSinceSample = 0
             }
 
@@ -208,11 +189,9 @@ extension InferenceEngine {
                 var iterator = try TokenIterator(
                     input: input, model: context.model, parameters: parameters)
                 // The first token waits for the prompt pass. Restarting the
-                // iterator re-runs the prompt, so exclude that window from
-                // both time and energy accounting.
+                // iterator re-runs the prompt, so that window does not count.
                 guard iterator.next() != nil else { break }
                 lastSampleAt = clock.now
-                lastEnergy = PerfProbes.energyNanojoules()
                 tokensSinceSample = 0
                 while clock.now < deadline, iterator.next() != nil {
                     tokensSinceSample += 1

@@ -21,7 +21,7 @@
 | 4-bit | 1775 | 1283 | 1534 → 1668 |
 | OptiQ 4-bit | 2050 | 1630 | 1661 → 1674 |
 
-**Memory halves at 4-bit** (3739 → 1775 MB at 8192 tokens, 2.1×), while prefill throughput stays at 1.5–1.8k tokens/s for every checkpoint. Decode speed and energy varied by up to 3.5× within one checkpoint on the shared test desktop (two throughput regimes, about 55 and 130–200 tokens/s) and are not used for ranking; a dedicated idle-host rerun is planned.
+**Memory halves at 4-bit** (3739 → 1775 MB at 8192 tokens, 2.1×), while prefill throughput stays at 1.5–1.8k tokens/s for every checkpoint. Decode speed and energy varied by up to 3.5× within one checkpoint on the shared test desktop (two throughput regimes, about 55 and 130–200 tokens/s) and are not used for ranking; a dedicated idle-host rerun is planned. The energy counter turned out to leave out the GPU and is dropped from protocol 1.3.0.
 
 ## Recommendation
 

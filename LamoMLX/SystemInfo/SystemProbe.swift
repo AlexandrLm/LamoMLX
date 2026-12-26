@@ -4,10 +4,11 @@ import Foundation
     import Darwin
 #endif
 
-/// Process-level readings that belong neither to MLX nor to the energy API.
+/// Readings of the process and the device that do not come from MLX.
 nonisolated enum SystemProbe {
-    /// Pages on the kernel free list. Inactive and speculative pages are
-    /// reclaimable, but they are not free, so the UI reports free only.
+    /// Free pages and those the system gives up at once: cached files and
+    /// purgeable memory. The free list alone is close to zero on any Mac that
+    /// has been running for a while.
     static func freeMemory() -> Int? {
         #if canImport(Darwin)
             var stats = vm_statistics64()
@@ -26,7 +27,9 @@ nonisolated enum SystemProbe {
                 }
             }
             guard result == KERN_SUCCESS else { return nil }
-            let pages = Int(stats.free_count)
+            let pages =
+                Int(stats.free_count) + Int(stats.external_page_count)
+                + Int(stats.purgeable_count)
             // `vm_page_size` is a mutable global; `sysconf` is the safe read.
             return pages * sysconf(_SC_PAGESIZE)
         #else

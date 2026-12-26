@@ -3,14 +3,17 @@ import SwiftUI
 // MARK: - System
 
 /// Where the device's memory goes, then the limits and states that explain a
-/// slow or refused answer. Process memory over time lives in the resources
-/// card above; this card shows the split right now.
+/// slow or refused answer. The card above charts the memory of the app over
+/// time; this one shows the split right now.
 struct MetricsSystemCard: View {
     let sample: MetricsSample
+    let context: ContextUsage
+    let variant: ModelVariant
+    let settings: GenerationSettings
 
     var body: some View {
         InfoCard(
-            title: String(localized: "Система"),
+            title: String(localized: "Устройство"),
             icon: "cpu",
             subtitle: sample.physicalMemory > 0
                 ? String(localized: "из \(MetricsFormatter.bytes(sample.physicalMemory))")
@@ -28,6 +31,12 @@ struct MetricsSystemCard: View {
                 alignment: .leading,
                 spacing: 8
             ) {
+                MetricRow(
+                    label: String(localized: "KV-кэш"),
+                    value: String(
+                        localized: "≈ \(MetricsFormatter.bytes(kvBytes(context.used))) из \(MetricsFormatter.bytes(kvBytes(context.limit)))"
+                    )
+                )
                 if let available = sample.availableMemory {
                     MetricRow(
                         label: String(localized: "Доступно приложению"),
@@ -58,6 +67,14 @@ struct MetricsSystemCard: View {
                 )
             }
         }
+    }
+
+    /// The memory of the chat itself: what the model keeps of every token.
+    private func kvBytes(_ tokens: Int) -> Int {
+        let tokens = min(tokens, context.limit)
+        return variant.usesKVCompression(settings)
+            ? variant.geometry.compressedKVCacheBytes(contextTokens: tokens)
+            : variant.geometry.kvCacheBytes(contextTokens: tokens)
     }
 
     // MARK: - Memory split
@@ -107,13 +124,8 @@ struct MetricsSystemCard: View {
                 label: String(localized: "Память устройства")
             )
 
-            // One line when it fits, a column on narrow phones and large
-            // text — never a truncated "Приложен…".
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { legends(split) }
-                VStack(alignment: .leading, spacing: 2) { legends(split) }
-            }
-            .accessibilityElement(children: .combine)
+            LAMFlow(spacing: 8) { legends(split) }
+                .accessibilityElement(children: .combine)
         }
     }
 

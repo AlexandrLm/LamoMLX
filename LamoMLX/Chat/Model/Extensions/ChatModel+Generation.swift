@@ -142,8 +142,10 @@ extension ChatModel {
         isStopping = false
         agentRunNotice = nil
         agentLiveProject = nil
-        lastTurnEnergy = nil
-        let energyStart = EnergyProbe.snapshot()
+        answerMeter = AnswerMeter(
+            modelID: variant.id, startedAt: ProcessInfo.processInfo.systemUptime,
+            tokensPerCharacter: AnswerMeter.tokensPerCharacter(
+                in: messages, modelID: variant.id))
 
         let assistantID: UUID
         if let continuedID, let index = messageIndex(continuedID) {
@@ -169,11 +171,9 @@ extension ChatModel {
             // prompt is built, otherwise the answer uses stale tool settings.
             await self.networkSettingsTask?.value
 
-            var tokensPerSecond: Double?
+            // The last generation of the turn: how it ended and how full it
+            // left the window. The sums are in `answerMeter`.
             var latestInfo: InferenceInfo?
-            // A turn with tools is several generations; the engine reports
-            // each of them on its own.
-            var generatedTokens = 0
             var wasCancelled = false
             var wasInterrupted = false
             var history = history
@@ -206,6 +206,7 @@ extension ChatModel {
             // of sync with the transcript. Rebuild it before the model sees the
             // new prompt, so it never answers from phantom history.
             if let history {
+                self.contextTokensUsed = nil
                 let attempted = self.settings
                 do {
                     try await self.rebuildSession(
@@ -222,8 +223,6 @@ extension ChatModel {
                         runID: runID,
                         assistantID: assistantID,
                         cancelled: false,
-                        tokensPerSecond: nil,
-                        energyStart: energyStart,
                         runtime: runtime
                     )
                     return
@@ -235,8 +234,6 @@ extension ChatModel {
                     runID: runID,
                     assistantID: assistantID,
                     cancelled: true,
-                    tokensPerSecond: nil,
-                    energyStart: energyStart,
                     runtime: runtime
                 )
                 return
@@ -328,8 +325,6 @@ extension ChatModel {
                     runID: runID,
                     assistantID: assistantID,
                     cancelled: true,
-                    tokensPerSecond: nil,
-                    energyStart: energyStart,
                     runtime: runtime
                 )
                 return
@@ -345,6 +340,8 @@ extension ChatModel {
                         wasCancelled = true
                         break
                     }
+                    self.answerMeter?.observe(
+                        event, at: ProcessInfo.processInfo.systemUptime)
                     switch event {
                     case .reasoning(let chunk):
                         pendingReasoning += chunk
@@ -362,8 +359,6 @@ extension ChatModel {
                         flushIfNeeded()
                     case .info(let info):
                         latestInfo = info
-                        generatedTokens += info.generatedTokens
-                        tokensPerSecond = info.tokensPerSecond
                     case .tool(let activity):
                         flush()
                         startsParagraph = true
@@ -396,10 +391,7 @@ extension ChatModel {
                 runID: runID,
                 assistantID: assistantID,
                 cancelled: wasCancelled,
-                tokensPerSecond: tokensPerSecond,
-                energyStart: energyStart,
                 info: latestInfo,
-                generatedTokens: latestInfo == nil ? nil : generatedTokens,
                 runtime: runtime,
                 interrupted: wasInterrupted
             )
@@ -481,17 +473,15 @@ extension ChatModel {
         runID: UUID,
         assistantID: UUID,
         cancelled: Bool,
-        tokensPerSecond: Double?,
-        energyStart: EnergySnapshot,
         info: InferenceInfo? = nil,
-        generatedTokens: Int? = nil,
         runtime: AgentRuntimeSession? = nil,
         interrupted: Bool = false
     ) async {
         // A stale task must not touch state owned by a newer generation.
         guard currentRunID == runID else { return }
 
-        lastTurnEnergy = EnergyProbe.turnEnergy(since: energyStart)
+        let metrics = answerMeter?.reading(at: ProcessInfo.processInfo.systemUptime)
+        answerMeter = nil
 
         // The engine rolls a cancelled or failed turn out of its transcript, so
         // the next prompt must rebuild the session from what the user sees.
@@ -503,7 +493,7 @@ extension ChatModel {
             let finished = messages.first(where: { $0.id == assistantID }),
             finished.errorMessage == nil
         {
-            recordContextUsage(info, usedTools: !finished.toolActivities.isEmpty)
+            recordContextUsage(info)
         } else {
             contextTokensUsed = nil
         }
@@ -511,10 +501,13 @@ extension ChatModel {
         if let index = messages.firstIndex(where: { $0.id == assistantID }) {
             Self.moveStrayReasoning(in: &messages[index])
             messages[index].isStreaming = false
-            messages[index].tokensPerSecond = info?.tokensPerSecond ?? tokensPerSecond
             messages[index].stopReason = interrupted ? .interrupted : info?.stopReason
-            messages[index].generatedTokens = generatedTokens ?? info?.generatedTokens
-            messages[index].draftTokensPerPass = info?.draft?.tokensPerPass
+            if let metrics, metrics.generatedTokens > 0 {
+                // An answer that was continued already has the numbers of its
+                // first part.
+                messages[index].metrics =
+                    messages[index].metrics?.continued(by: metrics) ?? metrics
+            }
             // A turn that produced no visible text (for example, it was stopped
             // immediately) would otherwise leave an empty bubble behind. A turn
             // that only reasoned or ran tools still has something to show.
@@ -589,9 +582,7 @@ extension ChatModel {
             id: message.id, role: message.role, text: answer, reasoning: message.reasoning,
             errorMessage: message.errorMessage, isStreaming: message.isStreaming,
             endedWithoutAnswer: message.endedWithoutAnswer,
-            tokensPerSecond: message.tokensPerSecond, stopReason: message.stopReason,
-            generatedTokens: message.generatedTokens,
-            draftTokensPerPass: message.draftTokensPerPass, toolActivities: message.toolActivities,
+            stopReason: message.stopReason, metrics: message.metrics, toolActivities: message.toolActivities,
             fileChanges: message.fileChanges, attachments: message.attachments)
     }
 

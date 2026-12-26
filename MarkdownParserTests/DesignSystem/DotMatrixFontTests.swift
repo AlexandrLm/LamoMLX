@@ -54,6 +54,15 @@ struct DotMatrixFontTests {
         #expect(layout.size == CGSize(width: 8, height: 5))
     }
 
+    /// Russian writes "9 %" with a space that does not break.
+    @Test(arguments: ["\u{00A0}", "\u{202F}"])
+    func everySpaceIsASpace(space: String) {
+        let formatted = DotMatrixFont.layout("9\(space)%", dotSize: 2, spacing: 1)
+        let plain = DotMatrixFont.layout("9 %", dotSize: 2, spacing: 1)
+        #expect(formatted.dots.map(\.xPosition) == plain.dots.map(\.xPosition))
+        #expect(DotMatrixFont.canDraw("9\(space)%"))
+    }
+
     @Test func lowercaseInputUsesUppercaseGlyphs() {
         let lower = DotMatrixFont.layout("lam3", dotSize: 2, spacing: 1)
         let upper = DotMatrixFont.layout("LAM3", dotSize: 2, spacing: 1)

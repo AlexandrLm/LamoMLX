@@ -38,7 +38,7 @@ extension ChatModel {
             ?? chat.messages.last { !$0.fileChanges.isEmpty }?.fileChanges ?? []
         agentLiveProject = nil
         expandedReasoningIDs.removeAll()
-        lastTurnEnergy = nil
+        answerMeter = nil
         resetContextState(summary: chat.contextSummary, startID: chat.contextStartID)
         sessionDirty = false
 
@@ -107,7 +107,8 @@ extension ChatModel {
                 stopReason: message.stopReason.flatMap {
                     InferenceInfo.StopReason(rawValue: $0)
                 },
-                generatedTokens: message.generatedTokens,
+                metrics: message.metrics
+                    ?? message.generatedTokens.map { AnswerMetrics(generatedTokens: $0) },
                 toolActivities: message.toolActivities ?? [],
                 fileChanges: message.fileChanges ?? [],
                 attachments: message.attachments
@@ -226,10 +227,13 @@ extension ChatModel {
                 toolActivities: message.toolActivities.isEmpty ? nil : message.toolActivities,
                 endedWithoutAnswer: message.endedWithoutAnswer ? true : nil,
                 stopReason: message.stopReason?.rawValue,
-                generatedTokens: message.generatedTokens,
+                generatedTokens: message.metrics?.generatedTokens,
                 id: message.id,
                 attachments: attachments.isEmpty ? nil : attachments,
-                fileChanges: message.fileChanges.isEmpty ? nil : message.fileChanges
+                fileChanges: message.fileChanges.isEmpty ? nil : message.fileChanges,
+                // An old answer is saved the way it was read, or opening the
+                // chat would count as a change.
+                metrics: message.metrics.flatMap { $0.modelID == nil ? nil : $0 }
             )
         }
         guard !stored.isEmpty else { return }

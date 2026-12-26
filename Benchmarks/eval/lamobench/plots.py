@@ -505,7 +505,7 @@ def plot_pareto(
     out: Path,
     prefill_tokens: int | None = 1024,
 ) -> Path:
-    """Accuracy vs peak memory, plus decode throughput and energy spread."""
+    """Accuracy vs peak memory, plus the spread of decode throughput."""
     if perf.empty or summary.empty:
         return out
     perf = normalize_perf(perf)
@@ -517,12 +517,10 @@ def plot_pareto(
             perf = selected
     perf = perf.copy()
     perf["decode_tok_per_s"] = perf["decode_tokens"] / perf["decode_s"].clip(lower=1e-9)
-    perf["j_per_token"] = perf["energy_decode_j"] / perf["decode_tokens"].clip(lower=1)
     grouped = (
         perf.groupby(["model", "quant"])
         .agg(
             decode_tok_per_s=("decode_tok_per_s", "median"),
-            j_per_token=("j_per_token", "median"),
             peak_bytes=("mlx_peak_bytes", "median"),
         )
         .reset_index()
@@ -532,7 +530,7 @@ def plot_pareto(
         return out
     merged["peak_mb"] = merged["peak_bytes"] / 1e6
     quants = _ordered(perf["quant"].unique())
-    fig, axes = plt.subplots(1, 3, figsize=(16.2, 4.7))
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.7))
 
     # Panel 1: accuracy vs peak memory. Checkpoints are ordered by peak memory
     # so every label stays readable.
@@ -585,7 +583,7 @@ def plot_pareto(
     ax.set_title("Accuracy vs peak MLX memory", loc="left", color=ACCENT, pad=12)
     ax.grid(axis="x", visible=False)
 
-    # Panels 2 and 3: spread of decode throughput and energy per token.
+    # Panel 2: spread of decode throughput.
     legends = (
         (
             axes[1],
@@ -593,13 +591,6 @@ def plot_pareto(
             "Decode tokens / s",
             "Decode throughput (unstable host)",
             "Samples per checkpoint at a 1024-token prompt; spread shows bimodal speed.",
-        ),
-        (
-            axes[2],
-            "j_per_token",
-            "J / token",
-            "Decode energy per token (provisional)",
-            "Derived from the process task_energy counter; not cross-checked.",
         ),
     )
     rng = np.random.default_rng(2027)

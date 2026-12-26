@@ -337,7 +337,7 @@ struct ChatHistoryTests {
                     toolActivities: [activity],
                     endedWithoutAnswer: nil,
                     stopReason: InferenceInfo.StopReason.length.rawValue,
-                    generatedTokens: 42
+                    metrics: .sample(speed: 40, tokens: 42, modelID: "model", reasoning: 0.4)
                 ),
             ]
         )
@@ -348,7 +348,7 @@ struct ChatHistoryTests {
         let loaded = store.load()
         #expect(loaded == [conversation])
         #expect(loaded.first?.messages.last?.toolActivities == [activity])
-        #expect(loaded.first?.messages.last?.generatedTokens == 42)
+        #expect(loaded.first?.messages.last?.metrics?.generatedTokens == 42)
         #expect(loaded.first?.messages.last?.stopReason == "length")
     }
 

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The brand's progress instrument: a row of dot cells instead of a
 /// continuous track. Segments share the row, so memory, cache and single
-/// values all use the same vocabulary.
+/// values all use the same vocabulary. With several `rows` it is a board that
+/// fills column by column: the main figure of a screen.
 ///
 /// Each segment is one `Shape` (a single path), not a view per dot, and its
 /// bounds are animatable: a change fills or drains the row dot by dot.
@@ -15,15 +16,18 @@ struct LAMDotMeter: View {
     let segments: [Segment]
     var dotDiameter: CGFloat = 3.4
     var dotSpacing: CGFloat = 3.2
+    var rows = 1
     var label: String?
 
     init(
         segments: [Segment],
         dotDiameter: CGFloat = 3.4,
         dotSpacing: CGFloat = 3.2,
+        rows: Int = 1,
         label: String? = nil
     ) {
         self.segments = segments
+        self.rows = max(1, rows)
         self.dotDiameter = dotDiameter
         self.dotSpacing = dotSpacing
         self.label = label
@@ -34,12 +38,14 @@ struct LAMDotMeter: View {
         tint: Color = LAMColor.accent,
         dotDiameter: CGFloat = 3.4,
         dotSpacing: CGFloat = 3.2,
+        rows: Int = 1,
         label: String? = nil
     ) {
         self.init(
             segments: [Segment(fraction: value, color: tint)],
             dotDiameter: dotDiameter,
             dotSpacing: dotSpacing,
+            rows: rows,
             label: label
         )
     }
@@ -57,7 +63,7 @@ struct LAMDotMeter: View {
                     .fill(segments[index].color)
             }
         }
-        .frame(height: dotDiameter + 4)
+        .frame(height: CGFloat(rows) * (dotDiameter + dotSpacing) - dotSpacing + 4)
         .lamAnimation(LAMMotion.fade, value: segments)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label ?? String(localized: "Заполнение")))
@@ -66,8 +72,8 @@ struct LAMDotMeter: View {
         )
     }
 
-    private func dots(from start: Double, to end: Double) -> DotRow {
-        DotRow(start: start, end: end, diameter: dotDiameter, spacing: dotSpacing)
+    private func dots(from start: Double, to end: Double) -> DotBoard {
+        DotBoard(start: start, end: end, diameter: dotDiameter, spacing: dotSpacing, rows: rows)
     }
 
     /// Consecutive ranges on `0...1`, one per segment. Non-finite and negative
@@ -83,14 +89,16 @@ struct LAMDotMeter: View {
     }
 }
 
-/// Dots whose cell centre falls in `start..<end` of a row that fits as many
-/// cells as the width allows. Drawn leading-aligned and vertically centred.
+/// Dots whose cell centre falls in `start..<end` of a board that has as many
+/// columns as the width allows, from edge to edge. Cells are counted down a
+/// column and then to the right.
 /// `nonisolated`: SwiftUI evaluates shape paths off the main actor.
-private nonisolated struct DotRow: Shape {
+private nonisolated struct DotBoard: Shape {
     var start: Double
     var end: Double
     let diameter: CGFloat
     let spacing: CGFloat
+    let rows: Int
 
     var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(start, end) }
@@ -101,9 +109,12 @@ private nonisolated struct DotRow: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
-        let pitch = diameter + spacing
-        let count = max(1, Int((rect.width + spacing) / pitch))
-        let y = rect.midY - diameter / 2
+        let columns = max(1, Int((rect.width + spacing) / (diameter + spacing)))
+        let count = columns * rows
+        // What is left of the width goes between the columns.
+        let pitch = columns > 1 ? (rect.width - diameter) / CGFloat(columns - 1) : 0
+        let height = CGFloat(rows) * (diameter + spacing) - spacing
+        let top = rect.midY - height / 2
 
         // Index range whose centre `(i + 0.5) / count` lies in `start..<end`.
         let first = max(0, Int((start * Double(count) - 0.5).rounded(.up)))
@@ -113,8 +124,8 @@ private nonisolated struct DotRow: Shape {
         guard first < last else { return path }
         for index in first..<last {
             path.addEllipse(in: CGRect(
-                x: rect.minX + CGFloat(index) * pitch,
-                y: y,
+                x: rect.minX + CGFloat(index / rows) * pitch,
+                y: top + CGFloat(index % rows) * (diameter + spacing),
                 width: diameter,
                 height: diameter
             ))

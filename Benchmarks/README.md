@@ -7,7 +7,7 @@ Two independent parts:
   Accuracy of the same weights under greedy decoding does not depend on the
   device, so it is measured on a Mac.
 - **Part B — device performance (Swift).** Measures prefill, decode, memory,
-  energy and thermal behaviour inside `InferenceEngine` on macOS and iPhone.
+  and thermal behaviour inside `InferenceEngine` on macOS and iPhone.
 
 The two parts are linked by the parity check: the same prompts must produce the
 same tokens in Python and in the app.
@@ -148,7 +148,7 @@ subdirectory. `plots.py` maps Swift variant ids and display titles
 }
 ```
 
-Protocol (quality protocol `1.2.0`, Swift protocol `1.2.0`, manifest `1.1.0`):
+Protocol (quality protocol `1.2.0`, Swift protocol `1.3.0`, manifest `1.1.0`):
 
 - Prefill is a fixed token length (128 / 1024 / 4096 / 8192) built from
   neutral text and cut by the model's own tokenizer. No `PromptComposition`,
@@ -159,8 +159,10 @@ Protocol (quality protocol `1.2.0`, Swift protocol `1.2.0`, manifest `1.1.0`):
 - Model and scenario order is shuffled with a seed.
 - `Memory.peakMemory = 0` before every measurement; MLX active/cache/peak and
   `phys_footprint` are recorded separately.
-- Energy (`task_energy`) is measured only around the prefill and decode
-  windows, never around model loading; J/token is derived from decode energy.
+- Energy is not measured. Up to Swift protocol 1.2.0 it came from `task_energy`,
+  which counts the CPU and not the GPU: on an M4 Pro, 1.5 s of full GPU load
+  added 0.06 J and the same time of CPU load 5.7 J. Joules in older result
+  files say nothing about inference.
 - Variants are pinned to HF commit revisions in `ModelVariant.swift` (all six
   LFM3-1.7B quants match `configs/models.yaml`; int4 is `91f340…`). Pinned
   variants require the exact snapshot; the manifest records that revision.
@@ -170,8 +172,7 @@ Protocol (quality protocol `1.2.0`, Swift protocol `1.2.0`, manifest `1.1.0`):
   (`cooldown_seconds`, default 5 s). Total wait is in `cooldown_wait_s`.
 - The 10-minute long-run test decodes continuously and samples every 5 s. The
   iterator has a 4096-token budget; on restart, the prompt prefill window is
-  excluded from time, token and energy accounting. J/token and tok/s cover
-  decode tokens only. Battery level, Low Power Mode and charging state are
+  excluded from the accounting; tok/s covers decode tokens only. Battery level, Low Power Mode and charging state are
   sampled.
 
 ### Parity check
@@ -230,7 +231,6 @@ the Swift manifest records both versions.
 - Raw JSONL, manifests, tables and plots are tracked in git.
 - Do not compute one overall score across categories.
 - Do not measure decode on answers that decide when to stop.
-- Do not mix weight-loading energy with generation energy.
 - Do not compare runs with different protocol, manifest or scorer versions:
   every result file carries the versions.
 - Do not publish numbers without confidence intervals and measurement

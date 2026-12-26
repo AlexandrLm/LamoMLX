@@ -197,7 +197,7 @@ struct MessageRow: View {
 
     /// Copy, retry and the generation speed.
     private var footer: some View {
-        AnswerFooter(caption: message.tokensPerSecond.map(speedCaption)) {
+        AnswerFooter {
             CopyAction(text: message.text)
 
             if let onRetry, !noticeOffersRetry {
@@ -207,15 +207,9 @@ struct MessageRow: View {
                     action: onRetry
                 )
             }
-        }
-    }
 
-    private func speedCaption(_ tokensPerSecond: Double) -> String {
-        let speed = LAMFormat.decimal(tokensPerSecond)
-        if let generated = message.generatedTokens, generated > 0 {
-            return String(localized: "\(speed) ток/с · \(generated) токенов")
+            if let metrics = message.metrics { AnswerMetricsButton(metrics: metrics) }
         }
-        return String(localized: "\(speed) ток/с")
     }
 
     // MARK: - Notices

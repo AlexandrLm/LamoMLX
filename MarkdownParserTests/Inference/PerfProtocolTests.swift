@@ -168,14 +168,6 @@ struct PerfProtocolTests {
         #expect(abs(PerfProtocol.seconds(.milliseconds(1500)) - 1.5) < 1e-9)
     }
 
-    @Test func energyDeltaIsNilForEmptyOrNegativeWindow() {
-        #expect(PerfProbes.joulesDelta(start: nil, end: 100) == nil)
-        #expect(PerfProbes.joulesDelta(start: 100, end: nil) == nil)
-        #expect(PerfProbes.joulesDelta(start: 100, end: 100) == nil)
-        #expect(PerfProbes.joulesDelta(start: 200, end: 100) == nil)
-        #expect(PerfProbes.joulesDelta(start: 1_000_000_000, end: 2_500_000_000) == 1.5)
-    }
-
     @Test func packageResolvedParsesPinnedVersions() throws {
         let json = """
             {
@@ -211,8 +203,6 @@ struct PerfProtocolTests {
             mlxActiveBytes: 800,
             mlxCacheBytes: 200,
             physFootprintBytes: 2000,
-            energyPrefillJ: 0.5,
-            energyDecodeJ: 4.8,
             thermalBefore: "nominal",
             thermalAfter: "fair",
             cooldownWaitS: nil,
@@ -224,7 +214,7 @@ struct PerfProtocolTests {
         let expected = """
             {"battery_level":null,"charging":false,"cooldown_wait_s":null,\
             "decode_s":2.5,"decode_tokens":256,"device":"Mac15,3",\
-            "energy_decode_j":4.8,"energy_prefill_j":0.5,"kv_bits":null,\
+            "kv_bits":null,\
             "low_power_mode":false,"mlx_active_bytes":800,"mlx_cache_bytes":200,\
             "mlx_peak_bytes":1000,"model":"LiquidAI/LFM3-1.7B-MLX-4bit",\
             "os":"macOS 27.2","phys_footprint_bytes":2000,"prefill_s":0.1,\
@@ -246,8 +236,8 @@ struct PerfProtocolTests {
             scenario: "prefill_128_decode_256", rep: 0, warmup: false,
             prefillTokens: 128, decodeTokens: 256, prefillS: 0.1, ttftS: 0.12,
             decodeS: 2.5, mlxPeakBytes: 1000, mlxActiveBytes: 800,
-            mlxCacheBytes: 200, physFootprintBytes: 2000, energyPrefillJ: nil,
-            energyDecodeJ: nil, thermalBefore: "nominal", thermalAfter: "nominal",
+            mlxCacheBytes: 200, physFootprintBytes: 2000,
+            thermalBefore: "nominal", thermalAfter: "nominal",
             cooldownWaitS: nil, batteryLevel: nil, lowPowerMode: false,
             charging: false
         )
@@ -288,8 +278,6 @@ struct PerfProtocolTests {
             elapsedS: 5.0,
             tokens: 120,
             tokensPerSecond: 24.0,
-            energyJ: 1.2,
-            joulesPerToken: 0.01,
             thermalState: "fair",
             batteryLevel: 0.8,
             lowPowerMode: false,
@@ -298,7 +286,7 @@ struct PerfProtocolTests {
         let line = try PerfExport.encodeLine(sample)
         let expected = """
             {"battery_level":0.8,"charging":true,"device":"iPhone17,1",\
-            "elapsed_s":5,"energy_j":1.2,"joules_per_token":0.01,\
+            "elapsed_s":5,\
             "low_power_mode":false,"model":"LiquidAI/LFM3-1.7B-MLX-4bit",\
             "os":"iOS 27.2","protocol_version":"1.0.0","quant":"4-bit",\
             "run_id":"run-1","thermal_state":"fair","tokens":120,\

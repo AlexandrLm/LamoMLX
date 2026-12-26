@@ -28,8 +28,6 @@ nonisolated struct PerfSample: Codable, Equatable, Sendable {
     let mlxActiveBytes: Int
     let mlxCacheBytes: Int
     let physFootprintBytes: Int?
-    let energyPrefillJ: Double?
-    let energyDecodeJ: Double?
     let thermalBefore: String
     let thermalAfter: String
     let cooldownWaitS: Double?
@@ -57,8 +55,6 @@ nonisolated struct PerfSample: Codable, Equatable, Sendable {
         case mlxActiveBytes = "mlx_active_bytes"
         case mlxCacheBytes = "mlx_cache_bytes"
         case physFootprintBytes = "phys_footprint_bytes"
-        case energyPrefillJ = "energy_prefill_j"
-        case energyDecodeJ = "energy_decode_j"
         case thermalBefore = "thermal_before"
         case thermalAfter = "thermal_after"
         case cooldownWaitS = "cooldown_wait_s"
@@ -89,8 +85,6 @@ nonisolated struct PerfSample: Codable, Equatable, Sendable {
         try container.encode(mlxActiveBytes, forKey: .mlxActiveBytes)
         try container.encode(mlxCacheBytes, forKey: .mlxCacheBytes)
         try container.encode(physFootprintBytes, forKey: .physFootprintBytes)
-        try container.encode(energyPrefillJ, forKey: .energyPrefillJ)
-        try container.encode(energyDecodeJ, forKey: .energyDecodeJ)
         try container.encode(thermalBefore, forKey: .thermalBefore)
         try container.encode(thermalAfter, forKey: .thermalAfter)
         try container.encode(cooldownWaitS, forKey: .cooldownWaitS)
@@ -111,8 +105,6 @@ nonisolated struct PerfLongRunSample: Codable, Equatable, Sendable {
     let elapsedS: Double
     let tokens: Int
     let tokensPerSecond: Double
-    let energyJ: Double?
-    let joulesPerToken: Double?
     let thermalState: String
     let batteryLevel: Double?
     let lowPowerMode: Bool
@@ -128,8 +120,6 @@ nonisolated struct PerfLongRunSample: Codable, Equatable, Sendable {
         case elapsedS = "elapsed_s"
         case tokens
         case tokensPerSecond = "tokens_per_second"
-        case energyJ = "energy_j"
-        case joulesPerToken = "joules_per_token"
         case thermalState = "thermal_state"
         case batteryLevel = "battery_level"
         case lowPowerMode = "low_power_mode"
@@ -147,8 +137,6 @@ nonisolated struct PerfLongRunSample: Codable, Equatable, Sendable {
         try container.encode(elapsedS, forKey: .elapsedS)
         try container.encode(tokens, forKey: .tokens)
         try container.encode(tokensPerSecond, forKey: .tokensPerSecond)
-        try container.encode(energyJ, forKey: .energyJ)
-        try container.encode(joulesPerToken, forKey: .joulesPerToken)
         try container.encode(thermalState, forKey: .thermalState)
         try container.encode(batteryLevel, forKey: .batteryLevel)
         try container.encode(lowPowerMode, forKey: .lowPowerMode)

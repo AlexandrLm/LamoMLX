@@ -150,9 +150,10 @@ nonisolated protocol PerfTokenSource {
 /// Fixed protocol constants and deterministic helpers.
 nonisolated enum PerfProtocol {
     // 1.1.0: TTFT ends at the first token; decode excludes it.
-    // 1.2.0: long-run energy skips prompt reprocessing; fixed cooldown pause;
+    // 1.2.0: long-run samples skip prompt reprocessing; fixed cooldown pause;
     // parity uses the full stop-token list from generation_config.json.
-    static let version = "1.2.0"
+    // 1.3.0: no energy: the counter it came from does not see the GPU.
+    static let version = "1.3.0"
     static let defaultPrefillLengths = [128, 1024, 4096, 8192]
     static let defaultDecodeTokens = 256
     static let defaultWarmups = 1

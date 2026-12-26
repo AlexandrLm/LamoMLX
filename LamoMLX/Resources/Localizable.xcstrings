@@ -21,6 +21,22 @@
       },
       "shouldTranslate" : false
     },
+    "%@ · %@ весов" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ весов"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ of weights"
+          }
+        }
+      }
+    },
     "%@ · %@. Модель будет выгружена из памяти, диалог сохранится. Файлы будут удалены из кэша — модель можно скачать снова." : {
       "localizations" : {
         "en" : {
@@ -102,16 +118,6 @@
         }
       }
     },
-    "%@ Дж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ J"
-          }
-        }
-      }
-    },
     "%@ займёт ≈ %@ трафика." : {
       "localizations" : {
         "en" : {
@@ -138,12 +144,18 @@
         }
       }
     },
-    "%@ мДж" : {
+    "%@ из %@ токенов" : {
       "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ из %2$@ токенов"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ mJ"
+            "value" : "%1$@ of %2$@ tokens"
           }
         }
       }
@@ -160,6 +172,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ на диске · ≈ %2$@ в памяти"
+          }
+        }
+      }
+    },
+    "%@ с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
           }
         }
       }
@@ -235,16 +257,16 @@
     },
     "%@, %@ не ответил" : {
       "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@ не ответил"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@ didn’t respond"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ не ответил"
           }
         }
       }
@@ -321,6 +343,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%lld мин" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld мин %lld с" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld мин %2$lld с"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min %2$lld s"
+          }
+        }
+      }
+    },
+    "%lld с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
           }
         }
       }
@@ -456,6 +514,32 @@
         }
       }
     },
+    "%lld ч" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
+    "%lld ч %lld мин" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld ч %2$lld мин"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
     "%lld/%lld" : {
       "localizations" : {
         "ru" : {
@@ -466,16 +550,6 @@
         }
       },
       "shouldTranslate" : false
-    },
-    "0 мДж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0 mJ"
-          }
-        }
-      }
     },
     "0 — повторяемые ответы, 2 — максимальная случайность. Здесь: %@." : {
       "localizations" : {
@@ -694,16 +768,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "90 s"
-          }
-        }
-      }
-    },
-    "<1 мДж" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "<1 mJ"
           }
         }
       }
@@ -1286,16 +1350,6 @@
         }
       }
     },
-    "Батарея %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Battery %@"
-          }
-        }
-      }
-    },
     "Без аккаунта, сервера и облака. Модель скачивается один раз — дальше всё работает офлайн." : {
       "localizations" : {
         "en" : {
@@ -1639,6 +1693,16 @@
         }
       }
     },
+    "Взято из кэша" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken from cache"
+          }
+        }
+      }
+    },
     "Видео модель тоже понимает, но в приложении его пока не прикрепить." : {
       "localizations" : {
         "en" : {
@@ -1780,6 +1844,16 @@
         }
       }
     },
+    "Вопросы" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions"
+          }
+        }
+      }
+    },
     "Вперёд" : {
       "localizations" : {
         "en" : {
@@ -1806,6 +1880,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Right"
+          }
+        }
+      }
+    },
+    "Время ответов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer time"
           }
         }
       }
@@ -2291,16 +2375,6 @@
         }
       }
     },
-    "Диалог" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chat"
-          }
-        }
-      }
-    },
     "Диалог и рассуждения — рекомендация из карточки Nanbeige4.3-3B; для агентских задач карточка советует T 1.0." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2328,6 +2402,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Calls need the voice models. Call again when you’re on Wi‑Fi."
+          }
+        }
+      }
+    },
+    "Первое слово" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First word"
           }
         }
       }
@@ -3107,6 +3191,16 @@
         }
       }
     },
+    "Из чего сложилось время" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where the time went"
+          }
+        }
+      }
+    },
     "Изменение сообщения: ответы после него будут заменены" : {
       "localizations" : {
         "en" : {
@@ -3233,6 +3327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indexing…"
+          }
+        }
+      }
+    },
+    "Инструкции" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions"
           }
         }
       }
@@ -4132,6 +4236,68 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editing file"
+          }
+        }
+      }
+    },
+    "Места почти нет: скоро модель перескажет себе начало чата" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almost no room left: the model will soon summarize the start of the chat for itself"
+          }
+        }
+      }
+    },
+    "Места хватит ещё примерно на %lld ответов, потом модель перескажет себе начало чата" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Room for about %lld more answer, then the model will summarize the start of the chat for itself"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Room for about %lld more answers, then the model will summarize the start of the chat for itself"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Места хватит ещё примерно на %lld ответ, потом модель перескажет себе начало чата"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Места хватит ещё примерно на %lld ответа, потом модель перескажет себе начало чата"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Места хватит ещё примерно на %lld ответов, потом модель перескажет себе начало чата"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Места хватит ещё примерно на %lld ответов, потом модель перескажет себе начало чата"
+                }
+              }
+            }
           }
         }
       }
@@ -5859,16 +6025,6 @@
         }
       }
     },
-    "Ответ ≈" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answer ≈"
-          }
-        }
-      }
-    },
     "Ответить заново" : {
       "localizations" : {
         "en" : {
@@ -5915,6 +6071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Responding"
+          }
+        }
+      }
+    },
+    "Отвечает сейчас" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answering Now"
           }
         }
       }
@@ -6988,6 +7154,16 @@
         }
       }
     },
+    "Показать, на что ушло время" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show where the time went"
+          }
+        }
+      }
+    },
     "Поле" : {
       "localizations" : {
         "en" : {
@@ -7115,6 +7291,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "After a call the conversation appears in the chat list, and you can continue it in writing. Only the text is saved; sound is never recorded."
+          }
+        }
+      }
+    },
+    "Последний ответ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Answer"
           }
         }
       }
@@ -7500,16 +7686,6 @@
         }
       }
     },
-    "Промпт" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt"
-          }
-        }
-      }
-    },
     "Пропустить" : {
       "localizations" : {
         "en" : {
@@ -7536,6 +7712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opened link"
+          }
+        }
+      }
+    },
+    "Прочитано токенов" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens read"
           }
         }
       }
@@ -7667,6 +7853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reads scans, tables and formulas"
+          }
+        }
+      }
+    },
+    "Рассуждение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasoning"
           }
         }
       }
@@ -8428,12 +8624,32 @@
         }
       }
     },
+    "Скорость моделей" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model Speed"
+          }
+        }
+      }
+    },
     "Скорость речи" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speech speed"
+          }
+        }
+      }
+    },
+    "Скорость чтения, ток/с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading speed, tok/s"
           }
         }
       }
@@ -9344,6 +9560,16 @@
         }
       }
     },
+    "Токенов/с" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens/s"
+          }
+        }
+      }
+    },
     "Токены и KV-кэш — оценка по конфигурации модели. Скорость во время ответа — оценка по росту текста, точное значение приходит от движка в конце. Энергия — от системы; без системного счётчика остаются батарея и нагрев." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9695,6 +9921,16 @@
         }
       }
     },
+    "Устройство" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        }
+      }
+    },
     "Файл %@ скачался с ошибкой. Попробуйте ещё раз." : {
       "localizations" : {
         "en" : {
@@ -10005,6 +10241,16 @@
         }
       }
     },
+    "Числа со знаком ≈ — оценка: точные приходят от модели, когда она заканчивает ответ. Все показатели остаются на этом устройстве." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbers with ≈ are estimates: the exact ones come from the model when it finishes an answer. All metrics stay on this device."
+          }
+        }
+      }
+    },
     "Читать" : {
       "localizations" : {
         "en" : {
@@ -10079,6 +10325,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Читаю часть %1$lld из %2$lld…"
+          }
+        }
+      }
+    },
+    "Чтение" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
           }
         }
       }
@@ -10163,6 +10419,16 @@
         }
       }
     },
+    "Шагов модели" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model steps"
+          }
+        }
+      }
+    },
     "Шагов: %lld" : {
       "localizations" : {
         "en" : {
@@ -10199,16 +10465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export as Markdown"
-          }
-        }
-      }
-    },
-    "Энергия" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Energy"
           }
         }
       }
@@ -10264,6 +10520,16 @@
         }
       }
     },
+    "Этот чат" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Chat"
+          }
+        }
+      }
+    },
     "Язык общения" : {
       "localizations" : {
         "en" : {
@@ -10300,16 +10566,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "active"
-          }
-        }
-      }
-    },
-    "без изменений" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no change"
           }
         }
       }
@@ -10371,16 +10627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "done"
-          }
-        }
-      }
-    },
-    "до %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "up to %@"
           }
         }
       }
@@ -10518,6 +10764,16 @@
         }
       }
     },
+    "на этом устройстве" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on this device"
+          }
+        }
+      }
+    },
     "нашлись ошибки: %lld" : {
       "localizations" : {
         "en" : {
@@ -10650,12 +10906,80 @@
         }
       }
     },
+    "первое слово через %@ · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "первое слово через %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "first word in %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "пик %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "peak %@"
+          }
+        }
+      }
+    },
+    "по %lld ответам" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "over %lld answer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "over %lld answers"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "по %lld ответу"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "по %lld ответам"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "по %lld ответам"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "по %lld ответам"
+                }
+              }
+            }
           }
         }
       }
@@ -10717,16 +11041,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "beginning shown"
-          }
-        }
-      }
-    },
-    "последний ответ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "last response"
           }
         }
       }
@@ -11037,6 +11351,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "penalty"
+          }
+        }
+      }
+    },
+    "≈ %@ из %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "≈ %1$@ из %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "≈ %@ из %@ токенов" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "≈ %1$@ из %2$@ токенов"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %1$@ of %2$@ tokens"
           }
         }
       }

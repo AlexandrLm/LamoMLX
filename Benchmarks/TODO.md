@@ -153,7 +153,7 @@ LamoMLX/Inference/Engine/      # ЧАСТЬ B — производительно
 LamoMLX/Diagnostics/PerfBench/ # протокол, раннер, экспорт — рядом со smoke-тестами
 ├── PerfProtocol.swift         # фиксированные сценарии
 ├── PerfRunner.swift           # headless-прогон, вызывает только API движка
-├── PerfProbes.swift           # энергия, термо, phys_footprint (не MLX)
+├── PerfProbes.swift           # термо, phys_footprint, батарея (не MLX)
 ├── PerfManifest.swift
 └── PerfExport.swift           # JSONL в Documents / share sheet
 MarkdownParserTests/Inference/PerfProtocolTests.swift   # Swift Testing
@@ -262,10 +262,10 @@ MarkdownParserTests/Inference/PerfProtocolTests.swift   # Swift Testing
 ### P0 — пробы (`PerfProbes.swift`)
 - [ ] **Время:** `ContinuousClock`, как раньше.
 - [ ] **Память:** перед каждым замером сбрасывать пик MLX. В `mlx-swift 0.33.1` это `Memory.peakMemory = 0`: сеттер игнорирует значение и вызывает `mlx_reset_peak_memory()`. Есть и `GPU.resetPeakMemory()`, но новый код лучше писать на `Memory`. Снимок `Memory.snapshot()` даёт `activeMemory`, `cacheMemory` и `peakMemory`. Писать их отдельно от памяти процесса (`task_vm_info.phys_footprint`): на iPhone лимит jetsam считается по ней.
-- [ ] **Энергия:** `task_energy` (`EnergyProbe`) снимать **только вокруг окна декодирования** (и отдельно вокруг prefill), без загрузки весов. Считать **J/токен**.
-- [ ] Энергию проверить внешним инструментом:
-  - macOS: `sudo powermetrics --samplers cpu_power,gpu_power` параллельно с прогоном, сравнить порядок величин;
-  - iPhone: Instruments (профилирование энергии) на 2–3 конфигурациях. Расхождение описать в отчёте.
+- [x] ~~**Энергия:** `task_energy` вокруг prefill и decode, **J/токен**.~~ Убрано в протоколе 1.3.0: счётчик не учитывает GPU, на котором работает MLX.
+- [ ] Энергию измерить внешним инструментом:
+  - macOS: `sudo powermetrics --samplers cpu_power,gpu_power` параллельно с прогоном;
+  - iPhone: Instruments (профилирование энергии) на 2–3 конфигурациях.
 - [ ] **Термо:** `ProcessInfo.thermalState` до и после каждого замера. Если состояние выше `.nominal`, **ждать остывания** перед следующей конфигурацией (с таймаутом) и записывать время ожидания.
 - [ ] **Батарея:** только для 10-минутного теста. Писать уровень, `isLowPowerModeEnabled` и состояние зарядки.
 
@@ -282,7 +282,7 @@ MarkdownParserTests/Inference/PerfProtocolTests.swift   # Swift Testing
    "kv_bits": null, "scenario": "prefill_4096_decode_256", "rep": 3, "warmup": false,
    "prefill_tokens": 4096, "decode_tokens": 256, "prefill_s": 1.92, "ttft_s": 1.95,
    "decode_s": 6.10, "mlx_peak_bytes": 2147483648, "phys_footprint_bytes": 2600000000,
-   "energy_decode_j": 4.8, "thermal_before": "nominal", "thermal_after": "fair"}
+   "thermal_before": "nominal", "thermal_after": "fair"}
   ```
 - [ ] Манифест: модель, ревизия и sha256, git-коммит приложения, версии mlx-swift и mlx-swift-lm (из `Package.resolved`), модель устройства, ОС, RAM.
 - [ ] Файлы в `Documents/PerfRuns/`, плюс экспорт через share sheet (iOS) или папку (macOS). Дальше они обрабатываются в `Benchmarks/eval/plots.py`.
@@ -290,7 +290,6 @@ MarkdownParserTests/Inference/PerfProtocolTests.swift   # Swift Testing
 ### P1 — тесты
 - [ ] Протокол: точная длина prefill в токенах, ровно N токенов decode, перемешивание с seed.
 - [ ] Экспорт: схема JSONL стабильна (снапшот-тест).
-- [ ] Энергия: отрицательная или пустая дельта даёт `nil`, а не 0.
 
 ---
 

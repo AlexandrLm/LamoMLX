@@ -114,7 +114,7 @@ All six matrix runs used the Release build (`-O`), protocol 1.2.0, one warmup an
 
 **Decode throughput is not usable for ranking on this host.** The same checkpoint alternated between two throughput bands, about 55 tokens/s and 130–200 tokens/s, within a single run (4-bit: 53.5–201.9 tokens/s across 40 samples; BF16: 51.4–66.8; 8-bit: 48.8–120.8; 6-bit: 45.6–143.2; 5-bit: 26.0–163.0; OptiQ 4-bit: 47.3–154.2). The slow band appears at every precision, including BF16 and 4-bit, and does not follow prompt length. Because the test Mac was shared with other desktop work, we do not interpret these differences as quantization effects and recommend repeating Part B on an idle machine before quoting decode speed.
 
-**Energy is provisional.** Process `task_energy` counters gave median 0.0025–0.018 J per decode token across checkpoints and scenarios, with implied decode power of only 0.1–2.1 W that varied with the throughput band. We could not cross-check them with `powermetrics`, and the values are not stable enough for precision comparisons; they are included in the raw files but are not used for conclusions.
+**Energy is provisional.** Process `task_energy` counters gave median 0.0025–0.018 J per decode token across checkpoints and scenarios, with implied decode power of only 0.1–2.1 W that varied with the throughput band. We could not cross-check them with `powermetrics`, and the values are not stable enough for precision comparisons; they are included in the raw files but are not used for conclusions. **Correction, 26 December 2026:** `task_energy` does not count the GPU, where MLX does its work (1.5 s of full GPU load on this Mac added 0.06 J, the same time of CPU load 5.7 J). The joules above are CPU energy only and say nothing about the cost of inference.
 
 ![Accuracy delta from BF16](eval/results/plots/heatmap_delta.png)
 
@@ -126,7 +126,7 @@ All six matrix runs used the Release build (`-O`), protocol 1.2.0, one warmup an
 
 ![Pareto view](eval/results/plots/pareto.png)
 
-*Figure 3. Accuracy versus peak MLX memory, decode throughput, and energy per token at a 1024-token prompt (`eval/results/plots/pareto.png`). Read the speed and energy panels with the caveats above; the memory panel is the stable one.*
+*Figure 3. Accuracy versus peak MLX memory, decode throughput, and energy per token at a 1024-token prompt (`eval/results/plots/pareto.png`). Read the speed panel with the caveats above and ignore the energy panel, which counts the CPU only; the memory panel is the stable one.*
 
 ![Needle accuracy](eval/results/plots/needle.png)
 
@@ -154,7 +154,7 @@ We ran the 600-second continuous decode test on the 4-bit and BF16 checkpoints (
 
 **iPhone measurements.** This run contains macOS measurements only. The physical iPhone protocol (same scenarios, Release build, airplane mode, fixed brightness, battery logging, 600-second long run) is defined in the app but was not executed for this report because no unattended physical device was available. iPhone numbers should be added before quoting mobile energy or throttling claims.
 
-**Energy measurement.** App energy comes from the per-process `task_energy` counter around the prefill and decode windows. We did not cross-check it with `powermetrics` or Instruments in this run because `powermetrics` requires an interactive administrator password on the measurement Mac. The values should be treated as relative comparisons under identical conditions, not as calibrated wall-plug power.
+**Energy measurement.** App energy comes from the per-process `task_energy` counter around the prefill and decode windows. We did not cross-check it with `powermetrics` or Instruments in this run because `powermetrics` requires an interactive administrator password on the measurement Mac. A later check showed that the counter leaves out the GPU, so the values are not usable even as relative comparisons. Protocol 1.3.0 no longer records energy.
 
 ## 6. Conclusion
 
